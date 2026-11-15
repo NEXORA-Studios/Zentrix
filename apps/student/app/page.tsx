@@ -1,19 +1,279 @@
-import { Button } from "@workspace/ui/components/button";
+import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, GraduationCap } from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { getLocale } from "@/lib/i18n";
+import { messages } from "@/lib/messages";
+import { requireStudent } from "@/lib/student-session";
 
-export default function Page() {
+function one<T>(relation: T | T[] | null | undefined): T | null {
+    if (Array.isArray(relation)) return relation[0] ?? null;
+    return relation ?? null;
+}
+
+function formatDate(value: string, locale: string, timezone: string) {
+    try {
+        return new Intl.DateTimeFormat(locale, {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: timezone,
+        }).format(new Date(value));
+    } catch {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value));
+    }
+}
+
+export default async function StudentHome() {
+    const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
+    const copy = messages[locale];
+    const nav = [
+        { label: copy.nav.home, href: "/", icon: GraduationCap },
+        { label: copy.nav.courses, href: "/courses", icon: BookOpen },
+        { label: copy.nav.classes, href: "/classes", icon: ClipboardCheck },
+        { label: copy.nav.profile, href: "/profile", icon: CheckCircle2 },
+    ];
+
+    const { data: offerings, error: offeringsError } = await supabase
+        .from("class_course_offerings")
+        .select(
+            "id, name, class_id, course_version_id, status, timezone, classes!inner(id, name), course_versions!inner(id, title, version_number)"
+        )
+        .order("started_at", { ascending: false });
+
+    if (offeringsError) {
+        return (
+            <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+                <p
+                    className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                    role="alert">
+                    {copy.common.error}
+                </p>
+            </WorkspaceShell>
+        );
+    }
+
+    const courseOfferings = offerings ?? [];
+    const offeringIds = courseOfferings.map((offering) => offering.id);
+    const versionIds = [...new Set(courseOfferings.map((offering) => offering.course_version_id))];
+    const [lessonResult, recordResult, taskResult, feedbackResult] = await Promise.all([
+        versionIds.length
+            ? supabase
+                  .from("lessons")
+                  .select("id, course_version_id, slug, title, position, required")
+                  .in("course_version_id", versionIds)
+                  .order("position")
+            : Promise.resolve({ data: [], error: null }),
+        offeringIds.length
+            ? supabase
+                  .from("learning_records")
+                  .select("offering_id, lesson_id, completed_at")
+                  .eq("student_id", profile.user_id)
+                  .in("offering_id", offeringIds)
+            : Promise.resolve({ data: [], error: null }),
+        versionIds.length
+            ? supabase
+                  .from("tasks")
+                  .select("id, course_version_id, slug, title, available_from, due_at")
+                  .in("course_version_id", versionIds)
+                  .order("due_at", { ascending: true })
+            : Promise.resolve({ data: [], error: null }),
+        supabase
+            .from("grade_feedback")
+            .select("id, score, decision, feedback, created_at, submission_snapshots!inner(task_id, offering_id)")
+            .order("created_at", { ascending: false })
+            .limit(3),
+    ]);
+
+    const lessons = lessonResult.data ?? [];
+    const records = recordResult.data ?? [];
+    const tasks = taskResult.data ?? [];
+    const completedKeys = new Set(
+        records.filter((record) => record.completed_at).map((record) => `${record.offering_id}:${record.lesson_id}`)
+    );
+    const activeOfferingByVersion = new Map(
+        courseOfferings
+            .filter((offering) => offering.status === "active")
+            .map((offering) => [offering.course_version_id, offering])
+    );
+    const visibleTasks = tasks
+        .map((task) => ({ task, offering: activeOfferingByVersion.get(task.course_version_id) }))
+        .filter((item) => item.offering && (!item.task.available_from || new Date(item.task.available_from) <= new Date()))
+        .slice(0, 5);
+    const taskIds = [
+        ...new Set((feedbackResult.data ?? []).map((feedback) => one(feedback.submission_snapshots)?.task_id).filter(Boolean)),
+    ];
+    const [taskTitleResult, classNameResult] = await Promise.all([
+        taskIds.length
+            ? supabase.from("tasks").select("id, slug, title").in("id", taskIds)
+            : Promise.resolve({ data: [], error: null }),
+        offeringIds.length
+            ? supabase.from("class_course_offerings").select("id, name").in("id", offeringIds)
+            : Promise.resolve({ data: [], error: null }),
+    ]);
+    const tasksById = new Map((taskTitleResult.data ?? []).map((task) => [task.id, task]));
+    const offeringNames = new Map((classNameResult.data ?? []).map((offering) => [offering.id, offering.name]));
+
     return (
-        <div className="flex min-h-svh p-6">
-            <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-                <div>
-                    <h1 className="font-medium">Project ready!</h1>
-                    <p>You may now add components and start building.</p>
-                    <p>We&apos;ve already added the button component for you.</p>
-                    <Button className="mt-2">Button</Button>
+        <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-8">
+                <header className="flex flex-col gap-1.5">
+                    <p className="text-sm font-medium text-muted-foreground">
+                        {locale === "en" ? `Welcome, ${profile.display_name}` : `你好，${profile.display_name}`}
+                    </p>
+                    <h1 className="text-2xl font-semibold">{copy.home.title}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.home.subtitle}</p>
+                </header>
+
+                {courseOfferings.length === 0 ? (
+                    <section aria-labelledby="empty-courses" className="border-y border-border py-8">
+                        <div className="flex items-start gap-3">
+                            <GraduationCap aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+                            <div>
+                                <h2 className="font-semibold" id="empty-courses">
+                                    {copy.home.noCourses}
+                                </h2>
+                                <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+                                    {copy.home.noCoursesBody}
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+                    <section aria-labelledby="courses-heading" className="min-w-0">
+                        <div className="mb-3 flex items-center gap-2">
+                            <BookOpen aria-hidden="true" className="size-4 text-muted-foreground" />
+                            <h2 className="text-base font-semibold" id="courses-heading">
+                                {copy.home.myCourses}
+                            </h2>
+                        </div>
+                        {courseOfferings.length ? (
+                            <ul className="divide-y divide-border border-y border-border">
+                                {courseOfferings.map((offering) => {
+                                    const version = one(offering.course_versions);
+                                    const classInfo = one(offering.classes);
+                                    const requiredLessons = lessons.filter(
+                                        (lesson) => lesson.course_version_id === offering.course_version_id && lesson.required
+                                    );
+                                    const completed = requiredLessons.filter((lesson) =>
+                                        completedKeys.has(`${offering.id}:${lesson.id}`)
+                                    ).length;
+                                    const progress = requiredLessons.length
+                                        ? Math.round((completed / requiredLessons.length) * 100)
+                                        : 0;
+                                    return (
+                                        <li className="py-4" key={offering.id}>
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="font-medium">{version?.title ?? offering.name}</p>
+                                                    <p className="mt-1 text-sm text-muted-foreground">
+                                                        {classInfo?.name ?? offering.name}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {completed}/{requiredLessons.length} {copy.home.completed} · v
+                                                        {version?.version_number}
+                                                    </p>
+                                                </div>
+                                                <a
+                                                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                    href={`/courses/${offering.id}`}>
+                                                    {copy.home.viewCourse}
+                                                    <ArrowRight aria-hidden="true" className="size-4" />
+                                                </a>
+                                            </div>
+                                            <div
+                                                aria-label={`${progress}%`}
+                                                aria-valuemax={100}
+                                                aria-valuemin={0}
+                                                aria-valuenow={progress}
+                                                className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+                                                role="progressbar">
+                                                <div
+                                                    className="h-full rounded-full bg-primary"
+                                                    style={{ width: `${progress}%` }}
+                                                />
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        ) : (
+                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.courses.empty}</p>
+                        )}
+                    </section>
+
+                    <section aria-labelledby="tasks-heading" className="min-w-0">
+                        <div className="mb-3 flex items-center gap-2">
+                            <CalendarClock aria-hidden="true" className="size-4 text-muted-foreground" />
+                            <h2 className="text-base font-semibold" id="tasks-heading">
+                                {copy.home.upcoming}
+                            </h2>
+                        </div>
+                        {visibleTasks.length ? (
+                            <ul className="divide-y divide-border border-y border-border">
+                                {visibleTasks.map(({ task, offering }) => (
+                                    <li
+                                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5"
+                                        key={task.id}>
+                                        <div className="min-w-0">
+                                            <p className="font-medium">{task.title}</p>
+                                            <p className="mt-1 text-sm text-muted-foreground">{offering?.name}</p>
+                                        </div>
+                                        {task.due_at ? (
+                                            <time className="text-xs text-muted-foreground">
+                                                {copy.home.due}: {formatDate(task.due_at, locale, offering?.timezone ?? "UTC")}
+                                            </time>
+                                        ) : null}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.home.noTasks}</p>
+                        )}
+                    </section>
                 </div>
-                <div className="font-mono text-xs text-muted-foreground">
-                    (Press <kbd>d</kbd> to toggle dark mode)
-                </div>
+
+                <section aria-labelledby="feedback-heading" className="border-t border-border pt-5">
+                    <div className="mb-3 flex items-center gap-2">
+                        <CheckCircle2 aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="feedback-heading">
+                            {copy.home.feedback}
+                        </h2>
+                    </div>
+                    {feedbackResult.data?.length ? (
+                        <ul className="divide-y divide-border border-y border-border">
+                            {feedbackResult.data.map((item) => {
+                                const submission = one(item.submission_snapshots);
+                                const task = tasksById.get(submission?.task_id ?? "");
+                                return (
+                                    <li className="flex flex-wrap items-center justify-between gap-3 py-3.5" key={item.id}>
+                                        <div className="min-w-0">
+                                            <p className="font-medium">{task?.title ?? copy.task.workspace}</p>
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {offeringNames.get(submission?.offering_id ?? "")}
+                                            </p>
+                                            {item.feedback ? (
+                                                <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.feedback}</p>
+                                            ) : null}
+                                        </div>
+                                        <a
+                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            href={
+                                                task && submission?.offering_id
+                                                    ? `/courses/${submission.offering_id}/tasks/${task.slug}`
+                                                    : "/courses"
+                                            }>
+                                            {copy.home.readFeedback}
+                                            <ArrowRight aria-hidden="true" className="size-4" />
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    ) : (
+                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.home.noFeedback}</p>
+                    )}
+                </section>
             </div>
-        </div>
+        </WorkspaceShell>
     );
 }

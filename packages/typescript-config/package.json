@@ -1,9 +1,12 @@
 {
-  "name": "@workspace/typescript-config",
-  "version": "0.0.0",
-  "private": true,
-  "license": "PROPRIETARY",
-  "publishConfig": {
-    "access": "public"
-  }
+    "name": "@zentrix/typescript-config",
+    "version": "0.0.0",
+    "private": true,
+    "license": "PROPRIETARY",
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\""
+    }
 }

@@ -1,0 +1,74 @@
+import { CalendarDays, GraduationCap, UsersRound, CircleUserRound } from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { getLocale } from "@/lib/i18n";
+import { messages } from "@/lib/messages";
+import { requireStudent } from "@/lib/student-session";
+
+function one<T>(relation: T | T[] | null | undefined): T | null {
+    if (Array.isArray(relation)) return relation[0] ?? null;
+    return relation ?? null;
+}
+
+export default async function StudentClassesPage() {
+    const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
+    const copy = messages[locale];
+    const nav = [
+        { label: copy.nav.home, href: "/", icon: GraduationCap },
+        { label: copy.nav.courses, href: "/courses", icon: CalendarDays },
+        { label: copy.nav.classes, href: "/classes", icon: UsersRound },
+        { label: copy.nav.profile, href: "/profile", icon: CircleUserRound },
+    ];
+    const { data: memberships, error } = await supabase
+        .from("class_memberships")
+        .select("id, assigned_at, class_id, classes!inner(id, name, timezone, status)")
+        .eq("student_id", profile.user_id)
+        .is("removed_at", null)
+        .order("assigned_at", { ascending: false });
+
+    return (
+        <WorkspaceShell activeHref="/classes" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-7">
+                <header className="flex flex-col gap-1.5">
+                    <h1 className="text-2xl font-semibold">{copy.classes.title}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.classes.subtitle}</p>
+                </header>
+                {error ? (
+                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
+                        {copy.common.error}
+                    </p>
+                ) : memberships?.length ? (
+                    <ul className="divide-y divide-border border-y border-border">
+                        {memberships.map((membership) => {
+                            const classInfo = one(membership.classes);
+                            if (!classInfo) return null;
+                            const label =
+                                classInfo.status === "completed"
+                                    ? copy.classes.completed
+                                    : classInfo.status === "disabled"
+                                      ? copy.common.unavailable
+                                      : copy.classes.active;
+                            return (
+                                <li className="flex flex-wrap items-center justify-between gap-4 py-4" key={membership.id}>
+                                    <div className="flex min-w-0 items-start gap-3">
+                                        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-secondary text-secondary-foreground">
+                                            <UsersRound aria-hidden="true" className="size-5" />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <h2 className="font-semibold">{classInfo.name}</h2>
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {copy.classes.timezone}: {classInfo.timezone}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span className="z-state z-state-muted">{label}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.classes.empty}</p>
+                )}
+            </div>
+        </WorkspaceShell>
+    );
+}

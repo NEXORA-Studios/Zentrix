@@ -1,6 +1,15 @@
 {
     "$schema": "https://v2-11-11.turborepo.dev/schema.json",
     "ui": "tui",
+    "globalEnv": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "NODE_ENV",
+        "ZENTRIX_BOOTSTRAP_ADMIN_USERNAME",
+        "ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD",
+        "ZENTRIX_BOOTSTRAP_ADMIN_NAME"
+    ],
     "tasks": {
         "build": {
             "dependsOn": ["^build"],

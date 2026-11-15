@@ -1,0 +1,242 @@
+import { CircleUserRound, GraduationCap, ShieldCheck, UsersRound } from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { AccountStatusForm } from "@/components/account-status-form";
+import { CreateClassForm } from "@/components/create-class-form";
+import { CsvImportForm } from "@/components/csv-import-form";
+import { MembershipForm } from "@/components/membership-form";
+import { ResetPasswordForm } from "@/components/reset-password-form";
+import { getLocale } from "@/lib/i18n";
+import { getMessages } from "@/lib/messages";
+import { requireAdmin } from "@/lib/admin-session";
+
+type Profile = {
+    user_id: string;
+    username: string;
+    display_name: string;
+    role: "student" | "teacher" | "admin";
+    status: "active" | "disabled";
+    created_at: string;
+};
+type ManagedClass = { id: string; name: string; timezone: string; status: string; ended_at: string | null; created_at: string };
+type Membership = { id: string; class_id: string; student_id: string; removed_at: string | null };
+type ClassTeacher = { class_id: string; teacher_id: string };
+
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+    const [{ admin }, locale, params] = await Promise.all([requireAdmin(), getLocale(), searchParams]);
+    const copy = getMessages(locale);
+    const query = (params.q ?? "").trim().slice(0, 80);
+    const nav = [
+        { label: copy.nav.overview, href: "/", icon: ShieldCheck },
+        { label: copy.nav.users, href: "/users", icon: UsersRound },
+        { label: copy.nav.courses, href: "/courses", icon: GraduationCap },
+        { label: copy.nav.runtime, href: "/runtime", icon: CircleUserRound },
+        { label: copy.nav.settings, href: "/settings", icon: CircleUserRound },
+    ];
+
+    let profileQuery = admin
+        .from("profiles")
+        .select("user_id, username, display_name, role, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(250);
+    if (query) profileQuery = profileQuery.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`);
+    let classQuery = admin
+        .from("classes")
+        .select("id, name, timezone, status, ended_at, created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+    if (query) classQuery = classQuery.ilike("name", `%${query}%`);
+    const [{ data: profilesData, error: profilesError }, { data: classesData, error: classesError }] = await Promise.all([
+        profileQuery,
+        classQuery,
+    ]);
+    const profiles = (profilesData ?? []) as Profile[];
+    const classes = (classesData ?? []) as ManagedClass[];
+    const classIds = classes.map((item) => item.id);
+    const [{ data: memberData }, { data: teacherData }] = await Promise.all([
+        classIds.length
+            ? admin.from("class_memberships").select("id, class_id, student_id, removed_at").in("class_id", classIds)
+            : Promise.resolve({ data: [] }),
+        classIds.length
+            ? admin.from("class_teachers").select("class_id, teacher_id").in("class_id", classIds)
+            : Promise.resolve({ data: [] }),
+    ]);
+    const memberships = (memberData ?? []) as Membership[];
+    const classTeachers = (teacherData ?? []) as ClassTeacher[];
+    const students = profiles
+        .filter((item) => item.role === "student" && item.status === "active")
+        .map(({ user_id, username, display_name }) => ({ user_id, username, display_name }));
+    const teachers = profiles
+        .filter((item) => item.role === "teacher" && item.status === "active")
+        .map(({ user_id, username, display_name }) => ({ user_id, username, display_name }));
+    const error = profilesError || classesError;
+
+    return (
+        <WorkspaceShell activeHref="/users" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-8">
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="flex flex-col gap-1.5">
+                        <h1 className="text-2xl font-semibold">{copy.users.title}</h1>
+                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.users.subtitle}</p>
+                    </div>
+                    <form action="/users" className="flex min-h-11 items-center gap-2">
+                        <label className="sr-only" htmlFor="admin-search">
+                            {copy.users.username}
+                        </label>
+                        <input
+                            className="min-h-11 w-56 max-w-full rounded-md border border-input bg-background px-3 text-sm"
+                            defaultValue={query}
+                            id="admin-search"
+                            name="q"
+                            placeholder={copy.users.username}
+                        />
+                        <button
+                            className="min-h-11 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted"
+                            type="submit">
+                            {locale === "en" ? "Search" : "搜索"}
+                        </button>
+                    </form>
+                </header>
+                {error ? (
+                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
+                        {copy.common.error}
+                    </p>
+                ) : null}
+
+                <section aria-labelledby="account-list-heading">
+                    <div className="mb-3 flex items-center gap-2">
+                        <CircleUserRound aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="account-list-heading">
+                            {copy.users.accounts}
+                        </h2>
+                    </div>
+                    {profiles.length ? (
+                        <div className="overflow-x-auto border-y border-border">
+                            <table className="w-full min-w-[54rem] text-left text-sm">
+                                <thead>
+                                    <tr className="text-xs text-muted-foreground">
+                                        <th className="px-3 py-2">{copy.users.username}</th>
+                                        <th className="px-3 py-2">{copy.users.displayName}</th>
+                                        <th className="px-3 py-2">{copy.users.role}</th>
+                                        <th className="px-3 py-2">{copy.users.status}</th>
+                                        <th className="px-3 py-2">{copy.users.created}</th>
+                                        <th className="px-3 py-2" />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {profiles.map((person) => (
+                                        <tr className="border-t border-border align-top" key={person.user_id}>
+                                            <td className="px-3 py-3 font-mono text-xs break-all">{person.username}</td>
+                                            <td className="px-3 py-3 font-medium">{person.display_name}</td>
+                                            <td className="px-3 py-3">
+                                                {person.role === "admin" ? copy.role : copy.users.roles[person.role]}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <span
+                                                    className={`z-state z-state-${person.status === "active" ? "good" : "muted"}`}>
+                                                    {person.status === "active" ? copy.common.active : copy.common.disabled}
+                                                </span>
+                                            </td>
+                                            <td className="px-3 py-3 text-xs text-muted-foreground">
+                                                <time dateTime={person.created_at}>
+                                                    {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                                                        new Date(person.created_at)
+                                                    )}
+                                                </time>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <div className="flex min-w-48 flex-col gap-2">
+                                                    {person.role !== "admin" ? (
+                                                        <>
+                                                            <ResetPasswordForm copy={copy} userId={person.user_id} />
+                                                            <AccountStatusForm
+                                                                copy={copy}
+                                                                isActive={person.status === "active"}
+                                                                userId={person.user_id}
+                                                            />
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">{copy.role}</span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : !error ? (
+                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.users.noUsers}</p>
+                    ) : null}
+                </section>
+
+                <section aria-labelledby="bulk-import-heading" className="border-t border-border pt-6">
+                    <div className="mb-2 flex items-center gap-2">
+                        <UsersRound aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="bulk-import-heading">
+                            {copy.users.csvTitle}
+                        </h2>
+                    </div>
+                    <p className="mb-4 text-sm leading-6 text-muted-foreground">{copy.users.csvHint}</p>
+                    <CsvImportForm copy={copy} />
+                </section>
+
+                <section aria-labelledby="classes-heading" className="border-t border-border pt-6">
+                    <div className="mb-3 flex items-center gap-2">
+                        <GraduationCap aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="classes-heading">
+                            {copy.users.classes}
+                        </h2>
+                    </div>
+                    <CreateClassForm
+                        copy={copy}
+                        timezones={[
+                            "Asia/Shanghai",
+                            "Asia/Hong_Kong",
+                            "Asia/Tokyo",
+                            "UTC",
+                            "America/Los_Angeles",
+                            "Europe/London",
+                        ]}
+                    />
+                    {classes.length ? (
+                        <div className="divide-y divide-border border-b border-border">
+                            {classes.map((classInfo) => {
+                                const currentStudents = memberships
+                                    .filter((row) => row.class_id === classInfo.id && !row.removed_at)
+                                    .map((row) => row.student_id);
+                                const currentTeachers = classTeachers
+                                    .filter((row) => row.class_id === classInfo.id)
+                                    .map((row) => row.teacher_id);
+                                return (
+                                    <details className="border-t border-border py-4" key={classInfo.id}>
+                                        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>
+                                                <strong>{classInfo.name}</strong>
+                                                <span className="ml-3 text-sm text-muted-foreground">
+                                                    {classInfo.timezone} · {classInfo.status}
+                                                </span>
+                                            </span>
+                                            <span className="text-sm text-muted-foreground">
+                                                {currentStudents.length} {copy.users.assignStudent}
+                                            </span>
+                                        </summary>
+                                        <MembershipForm
+                                            classId={classInfo.id}
+                                            copy={copy}
+                                            currentStudentIds={currentStudents}
+                                            currentTeacherIds={currentTeachers}
+                                            students={students}
+                                            teachers={teachers}
+                                        />
+                                    </details>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <p className="border-b border-border py-4 text-sm text-muted-foreground">{copy.users.noClasses}</p>
+                    )}
+                </section>
+            </div>
+        </WorkspaceShell>
+    );
+}

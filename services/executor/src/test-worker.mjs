@@ -1,0 +1,258 @@
+import { createClient } from "@supabase/supabase-js";
+import process from "node:process";
+import { runPreflight } from "./preflight.mjs";
+import { runSandbox, resourceLimits } from "./sandbox-command.mjs";
+
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const maxPublicOutputBytes = 64 * 1024;
+
+function readConfig() {
+    const url = process.env.SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const nodeKey = process.env.ZENTRIX_EXECUTION_NODE_KEY;
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(url);
+    } catch {
+        throw new Error("Executor Supabase URL is invalid");
+    }
+    if (parsedUrl.protocol !== "https:") throw new Error("Executor requires an HTTPS Supabase endpoint");
+    if (!serviceRoleKey || !nodeKey || !/^[a-z0-9._-]{2,100}$/.test(nodeKey)) {
+        throw new Error("Executor server configuration is incomplete");
+    }
+    return { url: parsedUrl.toString(), serviceRoleKey, nodeKey };
+}
+
+export function classifySandboxResult(result) {
+    if (result.containerCleanupFailed)
+        return { status: "system_failure", score: null, publicResult: { reason: "container_cleanup_failed" } };
+    if (result.aborted) return { status: "system_failure", score: null, publicResult: { reason: "worker_shutdown" } };
+    if (result.timedOut) return { status: "timeout", score: 0, publicResult: { reason: "test_time_limit" } };
+    if (result.outputLimited || result.oomKilled) {
+        return {
+            status: "resource_limit",
+            score: 0,
+            publicResult: { reason: result.outputLimited ? "output_limit" : "container_memory_limit" },
+        };
+    }
+    if (result.code !== 0) return { status: "system_failure", score: null, publicResult: { reason: "runner_process_failed" } };
+    return null;
+}
+
+export function normalizePublicResult(value) {
+    if (
+        !value ||
+        typeof value !== "object" ||
+        Array.isArray(value) ||
+        Object.keys(value).length !== 1 ||
+        !Array.isArray(value.public_tests) ||
+        value.public_tests.length > 100
+    ) {
+        throw new Error("Runner result must contain only a bounded public_tests array");
+    }
+    const publicTests = value.public_tests.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Public test entry must be an object");
+        const keys = Object.keys(item);
+        if (keys.length !== 2 || !keys.includes("name") || !keys.includes("passed"))
+            throw new Error("Public test entry contains non-public fields");
+        if (
+            typeof item.name !== "string" ||
+            item.name.length < 1 ||
+            item.name.length > 80 ||
+            typeof item.passed !== "boolean"
+        ) {
+            throw new Error("Public test entry has an invalid name or status");
+        }
+        return { name: item.name, passed: item.passed };
+    });
+    const sanitized = { public_tests: publicTests };
+    if (Buffer.byteLength(JSON.stringify(sanitized)) > maxPublicOutputBytes)
+        throw new Error("Runner result exceeded the public result limit");
+    return sanitized;
+}
+
+export async function runOne(
+    {
+        supabase,
+        nodeKey,
+        signal,
+        heartbeat = async () => {},
+        heartbeatIntervalMs = 30_000,
+        sandbox = runSandbox,
+        pollIntervalMs = 1000,
+    },
+    job
+) {
+    const imageDigest = job.environment_image_digest;
+    if (!imageDigest) {
+        await finish(supabase, nodeKey, job.test_run_id, "system_failure", null, { reason: "verified_image_unavailable" });
+        return;
+    }
+
+    if (signal?.aborted) {
+        await finish(supabase, nodeKey, job.test_run_id, "system_failure", null, { reason: "worker_shutdown" });
+        return;
+    }
+
+    const controller = new AbortController();
+    const onShutdown = () => controller.abort();
+    signal?.addEventListener("abort", onShutdown, { once: true });
+    let leaseRevoked = false;
+    let checkingLease = false;
+    let leaseTimer;
+    let heartbeatTimer;
+    let sendingHeartbeat = false;
+    const checkLease = async () => {
+        if (checkingLease || leaseRevoked) return;
+        checkingLease = true;
+        try {
+            const { data, error } = await supabase.rpc("executor_test_lease_active", {
+                p_node_key: nodeKey,
+                p_test_run_id: job.test_run_id,
+            });
+            if (error || data !== true) {
+                leaseRevoked = true;
+                controller.abort();
+            }
+        } catch {
+            leaseRevoked = true;
+            controller.abort();
+        } finally {
+            checkingLease = false;
+        }
+    };
+
+    let result;
+    try {
+        await checkLease();
+        if (leaseRevoked) return;
+        leaseTimer = setInterval(() => {
+            void checkLease();
+        }, pollIntervalMs);
+        heartbeatTimer = setInterval(async () => {
+            if (sendingHeartbeat || leaseRevoked) return;
+            sendingHeartbeat = true;
+            try {
+                await heartbeat();
+            } catch {
+                leaseRevoked = true;
+                controller.abort();
+            } finally {
+                sendingHeartbeat = false;
+            }
+        }, heartbeatIntervalMs);
+        const input = JSON.stringify({
+            kind: "test",
+            snapshot: job.document_snapshot,
+            test_config: job.test_config,
+        });
+        result = await sandbox({
+            imageDigest,
+            kind: "test",
+            input,
+            timeoutMs: resourceLimits.test.timeoutMs,
+            signal: controller.signal,
+        });
+    } catch {
+        if (!leaseRevoked)
+            await finish(supabase, nodeKey, job.test_run_id, "system_failure", null, { reason: "sandbox_start_failed" });
+        return;
+    } finally {
+        if (leaseTimer) clearInterval(leaseTimer);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        signal?.removeEventListener("abort", onShutdown);
+    }
+    if (leaseRevoked) return;
+
+    const outcome = classifySandboxResult(result);
+    if (outcome) {
+        await finish(supabase, nodeKey, job.test_run_id, outcome.status, outcome.score, outcome.publicResult);
+        return;
+    }
+
+    try {
+        const parsed = JSON.parse(result.stdout);
+        const publicResult = normalizePublicResult(parsed.public_result);
+        if (parsed.status !== "passed" && parsed.status !== "failed") throw new Error("Runner returned an unknown status");
+        const status = parsed.status;
+        const score = Number(parsed.score);
+        if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error("Runner returned an invalid score");
+        await finish(supabase, nodeKey, job.test_run_id, status, score, publicResult);
+    } catch {
+        await finish(supabase, nodeKey, job.test_run_id, "system_failure", null, { reason: "invalid_runner_result" });
+    }
+}
+
+async function finish(supabase, nodeKey, testRunId, status, score, publicResult) {
+    const { error } = await supabase.rpc("executor_finish_test", {
+        p_node_key: nodeKey,
+        p_test_run_id: testRunId,
+        p_status: status,
+        p_score: score,
+        p_public_result: publicResult,
+    });
+    if (error?.code === "55000") return false;
+    if (error) throw new Error(`Could not persist execution result: ${error.message}`);
+    return true;
+}
+
+export async function runWorker({
+    config,
+    preflight = runPreflight,
+    createSupabase = createClient,
+    pause = sleep,
+    signal,
+} = {}) {
+    const readiness = preflight();
+    if (!readiness.ready) {
+        const failed = readiness.checks.filter((check) => !check.passed).map((check) => check.id);
+        throw new Error(`Executor preflight failed: ${failed.join(", ")}`);
+    }
+    if (!readiness.nodeMetrics) throw new Error("Executor preflight did not return node capacity data");
+    const workerConfig = config ?? readConfig();
+
+    const supabase = createSupabase(workerConfig.url, workerConfig.serviceRoleKey, {
+        auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
+    });
+    let lastHeartbeatAt = 0;
+    const sendHeartbeat = async () => {
+        const { error } = await supabase.rpc("executor_heartbeat_node", {
+            p_node_key: workerConfig.nodeKey,
+            p_display_name: readiness.nodeMetrics.displayName,
+            p_cpu_capacity: readiness.nodeMetrics.cpuCapacity,
+            p_memory_capacity_mib: readiness.nodeMetrics.memoryCapacityMiB,
+            p_disk_capacity_mib: readiness.nodeMetrics.diskCapacityMiB,
+        });
+        if (error) throw new Error(`Could not update executor heartbeat: ${error.message}`);
+        lastHeartbeatAt = Date.now();
+    };
+    await sendHeartbeat();
+
+    while (!signal?.aborted) {
+        if (Date.now() - lastHeartbeatAt >= 30_000) await sendHeartbeat();
+        const { data, error } = await supabase.rpc("executor_claim_next_test", { p_node_key: workerConfig.nodeKey });
+        if (error) {
+            if (error.code === "55000") {
+                await pause(5_000);
+                continue;
+            }
+            throw new Error(`Could not claim execution work: ${error.message}`);
+        }
+        const job = Array.isArray(data) ? data[0] : data;
+        if (!job) {
+            await pause(1_000);
+            continue;
+        }
+        await runOne({ supabase, nodeKey: workerConfig.nodeKey, signal, heartbeat: sendHeartbeat }, job);
+    }
+}
+
+if (process.argv[1]?.endsWith("test-worker.mjs")) {
+    const controller = new AbortController();
+    process.once("SIGINT", () => controller.abort());
+    process.once("SIGTERM", () => controller.abort());
+    runWorker({ signal: controller.signal }).catch((error) => {
+        process.stderr.write(`${error instanceof Error ? error.message : "Executor worker failed"}\n`);
+        process.exitCode = 1;
+    });
+}

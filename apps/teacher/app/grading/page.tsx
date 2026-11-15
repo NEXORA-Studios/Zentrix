@@ -1,0 +1,123 @@
+import { ArrowRight, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { getLocale } from "@/lib/i18n";
+import { getMessages } from "@/lib/messages";
+import { requireTeacher } from "@/lib/teacher-session";
+
+function one<T>(relation: T | T[] | null | undefined): T | null {
+    if (Array.isArray(relation)) return relation[0] ?? null;
+    return relation ?? null;
+}
+
+function formatDate(value: string, locale: string, timezone: string) {
+    try {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(
+            new Date(value)
+        );
+    } catch {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value));
+    }
+}
+
+export default async function TeacherGradingPage() {
+    const [{ supabase }, locale] = await Promise.all([requireTeacher(), getLocale()]);
+    const copy = getMessages(locale);
+    const nav = [
+        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
+        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
+        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
+        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
+        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+    ];
+    const { data: submissions, error } = await supabase
+        .from("submission_snapshots")
+        .select(
+            "id, student_id, offering_id, task_id, status, created_at, class_course_offerings!inner(id, class_id, name, timezone)"
+        )
+        .eq("status", "completed")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+    const rows = submissions ?? [];
+    const studentIds = [...new Set(rows.map((row) => row.student_id))];
+    const taskIds = [...new Set(rows.map((row) => row.task_id))];
+    const submissionIds = rows.map((row) => row.id);
+    const [profilesResult, tasksResult, feedbackResult] = await Promise.all([
+        studentIds.length
+            ? supabase.from("profiles").select("user_id, display_name").in("user_id", studentIds)
+            : Promise.resolve({ data: [], error: null }),
+        taskIds.length
+            ? supabase.from("tasks").select("id, title, slug").in("id", taskIds)
+            : Promise.resolve({ data: [], error: null }),
+        submissionIds.length
+            ? supabase
+                  .from("grade_feedback")
+                  .select("submission_id, decision, created_at")
+                  .in("submission_id", submissionIds)
+                  .order("created_at", { ascending: false })
+            : Promise.resolve({ data: [], error: null }),
+    ]);
+    const profiles = new Map((profilesResult.data ?? []).map((profile) => [profile.user_id, profile.display_name]));
+    const tasks = new Map((tasksResult.data ?? []).map((task) => [task.id, task]));
+    const feedback = new Map<string, string>();
+    for (const item of feedbackResult.data ?? [])
+        if (!feedback.has(item.submission_id)) feedback.set(item.submission_id, item.decision);
+
+    return (
+        <WorkspaceShell activeHref="/grading" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-7">
+                <header className="flex flex-col gap-1.5">
+                    <h1 className="text-2xl font-semibold">{copy.gradingPage.title}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.gradingPage.subtitle}</p>
+                </header>
+                {error ? (
+                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
+                        {copy.common.error}
+                    </p>
+                ) : rows.length ? (
+                    <ul className="divide-y divide-border border-y border-border">
+                        {rows.map((submission) => {
+                            const offering = one(submission.class_course_offerings);
+                            const task = tasks.get(submission.task_id);
+                            const decision = feedback.get(submission.id);
+                            return (
+                                <li className="flex flex-wrap items-center justify-between gap-4 py-4" key={submission.id}>
+                                    <div className="min-w-0">
+                                        <h2 className="font-medium">{task?.title ?? copy.gradingPage.submission}</h2>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {profiles.get(submission.student_id) ?? "—"} · {offering?.name ?? "—"}
+                                        </p>
+                                        <time className="mt-1 block text-xs text-muted-foreground">
+                                            {formatDate(submission.created_at, locale, offering?.timezone ?? "UTC")}
+                                        </time>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        {decision ? (
+                                            <span className={`z-state z-state-${decision === "passed" ? "good" : "warning"}`}>
+                                                {decision === "passed"
+                                                    ? copy.gradingPage.passed
+                                                    : copy.gradingPage.needsRevision}
+                                            </span>
+                                        ) : (
+                                            <span className="z-state z-state-muted">
+                                                {locale === "en" ? "Needs review" : "待审核"}
+                                            </span>
+                                        )}
+                                        <a
+                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            href={`/grading/${submission.id}`}>
+                                            {copy.gradingPage.open}
+                                            <ArrowRight aria-hidden="true" className="size-4" />
+                                        </a>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.gradingPage.empty}</p>
+                )}
+            </div>
+        </WorkspaceShell>
+    );
+}

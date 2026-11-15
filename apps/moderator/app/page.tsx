@@ -1,19 +1,156 @@
-import { Button } from "@workspace/ui/components/button";
+import {
+    Activity,
+    BookOpenCheck,
+    CalendarDays,
+    CircleUserRound,
+    GraduationCap,
+    LayoutDashboard,
+    Settings2,
+    UsersRound,
+} from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { getLocale } from "@/lib/i18n";
+import { getMessages } from "@/lib/messages";
+import { requireAdmin } from "@/lib/admin-session";
 
-export default function Page() {
+export default async function AdminOverviewPage() {
+    const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
+    const copy = getMessages(locale);
+    const nav = [
+        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
+        { label: copy.nav.users, href: "/users", icon: UsersRound },
+        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
+        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
+        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+    ];
+    const [students, teachers, classes, reviews, nodes, queue, recentEvents] = await Promise.all([
+        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
+        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "teacher").eq("status", "active"),
+        admin.from("classes").select("id", { count: "exact", head: true }).eq("status", "active"),
+        admin.from("course_versions").select("id", { count: "exact", head: true }).eq("status", "in_review"),
+        admin
+            .from("execution_nodes")
+            .select(
+                "node_key, display_name, status, active_sessions, active_tests, cpu_used, cpu_capacity, memory_used_mib, memory_capacity_mib, last_heartbeat_at"
+            )
+            .order("display_name"),
+        admin
+            .from("submission_snapshots")
+            .select("id, status, created_at")
+            .in("status", ["queued", "running", "system_failure"])
+            .order("created_at", { ascending: false })
+            .limit(5),
+        admin
+            .from("audit_events")
+            .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
+            .order("created_at", { ascending: false })
+            .limit(5),
+    ]);
+    const metrics = [
+        { label: copy.overview.metrics.students, value: students.count ?? 0, icon: UsersRound },
+        { label: copy.overview.metrics.teachers, value: teachers.count ?? 0, icon: CircleUserRound },
+        { label: copy.overview.metrics.classes, value: classes.count ?? 0, icon: CalendarDays },
+        { label: copy.overview.metrics.review, value: reviews.count ?? 0, icon: BookOpenCheck },
+    ];
+    const healthyNodes = (nodes.data ?? []).filter((node) => node.status === "healthy").length;
+    const activeSessions = (nodes.data ?? []).reduce((sum, node) => sum + (node.active_sessions ?? 0), 0);
+    const activeTests = (nodes.data ?? []).reduce((sum, node) => sum + (node.active_tests ?? 0), 0);
+    const queueRows = queue.data ?? [];
+    const serviceRows = [
+        { name: copy.overview.db, status: "healthy", note: locale === "en" ? "Admin query completed" : "管理查询已完成" },
+        {
+            name: copy.overview.execution,
+            status:
+                (nodes.data ?? []).length === 0 ? "unavailable" : healthyNodes === nodes.data?.length ? "healthy" : "degraded",
+            note: `${activeSessions} / 30 ${copy.runtime.sessions}`,
+        },
+        {
+            name: copy.overview.queue,
+            status: queueRows.some((row) => row.status === "running") ? "healthy" : "unavailable",
+            note: `${queueRows.filter((row) => row.status === "queued" || row.status === "running").length} ${copy.runtime.queue}`,
+        },
+    ];
+
     return (
-        <div className="flex min-h-svh p-6">
-            <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-                <div>
-                    <h1 className="font-medium">Project ready!</h1>
-                    <p>You may now add components and start building.</p>
-                    <p>We&apos;ve already added the button component for you.</p>
-                    <Button className="mt-2">Button</Button>
-                </div>
-                <div className="font-mono text-xs text-muted-foreground">
-                    (Press <kbd>d</kbd> to toggle dark mode)
+        <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-8">
+                <header className="flex flex-col gap-1.5">
+                    <h1 className="text-2xl font-semibold">{copy.overview.title}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.overview.subtitle}</p>
+                </header>
+                <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+                    {metrics.map(({ label, value, icon: Icon }) => (
+                        <div className="flex items-center gap-3 py-4 sm:px-5 sm:first:pl-0" key={label}>
+                            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-secondary-foreground">
+                                <Icon aria-hidden="true" className="size-4" />
+                            </span>
+                            <div>
+                                <dt className="text-sm text-muted-foreground">{label}</dt>
+                                <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{value}</dd>
+                            </div>
+                        </div>
+                    ))}
+                </dl>
+                <div className="grid grid-cols-1 gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
+                    <section aria-labelledby="runtime-health">
+                        <div className="mb-3 flex items-center gap-2">
+                            <Activity aria-hidden="true" className="size-4 text-muted-foreground" />
+                            <h2 className="text-base font-semibold" id="runtime-health">
+                                {copy.overview.health}
+                            </h2>
+                        </div>
+                        <ul className="divide-y divide-border border-y border-border">
+                            {serviceRows.map((service) => (
+                                <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={service.name}>
+                                    <span className="font-medium">{service.name}</span>
+                                    <span
+                                        className={`z-state z-state-${service.status === "healthy" ? "good" : service.status === "degraded" ? "warning" : "muted"}`}>
+                                        {copy.overview[service.status as keyof typeof copy.overview] as string}
+                                    </span>
+                                    <span className="w-full text-sm text-muted-foreground sm:w-auto">{service.note}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            {locale === "en"
+                                ? `Automated tests running: ${activeTests}.`
+                                : `正在执行的自动测试：${activeTests}。`}
+                        </p>
+                    </section>
+                    <section aria-labelledby="recent-audit">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <h2 className="text-base font-semibold" id="recent-audit">
+                                {copy.settings.audit}
+                            </h2>
+                            <a
+                                className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted"
+                                href="/settings">
+                                {copy.overview.view}
+                            </a>
+                        </div>
+                        {recentEvents.data?.length ? (
+                            <ul className="divide-y divide-border border-y border-border">
+                                {recentEvents.data.map((event) => (
+                                    <li className="py-3" key={event.id}>
+                                        <p className="font-medium">{event.action}</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {event.object_type} · {event.object_id ?? "—"}
+                                        </p>
+                                        <time className="mt-1 block text-xs text-muted-foreground">
+                                            {new Intl.DateTimeFormat(locale, {
+                                                dateStyle: "medium",
+                                                timeStyle: "short",
+                                            }).format(new Date(event.created_at))}
+                                        </time>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noAudit}</p>
+                        )}
+                    </section>
                 </div>
             </div>
-        </div>
+        </WorkspaceShell>
     );
 }

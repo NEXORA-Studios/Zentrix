@@ -1,10 +1,10 @@
 {
-  "extends": "@workspace/typescript-config/react-library.json",
-  "compilerOptions": {
-    "paths": {
-      "@workspace/ui/*": ["./src/*"]
-    }
-  },
-  "include": ["."],
-  "exclude": ["node_modules", "dist"]
+    "extends": "@zentrix/typescript-config/react-library.json",
+    "compilerOptions": {
+        "paths": {
+            "@zentrix/ui/*": ["./src/*"]
+        }
+    },
+    "include": ["."],
+    "exclude": ["node_modules", "dist"]
 }

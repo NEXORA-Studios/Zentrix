@@ -1,0 +1,256 @@
+import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
+import { notFound } from "next/navigation";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { getLocale } from "@/lib/i18n";
+import { messages } from "@/lib/messages";
+import { requireStudent } from "@/lib/student-session";
+import { MarkdownContent } from "@/components/markdown-content";
+import { LessonCheckForm } from "@/components/lesson-check-form";
+
+function one<T>(relation: T | T[] | null | undefined): T | null {
+    if (Array.isArray(relation)) return relation[0] ?? null;
+    return relation ?? null;
+}
+
+type LessonAccess = {
+    lesson_id: string;
+    is_open: boolean;
+    opens_at: string | null;
+    prerequisites_remaining: number;
+};
+
+type AssessmentQuestion = {
+    id: string;
+    kind: "single_choice" | "multiple_choice" | "boolean" | "python";
+    prompt_markdown: string;
+    options: { id: string; label: string }[];
+    points: number;
+    position: number;
+};
+type ObjectiveQuestion = Omit<AssessmentQuestion, "kind"> & { kind: "single_choice" | "multiple_choice" | "boolean" };
+
+function formatDate(value: string, locale: string, timezone: string) {
+    try {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(
+            new Date(value)
+        );
+    } catch {
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value));
+    }
+}
+
+export default async function LessonPage({ params }: { params: Promise<{ offeringId: string; lessonSlug: string }> }) {
+    const [{ offeringId, lessonSlug }, { supabase, profile }, locale] = await Promise.all([
+        params,
+        requireStudent(),
+        getLocale(),
+    ]);
+    const copy = messages[locale];
+    const nav = [
+        { label: copy.nav.home, href: "/", icon: CheckCircle2 },
+        { label: copy.nav.courses, href: "/courses", icon: CheckCircle2 },
+        { label: copy.nav.classes, href: "/classes", icon: CheckCircle2 },
+        { label: copy.nav.profile, href: "/profile", icon: CheckCircle2 },
+    ];
+
+    const { data: offering } = await supabase
+        .from("class_course_offerings")
+        .select("id, name, timezone, course_version_id, classes!inner(id, name), course_versions!inner(title)")
+        .eq("id", offeringId)
+        .maybeSingle();
+    if (!offering) notFound();
+
+    const { data: lesson } = await supabase
+        .from("lessons")
+        .select("id, course_version_id, slug, title, position, required")
+        .eq("course_version_id", offering.course_version_id)
+        .eq("slug", lessonSlug)
+        .maybeSingle();
+    if (!lesson) notFound();
+
+    const { data: accessData } = await supabase.rpc("get_offering_lesson_access", { p_offering_id: offeringId });
+    const access = ((accessData ?? []) as LessonAccess[]).find((item) => item.lesson_id === lesson.id);
+    if (!access) notFound();
+
+    const version = one(offering.course_versions);
+    const classInfo = one(offering.classes);
+    const { data: progress } = await supabase
+        .from("learning_records")
+        .select("completed_at")
+        .eq("student_id", profile.user_id)
+        .eq("offering_id", offeringId)
+        .eq("lesson_id", lesson.id)
+        .maybeSingle();
+
+    if (!access.is_open) {
+        return (
+            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+                <div className="flex flex-col gap-6">
+                    <a
+                        className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        href={`/courses/${offeringId}`}>
+                        <ArrowLeft aria-hidden="true" className="size-4" />
+                        {copy.lesson.back}
+                    </a>
+                    <section aria-labelledby="locked-title" className="border-y border-border py-7">
+                        <div className="flex items-start gap-3">
+                            <LockKeyhole aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                            <div>
+                                <p className="text-sm text-muted-foreground">{classInfo?.name ?? offering.name}</p>
+                                <h1 className="mt-1 text-xl font-semibold" id="locked-title">
+                                    {lesson.title}
+                                </h1>
+                                <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                                    {access.prerequisites_remaining > 0 ? copy.lesson.lockedPrerequisite : copy.home.locked}
+                                </p>
+                                {access.opens_at && new Date(access.opens_at) > new Date() ? (
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        {copy.lesson.opensAt}: {formatDate(access.opens_at, locale, offering.timezone)}
+                                    </p>
+                                ) : null}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </WorkspaceShell>
+        );
+    }
+
+    const [{ data: content }, { data: check }] = await Promise.all([
+        supabase.rpc("get_lesson_content", { p_offering_id: offeringId, p_lesson_id: lesson.id }),
+        supabase.from("lesson_checks").select("id, title, passing_score").eq("lesson_id", lesson.id).maybeSingle(),
+    ]);
+    const { data: questionData } = check
+        ? await supabase
+              .from("assessment_questions")
+              .select("id, kind, prompt_markdown, options, points, position")
+              .eq("check_id", check.id)
+              .order("position")
+        : { data: [] };
+    const questions = (questionData ?? []) as AssessmentQuestion[];
+    const hasProgrammingQuestion = questions.some((question) => question.kind === "python");
+    const quizQuestions = questions.filter((question): question is ObjectiveQuestion => question.kind !== "python");
+    const courseTitle = version?.title ?? offering.name;
+
+    if (content === null || content === undefined) {
+        return (
+            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
+                    {copy.lesson.loadError}
+                </p>
+            </WorkspaceShell>
+        );
+    }
+
+    const courseAssetFolder = `course/${lesson.course_version_id}/lesson/${lesson.id}`;
+    const { data: assetEntries } = await supabase.storage.from("course-content").list(courseAssetFolder, {
+        limit: 100,
+        sortBy: { column: "name", order: "asc" },
+    });
+    const courseAssets = (
+        await Promise.all(
+            (assetEntries ?? [])
+                .filter((file) => file.id)
+                .map(async (file) => {
+                    const { data, error } = await supabase.storage
+                        .from("course-content")
+                        .createSignedUrl(`${courseAssetFolder}/${file.name}`, 60);
+                    return error || !data?.signedUrl ? null : { name: file.name, href: data.signedUrl };
+                })
+        )
+    ).filter((file): file is { name: string; href: string } => file !== null);
+
+    await supabase.from("learning_records").upsert(
+        {
+            student_id: profile.user_id,
+            offering_id: offeringId,
+            lesson_id: lesson.id,
+            last_accessed_at: new Date().toISOString(),
+        },
+        { onConflict: "student_id,offering_id,lesson_id" }
+    );
+
+    return (
+        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
+                <a
+                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    href={`/courses/${offeringId}`}>
+                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    {copy.lesson.back}
+                </a>
+                <header className="flex flex-col gap-1 border-b border-border pb-5">
+                    <p className="text-sm text-muted-foreground">
+                        {courseTitle} · {classInfo?.name ?? offering.name}
+                    </p>
+                    <h1 className="text-2xl font-semibold">{lesson.title}</h1>
+                    {progress?.completed_at ? (
+                        <p className="mt-1 text-sm font-medium text-primary">{copy.lesson.passed}</p>
+                    ) : null}
+                </header>
+                <aside
+                    className="rounded-md border border-border bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground md:hidden"
+                    role="note">
+                    {copy.lesson.computerOnly}
+                </aside>
+                <article aria-label={lesson.title} className="hidden max-w-3xl md:block">
+                    <MarkdownContent source={content} />
+                </article>
+                {courseAssets.length ? (
+                    <section aria-labelledby="lesson-files-heading" className="hidden border-t border-border pt-6 md:block">
+                        <h2 className="mb-3 text-base font-semibold" id="lesson-files-heading">
+                            {copy.lesson.files}
+                        </h2>
+                        <ul className="divide-y divide-border border-y border-border">
+                            {courseAssets.map((file) => (
+                                <li className="flex min-h-12 items-center gap-3 py-2" key={file.name}>
+                                    <Download aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                                    <a
+                                        className="min-w-0 text-sm font-medium break-all text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                        href={file.href}
+                                        rel="noreferrer"
+                                        target="_blank">
+                                        {file.name}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
+                {check ? (
+                    <section aria-labelledby="check-heading" className="hidden border-t border-border pt-6 md:block">
+                        <div className="mb-5">
+                            <h2 className="text-lg font-semibold" id="check-heading">
+                                {check.title || copy.lesson.check}
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">{copy.lesson.check}</p>
+                        </div>
+                        {hasProgrammingQuestion ? (
+                            <p className="mb-4 rounded-md border border-border bg-muted px-4 py-3 text-sm leading-6">
+                                {copy.lesson.programmingCheck}
+                            </p>
+                        ) : null}
+                        {quizQuestions.length && !hasProgrammingQuestion ? (
+                            <LessonCheckForm
+                                checkId={check.id}
+                                copy={{ ...copy.lesson, error: copy.lesson.checkError }}
+                                lessonPath={lessonSlug}
+                                offeringId={offeringId}
+                                questions={quizQuestions.map((question) => ({
+                                    ...question,
+                                    prompt: <MarkdownContent source={question.prompt_markdown} />,
+                                }))}
+                            />
+                        ) : !hasProgrammingQuestion ? (
+                            <p className="text-sm text-muted-foreground">{copy.lesson.emptyCheck}</p>
+                        ) : null}
+                    </section>
+                ) : (
+                    <p className="hidden border-t border-border pt-5 text-sm text-muted-foreground md:block">
+                        {copy.lesson.emptyCheck}
+                    </p>
+                )}
+            </div>
+        </WorkspaceShell>
+    );
+}

@@ -1,0 +1,151 @@
+import {
+    Activity,
+    BookOpenCheck,
+    CircleUserRound,
+    Database,
+    GraduationCap,
+    LayoutDashboard,
+    Settings2,
+    UsersRound,
+} from "lucide-react";
+import { WorkspaceShell } from "@zentrix/app-shell";
+import { RuntimeSettingForm } from "@/components/runtime-forms";
+import { getLocale } from "@/lib/i18n";
+import { getMessages } from "@/lib/messages";
+import { requireAdmin } from "@/lib/admin-session";
+
+export default async function AdminSettingsPage() {
+    const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
+    const copy = getMessages(locale);
+    const nav = [
+        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
+        { label: copy.nav.users, href: "/users", icon: UsersRound },
+        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
+        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
+        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+    ];
+    const [{ data: settings }, { data: events, error }, { data: profiles }] = await Promise.all([
+        admin
+            .from("runtime_settings")
+            .select("setting_key, setting_value, description, updated_by, updated_at")
+            .order("setting_key"),
+        admin
+            .from("audit_events")
+            .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
+            .order("created_at", { ascending: false })
+            .limit(100),
+        admin.from("profiles").select("user_id, display_name, username").limit(500),
+    ]);
+    const names = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.display_name || profile.username]));
+
+    return (
+        <WorkspaceShell activeHref="/settings" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <div className="flex flex-col gap-8">
+                <header className="flex flex-col gap-1.5">
+                    <h1 className="text-2xl font-semibold">{copy.settings.title}</h1>
+                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{copy.settings.subtitle}</p>
+                </header>
+                <section aria-labelledby="retention-heading" className="border-y border-border py-4">
+                    <div className="flex items-start gap-3">
+                        <Database aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                        <div className="flex flex-col gap-2">
+                            <p className="text-sm leading-6" id="retention-heading">
+                                {copy.settings.retention}
+                            </p>
+                            <p className="text-sm leading-6 text-muted-foreground">{copy.settings.backup}</p>
+                        </div>
+                    </div>
+                </section>
+                <section aria-labelledby="runtime-settings-heading">
+                    <div className="mb-3 flex items-center gap-2">
+                        <Settings2 aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="runtime-settings-heading">
+                            {copy.settings.settings}
+                        </h2>
+                    </div>
+                    {settings?.length ? (
+                        <dl className="divide-y divide-border border-y border-border">
+                            {settings.map((setting) => (
+                                <div className="grid gap-2 py-3 sm:grid-cols-[minmax(12rem,1fr)_2fr]" key={setting.setting_key}>
+                                    <dt className="font-mono text-sm">
+                                        {setting.setting_key}
+                                        <p className="mt-1 font-sans text-xs text-muted-foreground">{setting.description}</p>
+                                    </dt>
+                                    <dd>
+                                        <pre className="font-mono text-xs break-all whitespace-pre-wrap">
+                                            {JSON.stringify(setting.setting_value, null, 2)}
+                                        </pre>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {names.get(setting.updated_by ?? "") ?? "—"} ·{" "}
+                                            {new Intl.DateTimeFormat(locale, {
+                                                dateStyle: "medium",
+                                                timeStyle: "short",
+                                            }).format(new Date(setting.updated_at))}
+                                        </p>
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ) : (
+                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noSettings}</p>
+                    )}
+                    <RuntimeSettingForm copy={copy} />
+                </section>
+                <section aria-labelledby="audit-heading" className="border-t border-border pt-6">
+                    <div className="mb-3 flex items-center gap-2">
+                        <Activity aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <h2 className="text-base font-semibold" id="audit-heading">
+                            {copy.settings.audit}
+                        </h2>
+                    </div>
+                    {error ? (
+                        <p className="text-sm text-destructive" role="alert">
+                            {copy.common.error}
+                        </p>
+                    ) : events?.length ? (
+                        <div className="overflow-x-auto border-y border-border">
+                            <table className="w-full min-w-[54rem] text-left text-sm">
+                                <thead>
+                                    <tr className="text-xs text-muted-foreground">
+                                        <th className="px-3 py-2">{copy.settings.time}</th>
+                                        <th className="px-3 py-2">{copy.settings.actor}</th>
+                                        <th className="px-3 py-2">{copy.settings.action}</th>
+                                        <th className="px-3 py-2">{copy.settings.object}</th>
+                                        <th className="px-3 py-2">{copy.settings.result}</th>
+                                        <th className="px-3 py-2">{copy.settings.reason}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {events.map((event) => (
+                                        <tr className="border-t border-border align-top" key={event.id}>
+                                            <td className="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground">
+                                                {new Intl.DateTimeFormat(locale, {
+                                                    dateStyle: "medium",
+                                                    timeStyle: "short",
+                                                }).format(new Date(event.created_at))}
+                                            </td>
+                                            <td className="px-3 py-3">{names.get(event.actor_id ?? "") ?? "—"}</td>
+                                            <td className="px-3 py-3 font-medium">{event.action}</td>
+                                            <td className="px-3 py-3 text-xs">
+                                                {event.object_type}
+                                                <span className="ml-1 font-mono text-muted-foreground">
+                                                    {event.object_id ?? ""}
+                                                </span>
+                                            </td>
+                                            <td className="px-3 py-3">{event.result}</td>
+                                            <td className="max-w-xs px-3 py-3 text-xs whitespace-pre-wrap text-muted-foreground">
+                                                {event.reason ?? "—"}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noAudit}</p>
+                    )}
+                </section>
+            </div>
+        </WorkspaceShell>
+    );
+}
