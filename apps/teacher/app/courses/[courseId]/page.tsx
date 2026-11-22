@@ -1,3 +1,8 @@
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/ui/components/button";
 import { ArrowLeft, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, NotebookPen, Settings2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
@@ -80,9 +85,9 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
     if (error || !data) {
         return (
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                    {copy.coursesPage.detailError}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.coursesPage.detailError}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -100,9 +105,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
     return (
         <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="flex flex-col gap-7">
-                <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    href="/courses">
+                <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/courses">
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.common.back}
                 </a>
@@ -114,16 +117,22 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                         <h1 className="text-2xl font-semibold">{detail.course.title}</h1>
                         <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{detail.course.summary}</p>
                     </div>
-                    <span
-                        className={`z-state z-state-${detail.course.status === "published" ? "good" : detail.course.status === "in_review" ? "warning" : "muted"}`}>
+                    <Badge
+                        variant={
+                            detail.course.status === "published"
+                                ? "default"
+                                : detail.course.status === "in_review"
+                                  ? "destructive"
+                                  : "secondary"
+                        }>
                         {status}
-                    </span>
+                    </Badge>
                 </header>
 
                 {!editable && !canStartVersion ? (
-                    <p className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
-                        {copy.coursesPage.editLocked}
-                    </p>
+                    <Alert role="note">
+                        <AlertDescription>{copy.coursesPage.editLocked}</AlertDescription>
+                    </Alert>
                 ) : null}
                 {canStartVersion ? (
                     <section aria-labelledby="new-version-heading" className="border-t border-border pt-6">
@@ -203,21 +212,25 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                     </div>
                                 ))
                             ) : (
-                                <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                                    {copy.coursesPage.noLessons}
-                                </p>
+                                <Empty>
+                                    <EmptyHeader>
+                                        <EmptyDescription>{copy.coursesPage.noLessons}</EmptyDescription>
+                                    </EmptyHeader>
+                                </Empty>
                             )}
-                            <details className="border-t border-border pt-3">
-                                <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                            <Collapsible className="border-t border-border pt-3">
+                                <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                     <NotebookPen aria-hidden="true" className="size-4" />
                                     {copy.coursesPage.lessonForm.new}
-                                </summary>
-                                <LessonForm
-                                    copy={editorCopy}
-                                    position={detail.lessons.length + 1}
-                                    versionId={detail.version.id}
-                                />
-                            </details>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent keepMounted>
+                                    <LessonForm
+                                        copy={editorCopy}
+                                        position={detail.lessons.length + 1}
+                                        versionId={detail.version.id}
+                                    />
+                                </CollapsibleContent>
+                            </Collapsible>
                         </section>
 
                         <section aria-labelledby="tasks-heading" className="border-t border-border pt-6">
@@ -243,17 +256,25 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                     </div>
                                 ))
                             ) : (
-                                <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                                    {copy.coursesPage.noTasks}
-                                </p>
+                                <Empty>
+                                    <EmptyHeader>
+                                        <EmptyDescription>{copy.coursesPage.noTasks}</EmptyDescription>
+                                    </EmptyHeader>
+                                </Empty>
                             )}
-                            <details className="border-t border-border pt-3">
-                                <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                            <Collapsible className="border-t border-border pt-3">
+                                <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                     <NotebookPen aria-hidden="true" className="size-4" />
                                     {copy.coursesPage.taskForm.new}
-                                </summary>
-                                <TaskForm copy={editorCopy} position={detail.tasks.length + 1} versionId={detail.version.id} />
-                            </details>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent keepMounted>
+                                    <TaskForm
+                                        copy={editorCopy}
+                                        position={detail.tasks.length + 1}
+                                        versionId={detail.version.id}
+                                    />
+                                </CollapsibleContent>
+                            </Collapsible>
                         </section>
 
                         <section aria-labelledby="validation-heading" className="border-t border-border pt-6">

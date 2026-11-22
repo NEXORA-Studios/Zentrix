@@ -1,3 +1,7 @@
+import { Progress } from "@zentrix/ui/components/progress";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
@@ -29,9 +33,9 @@ export default async function StudentCoursesPage() {
     if (error) {
         return (
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                    {copy.common.error}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.common.error}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -93,27 +97,23 @@ export default async function StudentCoursesPage() {
                                             </div>
                                         </div>
                                         <a
-                                            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "default", className: "min-h-11" })}
                                             href={`/courses/${item.id}`}>
                                             {copy.courses.open}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     </div>
-                                    <div
-                                        aria-label={`${progress}%`}
-                                        aria-valuemax={100}
-                                        aria-valuemin={0}
-                                        aria-valuenow={progress}
-                                        className="mt-4 ml-13 h-1.5 overflow-hidden rounded-full bg-muted"
-                                        role="progressbar">
-                                        <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-                                    </div>
+                                    <Progress aria-label={`${progress}%`} value={progress} className="mt-4 ml-13" />
                                 </li>
                             );
                         })}
                     </ul>
                 ) : (
-                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.courses.empty}</p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.courses.empty}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 )}
             </div>
         </WorkspaceShell>

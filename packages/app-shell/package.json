@@ -14,6 +14,9 @@
         "./locale": "./src/locale.ts",
         "./styles.css": "./src/index.css"
     },
+    "dependencies": {
+        "@zentrix/ui": "workspace:*"
+    },
     "peerDependencies": {
         "lucide-react": ">=0.500.0",
         "next-themes": ">=0.4.0",

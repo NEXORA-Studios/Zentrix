@@ -1,3 +1,7 @@
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
 import {
     ArrowRight,
     BookOpenCheck,
@@ -123,9 +127,9 @@ export default async function TeacherHome() {
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.subtitle}</p>
                 </header>
                 {error ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
                 <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     {metrics.map((metric) => (
@@ -147,9 +151,7 @@ export default async function TeacherHome() {
                                     {copy.review}
                                 </h2>
                             </div>
-                            <a
-                                className="inline-flex min-h-10 items-center rounded-md px-2 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                href="/grading">
+                            <a className={buttonVariants({ variant: "ghost", className: "min-h-10" })} href="/grading">
                                 {copy.viewAll}
                             </a>
                         </div>
@@ -173,22 +175,30 @@ export default async function TeacherHome() {
                                                     {formatDate(submission.created_at, locale, offering?.timezone ?? "UTC")}
                                                 </time>
                                             </div>
-                                            <span
-                                                className={`z-state z-state-${test?.status === "passed" ? "good" : test?.status === "system_failure" ? "warning" : "muted"}`}>
+                                            <Badge
+                                                variant={
+                                                    test?.status === "passed"
+                                                        ? "default"
+                                                        : test?.status === "system_failure"
+                                                          ? "destructive"
+                                                          : "secondary"
+                                                }>
                                                 {test?.status === "passed"
                                                     ? copy.statusLabels.passed
                                                     : test?.status === "system_failure"
                                                       ? copy.gradingPage.failure
                                                       : copy.statusLabels.review}
-                                            </span>
+                                            </Badge>
                                         </li>
                                     );
                                 })}
                             </ul>
                         ) : (
-                            <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                                {copy.gradingPage.empty}
-                            </p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         )}
                         {platformFailures.length ? (
                             <div className="mt-5">
@@ -203,7 +213,7 @@ export default async function TeacherHome() {
                                                 {studentNames.get(submission.student_id) ?? "—"}
                                             </span>
                                             <span className="text-muted-foreground">{copy.gradingPage.failure}</span>
-                                            <a className="text-primary hover:underline" href={`/grading/${submission.id}`}>
+                                            <a className={buttonVariants({ variant: "link" })} href={`/grading/${submission.id}`}>
                                                 {copy.gradingPage.open}
                                             </a>
                                         </li>
@@ -226,7 +236,7 @@ export default async function TeacherHome() {
                                         <span className="font-medium">{classInfo.name}</span>
                                         <a
                                             aria-label={`${copy.classesPage.detail}: ${classInfo.name}`}
-                                            className="grid size-10 place-items-center rounded-md text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "ghost", size: "icon", className: "size-10" })}
                                             href="/classes">
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
@@ -234,9 +244,11 @@ export default async function TeacherHome() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                                {copy.classesPage.empty}
-                            </p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.classesPage.empty}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         )}
                     </section>
                 </div>

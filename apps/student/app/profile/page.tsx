@@ -1,3 +1,4 @@
+import { Button } from "@zentrix/ui/components/button";
 import { CircleUserRound, GraduationCap, LogOut, UsersRound, BookOpen } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { signOutAction } from "@/app/actions/auth";
@@ -31,12 +32,10 @@ export default async function StudentProfilePage() {
                     <dd className="py-3 font-medium sm:py-4">{copy.profile.student}</dd>
                 </dl>
                 <form action={signOutAction}>
-                    <button
-                        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        type="submit">
-                        <LogOut aria-hidden="true" className="size-4" />
+                    <Button variant="outline" className="min-h-11" type="submit">
+                        <LogOut aria-hidden="true" data-icon="inline-start" />
                         {copy.profile.signOut}
-                    </button>
+                    </Button>
                 </form>
             </div>
         </WorkspaceShell>

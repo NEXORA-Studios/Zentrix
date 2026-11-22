@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(30);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -143,6 +143,10 @@ select is(
     (select count(*)::int from public.grade_feedback where submission_id = '60000000-0000-0000-0000-000000000201'),
     1, 'grading action appends feedback history'
 );
+select is(
+    (select grading_rubric -> 'criteria' -> 0 ->> 'id' from public.teacher_get_submission_task('60000000-0000-0000-0000-000000000201')),
+    'correctness', 'assigned teacher can read the rubric for the submitted task'
+);
 set local role postgres;
 insert into public.tasks (id, course_version_id, slug, kind, title, position, environment_key, notebook_template, grading_rubric)
 values (
@@ -178,6 +182,16 @@ select throws_ok(
 select throws_ok(
     $$select * from public.teacher_grade_submission('60000000-0000-0000-0000-000000000201', '{}'::jsonb, 80, 'Unauthorized', 'needs_revision'::public.feedback_decision, 'test')$$,
     '42501', null, 'teacher cannot grade a submission outside assigned classes'
+);
+
+select is(
+    (select count(*)::int from public.teacher_get_submission_task('60000000-0000-0000-0000-000000000201')),
+    0, 'unassigned teacher cannot read submission task metadata'
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000203', true);
+select is(
+    (select count(*)::int from public.teacher_get_submission_task('60000000-0000-0000-0000-000000000201')),
+    0, 'student cannot read teacher metadata even for their own submission'
 );
 
 select * from finish();

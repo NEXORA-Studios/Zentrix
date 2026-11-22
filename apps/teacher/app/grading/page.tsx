@@ -1,3 +1,7 @@
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
@@ -71,9 +75,9 @@ export default async function TeacherGradingPage() {
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.gradingPage.subtitle}</p>
                 </header>
                 {error ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : rows.length ? (
                     <ul className="divide-y divide-border border-y border-border">
                         {rows.map((submission) => {
@@ -93,18 +97,16 @@ export default async function TeacherGradingPage() {
                                     </div>
                                     <div className="flex items-center gap-3">
                                         {decision ? (
-                                            <span className={`z-state z-state-${decision === "passed" ? "good" : "warning"}`}>
+                                            <Badge variant={decision === "passed" ? "default" : "destructive"}>
                                                 {decision === "passed"
                                                     ? copy.gradingPage.passed
                                                     : copy.gradingPage.needsRevision}
-                                            </span>
+                                            </Badge>
                                         ) : (
-                                            <span className="z-state z-state-muted">
-                                                {locale === "en" ? "Needs review" : "待审核"}
-                                            </span>
+                                            <Badge variant="secondary">{locale === "en" ? "Needs review" : "待审核"}</Badge>
                                         )}
                                         <a
-                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/grading/${submission.id}`}>
                                             {copy.gradingPage.open}
                                             <ArrowRight aria-hidden="true" className="size-4" />
@@ -115,7 +117,11 @@ export default async function TeacherGradingPage() {
                         })}
                     </ul>
                 ) : (
-                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.gradingPage.empty}</p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 )}
             </div>
         </WorkspaceShell>

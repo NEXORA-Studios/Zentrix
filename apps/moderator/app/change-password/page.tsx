@@ -1,3 +1,4 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { LocaleToggle, ThemeToggle } from "@zentrix/app-shell";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { getLocale } from "@/lib/i18n";
@@ -28,17 +29,21 @@ export default async function ModeratorChangePasswordPage() {
                 </div>
             </header>
             <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-lg items-center px-5 py-10">
-                <section
+                <Card
                     aria-labelledby="change-password-title"
-                    className="w-full rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="mb-7">
-                        <h1 className="text-xl font-semibold" id="change-password-title">
-                            {copy.changePassword.title}
-                        </h1>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.changePassword.subtitle}</p>
-                    </div>
-                    <ChangePasswordForm copy={copy} />
-                </section>
+                    className="w-full [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
+                    <CardHeader>
+                        <CardTitle>
+                            <h1 className="text-xl font-semibold" id="change-password-title">
+                                {copy.changePassword.title}
+                            </h1>
+                        </CardTitle>
+                        <CardDescription>{copy.changePassword.subtitle}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4">
+                        <ChangePasswordForm copy={copy} />
+                    </CardContent>
+                </Card>
             </div>
         </main>
     );

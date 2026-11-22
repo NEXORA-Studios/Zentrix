@@ -1,3 +1,10 @@
+import { Button } from "@zentrix/ui/components/button";
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import { Activity, Box, Gauge, LayoutDashboard, Settings2, ShieldCheck, UsersRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { EnvironmentForm, RuntimeSettingForm } from "@/components/runtime-forms";
@@ -93,9 +100,9 @@ export default async function AdminRuntimePage() {
                     <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{copy.runtime.subtitle}</p>
                 </header>
                 {environmentError ? (
-                    <p className="text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
                 <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <div className="py-4 sm:px-5 sm:first:pl-0">
@@ -128,8 +135,8 @@ export default async function AdminRuntimePage() {
                     {environments.length ? (
                         <div className="divide-y divide-border border-y border-border">
                             {environments.map((environment) => (
-                                <details className="py-3" key={environment.environment_key}>
-                                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-3">
+                                <Collapsible className="py-3" key={environment.environment_key}>
+                                    <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                         <span className="min-w-0">
                                             <strong>{environment.display_name}</strong>
                                             <span className="ml-2 font-mono text-xs text-muted-foreground">
@@ -139,38 +146,45 @@ export default async function AdminRuntimePage() {
                                                 Python {environment.python_version} · {environment.category}
                                             </span>
                                         </span>
-                                        <span
-                                            className={`z-state z-state-${environment.status === "active" ? "good" : "warning"}`}>
+                                        <Badge variant={environment.status === "active" ? "default" : "destructive"}>
                                             {environment.status === "active"
                                                 ? copy.runtime.active
                                                 : environment.status === "retired"
                                                   ? copy.runtime.retired
                                                   : copy.runtime.unverified}
-                                        </span>
-                                    </summary>
-                                    <div className="mt-3 flex flex-col gap-2 border-l-2 border-border pl-4">
-                                        <code className="text-xs break-all">{environment.image_digest}</code>
-                                        <pre className="max-h-56 overflow-auto rounded-md border border-border bg-muted p-3 text-xs">
-                                            {environment.dependency_lock}
-                                        </pre>
-                                        <time className="text-xs text-muted-foreground">
-                                            {formatDate(environment.created_at, locale)}
-                                        </time>
-                                    </div>
-                                </details>
+                                        </Badge>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent keepMounted>
+                                        <div className="mt-3 flex flex-col gap-2 border-l-2 border-border pl-4">
+                                            <code className="text-xs break-all">{environment.image_digest}</code>
+                                            <CodeBlock size="sm" className="max-h-56">
+                                                <CodeBlockContent className="max-h-56">
+                                                    {environment.dependency_lock}
+                                                </CodeBlockContent>
+                                            </CodeBlock>
+                                            <time className="text-xs text-muted-foreground">
+                                                {formatDate(environment.created_at, locale)}
+                                            </time>
+                                        </div>
+                                    </CollapsibleContent>
+                                </Collapsible>
                             ))}
                         </div>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                            {copy.runtime.noEnvironments}
-                        </p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.runtime.noEnvironments}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
-                    <details className="mt-3">
-                        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-md px-2 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+                    <Collapsible className="mt-3">
+                        <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                             {copy.runtime.saveEnvironment}
-                        </summary>
-                        <EnvironmentForm copy={copy} />
-                    </details>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent keepMounted>
+                            <EnvironmentForm copy={copy} />
+                        </CollapsibleContent>
+                    </Collapsible>
                 </section>
 
                 <section aria-labelledby="nodes-heading" className="border-t border-border pt-6">
@@ -182,28 +196,34 @@ export default async function AdminRuntimePage() {
                     </div>
                     {nodes.length ? (
                         <div className="overflow-x-auto border-y border-border">
-                            <table className="w-full min-w-[50rem] text-left text-sm">
-                                <thead>
-                                    <tr className="text-xs text-muted-foreground">
-                                        <th className="px-3 py-2">{copy.runtime.nodeName}</th>
-                                        <th className="px-3 py-2">{copy.runtime.nodeStatus}</th>
-                                        <th className="px-3 py-2">{copy.runtime.cpu}</th>
-                                        <th className="px-3 py-2">{copy.runtime.memory}</th>
-                                        <th className="px-3 py-2">{copy.runtime.disk}</th>
-                                        <th className="px-3 py-2">{copy.runtime.security}</th>
-                                        <th className="px-3 py-2">{copy.runtime.heartbeat}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                            <Table className="w-full min-w-[50rem] text-left text-sm">
+                                <TableHeader>
+                                    <TableRow className="text-xs text-muted-foreground">
+                                        <TableHead className="px-3 py-2">{copy.runtime.nodeName}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.nodeStatus}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.cpu}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.memory}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.disk}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.security}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.runtime.heartbeat}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {nodes.map((node) => (
-                                        <tr className="border-t border-border" key={node.node_key}>
-                                            <td className="px-3 py-3">
+                                        <TableRow className="border-t border-border" key={node.node_key}>
+                                            <TableCell className="px-3 py-3">
                                                 <p className="font-medium">{node.display_name}</p>
                                                 <p className="mt-1 font-mono text-xs text-muted-foreground">{node.node_key}</p>
-                                            </td>
-                                            <td className="px-3 py-3">
-                                                <span
-                                                    className={`z-state z-state-${node.status === "healthy" ? "good" : node.status === "offline" ? "warning" : "muted"}`}>
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">
+                                                <Badge
+                                                    variant={
+                                                        node.status === "healthy"
+                                                            ? "default"
+                                                            : node.status === "offline"
+                                                              ? "destructive"
+                                                              : "secondary"
+                                                    }>
                                                     {node.status === "healthy"
                                                         ? copy.overview.healthy
                                                         : node.status === "offline"
@@ -211,36 +231,42 @@ export default async function AdminRuntimePage() {
                                                           : node.status === "degraded"
                                                             ? copy.overview.degraded
                                                             : copy.overview.unavailable}
-                                                </span>
-                                            </td>
-                                            <td className="px-3 py-3 tabular-nums">
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 tabular-nums">
                                                 {node.cpu_used}/{node.cpu_capacity}
-                                            </td>
-                                            <td className="px-3 py-3 tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 tabular-nums">
                                                 {node.memory_used_mib}/{node.memory_capacity_mib} MiB
-                                            </td>
-                                            <td className="px-3 py-3 tabular-nums">{node.disk_capacity_mib} MiB</td>
-                                            <td className="px-3 py-3">
-                                                <span
-                                                    className={`z-state z-state-${hasCurrentSecurityAttestation(node) ? "good" : "warning"}`}>
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 tabular-nums">
+                                                {node.disk_capacity_mib} MiB
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">
+                                                <Badge
+                                                    variant={hasCurrentSecurityAttestation(node) ? "default" : "destructive"}>
                                                     {hasCurrentSecurityAttestation(node)
                                                         ? copy.runtime.attested
                                                         : copy.runtime.unverified}
-                                                </span>
+                                                </Badge>
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {formatDate(node.last_security_check_at, locale)}
                                                 </p>
-                                            </td>
-                                            <td className="px-3 py-3 text-xs text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 text-xs text-muted-foreground">
                                                 {formatDate(node.last_heartbeat_at, locale)}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.runtime.noNodes}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.runtime.noNodes}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
 
@@ -264,10 +290,9 @@ export default async function AdminRuntimePage() {
                                         <span className="font-mono text-xs">
                                             {item.id.slice(0, 8)} · {offering?.name ?? "—"}
                                         </span>
-                                        <span
-                                            className={`z-state z-state-${item.status === "system_failure" ? "warning" : "muted"}`}>
+                                        <Badge variant={item.status === "system_failure" ? "destructive" : "secondary"}>
                                             {item.status}
-                                        </span>
+                                        </Badge>
                                         <time className="text-xs text-muted-foreground">
                                             {formatDate(item.created_at, locale)}
                                         </time>
@@ -276,7 +301,11 @@ export default async function AdminRuntimePage() {
                             })}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.runtime.noQueue}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.runtime.noQueue}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                     {failures.length ? (
                         <p className="text-warning mt-3 text-sm">
@@ -298,9 +327,9 @@ export default async function AdminRuntimePage() {
                                         <p className="mt-1 font-sans text-xs text-muted-foreground">{setting.description}</p>
                                     </dt>
                                     <dd>
-                                        <pre className="font-mono text-xs break-all whitespace-pre-wrap">
-                                            {JSON.stringify(setting.setting_value)}
-                                        </pre>
+                                        <CodeBlock size="sm">
+                                            <CodeBlockContent wrap>{JSON.stringify(setting.setting_value)}</CodeBlockContent>
+                                        </CodeBlock>
                                     </dd>
                                 </div>
                             ))}

@@ -1,3 +1,11 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Button } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Input } from "@zentrix/ui/components/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import { CircleUserRound, GraduationCap, ShieldCheck, UsersRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { AccountStatusForm } from "@/components/account-status-form";
@@ -78,28 +86,28 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                         <h1 className="text-2xl font-semibold">{copy.users.title}</h1>
                         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.users.subtitle}</p>
                     </div>
-                    <form action="/users" className="flex min-h-11 items-center gap-2">
-                        <label className="sr-only" htmlFor="admin-search">
-                            {copy.users.username}
-                        </label>
-                        <input
-                            className="min-h-11 w-56 max-w-full rounded-md border border-input bg-background px-3 text-sm"
-                            defaultValue={query}
-                            id="admin-search"
-                            name="q"
-                            placeholder={copy.users.username}
-                        />
-                        <button
-                            className="min-h-11 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted"
-                            type="submit">
-                            {locale === "en" ? "Search" : "搜索"}
-                        </button>
+                    <form action="/users" className="relative w-full sm:w-72">
+                        <FieldGroup className="min-h-11 flex-row items-center gap-2">
+                            <FieldLabel className="sr-only" htmlFor="admin-search">
+                                {copy.users.username}
+                            </FieldLabel>
+                            <Input
+                                className="min-h-11 min-w-0 flex-1"
+                                defaultValue={query}
+                                id="admin-search"
+                                name="q"
+                                placeholder={copy.users.username}
+                            />
+                            <Button variant="outline" className="min-h-11" type="submit">
+                                {locale === "en" ? "Search" : "搜索"}
+                            </Button>
+                        </FieldGroup>
                     </form>
                 </header>
                 {error ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
 
                 <section aria-labelledby="account-list-heading">
@@ -111,39 +119,40 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     </div>
                     {profiles.length ? (
                         <div className="overflow-x-auto border-y border-border">
-                            <table className="w-full min-w-[54rem] text-left text-sm">
-                                <thead>
-                                    <tr className="text-xs text-muted-foreground">
-                                        <th className="px-3 py-2">{copy.users.username}</th>
-                                        <th className="px-3 py-2">{copy.users.displayName}</th>
-                                        <th className="px-3 py-2">{copy.users.role}</th>
-                                        <th className="px-3 py-2">{copy.users.status}</th>
-                                        <th className="px-3 py-2">{copy.users.created}</th>
-                                        <th className="px-3 py-2" />
-                                    </tr>
-                                </thead>
-                                <tbody>
+                            <Table className="w-full min-w-[54rem] text-left text-sm">
+                                <TableHeader>
+                                    <TableRow className="text-xs text-muted-foreground">
+                                        <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.users.status}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.users.created}</TableHead>
+                                        <TableHead className="px-3 py-2" />
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {profiles.map((person) => (
-                                        <tr className="border-t border-border align-top" key={person.user_id}>
-                                            <td className="px-3 py-3 font-mono text-xs break-all">{person.username}</td>
-                                            <td className="px-3 py-3 font-medium">{person.display_name}</td>
-                                            <td className="px-3 py-3">
+                                        <TableRow className="border-t border-border align-top" key={person.user_id}>
+                                            <TableCell className="px-3 py-3 font-mono text-xs break-all">
+                                                {person.username}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 font-medium">{person.display_name}</TableCell>
+                                            <TableCell className="px-3 py-3">
                                                 {person.role === "admin" ? copy.role : copy.users.roles[person.role]}
-                                            </td>
-                                            <td className="px-3 py-3">
-                                                <span
-                                                    className={`z-state z-state-${person.status === "active" ? "good" : "muted"}`}>
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">
+                                                <Badge variant={person.status === "active" ? "default" : "secondary"}>
                                                     {person.status === "active" ? copy.common.active : copy.common.disabled}
-                                                </span>
-                                            </td>
-                                            <td className="px-3 py-3 text-xs text-muted-foreground">
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 text-xs text-muted-foreground">
                                                 <time dateTime={person.created_at}>
                                                     {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
                                                         new Date(person.created_at)
                                                     )}
                                                 </time>
-                                            </td>
-                                            <td className="px-3 py-3">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">
                                                 <div className="flex min-w-48 flex-col gap-2">
                                                     {person.role !== "admin" ? (
                                                         <>
@@ -158,14 +167,18 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                                         <span className="text-xs text-muted-foreground">{copy.role}</span>
                                                     )}
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     ) : !error ? (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.users.noUsers}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.users.noUsers}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     ) : null}
                 </section>
 
@@ -208,8 +221,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                     .filter((row) => row.class_id === classInfo.id)
                                     .map((row) => row.teacher_id);
                                 return (
-                                    <details className="border-t border-border py-4" key={classInfo.id}>
-                                        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-ring">
+                                    <Collapsible className="border-t border-border py-4" key={classInfo.id}>
+                                        <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                             <span>
                                                 <strong>{classInfo.name}</strong>
                                                 <span className="ml-3 text-sm text-muted-foreground">
@@ -219,21 +232,27 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                             <span className="text-sm text-muted-foreground">
                                                 {currentStudents.length} {copy.users.assignStudent}
                                             </span>
-                                        </summary>
-                                        <MembershipForm
-                                            classId={classInfo.id}
-                                            copy={copy}
-                                            currentStudentIds={currentStudents}
-                                            currentTeacherIds={currentTeachers}
-                                            students={students}
-                                            teachers={teachers}
-                                        />
-                                    </details>
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent keepMounted>
+                                            <MembershipForm
+                                                classId={classInfo.id}
+                                                copy={copy}
+                                                currentStudentIds={currentStudents}
+                                                currentTeacherIds={currentTeachers}
+                                                students={students}
+                                                teachers={teachers}
+                                            />
+                                        </CollapsibleContent>
+                                    </Collapsible>
                                 );
                             })}
                         </div>
                     ) : (
-                        <p className="border-b border-border py-4 text-sm text-muted-foreground">{copy.users.noClasses}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.users.noClasses}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

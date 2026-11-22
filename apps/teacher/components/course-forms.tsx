@@ -1,6 +1,15 @@
 "use client";
 
-import { LoaderCircle, Save } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Card, CardContent } from "@zentrix/ui/components/card";
+import { Checkbox } from "@zentrix/ui/components/checkbox";
+import { Button } from "@zentrix/ui/components/button";
+import { Input } from "@zentrix/ui/components/input";
+import { Spinner } from "@zentrix/ui/components/spinner";
+import { Textarea } from "@zentrix/ui/components/textarea";
+import { Save } from "lucide-react";
 import { useActionState } from "react";
 import {
     saveCourseAction,
@@ -70,15 +79,15 @@ type CourseCopy = {
 function FormNotice({ state, copy }: { state: TeacherActionState; copy: CourseCopy }) {
     if (state.error)
         return (
-            <p className="text-sm text-destructive" role="alert">
-                {copy.common.saveFailed}
-            </p>
+            <Alert variant="destructive" role="alert">
+                <AlertDescription>{copy.common.saveFailed}</AlertDescription>
+            </Alert>
         );
     if (state.success)
         return (
-            <p aria-live="polite" className="text-sm text-primary" role="status">
-                {copy.success}
-            </p>
+            <Alert role="status" aria-live="polite">
+                <AlertDescription>{copy.success}</AlertDescription>
+            </Alert>
         );
     return null;
 }
@@ -94,71 +103,54 @@ export function CourseInfoForm({
 }) {
     const [state, action, pending] = useActionState(saveCourseAction, {});
     return (
-        <form action={action} className="grid gap-4 sm:grid-cols-2">
-            <input name="courseId" type="hidden" value={courseId} />
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.form.title}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={initial.title}
-                    maxLength={180}
-                    name="title"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.form.slug}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-mono font-normal"
-                    defaultValue={initial.slug}
-                    maxLength={100}
-                    name="slug"
-                    pattern="[a-z0-9-]{2,100}"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">
-                {copy.form.summary}
-                <textarea
-                    className="min-h-20 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                    defaultValue={initial.summary}
-                    maxLength={4000}
-                    name="summary"
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.form.versionTitle}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={initial.versionTitle}
-                    maxLength={180}
-                    name="versionTitle"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">
-                {copy.form.description}
-                <textarea
-                    className="min-h-28 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                    defaultValue={initial.description}
-                    maxLength={10000}
-                    name="description"
-                />
-            </label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.form.save}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+        <form action={action}>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <input name="courseId" type="hidden" value={courseId} />
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.form.title}
+                    <Input className="min-h-11" defaultValue={initial.title} maxLength={180} name="title" required />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.form.slug}
+                    <Input
+                        className="min-h-11 font-mono"
+                        defaultValue={initial.slug}
+                        maxLength={100}
+                        name="slug"
+                        pattern="[a-z0-9\-]{2,100}"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
+                    {copy.form.summary}
+                    <Textarea className="min-h-20" defaultValue={initial.summary} maxLength={4000} name="summary" />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.form.versionTitle}
+                    <Input
+                        className="min-h-11"
+                        defaultValue={initial.versionTitle}
+                        maxLength={180}
+                        name="versionTitle"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
+                    {copy.form.description}
+                    <Textarea className="min-h-28" defaultValue={initial.description} maxLength={10000} name="description" />
+                </FieldLabel>
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                    <Button className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.form.save}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -174,41 +166,29 @@ export function CourseVersionInfoForm({
 }) {
     const [state, action, pending] = useActionState(saveCourseVersionAction, {});
     return (
-        <form action={action} className="grid gap-4 sm:grid-cols-2">
-            <input name="versionId" type="hidden" value={versionId} />
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.versionForm.title}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={initial.title}
-                    maxLength={180}
-                    name="title"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">
-                {copy.versionForm.description}
-                <textarea
-                    className="min-h-28 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                    defaultValue={initial.description}
-                    maxLength={10000}
-                    name="description"
-                />
-            </label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.versionForm.save}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+        <form action={action}>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <input name="versionId" type="hidden" value={versionId} />
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.versionForm.title}
+                    <Input className="min-h-11" defaultValue={initial.title} maxLength={180} name="title" required />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
+                    {copy.versionForm.description}
+                    <Textarea className="min-h-28" defaultValue={initial.description} maxLength={10000} name="description" />
+                </FieldLabel>
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                    <Button className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.versionForm.save}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -224,40 +204,29 @@ export function CreateVersionForm({
 }) {
     const [state, action, pending] = useActionState(createCourseVersionAction, {});
     return (
-        <form action={action} className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-            <input name="courseId" type="hidden" value={courseId} />
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.versionForm.title}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={initialTitle}
-                    maxLength={180}
-                    name="title"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">
-                {copy.versionForm.description}
-                <textarea
-                    className="min-h-20 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                    maxLength={10000}
-                    name="description"
-                />
-            </label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.versionForm.start}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+        <form action={action}>
+            <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
+                <input name="courseId" type="hidden" value={courseId} />
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.versionForm.title}
+                    <Input className="min-h-11" defaultValue={initialTitle} maxLength={180} name="title" required />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
+                    {copy.versionForm.description}
+                    <Textarea className="min-h-20" maxLength={10000} name="description" />
+                </FieldLabel>
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                    <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.versionForm.start}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -283,92 +252,84 @@ export function LessonForm({
 }) {
     const [state, action, pending] = useActionState(saveLessonAction, {});
     return (
-        <form action={action} className="flex flex-col gap-3 border-t border-border py-4">
-            <input name="versionId" type="hidden" value={versionId} />
-            <input name="lessonId" type="hidden" value={lesson?.id ?? ""} />
-            <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.lessonForm.title}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={lesson?.title ?? ""}
-                        maxLength={180}
-                        name="title"
-                        required
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.lessonForm.slug}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-mono font-normal"
-                        defaultValue={lesson?.slug ?? "lesson-1"}
-                        maxLength={100}
-                        name="slug"
-                        pattern="[a-z0-9-]{2,100}"
-                        required
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.lessonForm.position}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={lesson?.position ?? position}
-                        min="0"
-                        name="position"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.lessonForm.availableFrom}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={lesson?.available_from?.slice(0, 16) ?? ""}
-                        name="availableFrom"
-                        type="datetime-local"
-                    />
-                </label>
-            </div>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.lessonForm.content}
-                <textarea
-                    className="min-h-52 rounded-md border border-input bg-background px-3 py-2 font-mono text-sm leading-6 font-normal"
-                    defaultValue={lesson?.content_markdown ?? ""}
-                    maxLength={250000}
-                    name="content"
-                    required
-                />
-            </label>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input
-                    className="size-4 accent-primary"
-                    defaultChecked={lesson?.required ?? true}
-                    name="required"
-                    type="checkbox"
-                />
-                {copy.lessonForm.required}
-            </label>
-            <details className="border-t border-border pt-2">
-                <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring">
-                    {copy.lessonForm.preview}
-                </summary>
-                <div className="mt-2 rounded-md border border-border p-4">
-                    <MarkdownPreview source={lesson?.content_markdown ?? ""} />
+        <form action={action}>
+            <FieldGroup className="flex flex-col gap-3 border-t border-border py-4">
+                <input name="versionId" type="hidden" value={versionId} />
+                <input name="lessonId" type="hidden" value={lesson?.id ?? ""} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.lessonForm.title}
+                        <Input className="min-h-11" defaultValue={lesson?.title ?? ""} maxLength={180} name="title" required />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.lessonForm.slug}
+                        <Input
+                            className="min-h-11 font-mono"
+                            defaultValue={lesson?.slug ?? "lesson-1"}
+                            maxLength={100}
+                            name="slug"
+                            pattern="[a-z0-9\-]{2,100}"
+                            required
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.lessonForm.position}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={lesson?.position ?? position}
+                            min="0"
+                            name="position"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.lessonForm.availableFrom}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={lesson?.available_from?.slice(0, 16) ?? ""}
+                            name="availableFrom"
+                            type="datetime-local"
+                        />
+                    </FieldLabel>
                 </div>
-            </details>
-            <div className="flex flex-wrap items-center gap-3">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.lessonForm.save}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.lessonForm.content}
+                    <Textarea
+                        className="min-h-52 font-mono"
+                        defaultValue={lesson?.content_markdown ?? ""}
+                        maxLength={250000}
+                        name="content"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
+                    <Checkbox defaultChecked={lesson?.required ?? true} name="required" value="on" />
+                    {copy.lessonForm.required}
+                </FieldLabel>
+                <Collapsible className="border-t border-border pt-2">
+                    <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
+                        {copy.lessonForm.preview}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent keepMounted>
+                        <Card className="mt-2">
+                            <CardContent>
+                                <MarkdownPreview source={lesson?.content_markdown ?? ""} />
+                            </CardContent>
+                        </Card>
+                    </CollapsibleContent>
+                </Collapsible>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.lessonForm.save}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -417,55 +378,54 @@ export function LessonCheckForm({
         },
     ];
     return (
-        <form action={action} className="flex flex-col gap-3 border-t border-border py-4">
-            <input name="versionId" type="hidden" value={versionId} />
-            <input name="lessonId" type="hidden" value={lessonId} />
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.checkForm.title}
-                <input
-                    className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={check?.title ?? copy.checkForm.template}
-                    maxLength={180}
-                    name="title"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.checkForm.passingScore}
-                <input
-                    className="min-h-11 w-36 rounded-md border border-input bg-background px-3 font-normal"
-                    defaultValue={check?.passing_score ?? 100}
-                    max="100"
-                    min="0"
-                    name="passingScore"
-                    step="0.01"
-                    type="number"
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.checkForm.template}
-                <textarea
-                    className="min-h-48 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs leading-5 font-normal"
-                    defaultValue={JSON.stringify(questions, null, 2)}
-                    maxLength={32768}
-                    name="questions"
-                    required
-                />
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.checkForm.save}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+        <form action={action}>
+            <FieldGroup className="flex flex-col gap-3 border-t border-border py-4">
+                <input name="versionId" type="hidden" value={versionId} />
+                <input name="lessonId" type="hidden" value={lessonId} />
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.checkForm.title}
+                    <Input
+                        className="min-h-11"
+                        defaultValue={check?.title ?? copy.checkForm.template}
+                        maxLength={180}
+                        name="title"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.checkForm.passingScore}
+                    <Input
+                        className="min-h-11 w-36"
+                        defaultValue={check?.passing_score ?? 100}
+                        max="100"
+                        min="0"
+                        name="passingScore"
+                        step="0.01"
+                        type="number"
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.checkForm.template}
+                    <Textarea
+                        className="min-h-48 font-mono"
+                        defaultValue={JSON.stringify(questions, null, 2)}
+                        maxLength={32768}
+                        name="questions"
+                        required
+                    />
+                </FieldLabel>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.checkForm.save}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -526,200 +486,192 @@ export function TaskForm({
         ],
     };
     return (
-        <form action={action} className="flex flex-col gap-3 border-t border-border py-4">
-            <input name="versionId" type="hidden" value={versionId} />
-            <input name="taskId" type="hidden" value={task?.id ?? ""} />
-            <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.title}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.title ?? ""}
-                        maxLength={180}
-                        name="title"
-                        required
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.slug}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-mono font-normal"
-                        defaultValue={task?.slug ?? "practice-1"}
-                        maxLength={100}
-                        name="slug"
-                        pattern="[a-z0-9-]{2,100}"
-                        required
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.position}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.position ?? position}
-                        min="0"
-                        name="position"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.environment}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-mono font-normal"
-                        defaultValue={task?.environment_key ?? "python-basic-pytest-v1"}
-                        maxLength={100}
-                        name="environmentKey"
-                        required
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.availableFrom}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.available_from?.slice(0, 16) ?? ""}
-                        name="availableFrom"
-                        type="datetime-local"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.dueAt}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.due_at?.slice(0, 16) ?? ""}
-                        name="dueAt"
-                        type="datetime-local"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.autoWeight}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.auto_test_weight ?? 50}
-                        max="100"
-                        min="0"
-                        name="autoTestWeight"
-                        step="1"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.manualWeight}
-                    <input
-                        className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.manual_weight ?? 50}
-                        max="100"
-                        min="0"
-                        name="manualWeight"
-                        step="1"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.passingScore}
-                    <input
-                        className="min-h-11 w-36 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.passing_score ?? 60}
-                        max="100"
-                        min="0"
-                        name="passingScore"
-                        step="1"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.minimumAutoScore}
-                    <input
-                        className="min-h-11 w-36 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.minimum_auto_score ?? ""}
-                        max="100"
-                        min="0"
-                        name="minimumAutoScore"
-                        step="1"
-                        type="number"
-                    />
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.minimumManualScore}
-                    <input
-                        className="min-h-11 w-36 rounded-md border border-input bg-background px-3 font-normal"
-                        defaultValue={task?.minimum_manual_score ?? ""}
-                        max="100"
-                        min="0"
-                        name="minimumManualScore"
-                        step="1"
-                        type="number"
-                    />
-                </label>
-            </div>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.taskForm.instructions}
-                <textarea
-                    className="min-h-32 rounded-md border border-input bg-background px-3 py-2 font-mono text-sm leading-6 font-normal"
-                    defaultValue={task?.instructions_markdown ?? ""}
-                    maxLength={100000}
-                    name="instructions"
-                />
-            </label>
-            <details className="border-t border-border pt-2">
-                <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring">
-                    {copy.taskForm.preview}
-                </summary>
-                <div className="mt-2 rounded-md border border-border p-4">
-                    <MarkdownPreview source={task?.instructions_markdown ?? ""} />
+        <form action={action}>
+            <FieldGroup className="flex flex-col gap-3 border-t border-border py-4">
+                <input name="versionId" type="hidden" value={versionId} />
+                <input name="taskId" type="hidden" value={task?.id ?? ""} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.title}
+                        <Input className="min-h-11" defaultValue={task?.title ?? ""} maxLength={180} name="title" required />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.slug}
+                        <Input
+                            className="min-h-11 font-mono"
+                            defaultValue={task?.slug ?? "practice-1"}
+                            maxLength={100}
+                            name="slug"
+                            pattern="[a-z0-9\-]{2,100}"
+                            required
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.position}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={task?.position ?? position}
+                            min="0"
+                            name="position"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.environment}
+                        <Input
+                            className="min-h-11 font-mono"
+                            defaultValue={task?.environment_key ?? "python-basic-pytest-v1"}
+                            maxLength={100}
+                            name="environmentKey"
+                            required
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.availableFrom}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={task?.available_from?.slice(0, 16) ?? ""}
+                            name="availableFrom"
+                            type="datetime-local"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.dueAt}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={task?.due_at?.slice(0, 16) ?? ""}
+                            name="dueAt"
+                            type="datetime-local"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.autoWeight}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={task?.auto_test_weight ?? 50}
+                            max="100"
+                            min="0"
+                            name="autoTestWeight"
+                            step="1"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.manualWeight}
+                        <Input
+                            className="min-h-11"
+                            defaultValue={task?.manual_weight ?? 50}
+                            max="100"
+                            min="0"
+                            name="manualWeight"
+                            step="1"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.passingScore}
+                        <Input
+                            className="min-h-11 w-36"
+                            defaultValue={task?.passing_score ?? 60}
+                            max="100"
+                            min="0"
+                            name="passingScore"
+                            step="1"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.minimumAutoScore}
+                        <Input
+                            className="min-h-11 w-36"
+                            defaultValue={task?.minimum_auto_score ?? ""}
+                            max="100"
+                            min="0"
+                            name="minimumAutoScore"
+                            step="1"
+                            type="number"
+                        />
+                    </FieldLabel>
+                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                        {copy.taskForm.minimumManualScore}
+                        <Input
+                            className="min-h-11 w-36"
+                            defaultValue={task?.minimum_manual_score ?? ""}
+                            max="100"
+                            min="0"
+                            name="minimumManualScore"
+                            step="1"
+                            type="number"
+                        />
+                    </FieldLabel>
                 </div>
-            </details>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.taskForm.template}
-                <textarea
-                    className="min-h-48 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs leading-5 font-normal"
-                    defaultValue={JSON.stringify(template, null, 2)}
-                    maxLength={32768}
-                    name="template"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.taskForm.testConfig}
-                <textarea
-                    className="min-h-52 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs leading-5 font-normal"
-                    defaultValue={JSON.stringify(testConfig, null, 2)}
-                    maxLength={262144}
-                    name="testConfig"
-                    required
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.taskForm.rubric}
-                <textarea
-                    className="min-h-32 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs leading-5 font-normal"
-                    defaultValue={JSON.stringify(gradingRubric, null, 2)}
-                    maxLength={32768}
-                    name="gradingRubric"
-                    required
-                />
-            </label>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input
-                    className="size-4 accent-primary"
-                    defaultChecked={task?.required ?? true}
-                    name="required"
-                    type="checkbox"
-                />
-                {copy.taskForm.required}
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-                <button
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                    ) : (
-                        <Save aria-hidden="true" className="size-4" />
-                    )}
-                    {pending ? copy.common.saving : copy.taskForm.save}
-                </button>
-                <FormNotice copy={copy} state={state} />
-            </div>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.taskForm.instructions}
+                    <Textarea
+                        className="min-h-32 font-mono"
+                        defaultValue={task?.instructions_markdown ?? ""}
+                        maxLength={100000}
+                        name="instructions"
+                    />
+                </FieldLabel>
+                <Collapsible className="border-t border-border pt-2">
+                    <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
+                        {copy.taskForm.preview}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent keepMounted>
+                        <Card className="mt-2">
+                            <CardContent>
+                                <MarkdownPreview source={task?.instructions_markdown ?? ""} />
+                            </CardContent>
+                        </Card>
+                    </CollapsibleContent>
+                </Collapsible>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.taskForm.template}
+                    <Textarea
+                        className="min-h-48 font-mono"
+                        defaultValue={JSON.stringify(template, null, 2)}
+                        maxLength={32768}
+                        name="template"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.taskForm.testConfig}
+                    <Textarea
+                        className="min-h-52 font-mono"
+                        defaultValue={JSON.stringify(testConfig, null, 2)}
+                        maxLength={262144}
+                        name="testConfig"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.taskForm.rubric}
+                    <Textarea
+                        className="min-h-32 font-mono"
+                        defaultValue={JSON.stringify(gradingRubric, null, 2)}
+                        maxLength={32768}
+                        name="gradingRubric"
+                        required
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
+                    <Checkbox defaultChecked={task?.required ?? true} name="required" value="on" />
+                    {copy.taskForm.required}
+                </FieldLabel>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
+                        {pending ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Save aria-hidden="true" data-icon="inline-start" />
+                        )}
+                        {pending ? copy.common.saving : copy.taskForm.save}
+                    </Button>
+                    <FormNotice copy={copy} state={state} />
+                </div>
+            </FieldGroup>
         </form>
     );
 }
@@ -729,12 +681,9 @@ export function SubmitReviewForm({ courseId, copy }: { courseId: string; copy: C
     return (
         <form action={action} className="flex flex-wrap items-center gap-3">
             <input name="courseId" type="hidden" value={courseId} />
-            <button
-                className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                disabled={pending}
-                type="submit">
+            <Button className="min-h-11" disabled={pending} type="submit">
                 {pending ? copy.common.saving : copy.submitReview}
-            </button>
+            </Button>
             <FormNotice copy={copy} state={state} />
         </form>
     );

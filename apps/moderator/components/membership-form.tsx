@@ -1,5 +1,10 @@
 "use client";
 
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Button } from "@zentrix/ui/components/button";
+import { Input } from "@zentrix/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@zentrix/ui/components/native-select";
 import { useActionState } from "react";
 import { setMembershipAction } from "@/app/actions/administration";
 
@@ -48,69 +53,63 @@ export function MembershipForm({
                                 {person.display_name} <span className="text-muted-foreground">{person.username}</span>
                             </span>
                             <span className="flex items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={copy.users.reason}
-                                    className="min-h-9 w-32 rounded-md border border-input bg-background px-2 text-xs"
+                                    className="min-h-9 w-32"
                                     maxLength={500}
                                     name="reason"
                                     placeholder={copy.users.reason}
                                     required
                                 />
-                                <button
-                                    className="min-h-9 rounded-md px-2 text-sm font-semibold text-destructive hover:bg-destructive/5"
-                                    disabled={pending}
-                                    type="submit">
+                                <Button variant="destructive" className="min-h-9" disabled={pending} type="submit">
                                     {copy.users.remove}
-                                </button>
+                                </Button>
                             </span>
                         </form>
                     );
                 })}
-                <form
-                    action={assignAction}
-                    className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
-                    <input name="classId" type="hidden" value={classId} />
-                    <input name="role" type="hidden" value="student" />
-                    <input name="assign" type="hidden" value="true" />
-                    <label className="sr-only" htmlFor={`student-select-${classId}`}>
-                        {copy.users.assignStudent}
-                    </label>
-                    <select
-                        className="min-h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                        defaultValue=""
-                        id={`student-select-${classId}`}
-                        name="userId"
-                        required>
-                        <option disabled value="">
+                <form action={assignAction}>
+                    <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
+                        <input name="classId" type="hidden" value={classId} />
+                        <input name="role" type="hidden" value="student" />
+                        <input name="assign" type="hidden" value="true" />
+                        <FieldLabel className="sr-only" htmlFor={`student-select-${classId}`}>
                             {copy.users.assignStudent}
-                        </option>
-                        {students
-                            .filter((person) => !currentStudentIds.includes(person.user_id))
-                            .map((person) => (
-                                <option key={person.user_id} value={person.user_id}>
-                                    {person.display_name} · {person.username}
-                                </option>
-                            ))}
-                    </select>
-                    <input
-                        aria-label={copy.users.reason}
-                        className="min-h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                        maxLength={500}
-                        name="reason"
-                        placeholder={copy.users.reason}
-                        required
-                    />
-                    <button
-                        className="min-h-10 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-                        disabled={assignPending}
-                        type="submit">
-                        {copy.users.assignStudent}
-                    </button>
+                        </FieldLabel>
+                        <NativeSelect
+                            className="w-full min-w-0 [&>select]:min-h-11"
+                            defaultValue=""
+                            id={`student-select-${classId}`}
+                            name="userId"
+                            required>
+                            <NativeSelectOption disabled value="">
+                                {copy.users.assignStudent}
+                            </NativeSelectOption>
+                            {students
+                                .filter((person) => !currentStudentIds.includes(person.user_id))
+                                .map((person) => (
+                                    <NativeSelectOption key={person.user_id} value={person.user_id}>
+                                        {person.display_name} · {person.username}
+                                    </NativeSelectOption>
+                                ))}
+                        </NativeSelect>
+                        <Input
+                            aria-label={copy.users.reason}
+                            className="min-h-10 min-w-0"
+                            maxLength={500}
+                            name="reason"
+                            placeholder={copy.users.reason}
+                            required
+                        />
+                        <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
+                            {copy.users.assignStudent}
+                        </Button>
+                    </FieldGroup>
                 </form>
                 {state.status === "error" || assignState.status === "error" ? (
-                    <p className="mt-2 text-sm text-destructive" role="alert">
-                        {copy.common.failed}
-                    </p>
+                    <Alert variant="destructive" className="mt-2" role="alert">
+                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                    </Alert>
                 ) : null}
             </section>
             <section aria-labelledby={`teachers-${classId}`} className="min-w-0">
@@ -133,69 +132,63 @@ export function MembershipForm({
                                 {person.display_name} <span className="text-muted-foreground">{person.username}</span>
                             </span>
                             <span className="flex items-center gap-2">
-                                <input
+                                <Input
                                     aria-label={copy.users.reason}
-                                    className="min-h-9 w-32 rounded-md border border-input bg-background px-2 text-xs"
+                                    className="min-h-9 w-32"
                                     maxLength={500}
                                     name="reason"
                                     placeholder={copy.users.reason}
                                     required
                                 />
-                                <button
-                                    className="min-h-9 rounded-md px-2 text-sm font-semibold text-destructive hover:bg-destructive/5"
-                                    disabled={pending}
-                                    type="submit">
+                                <Button variant="destructive" className="min-h-9" disabled={pending} type="submit">
                                     {copy.users.remove}
-                                </button>
+                                </Button>
                             </span>
                         </form>
                     );
                 })}
-                <form
-                    action={assignAction}
-                    className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
-                    <input name="classId" type="hidden" value={classId} />
-                    <input name="role" type="hidden" value="teacher" />
-                    <input name="assign" type="hidden" value="true" />
-                    <label className="sr-only" htmlFor={`teacher-select-${classId}`}>
-                        {copy.users.assignTeacher}
-                    </label>
-                    <select
-                        className="min-h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                        defaultValue=""
-                        id={`teacher-select-${classId}`}
-                        name="userId"
-                        required>
-                        <option disabled value="">
+                <form action={assignAction}>
+                    <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
+                        <input name="classId" type="hidden" value={classId} />
+                        <input name="role" type="hidden" value="teacher" />
+                        <input name="assign" type="hidden" value="true" />
+                        <FieldLabel className="sr-only" htmlFor={`teacher-select-${classId}`}>
                             {copy.users.assignTeacher}
-                        </option>
-                        {teachers
-                            .filter((person) => !currentTeacherIds.includes(person.user_id))
-                            .map((person) => (
-                                <option key={person.user_id} value={person.user_id}>
-                                    {person.display_name} · {person.username}
-                                </option>
-                            ))}
-                    </select>
-                    <input
-                        aria-label={copy.users.reason}
-                        className="min-h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                        maxLength={500}
-                        name="reason"
-                        placeholder={copy.users.reason}
-                        required
-                    />
-                    <button
-                        className="min-h-10 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-                        disabled={assignPending}
-                        type="submit">
-                        {copy.users.assignTeacher}
-                    </button>
+                        </FieldLabel>
+                        <NativeSelect
+                            className="w-full min-w-0 [&>select]:min-h-11"
+                            defaultValue=""
+                            id={`teacher-select-${classId}`}
+                            name="userId"
+                            required>
+                            <NativeSelectOption disabled value="">
+                                {copy.users.assignTeacher}
+                            </NativeSelectOption>
+                            {teachers
+                                .filter((person) => !currentTeacherIds.includes(person.user_id))
+                                .map((person) => (
+                                    <NativeSelectOption key={person.user_id} value={person.user_id}>
+                                        {person.display_name} · {person.username}
+                                    </NativeSelectOption>
+                                ))}
+                        </NativeSelect>
+                        <Input
+                            aria-label={copy.users.reason}
+                            className="min-h-10 min-w-0"
+                            maxLength={500}
+                            name="reason"
+                            placeholder={copy.users.reason}
+                            required
+                        />
+                        <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
+                            {copy.users.assignTeacher}
+                        </Button>
+                    </FieldGroup>
                 </form>
                 {state.status === "error" || assignState.status === "error" ? (
-                    <p className="mt-2 text-sm text-destructive" role="alert">
-                        {copy.common.failed}
-                    </p>
+                    <Alert variant="destructive" className="mt-2" role="alert">
+                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                    </Alert>
                 ) : null}
             </section>
         </div>

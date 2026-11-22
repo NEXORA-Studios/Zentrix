@@ -1,6 +1,12 @@
 "use client";
 
-import { Eye, EyeOff, LoaderCircle, LogIn } from "lucide-react";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Button } from "@zentrix/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Input } from "@zentrix/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@zentrix/ui/components/input-group";
+import { Spinner } from "@zentrix/ui/components/spinner";
+import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useActionState, useState } from "react";
 import { loginAction, type LoginState } from "@/app/actions/auth";
 
@@ -18,65 +24,58 @@ export function LoginForm({ copy }: { copy: Copy }) {
     const [state, action, pending] = useActionState(loginAction, {});
     const [visible, setVisible] = useState(false);
     return (
-        <form action={action} className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium" htmlFor="username">
-                    {copy.username}
-                </label>
-                <input
-                    autoCapitalize="none"
-                    autoComplete="username"
-                    className="min-h-11 rounded-md border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    id="username"
-                    maxLength={40}
-                    name="username"
-                    required
-                    spellCheck={false}
-                />
-            </div>
-            <div className="flex flex-col gap-2">
-                <label className="text-sm font-medium" htmlFor="password">
-                    {copy.password}
-                </label>
-                <div className="flex min-h-11 items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring">
-                    <input
-                        autoComplete="current-password"
-                        className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base outline-none"
-                        id="password"
-                        maxLength={256}
-                        name="password"
+        <form action={action}>
+            <FieldGroup className="gap-5">
+                <Field>
+                    <FieldLabel htmlFor="username">{copy.username}</FieldLabel>
+                    <Input
+                        autoCapitalize="none"
+                        autoComplete="username"
+                        className="min-h-11"
+                        id="username"
+                        maxLength={40}
+                        name="username"
                         required
-                        type={visible ? "text" : "password"}
+                        spellCheck={false}
                     />
-                    <button
-                        aria-label={visible ? copy.hidePassword : copy.showPassword}
-                        className="mr-1 grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                        onClick={() => setVisible((value) => !value)}
-                        type="button">
-                        {visible ? (
-                            <EyeOff aria-hidden="true" className="size-4" />
-                        ) : (
-                            <Eye aria-hidden="true" className="size-4" />
-                        )}
-                    </button>
-                </div>
-            </div>
-            {state.errorCode ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {copy.errors[state.errorCode]}
-                </p>
-            ) : null}
-            <button
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-                disabled={pending}
-                type="submit">
-                {pending ? (
-                    <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                ) : (
-                    <LogIn aria-hidden="true" className="size-4" />
-                )}
-                {pending ? copy.pending : copy.submit}
-            </button>
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor="password">{copy.password}</FieldLabel>
+                    <InputGroup className="min-h-11">
+                        <InputGroupInput
+                            autoComplete="current-password"
+                            id="password"
+                            maxLength={256}
+                            name="password"
+                            required
+                            type={visible ? "text" : "password"}
+                        />
+                        <InputGroupAddon align="inline-end">
+                            <InputGroupButton
+                                size="icon-sm"
+                                className="min-h-10 min-w-10"
+                                aria-label={visible ? copy.hidePassword : copy.showPassword}
+                                onClick={() => setVisible((value) => !value)}
+                                type="button">
+                                {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                            </InputGroupButton>
+                        </InputGroupAddon>
+                    </InputGroup>
+                </Field>
+                {state.errorCode ? (
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.errors[state.errorCode]}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button className="min-h-11" disabled={pending} type="submit">
+                    {pending ? (
+                        <Spinner data-icon="inline-start" aria-hidden="true" className="motion-reduce:animate-none" />
+                    ) : (
+                        <LogIn data-icon="inline-start" aria-hidden="true" />
+                    )}
+                    {pending ? copy.pending : copy.submit}
+                </Button>
+            </FieldGroup>
         </form>
     );
 }

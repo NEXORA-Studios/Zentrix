@@ -1,0 +1,195 @@
+$ turbo lint
+
+   • turbo 2.11.11
+   • Packages in scope: @zentrix-app/moderator, @zentrix-app/student, @zentrix-app/teacher, @zentrix/app-shell, @zentrix/eslint-config, @zentrix/executor, @zentrix/typescript-config, @zentrix/ui
+   • Running lint in 8 packages
+   • Remote caching disabled, using shared worktree cache
+
+@zentrix/ui:lint: cache hit, replaying logs 272bfc507bba720f
+@zentrix/ui:lint: $ eslint
+@zentrix-app/student:lint: cache miss, executing 2512d886526ac99e
+@zentrix-app/teacher:lint: cache miss, executing a7230e9b7fd1d846
+@zentrix-app/moderator:lint: cache hit, replaying logs 99bd65f1a2c8f7ac
+@zentrix-app/moderator:lint: $ eslint
+@zentrix-app/student:lint: $ eslint
+@zentrix-app/teacher:lint: $ eslint
+
+ Tasks:    4 successful, 4 total
+Cached:    2 cached, 4 total
+  Time:    3.775s 
+
+$ turbo typecheck
+
+   • turbo 2.11.11
+   • Packages in scope: @zentrix-app/moderator, @zentrix-app/student, @zentrix-app/teacher, @zentrix/app-shell, @zentrix/eslint-config, @zentrix/executor, @zentrix/typescript-config, @zentrix/ui
+   • Running typecheck in 8 packages
+   • Remote caching disabled, using shared worktree cache
+
+@zentrix/ui:typecheck: cache hit, replaying logs 5fbf2e9eda136a4c
+@zentrix/ui:typecheck: $ tsc --noEmit
+@zentrix-app/teacher:typecheck: cache miss, executing fc65cd03fb7569ba
+@zentrix-app/student:typecheck: cache miss, executing 47f2e53feb164a2f
+@zentrix-app/moderator:typecheck: cache hit, replaying logs 68849ff0e9670be1
+@zentrix-app/moderator:typecheck: $ tsc --noEmit
+@zentrix-app/teacher:typecheck: $ tsc --noEmit
+@zentrix-app/student:typecheck: $ tsc --noEmit
+
+ Tasks:    4 successful, 4 total
+Cached:    2 cached, 4 total
+  Time:    8.458s 
+
+$ node --test tests/*.test.mjs
+✔ preflight accepts only a fully provisioned dedicated host (1.4376ms)
+✔ preflight rejects Docker Desktop and rootful daemons (0.6356ms)
+✔ preflight rejects security profile changes from the reviewed files (0.361ms)
+✔ preflight rejects nodes below PLAN.md resource floors (0.4418ms)
+✔ sandbox command is pinned, unprivileged, offline, read-only, and mount-free (1.2734ms)
+✔ checked-in security profiles contain required restrictions (3.3998ms)
+✔ worker does not create a Supabase client if preflight fails (0.8256ms)
+✔ worker kills an active sandbox after its database lease is revoked (4.8679ms)
+✔ worker runs the digest returned by the managed environment and stores only public results (1.4104ms)
+✔ worker renews node heartbeat while a test container is running (22.9661ms)
+✔ worker aborts the sandbox and avoids grading when heartbeat renewal fails (15.2394ms)
+✔ worker posts heartbeats and polls only after a passing preflight (0.7373ms)
+✔ sandbox outcome classification separates learner limits from platform failures (0.3818ms)
+✔ worker result filtering accepts only minimal public test facts (0.5286ms)
+✔ sandbox refuses to spawn when host preflight is incomplete (0.9053ms)
+✔ sandbox refuses interactive execution until persistent sessions exist (0.2274ms)
+✔ interactive and clean-test resource ceilings match the approved plan (0.1253ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 337.2844
+Target: local stack (127.0.0.1:54322)
+/Users/Jim Lin/orca/workspaces/Project ZENTRIX/migrate-to-shadcn/supabase/tests/core_learning_rls_test.sql .. ok
+/Users/Jim Lin/orca/workspaces/Project ZENTRIX/migrate-to-shadcn/supabase/tests/execution_queue_test.sql .... ok
+/Users/Jim Lin/orca/workspaces/Project ZENTRIX/migrate-to-shadcn/supabase/tests/moderator_admin_test.sql .... ok
+/Users/Jim Lin/orca/workspaces/Project ZENTRIX/migrate-to-shadcn/supabase/tests/teacher_workflow_test.sql ... ok
+All tests successful.
+Files=4, Tests=138,  1 wallclock secs ( 0.08 usr  0.01 sys +  0.05 cusr  0.04 csys =  0.18 CPU)
+Result: PASS
+A new version of Supabase CLI is available: v3.2.0 (currently installed v3.1.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+$ turbo build
+
+   • turbo 2.11.11
+   • Packages in scope: @zentrix-app/moderator, @zentrix-app/student, @zentrix-app/teacher, @zentrix/app-shell, @zentrix/eslint-config, @zentrix/executor, @zentrix/typescript-config, @zentrix/ui
+   • Running build in 8 packages
+   • Remote caching disabled, using shared worktree cache
+
+@zentrix-app/student:build: cache miss, executing a6c7a3c690a8bb6a
+@zentrix-app/teacher:build: cache miss, executing e9a427ce6de77612
+@zentrix-app/moderator:build: cache hit, replaying logs e0332f372ccf0ee5
+@zentrix-app/moderator:build: $ next build
+@zentrix-app/moderator:build: ▲ Next.js 16.4.5 (Turbopack)
+@zentrix-app/moderator:build: ✓ Running next.config.ts took 98ms
+@zentrix-app/moderator:build: - Experiments (use with caution):
+@zentrix-app/moderator:build:   · serverActions
+@zentrix-app/moderator:build: 
+@zentrix-app/moderator:build:   Creating an optimized production build ...
+@zentrix-app/moderator:build: ✓ Compiled successfully in 3.7s
+@zentrix-app/moderator:build:   Running TypeScript ...
+@zentrix-app/moderator:build:   Finished TypeScript in 11.6s ...
+@zentrix-app/moderator:build:   Collecting page data using 12 workers ...
+@zentrix-app/moderator:build:   Generating static pages using 12 workers (0/10) ...
+@zentrix-app/moderator:build:   Generating static pages using 12 workers (2/10) 
+@zentrix-app/moderator:build:   Generating static pages using 12 workers (4/10) 
+@zentrix-app/moderator:build:   Generating static pages using 12 workers (7/10) 
+@zentrix-app/moderator:build: ✓ Generating static pages using 12 workers (10/10) in 1498ms
+@zentrix-app/moderator:build:   Finalizing page optimization ...
+@zentrix-app/moderator:build: 
+@zentrix-app/moderator:build: Route (app)
+@zentrix-app/moderator:build: ┌ ƒ /
+@zentrix-app/moderator:build: ├ ƒ /_not-found
+@zentrix-app/moderator:build: ├ ƒ /change-password
+@zentrix-app/moderator:build: ├ ƒ /courses
+@zentrix-app/moderator:build: ├ ƒ /courses/[versionId]
+@zentrix-app/moderator:build: ├ ƒ /login
+@zentrix-app/moderator:build: ├ ƒ /runtime
+@zentrix-app/moderator:build: ├ ƒ /settings
+@zentrix-app/moderator:build: └ ƒ /users
+@zentrix-app/moderator:build: 
+@zentrix-app/moderator:build: 
+@zentrix-app/moderator:build: ƒ Proxy (Middleware)
+@zentrix-app/moderator:build: 
+@zentrix-app/moderator:build: ƒ  (Dynamic)  server-rendered on demand
+@zentrix-app/moderator:build: 
+@zentrix-app/student:build: $ next build
+@zentrix-app/teacher:build: $ next build
+@zentrix-app/student:build: ▲ Next.js 16.4.5 (Turbopack)
+@zentrix-app/student:build: ✓ Running next.config.ts took 77ms
+@zentrix-app/teacher:build: ▲ Next.js 16.4.5 (Turbopack)
+@zentrix-app/teacher:build: ✓ Running next.config.ts took 123ms
+@zentrix-app/student:build: - Experiments (use with caution):
+@zentrix-app/student:build:   · serverActions
+@zentrix-app/student:build: 
+@zentrix-app/student:build:   Creating an optimized production build ...
+@zentrix-app/teacher:build: 
+@zentrix-app/teacher:build:   Creating an optimized production build ...
+@zentrix-app/teacher:build: ✓ Compiled successfully in 2.1s
+@zentrix-app/teacher:build:   Running TypeScript ...
+@zentrix-app/student:build: ✓ Compiled successfully in 2.3s
+@zentrix-app/student:build:   Running TypeScript ...
+@zentrix-app/teacher:build:   Finished TypeScript in 8.9s ...
+@zentrix-app/teacher:build:   Collecting page data using 13 workers ...
+@zentrix-app/student:build:   Finished TypeScript in 8.9s ...
+@zentrix-app/student:build:   Collecting page data using 13 workers ...
+@zentrix-app/teacher:build:   Generating static pages using 13 workers (0/10) ...
+@zentrix-app/student:build:   Generating static pages using 13 workers (0/9) ...
+@zentrix-app/teacher:build:   Generating static pages using 13 workers (2/10) 
+@zentrix-app/teacher:build:   Generating static pages using 13 workers (4/10) 
+@zentrix-app/teacher:build:   Generating static pages using 13 workers (7/10) 
+@zentrix-app/student:build:   Generating static pages using 13 workers (2/9) 
+@zentrix-app/student:build:   Generating static pages using 13 workers (4/9) 
+@zentrix-app/student:build:   Generating static pages using 13 workers (6/9) 
+@zentrix-app/teacher:build: ✓ Generating static pages using 13 workers (10/10) in 1265ms
+@zentrix-app/teacher:build:   Finalizing page optimization ...
+@zentrix-app/teacher:build: 
+@zentrix-app/teacher:build: Route (app)
+@zentrix-app/teacher:build: ┌ ƒ /
+@zentrix-app/teacher:build: ├ ƒ /_not-found
+@zentrix-app/teacher:build: ├ ƒ /change-password
+@zentrix-app/teacher:build: ├ ƒ /classes
+@zentrix-app/teacher:build: ├ ƒ /courses
+@zentrix-app/teacher:build: ├ ƒ /courses/[courseId]
+@zentrix-app/teacher:build: ├ ƒ /grading
+@zentrix-app/teacher:build: ├ ƒ /grading/[submissionId]
+@zentrix-app/teacher:build: ├ ƒ /login
+@zentrix-app/teacher:build: └ ƒ /settings
+@zentrix-app/teacher:build: 
+@zentrix-app/teacher:build: 
+@zentrix-app/teacher:build: ƒ Proxy (Middleware)
+@zentrix-app/teacher:build: 
+@zentrix-app/teacher:build: ƒ  (Dynamic)  server-rendered on demand
+@zentrix-app/teacher:build: 
+@zentrix-app/student:build: ✓ Generating static pages using 13 workers (9/9) in 1242ms
+@zentrix-app/student:build:   Finalizing page optimization ...
+@zentrix-app/student:build: 
+@zentrix-app/student:build: Route (app)
+@zentrix-app/student:build: ┌ ƒ /
+@zentrix-app/student:build: ├ ƒ /_not-found
+@zentrix-app/student:build: ├ ƒ /change-password
+@zentrix-app/student:build: ├ ƒ /classes
+@zentrix-app/student:build: ├ ƒ /courses
+@zentrix-app/student:build: ├ ƒ /courses/[offeringId]
+@zentrix-app/student:build: ├ ƒ /courses/[offeringId]/lessons/[lessonSlug]
+@zentrix-app/student:build: ├ ƒ /courses/[offeringId]/tasks/[taskSlug]
+@zentrix-app/student:build: ├ ƒ /login
+@zentrix-app/student:build: └ ƒ /profile
+@zentrix-app/student:build: 
+@zentrix-app/student:build: 
+@zentrix-app/student:build: ƒ Proxy (Middleware)
+@zentrix-app/student:build: 
+@zentrix-app/student:build: ƒ  (Dynamic)  server-rendered on demand
+@zentrix-app/student:build: 
+
+ Tasks:    3 successful, 3 total
+Cached:    1 cached, 3 total
+  Time:    20.298s 
+
+warning: in the working copy of 'packages/ui/src/components/button.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'pnpm-lock.yaml', LF will be replaced by CRLF the next time Git touches it
