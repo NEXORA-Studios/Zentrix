@@ -35,6 +35,12 @@ type TaskAccess = {
 };
 type LearningProgress = { lesson_id: string; completed_at: string | null };
 
+/**
+ * UI_PLAN = `
+ * 页面结构：课程详情：标题/班级/课程版本、课时目录、每课可访问或锁定状态、学习完成状态；展示任务列表、开放/截止时间和锁定状态。
+ * 数据与交互接入：通过 offeringId 查询课程、lessons、get_offering_lesson_access、get_offering_task_access 与 learning_records；链接课时和任务的 slug 路由。
+ * `;
+ */
 export default async function CourseDetailPage({ params }: { params: Promise<{ offeringId: string }> }) {
     const [{ offeringId }, { supabase }, locale] = await Promise.all([params, requireStudent(), getLocale()]);
     const copy = messages[locale];
@@ -114,9 +120,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {lesson.required ? copy.course.required : copy.course.optional}
                                                 </p>
-                                                {done ? (
-                                                    <Badge className="mt-1">{copy.course.completed}</Badge>
-                                                ) : null}
+                                                {done ? <Badge className="mt-1">{copy.course.completed}</Badge> : null}
                                             </div>
                                         </div>
                                         {isOpen ? (

@@ -54,6 +54,12 @@ function readCells(value: unknown): NotebookCell[] {
     });
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：单次提交批改：学生与任务信息、提交时间/状态、笔记本快照（Markdown/代码单元）、测试运行和历史评分；评分表包含分数、评语、决定及理由。
+ * 数据与交互接入：按 submissionId 查询提交；teacher_get_submission_task、profiles、test_runs、grade_feedback、notebook_workspaces 提供详情；无记录时 notFound。评分接 GradeSubmissionForm 和 teaching action。
+ * `;
+ */
 export default async function TeacherSubmissionPage({ params }: { params: Promise<{ submissionId: string }> }) {
     const [{ submissionId }, { supabase }, locale] = await Promise.all([params, requireTeacher(), getLocale()]);
     const copy = getMessages(locale);

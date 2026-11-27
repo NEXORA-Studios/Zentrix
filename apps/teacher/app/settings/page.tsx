@@ -6,6 +6,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireTeacher } from "@/lib/teacher-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：账户设置：展示教师个人信息、修改资料入口及密码管理入口；提供表单状态提示。
+ * 数据与交互接入：profile 来自 requireTeacher()；复用已有账户/密码表单逻辑。
+ * `;
+ */
 export default async function TeacherSettingsPage() {
     const [{ profile }, locale] = await Promise.all([requireTeacher(), getLocale()]);
     const copy = getMessages(locale);

@@ -12,6 +12,12 @@ function one<T>(relation: T | T[] | null | undefined): T | null {
     return relation ?? null;
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：班级列表：展示学生所属班级名称、教师/课程关联与班级状态；空列表和加载/错误状态。
+ * 数据与交互接入：数据由 class_memberships 联查 classes 取得，profile.user_id 是当前学生；使用现有 locale 文案。
+ * `;
+ */
 export default async function StudentClassesPage() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
     const copy = messages[locale];

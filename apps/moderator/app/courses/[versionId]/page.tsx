@@ -13,6 +13,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireAdmin } from "@/lib/admin-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：课程版本审核详情：展示课程与版本状态、课时/任务清单、测验题、编辑者和归属关系、开课情况、审核事件时间线；提供审核通过/退回或状态操作及原因输入。
+ * 数据与交互接入：requireAdmin()；读取版本、courses、lessons、tasks、course_editors、offerings、course_review_events、lesson_checks、assessment_questions、profiles；访问时写 audit_events。现有课程动作接 course-actions。
+ * `;
+ */
 export default async function AdminCourseReviewPage({ params }: { params: Promise<{ versionId: string }> }) {
     const [{ versionId }, { admin, profile }, locale] = await Promise.all([params, requireAdmin(), getLocale()]);
     const copy = getMessages(locale);

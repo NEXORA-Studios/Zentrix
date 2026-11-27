@@ -50,6 +50,12 @@ function formatDate(value: string, locale: string, timezone: string) {
     }
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：课时阅读页：课程/班级面包屑、课时标题与 Markdown 内容、附件下载、上一课/下一课导航；若有测验则展示题目、作答与结果。
+ * 数据与交互接入：已校验 offering、lesson 和访问权限；get_lesson_content、lesson_checks、assessment_questions 提供内容；course-content Storage 生成附件链接；访问时 upsert learning_records。测验接 LessonCheckForm 与 lesson-check action。
+ * `;
+ */
 export default async function LessonPage({ params }: { params: Promise<{ offeringId: string; lessonSlug: string }> }) {
     const [{ offeringId, lessonSlug }, { supabase, profile }, locale] = await Promise.all([
         params,
@@ -195,9 +201,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                         {courseTitle} · {classInfo?.name ?? offering.name}
                     </p>
                     <h1 className="text-2xl font-semibold">{lesson.title}</h1>
-                    {progress?.completed_at ? (
-                        <Badge className="mt-1">{copy.lesson.passed}</Badge>
-                    ) : null}
+                    {progress?.completed_at ? <Badge className="mt-1">{copy.lesson.passed}</Badge> : null}
                 </header>
                 <Alert role="note" className="md:hidden">
                     <AlertDescription>{copy.lesson.computerOnly}</AlertDescription>

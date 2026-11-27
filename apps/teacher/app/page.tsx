@@ -31,6 +31,12 @@ function formatDate(value: string, locale: string, timezone: string) {
     }
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：教师工作台：负责班级数/学生数等摘要，展示近期待批改提交、学生、任务、测试状态和最近反馈；提供班级与评分入口。
+ * 数据与交互接入：class_teachers、class_memberships、submission_snapshots、grade_feedback、test_runs 已查询；profiles/tasks 关联用于补全名称。
+ * `;
+ */
 export default async function TeacherHome() {
     const [{ supabase, profile }, locale] = await Promise.all([requireTeacher(), getLocale()]);
     const copy = getMessages(locale);
@@ -213,7 +219,9 @@ export default async function TeacherHome() {
                                                 {studentNames.get(submission.student_id) ?? "—"}
                                             </span>
                                             <span className="text-muted-foreground">{copy.gradingPage.failure}</span>
-                                            <a className={buttonVariants({ variant: "link" })} href={`/grading/${submission.id}`}>
+                                            <a
+                                                className={buttonVariants({ variant: "link" })}
+                                                href={`/grading/${submission.id}`}>
                                                 {copy.gradingPage.open}
                                             </a>
                                         </li>

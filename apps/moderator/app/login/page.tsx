@@ -5,6 +5,12 @@ import { LoginForm } from "@/components/login-form";
 import { getLocale } from "@/lib/i18n";
 import { messages } from "@/lib/messages";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：管理员登录表单：账号、密码、提交、错误反馈；按 next 参数登录后跳转，并提示密码更新状态。
+ * 数据与交互接入：接现有 LoginForm 与认证 action；searchParams 和 locale 已解析。
+ * `;
+ */
 export default async function ModeratorLoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
     const locale = await getLocale();
     const copy = messages[locale];

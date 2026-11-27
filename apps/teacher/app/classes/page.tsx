@@ -36,6 +36,12 @@ type TaskRuleRow = {
 };
 type AssignableVersionRow = { id: string; title: string; version_number: number; course_title: string };
 
+/**
+ * UI_PLAN = `
+ * 页面结构：班级管理列表：班级名称/时区/状态、成员数、课程开设、必修课完成情况、任务访问状态；提供创建/编辑班级、分配课程与进入班级详情的操作。
+ * 数据与交互接入：class_teachers 确定教师班级；memberships、offerings、lessons、learning_records、notebook_workspaces 和 get_offering_*_access 已用于汇总。可分配课程由 teacher_list_assignable_versions 提供。表单接 class-forms 中现有 action。
+ * `;
+ */
 export default async function TeacherClassesPage() {
     const [{ supabase, profile }, locale] = await Promise.all([requireTeacher(), getLocale()]);
     const copy = getMessages(locale);

@@ -29,6 +29,12 @@ type ManagedClass = { id: string; name: string; timezone: string; status: string
 type Membership = { id: string; class_id: string; student_id: string; removed_at: string | null };
 type ClassTeacher = { class_id: string; teacher_id: string };
 
+/**
+ * UI_PLAN = `
+ * 页面结构：用户管理与班级维护工作区：搜索用户/班级；用户状态与账户操作；班级成员、授课教师关系；创建班级、批量 CSV 导入、成员分配、重置密码。
+ * 数据与交互接入：profiles/classes 按 query 过滤，class_memberships/class_teachers 汇总关联；接 AccountStatusForm、CreateClassForm、CsvImportForm、MembershipForm、ResetPasswordForm 和 administration actions。
+ * `;
+ */
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
     const [{ admin }, locale, params] = await Promise.all([requireAdmin(), getLocale(), searchParams]);
     const copy = getMessages(locale);

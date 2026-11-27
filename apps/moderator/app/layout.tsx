@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import { ThemeProvider } from "@zentrix/app-shell";
 import { LOCALE_COOKIE, resolveLocale } from "@zentrix/app-shell/locale";
+
 import "@zentrix/ui/globals.css";
 import "@zentrix/app-shell/styles.css";
 

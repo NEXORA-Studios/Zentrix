@@ -25,6 +25,12 @@ function formatDate(value: string, locale: string, timezone: string) {
     }
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：工作台总览：在顶部展示欢迎语；主区列出班级课程、必修课时完成进度、近期开放/截止任务和最近评分反馈。课程链接到 /courses/[offeringId]，任务链接到对应 taskSlug。
+ * 数据与交互接入：数据已由 class_course_offerings、lessons、learning_records、tasks、grade_feedback 查询并组装；用 courseOfferings、visibleTasks、completedKeys、tasksById、offeringNames 映射显示。
+ * `;
+ */
 export default async function StudentHome() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
     const copy = messages[locale];

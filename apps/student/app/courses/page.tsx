@@ -13,6 +13,12 @@ function one<T>(relation: T | T[] | null | undefined): T | null {
     return relation ?? null;
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：课程列表：每项展示课程名、班级、状态和课时完成度；支持进入课程详情，区分无课程与查询错误。
+ * 数据与交互接入：class_course_offerings、lessons、learning_records 已查询；使用 offering、版本和完成记录派生进度，链接 /courses/{offering.id}。
+ * `;
+ */
 export default async function StudentCoursesPage() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
     const copy = messages[locale];

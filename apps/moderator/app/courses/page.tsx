@@ -33,6 +33,12 @@ type Offering = {
     classes: { name: string; timezone: string } | { name: string; timezone: string }[];
 };
 
+/**
+ * UI_PLAN = `
+ * 页面结构：课程版本管理列表：展示课程标题、版本、状态、编辑者/所有者、开课数量及审核状态；提供查看版本详情与审核入口。
+ * 数据与交互接入：course_versions、courses、class_course_offerings 已查询，profiles 补齐相关人员；链接 /courses/{versionId}。
+ * `;
+ */
 export default async function AdminCoursesPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
     const copy = getMessages(locale);

@@ -70,6 +70,12 @@ type CourseDetail = {
     tasks: Task[];
 };
 
+/**
+ * UI_PLAN = `
+ * 页面结构：授课课程详情：课程信息、版本与状态、班级开课情况、课时/任务内容及课程编辑入口；按权限展示可执行的教学操作。
+ * 数据与交互接入：teacher_get_course_detail({p_course_id: courseId}) 返回课程详情；课程不存在/无权限时 notFound。编辑表单接 course-forms 和 courses actions。
+ * `;
+ */
 export default async function TeacherCourseDetailPage({ params }: { params: Promise<{ courseId: string }> }) {
     const [{ courseId }, { supabase }, locale] = await Promise.all([params, requireTeacher(), getLocale()]);
     const copy = getMessages(locale);

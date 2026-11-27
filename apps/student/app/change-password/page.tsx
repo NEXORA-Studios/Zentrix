@@ -5,6 +5,12 @@ import { messages } from "@/lib/messages";
 import { requireStudentPasswordChange } from "@/lib/student-session";
 import { ChangePasswordForm } from "@/components/change-password-form";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：修改密码表单：当前密码、新密码、确认新密码、提交状态与成功/失败反馈。
+ * 数据与交互接入：页面已通过 requireStudentPasswordChange() 限制到必须修改密码的学生；接入 ChangePasswordForm 和现有 change-password action。
+ * `;
+ */
 export default async function ChangePasswordPage() {
     await requireStudentPasswordChange();
     const locale = await getLocale();

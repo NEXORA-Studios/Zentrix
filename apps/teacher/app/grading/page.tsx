@@ -23,6 +23,12 @@ function formatDate(value: string, locale: string, timezone: string) {
     }
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：待批改列表：按提交时间展示学生、班级、任务、提交/测试状态和已有评分；提供进入单条提交批改的入口。
+ * 数据与交互接入：submission_snapshots 联查数据，profiles/tasks 补全名称，grade_feedback 标识已评分；链接 /grading/{submission.id}。
+ * `;
+ */
 export default async function TeacherGradingPage() {
     const [{ supabase }, locale] = await Promise.all([requireTeacher(), getLocale()]);
     const copy = getMessages(locale);

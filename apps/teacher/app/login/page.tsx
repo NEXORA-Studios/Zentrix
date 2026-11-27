@@ -5,6 +5,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { LoginForm } from "@/components/login-form";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：登录表单：账号、密码、提交与错误反馈；根据 next 参数完成登录后返回目标页，并展示密码修改提示。
+ * 数据与交互接入：认证 UI 接 LoginForm；页面读取 locale 与 searchParams，认证动作保持在现有表单/action 中。
+ * `;
+ */
 export default async function TeacherLoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
     const locale = await getLocale();
     const copy = getMessages(locale);

@@ -48,6 +48,12 @@ function hasCurrentSecurityAttestation(node: {
     );
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：运行环境运维：环境列表展示名称/镜像/状态/资源配置；执行节点健康状态；近期提交执行状态；运行时配置表。提供新增/编辑环境、节点运维和设置修改入口。
+ * 数据与交互接入：managed_environments、execution_nodes、submission_snapshots、runtime_settings 已查询；表单接 runtime-forms 与 runtime actions，操作需展示成功/失败反馈。
+ * `;
+ */
 export default async function AdminRuntimePage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
     const copy = getMessages(locale);

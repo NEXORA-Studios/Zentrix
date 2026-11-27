@@ -18,6 +18,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireAdmin } from "@/lib/admin-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：管理员账户设置：展示管理员资料与账户信息，提供修改个人信息/密码入口及保存状态。
+ * 数据与交互接入：requireAdmin() 返回 admin/profile；不要把系统 runtime_settings 管理与个人设置混为同一页面，系统配置在 /settings 当前由已有查询决定。
+ * `;
+ */
 export default async function AdminSettingsPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
     const copy = getMessages(locale);

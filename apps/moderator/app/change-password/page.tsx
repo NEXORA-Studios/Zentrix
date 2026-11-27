@@ -5,6 +5,12 @@ import { getLocale } from "@/lib/i18n";
 import { messages } from "@/lib/messages";
 import { requireAdminPasswordChange } from "@/lib/admin-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：管理员修改密码表单：当前密码、新密码、确认新密码、提交状态和成功/失败反馈。
+ * 数据与交互接入：requireAdminPasswordChange() 确认管理员身份与改密要求；接 ChangePasswordForm 和 change-password action。
+ * `;
+ */
 export default async function ModeratorChangePasswordPage() {
     await requireAdminPasswordChange();
     const locale = await getLocale();

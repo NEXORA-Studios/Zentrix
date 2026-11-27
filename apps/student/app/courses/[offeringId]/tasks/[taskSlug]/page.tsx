@@ -50,6 +50,12 @@ function formatDate(value: string, locale: string, timezone: string) {
     }
 }
 
+/**
+ * UI_PLAN = `
+ * 页面结构：任务页：课程/班级与任务标题、说明 Markdown、截止时间；笔记本编辑区；执行可用性/执行中状态；提交历史、测试分数/结果和教师反馈。小屏提示仅支持桌面操作。
+ * 数据与交互接入：已有开放权限、notebook 类型和任务内容校验；workspace.document/revision 初始化 NotebookEditor；hasPendingSubmission、executionAvailable 控制提交；test_runs 与 grade_feedback 显示结果。接 notebook/submission actions。
+ * `;
+ */
 export default async function TaskPage({ params }: { params: Promise<{ offeringId: string; taskSlug: string }> }) {
     const [{ offeringId, taskSlug }, { supabase, profile }, locale] = await Promise.all([
         params,

@@ -16,6 +16,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireAdmin } from "@/lib/admin-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：管理工作台：展示学生数、教师数、活动班级数、待审核课程版本数、执行节点健康/状态、进行中提交和近期审计事件。
+ * 数据与交互接入：profiles、classes、course_versions、execution_nodes、submission_snapshots、audit_events 的计数/列表已查询；提供用户、课程、运行环境管理入口。
+ * `;
+ */
 export default async function AdminOverviewPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
     const copy = getMessages(locale);

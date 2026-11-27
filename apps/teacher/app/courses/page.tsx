@@ -12,6 +12,12 @@ import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireTeacher } from "@/lib/teacher-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：授课课程列表：展示课程标题、版本/状态及关联班级；提供进入课程详情的链接，并处理空数据与查询错误。
+ * 数据与交互接入：由 requireTeacher() 和 courses 查询及 searchParams 过滤提供数据；路由 /courses/{courseId}。
+ * `;
+ */
 export default async function TeacherCoursesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
     const [{ supabase }, locale, params] = await Promise.all([requireTeacher(), getLocale(), searchParams]);
     const copy = getMessages(locale);

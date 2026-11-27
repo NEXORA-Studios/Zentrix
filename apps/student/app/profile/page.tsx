@@ -6,6 +6,12 @@ import { getLocale } from "@/lib/i18n";
 import { messages } from "@/lib/messages";
 import { requireStudent } from "@/lib/student-session";
 
+/**
+ * UI_PLAN = `
+ * 页面结构：个人资料：展示用户名、姓名、角色/账户状态；提供可编辑资料表单及保存反馈。
+ * 数据与交互接入：profile 来自 requireStudent()；表单接现有个人资料更新逻辑，不要把 user_id 当作可编辑字段。
+ * `;
+ */
 export default async function StudentProfilePage() {
     const [{ profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
     const copy = messages[locale];
