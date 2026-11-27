@@ -1,3 +1,6 @@
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import {
     Activity,
     BookOpenCheck,
@@ -103,10 +106,16 @@ export default async function AdminOverviewPage() {
                             {serviceRows.map((service) => (
                                 <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={service.name}>
                                     <span className="font-medium">{service.name}</span>
-                                    <span
-                                        className={`z-state z-state-${service.status === "healthy" ? "good" : service.status === "degraded" ? "warning" : "muted"}`}>
+                                    <Badge
+                                        variant={
+                                            service.status === "healthy"
+                                                ? "default"
+                                                : service.status === "degraded"
+                                                  ? "destructive"
+                                                  : "secondary"
+                                        }>
                                         {copy.overview[service.status as keyof typeof copy.overview] as string}
-                                    </span>
+                                    </Badge>
                                     <span className="w-full text-sm text-muted-foreground sm:w-auto">{service.note}</span>
                                 </li>
                             ))}
@@ -122,9 +131,7 @@ export default async function AdminOverviewPage() {
                             <h2 className="text-base font-semibold" id="recent-audit">
                                 {copy.settings.audit}
                             </h2>
-                            <a
-                                className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted"
-                                href="/settings">
+                            <a className={buttonVariants({ variant: "ghost", className: "min-h-10" })} href="/settings">
                                 {copy.overview.view}
                             </a>
                         </div>
@@ -146,7 +153,11 @@ export default async function AdminOverviewPage() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noAudit}</p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         )}
                     </section>
                 </div>

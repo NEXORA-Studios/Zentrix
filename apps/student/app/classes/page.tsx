@@ -1,3 +1,6 @@
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { CalendarDays, GraduationCap, UsersRound, CircleUserRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
@@ -33,9 +36,9 @@ export default async function StudentClassesPage() {
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.classes.subtitle}</p>
                 </header>
                 {error ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : memberships?.length ? (
                     <ul className="divide-y divide-border border-y border-border">
                         {memberships.map((membership) => {
@@ -60,13 +63,17 @@ export default async function StudentClassesPage() {
                                             </p>
                                         </div>
                                     </div>
-                                    <span className="z-state z-state-muted">{label}</span>
+                                    <Badge variant="secondary">{label}</Badge>
                                 </li>
                             );
                         })}
                     </ul>
                 ) : (
-                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.classes.empty}</p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.classes.empty}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 )}
             </div>
         </WorkspaceShell>

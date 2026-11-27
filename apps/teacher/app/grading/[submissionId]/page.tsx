@@ -1,3 +1,8 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@zentrix/ui/components/card";
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowLeft, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
@@ -70,13 +75,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
     const offering = one(submission.class_course_offerings);
     const [profileResult, taskResult, runsResult, gradesResult, workspaceResult] = await Promise.all([
         supabase.from("profiles").select("user_id, username, display_name").eq("user_id", submission.student_id).maybeSingle(),
-        supabase
-            .from("tasks")
-            .select(
-                "id, slug, title, instructions_markdown, grading_rubric, auto_test_weight, manual_weight, passing_score, minimum_auto_score, minimum_manual_score, environment_key"
-            )
-            .eq("id", submission.task_id)
-            .maybeSingle(),
+        supabase.rpc("teacher_get_submission_task", { p_submission_id: submission.id }).maybeSingle(),
         supabase
             .from("test_runs")
             .select("id, status, score, public_result, created_at")
@@ -95,7 +94,14 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
             .eq("task_id", submission.task_id)
             .maybeSingle(),
     ]);
-    const task = taskResult.data;
+    const task = taskResult.data as {
+        title: string;
+        instructions_markdown: string;
+        grading_rubric: { criteria: { id: string; label: string; max_score: number }[] };
+        auto_test_weight: number;
+        manual_weight: number;
+        passing_score: number;
+    } | null;
     if (!task || !offering) notFound();
     const runs = (runsResult.data ?? []) as Run[];
     const grades = (gradesResult.data ?? []) as Grade[];
@@ -105,9 +111,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
     return (
         <WorkspaceShell activeHref="/grading" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="flex flex-col gap-7">
-                <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    href="/grading">
+                <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/grading">
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.common.back}
                 </a>
@@ -123,7 +127,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                             {formatDate(submission.created_at, locale, offering.timezone)} · {submission.environment_key}
                         </p>
                     </div>
-                    <span className="z-state z-state-muted">{submission.status}</span>
+                    <Badge variant="secondary">{submission.status}</Badge>
                 </header>
 
                 <section aria-labelledby="instruction-heading" className="max-w-3xl">
@@ -137,20 +141,28 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                         {copy.gradingPage.submission}
                     </h2>
                     {cells.map((cell, index) => (
-                        <div className="overflow-hidden rounded-md border border-border bg-card" key={cell.id}>
-                            <div className="border-b border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
-                                {cell.cell_type === "code" ? `Python ${index + 1}` : `Markdown ${index + 1}`}
-                            </div>
-                            {cell.cell_type === "markdown" ? (
-                                <div className="p-4">
-                                    <MarkdownPreview source={Array.isArray(cell.source) ? cell.source.join("") : cell.source} />
-                                </div>
-                            ) : (
-                                <pre className="overflow-x-auto p-4 font-mono text-sm leading-6">
-                                    {Array.isArray(cell.source) ? cell.source.join("") : cell.source}
-                                </pre>
-                            )}
-                        </div>
+                        <Card key={cell.id}>
+                            <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                    {cell.cell_type === "code" ? `Python ${index + 1}` : `Markdown ${index + 1}`}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {cell.cell_type === "markdown" ? (
+                                    <div className="p-4">
+                                        <MarkdownPreview
+                                            source={Array.isArray(cell.source) ? cell.source.join("") : cell.source}
+                                        />
+                                    </div>
+                                ) : (
+                                    <CodeBlock>
+                                        <CodeBlockContent>
+                                            {Array.isArray(cell.source) ? cell.source.join("") : cell.source}
+                                        </CodeBlockContent>
+                                    </CodeBlock>
+                                )}
+                            </CardContent>
+                        </Card>
                     ))}
                 </section>
 
@@ -161,12 +173,18 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                     {latestRun ? (
                         <>
                             <div className="flex flex-wrap items-center gap-3 border-y border-border py-3 text-sm">
-                                <span
-                                    className={`z-state z-state-${latestRun.status === "passed" ? "good" : latestRun.status === "system_failure" ? "warning" : "muted"}`}>
+                                <Badge
+                                    variant={
+                                        latestRun.status === "passed"
+                                            ? "default"
+                                            : latestRun.status === "system_failure"
+                                              ? "destructive"
+                                              : "secondary"
+                                    }>
                                     {copy.gradingPage.testStatus[
                                         latestRun.status as keyof typeof copy.gradingPage.testStatus
                                     ] ?? copy.common.unavailable}
-                                </span>
+                                </Badge>
                                 <span>
                                     {copy.gradingPage.score}: {latestRun.score === null ? "—" : `${latestRun.score}%`}
                                 </span>
@@ -180,15 +198,19 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                             {latestRun.public_result &&
                             typeof latestRun.public_result === "object" &&
                             Object.keys(latestRun.public_result as Record<string, unknown>).length ? (
-                                <pre
-                                    aria-label={copy.gradingPage.testDetails}
-                                    className="max-h-64 overflow-auto rounded-md border border-border bg-muted p-3 text-xs leading-5 whitespace-pre-wrap">
-                                    {JSON.stringify(latestRun.public_result, null, 2)}
-                                </pre>
+                                <CodeBlock size="sm">
+                                    <CodeBlockContent wrap className="max-h-64" aria-label={copy.gradingPage.testDetails}>
+                                        {JSON.stringify(latestRun.public_result, null, 2)}
+                                    </CodeBlockContent>
+                                </CodeBlock>
                             ) : null}
                         </>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.gradingPage.failure}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.gradingPage.failure}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
 
@@ -203,7 +225,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                             copy={copy}
                             manualWeight={task.manual_weight}
                             passingScore={task.passing_score}
-                            rubric={task.grading_rubric as { criteria: { id: string; label: string; max_score: number }[] }}
+                            rubric={task.grading_rubric}
                             submissionId={submission.id}
                         />
                     </section>
@@ -238,7 +260,11 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                             ))}
                         </ol>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.gradingPage.empty}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

@@ -1,3 +1,7 @@
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import {
     ArrowLeft,
     ArrowRight,
@@ -86,7 +90,7 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
                 <div className="flex flex-col gap-6">
                     <a
-                        className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                         href={`/courses/${offeringId}`}>
                         <ArrowLeft aria-hidden="true" className="size-4" />
                         {copy.task.back}
@@ -142,9 +146,9 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
     if (!taskDetails) {
         return (
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                    {copy.task.unavailable}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.task.unavailable}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -180,7 +184,7 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
         <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
                 <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                     href={`/courses/${offeringId}`}>
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.task.back}
@@ -197,11 +201,9 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                         </p>
                     ) : null}
                 </header>
-                <aside
-                    className="rounded-md border border-border bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground md:hidden"
-                    role="note">
-                    {copy.task.computerOnly}
-                </aside>
+                <Alert role="note" className="md:hidden">
+                    <AlertDescription>{copy.task.computerOnly}</AlertDescription>
+                </Alert>
                 <section aria-labelledby="instructions-heading" className="hidden max-w-3xl md:block">
                     <h2 className="mb-3 text-base font-semibold" id="instructions-heading">
                         {copy.task.instructions}
@@ -241,7 +243,11 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                             ))}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.task.noSubmission}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.task.noSubmission}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
                 <section aria-labelledby="tests-heading" className="border-t border-border pt-6">
@@ -265,17 +271,21 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                                     {run.public_result &&
                                     typeof run.public_result === "object" &&
                                     Object.keys(run.public_result as Record<string, unknown>).length ? (
-                                        <pre
-                                            className="max-h-48 w-full overflow-auto rounded-md bg-muted p-3 text-xs leading-5 whitespace-pre-wrap"
-                                            aria-label={copy.task.testDetails}>
-                                            {JSON.stringify(run.public_result, null, 2)}
-                                        </pre>
+                                        <CodeBlock size="sm">
+                                            <CodeBlockContent wrap className="max-h-48" aria-label={copy.task.testDetails}>
+                                                {JSON.stringify(run.public_result, null, 2)}
+                                            </CodeBlockContent>
+                                        </CodeBlock>
                                     ) : null}
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.task.noTestResult}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.task.noTestResult}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
                 <section aria-labelledby="feedback-heading" className="border-t border-border pt-6">
@@ -304,7 +314,11 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                             ))}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.task.noFeedback}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.task.noFeedback}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

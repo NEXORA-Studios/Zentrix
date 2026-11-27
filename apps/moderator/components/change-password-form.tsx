@@ -1,6 +1,11 @@
 "use client";
 
-import { LoaderCircle, Save } from "lucide-react";
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Button } from "@zentrix/ui/components/button";
+import { Input } from "@zentrix/ui/components/input";
+import { Spinner } from "@zentrix/ui/components/spinner";
+import { Save } from "lucide-react";
 import { useActionState } from "react";
 import { changePasswordAction, type ChangePasswordState } from "@/app/actions/auth";
 
@@ -20,47 +25,46 @@ export function ChangePasswordForm({ copy }: { copy: Copy }) {
         {} as { errorCode?: "mismatch" | "invalid" | "failed" }
     );
     return (
-        <form action={action} className="flex flex-col gap-5">
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.changePassword.newPassword}
-                <input
-                    autoComplete="new-password"
-                    className="min-h-11 rounded-md border border-input bg-background px-3 text-base font-normal"
-                    maxLength={256}
-                    minLength={8}
-                    name="password"
-                    required
-                    type="password"
-                />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium">
-                {copy.changePassword.confirmPassword}
-                <input
-                    autoComplete="new-password"
-                    className="min-h-11 rounded-md border border-input bg-background px-3 text-base font-normal"
-                    maxLength={256}
-                    minLength={8}
-                    name="confirmation"
-                    required
-                    type="password"
-                />
-            </label>
-            {state.errorCode ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {copy.changePassword.errors[state.errorCode]}
-                </p>
-            ) : null}
-            <button
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-70"
-                disabled={pending}
-                type="submit">
-                {pending ? (
-                    <LoaderCircle aria-hidden="true" className="size-4 motion-reduce:animate-none" />
-                ) : (
-                    <Save aria-hidden="true" className="size-4" />
-                )}
-                {pending ? copy.changePassword.pending : copy.changePassword.submit}
-            </button>
+        <form action={action}>
+            <FieldGroup className="flex flex-col gap-5">
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.changePassword.newPassword}
+                    <Input
+                        autoComplete="new-password"
+                        className="min-h-11"
+                        maxLength={256}
+                        minLength={8}
+                        name="password"
+                        required
+                        type="password"
+                    />
+                </FieldLabel>
+                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                    {copy.changePassword.confirmPassword}
+                    <Input
+                        autoComplete="new-password"
+                        className="min-h-11"
+                        maxLength={256}
+                        minLength={8}
+                        name="confirmation"
+                        required
+                        type="password"
+                    />
+                </FieldLabel>
+                {state.errorCode ? (
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.changePassword.errors[state.errorCode]}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button className="min-h-11" disabled={pending} type="submit">
+                    {pending ? (
+                        <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                    ) : (
+                        <Save aria-hidden="true" data-icon="inline-start" />
+                    )}
+                    {pending ? copy.changePassword.pending : copy.changePassword.submit}
+                </Button>
+            </FieldGroup>
         </form>
     );
 }

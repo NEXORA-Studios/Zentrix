@@ -1,3 +1,5 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { LocaleToggle, ThemeToggle } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
 import { messages } from "@/lib/messages";
@@ -40,22 +42,26 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                             : "请使用培训班管理员为你分配的账号登录。"}
                     </p>
                 </section>
-                <section
+                <Card
                     aria-labelledby="login-title"
-                    className="w-full rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
-                    <div className="mb-7">
-                        <h1 className="text-xl font-semibold" id="login-title">
-                            {copy.title}
-                        </h1>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.subtitle}</p>
-                    </div>
-                    {startupError ? (
-                        <p className="mb-4 text-sm text-destructive" role="alert">
-                            {startupError}
-                        </p>
-                    ) : null}
-                    <LoginForm copy={copy} />
-                </section>
+                    className="w-full [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
+                    <CardHeader>
+                        <CardTitle>
+                            <h1 className="text-xl font-semibold" id="login-title">
+                                {copy.title}
+                            </h1>
+                        </CardTitle>
+                        <CardDescription>{copy.subtitle}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4">
+                        {startupError ? (
+                            <Alert variant="destructive" className="mb-4" role="alert">
+                                <AlertDescription>{startupError}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                        <LoginForm copy={copy} />
+                    </CardContent>
+                </Card>
             </div>
         </main>
     );

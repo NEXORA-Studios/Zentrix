@@ -1,5 +1,8 @@
 "use client";
 
+import { isValidElement, type ReactNode } from "react";
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Table, TableCell, TableHead } from "@zentrix/ui/components/table";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -20,7 +23,11 @@ const components: Components = {
         </a>
     ),
     pre: ({ children }) => (
-        <pre className="mb-3 overflow-x-auto rounded-md border border-border bg-muted p-3 text-xs leading-5">{children}</pre>
+        <CodeBlock size="sm" className="mb-3">
+            <CodeBlockContent>
+                {isValidElement<{ children?: ReactNode }>(children) ? children.props.children : children}
+            </CodeBlockContent>
+        </CodeBlock>
     ),
     code: ({ children, className }) =>
         className ? (
@@ -30,11 +37,11 @@ const components: Components = {
         ),
     table: ({ children }) => (
         <div className="mb-3 max-w-full overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">{children}</table>
+            <Table className="w-full border-collapse text-left text-xs">{children}</Table>
         </div>
     ),
-    th: ({ children }) => <th className="border border-border bg-muted px-2 py-1.5 font-semibold">{children}</th>,
-    td: ({ children }) => <td className="border border-border px-2 py-1.5 align-top">{children}</td>,
+    th: ({ children }) => <TableHead className="border border-border bg-muted px-2 py-1.5 font-semibold">{children}</TableHead>,
+    td: ({ children }) => <TableCell className="border border-border px-2 py-1.5 align-top">{children}</TableCell>,
 };
 
 export function MarkdownPreview({ source }: { source: string }) {

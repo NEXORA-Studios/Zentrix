@@ -1,3 +1,10 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/ui/components/button";
 import { ArrowLeft, BookOpenCheck, ChevronRight, GraduationCap, LayoutDashboard, Settings2, UsersRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
@@ -40,9 +47,9 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
     if (auditError) {
         return (
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                    {copy.common.error}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.common.error}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -100,9 +107,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
     return (
         <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="flex flex-col gap-7">
-                <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                    href="/courses">
+                <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/courses">
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.common.back}
                 </a>
@@ -121,10 +126,16 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                             {version.description}
                         </p>
                     </div>
-                    <span
-                        className={`z-state z-state-${version.status === "published" ? "good" : version.status === "in_review" ? "warning" : "muted"}`}>
+                    <Badge
+                        variant={
+                            version.status === "published"
+                                ? "default"
+                                : version.status === "in_review"
+                                  ? "destructive"
+                                  : "secondary"
+                        }>
                         {copy.common[version.status as keyof typeof copy.common] ?? version.status}
-                    </span>
+                    </Badge>
                 </header>
 
                 {version.status === "in_review" ? (
@@ -146,51 +157,59 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                 const check = checkByLesson.get(lesson.id);
                                 const checkQuestions = check ? (questionsByCheck.get(check.id) ?? []) : [];
                                 return (
-                                    <details className="py-3" key={lesson.id}>
-                                        <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-3 font-medium">
+                                    <Collapsible className="py-3" key={lesson.id}>
+                                        <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                             <span>
                                                 {lesson.position}. {lesson.title}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
                                                 {lesson.required ? copy.courses.required : copy.courses.optional}
                                             </span>
-                                        </summary>
-                                        <div className="mt-3 flex flex-col gap-4">
-                                            <pre className="max-h-96 overflow-auto rounded-md border border-border bg-card p-4 font-mono text-xs leading-5 whitespace-pre-wrap">
-                                                {lesson.content_markdown}
-                                            </pre>
-                                            {check ? (
-                                                <div className="border-t border-border pt-3">
-                                                    <h3 className="text-sm font-semibold">
-                                                        {check.title} · {check.passing_score}%
-                                                    </h3>
-                                                    {checkQuestions.map((question) => (
-                                                        <div
-                                                            className="mt-2 rounded-md border border-border p-3"
-                                                            key={question.id}>
-                                                            <p className="text-sm font-medium">
-                                                                {question.kind}: {question.prompt_markdown}
-                                                            </p>
-                                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                                {copy.courses.version} · {question.points}
-                                                            </p>
-                                                            {question.test_config ? (
-                                                                <pre className="mt-2 overflow-x-auto rounded bg-muted p-2 text-xs">
-                                                                    {JSON.stringify(question.test_config, null, 2)}
-                                                                </pre>
-                                                            ) : null}
-                                                            {question.correct_answer ? (
-                                                                <p className="mt-2 text-xs">
-                                                                    {locale === "en" ? "Answer key" : "答案"}:{" "}
-                                                                    {JSON.stringify(question.correct_answer)}
-                                                                </p>
-                                                            ) : null}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                    </details>
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent keepMounted>
+                                            <div className="mt-3 flex flex-col gap-4">
+                                                <CodeBlock size="sm" className="max-h-96">
+                                                    <CodeBlockContent wrap className="max-h-96">
+                                                        {lesson.content_markdown}
+                                                    </CodeBlockContent>
+                                                </CodeBlock>
+                                                {check ? (
+                                                    <div className="border-t border-border pt-3">
+                                                        <h3 className="text-sm font-semibold">
+                                                            {check.title} · {check.passing_score}%
+                                                        </h3>
+                                                        {checkQuestions.map((question) => (
+                                                            <Card size="sm" key={question.id} className="mt-2">
+                                                                <CardHeader>
+                                                                    <CardTitle>
+                                                                        {question.kind}: {question.prompt_markdown}
+                                                                    </CardTitle>
+                                                                    <CardDescription>
+                                                                        {copy.courses.version} · {question.points}
+                                                                    </CardDescription>
+                                                                </CardHeader>
+                                                                <CardContent>
+                                                                    {question.test_config ? (
+                                                                        <CodeBlock size="sm" className="mt-2">
+                                                                            <CodeBlockContent>
+                                                                                {JSON.stringify(question.test_config, null, 2)}
+                                                                            </CodeBlockContent>
+                                                                        </CodeBlock>
+                                                                    ) : null}
+                                                                    {question.correct_answer ? (
+                                                                        <p className="mt-2 text-xs">
+                                                                            {locale === "en" ? "Answer key" : "答案"}:{" "}
+                                                                            {JSON.stringify(question.correct_answer)}
+                                                                        </p>
+                                                                    ) : null}
+                                                                </CardContent>
+                                                            </Card>
+                                                        ))}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </CollapsibleContent>
+                                    </Collapsible>
                                 );
                             })}
                         </div>
@@ -201,35 +220,43 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                         </h2>
                         <div className="divide-y divide-border border-y border-border">
                             {(tasksData ?? []).map((task) => (
-                                <details className="py-3" key={task.id}>
-                                    <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-3 font-medium">
+                                <Collapsible className="py-3" key={task.id}>
+                                    <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                                         <span>
                                             {task.position}. {task.title}
                                         </span>
                                         <span className="text-xs text-muted-foreground">{task.environment_key}</span>
-                                    </summary>
-                                    <div className="mt-3 flex flex-col gap-3">
-                                        <pre className="max-h-72 overflow-auto rounded-md border border-border bg-card p-4 font-mono text-xs leading-5 whitespace-pre-wrap">
-                                            {task.instructions_markdown}
-                                        </pre>
-                                        <div>
-                                            <h3 className="mb-2 text-sm font-semibold">
-                                                {locale === "en" ? "Automated test configuration" : "自动测试配置"}
-                                            </h3>
-                                            <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-3 text-xs leading-5">
-                                                {JSON.stringify(task.test_config, null, 2)}
-                                            </pre>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent keepMounted>
+                                        <div className="mt-3 flex flex-col gap-3">
+                                            <CodeBlock size="sm" className="max-h-72">
+                                                <CodeBlockContent wrap className="max-h-72">
+                                                    {task.instructions_markdown}
+                                                </CodeBlockContent>
+                                            </CodeBlock>
+                                            <div>
+                                                <h3 className="mb-2 text-sm font-semibold">
+                                                    {locale === "en" ? "Automated test configuration" : "自动测试配置"}
+                                                </h3>
+                                                <CodeBlock size="sm" className="max-h-80">
+                                                    <CodeBlockContent className="max-h-80">
+                                                        {JSON.stringify(task.test_config, null, 2)}
+                                                    </CodeBlockContent>
+                                                </CodeBlock>
+                                            </div>
+                                            <div>
+                                                <h3 className="mb-2 text-sm font-semibold">
+                                                    {locale === "en" ? "Grading rubric" : "评分量规"}
+                                                </h3>
+                                                <CodeBlock size="sm">
+                                                    <CodeBlockContent>
+                                                        {JSON.stringify(task.grading_rubric, null, 2)}
+                                                    </CodeBlockContent>
+                                                </CodeBlock>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h3 className="mb-2 text-sm font-semibold">
-                                                {locale === "en" ? "Grading rubric" : "评分量规"}
-                                            </h3>
-                                            <pre className="rounded-md border border-border bg-muted p-3 text-xs leading-5">
-                                                {JSON.stringify(task.grading_rubric, null, 2)}
-                                            </pre>
-                                        </div>
-                                    </div>
-                                </details>
+                                    </CollapsibleContent>
+                                </Collapsible>
                             ))}
                         </div>
                     </section>
@@ -254,7 +281,11 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                             ))}
                         </ul>
                     ) : (
-                        <p className="text-sm text-muted-foreground">{copy.settings.noAudit}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
                 {version.status === "published" || version.status === "withdrawn" ? (

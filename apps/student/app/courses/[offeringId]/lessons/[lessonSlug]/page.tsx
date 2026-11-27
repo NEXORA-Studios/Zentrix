@@ -1,3 +1,14 @@
+import {
+    Attachment,
+    AttachmentContent,
+    AttachmentMedia,
+    AttachmentTitle,
+    AttachmentTrigger,
+} from "@zentrix/ui/components/attachment";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { buttonVariants } from "@zentrix/ui/components/button";
 import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
@@ -87,7 +98,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
                 <div className="flex flex-col gap-6">
                     <a
-                        className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                         href={`/courses/${offeringId}`}>
                         <ArrowLeft aria-hidden="true" className="size-4" />
                         {copy.lesson.back}
@@ -135,9 +146,9 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
     if (content === null || content === undefined) {
         return (
             <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                    {copy.lesson.loadError}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.lesson.loadError}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -174,7 +185,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
         <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
                 <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                     href={`/courses/${offeringId}`}>
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.lesson.back}
@@ -185,14 +196,12 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                     </p>
                     <h1 className="text-2xl font-semibold">{lesson.title}</h1>
                     {progress?.completed_at ? (
-                        <p className="mt-1 text-sm font-medium text-primary">{copy.lesson.passed}</p>
+                        <Badge className="mt-1">{copy.lesson.passed}</Badge>
                     ) : null}
                 </header>
-                <aside
-                    className="rounded-md border border-border bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground md:hidden"
-                    role="note">
-                    {copy.lesson.computerOnly}
-                </aside>
+                <Alert role="note" className="md:hidden">
+                    <AlertDescription>{copy.lesson.computerOnly}</AlertDescription>
+                </Alert>
                 <article aria-label={lesson.title} className="hidden max-w-3xl md:block">
                     <MarkdownContent source={content} />
                 </article>
@@ -201,17 +210,23 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                         <h2 className="mb-3 text-base font-semibold" id="lesson-files-heading">
                             {copy.lesson.files}
                         </h2>
-                        <ul className="divide-y divide-border border-y border-border">
+                        <ul className="grid gap-2">
                             {courseAssets.map((file) => (
-                                <li className="flex min-h-12 items-center gap-3 py-2" key={file.name}>
-                                    <Download aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                                    <a
-                                        className="min-w-0 text-sm font-medium break-all text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                        href={file.href}
-                                        rel="noreferrer"
-                                        target="_blank">
-                                        {file.name}
-                                    </a>
+                                <li key={file.name}>
+                                    <Attachment className="w-full">
+                                        <AttachmentMedia>
+                                            <Download aria-hidden="true" />
+                                        </AttachmentMedia>
+                                        <AttachmentContent>
+                                            <AttachmentTitle className="break-all whitespace-normal">
+                                                {file.name}
+                                            </AttachmentTitle>
+                                        </AttachmentContent>
+                                        <AttachmentTrigger
+                                            aria-label={file.name}
+                                            render={<a href={file.href} rel="noreferrer" target="_blank" />}
+                                        />
+                                    </Attachment>
                                 </li>
                             ))}
                         </ul>
@@ -226,9 +241,9 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                             <p className="mt-1 text-sm text-muted-foreground">{copy.lesson.check}</p>
                         </div>
                         {hasProgrammingQuestion ? (
-                            <p className="mb-4 rounded-md border border-border bg-muted px-4 py-3 text-sm leading-6">
-                                {copy.lesson.programmingCheck}
-                            </p>
+                            <Alert role="note" className="mb-4">
+                                <AlertDescription>{copy.lesson.programmingCheck}</AlertDescription>
+                            </Alert>
                         ) : null}
                         {quizQuestions.length && !hasProgrammingQuestion ? (
                             <LessonCheckForm
@@ -242,13 +257,19 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                                 }))}
                             />
                         ) : !hasProgrammingQuestion ? (
-                            <p className="text-sm text-muted-foreground">{copy.lesson.emptyCheck}</p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.lesson.emptyCheck}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         ) : null}
                     </section>
                 ) : (
-                    <p className="hidden border-t border-border pt-5 text-sm text-muted-foreground md:block">
-                        {copy.lesson.emptyCheck}
-                    </p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.lesson.emptyCheck}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 )}
             </div>
         </WorkspaceShell>

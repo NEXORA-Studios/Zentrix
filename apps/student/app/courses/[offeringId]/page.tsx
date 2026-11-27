@@ -1,3 +1,6 @@
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowLeft, ArrowRight, BookOpenCheck, GraduationCap, LockKeyhole, NotebookPen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
@@ -74,9 +77,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
     return (
         <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
             <div className="flex flex-col gap-7">
-                <a
-                    className="inline-flex min-h-10 w-fit items-center gap-2 rounded-md pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    href="/courses">
+                <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/courses">
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     {copy.course.back}
                 </a>
@@ -107,40 +108,40 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                                 return (
                                     <li className="flex flex-wrap items-center justify-between gap-3 py-3.5" key={lesson.id}>
                                         <div className="flex min-w-0 items-start gap-3">
-                                            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-xs text-muted-foreground tabular-nums">
-                                                {lesson.position}
-                                            </span>
+                                            <Badge variant="outline">{lesson.position}</Badge>
                                             <div className="min-w-0">
                                                 <p className="font-medium">{lesson.title}</p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {lesson.required ? copy.course.required : copy.course.optional}
                                                 </p>
                                                 {done ? (
-                                                    <p className="mt-1 text-xs font-medium text-primary">
-                                                        {copy.course.completed}
-                                                    </p>
+                                                    <Badge className="mt-1">{copy.course.completed}</Badge>
                                                 ) : null}
                                             </div>
                                         </div>
                                         {isOpen ? (
                                             <a
-                                                className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                                 href={`/courses/${offeringId}/lessons/${lesson.slug}`}>
                                                 {copy.course.openLesson}
                                                 <ArrowRight aria-hidden="true" className="size-4" />
                                             </a>
                                         ) : (
-                                            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground">
+                                            <Badge variant="outline">
                                                 <LockKeyhole aria-hidden="true" className="size-4" />
                                                 {lessonAccess?.prerequisites_remaining ? copy.course.locked : copy.home.locked}
-                                            </span>
+                                            </Badge>
                                         )}
                                     </li>
                                 );
                             })}
                         </ol>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.course.empty}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.course.empty}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
 
@@ -163,22 +164,26 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                                     </div>
                                     {task.is_open ? (
                                         <a
-                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/courses/${offeringId}/tasks/${task.slug}`}>
                                             {copy.course.openTask}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     ) : (
-                                        <span className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground">
+                                        <Badge variant="outline">
                                             <LockKeyhole aria-hidden="true" className="size-4" />
                                             {copy.course.lockedTask}
-                                        </span>
+                                        </Badge>
                                     )}
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.course.empty}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.course.empty}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

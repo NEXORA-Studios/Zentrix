@@ -1,3 +1,8 @@
+import { Button } from "@zentrix/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import {
     ArrowRight,
     BookOpenText,
@@ -148,9 +153,9 @@ export default async function TeacherClassesPage() {
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.classesPage.subtitle}</p>
                 </header>
                 {error ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
                 {classes.length ? (
                     <div className="flex flex-col divide-y divide-border border-y border-border">
@@ -198,11 +203,11 @@ export default async function TeacherClassesPage() {
                                                 </p>
                                             </div>
                                         </div>
-                                        <span className="z-state z-state-muted">
+                                        <Badge variant="secondary">
                                             {copy.classesPage.classStatus[
                                                 classInfo.status as keyof typeof copy.classesPage.classStatus
                                             ] ?? copy.common.unavailable}
-                                        </span>
+                                        </Badge>
                                     </header>
                                     <section aria-labelledby={`learners-${classInfo.id}`} className="mt-5">
                                         <h3 className="mb-2 text-sm font-semibold" id={`learners-${classInfo.id}`}>
@@ -226,16 +231,19 @@ export default async function TeacherClassesPage() {
                                                 ))}
                                             </ul>
                                         ) : (
-                                            <p className="border-y border-border py-3 text-sm text-muted-foreground">
-                                                {copy.classesPage.noStudents}
-                                            </p>
+                                            <Empty>
+                                                <EmptyHeader>
+                                                    <EmptyDescription>{copy.classesPage.noStudents}</EmptyDescription>
+                                                </EmptyHeader>
+                                            </Empty>
                                         )}
                                     </section>
                                     <div className="mt-4 ml-13">
                                         {offerings.length ? (
                                             offerings.map(({ offering, version, lessons, tasks }) => (
-                                                <details className="border-t border-border py-3" key={offering.id}>
-                                                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-3 text-sm focus-visible:outline-2 focus-visible:outline-ring">
+                                                <Collapsible className="border-t border-border py-3" key={offering.id}>
+                                                    <CollapsibleTrigger
+                                                        render={<Button variant="ghost" className="min-h-10" />}>
                                                         <span className="flex min-w-0 items-center gap-2">
                                                             <BookOpenText
                                                                 aria-hidden="true"
@@ -249,20 +257,24 @@ export default async function TeacherClassesPage() {
                                                         <span className="text-xs text-muted-foreground">
                                                             {copy.classesPage.settings}
                                                         </span>
-                                                    </summary>
-                                                    <OfferingRulesForm
-                                                        copy={copy}
-                                                        lessons={lessons}
-                                                        offeringId={offering.id}
-                                                        tasks={tasks}
-                                                        timezone={offering.timezone}
-                                                    />
-                                                </details>
+                                                    </CollapsibleTrigger>
+                                                    <CollapsibleContent keepMounted>
+                                                        <OfferingRulesForm
+                                                            copy={copy}
+                                                            lessons={lessons}
+                                                            offeringId={offering.id}
+                                                            tasks={tasks}
+                                                            timezone={offering.timezone}
+                                                        />
+                                                    </CollapsibleContent>
+                                                </Collapsible>
                                             ))
                                         ) : (
-                                            <p className="border-y border-border py-4 text-sm text-muted-foreground">
-                                                {copy.classesPage.noOfferings}
-                                            </p>
+                                            <Empty>
+                                                <EmptyHeader>
+                                                    <EmptyDescription>{copy.classesPage.noOfferings}</EmptyDescription>
+                                                </EmptyHeader>
+                                            </Empty>
                                         )}
                                         <CreateOfferingForm
                                             classId={classInfo.id}
@@ -276,7 +288,11 @@ export default async function TeacherClassesPage() {
                         })}
                     </div>
                 ) : !error ? (
-                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.classesPage.empty}</p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.classesPage.empty}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 ) : null}
             </div>
         </WorkspaceShell>

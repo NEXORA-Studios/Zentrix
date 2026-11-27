@@ -1,5 +1,11 @@
 "use client";
 
+import { FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/ui/components/button";
+import { Input } from "@zentrix/ui/components/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import { useActionState, useMemo, useState } from "react";
 import { importAccountCsvAction, previewAccountCsvAction } from "@/app/actions/administration";
 import type { ImportState } from "@/app/actions/administration";
@@ -35,78 +41,81 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
 
     const renderRows = (rows: ImportState["rows"]) =>
         rows?.map((row) => (
-            <tr className="border-t border-border" key={`${row.rowNumber}-${row.username}`}>
-                <td className="px-3 py-2 text-muted-foreground tabular-nums">{row.rowNumber}</td>
-                <td className="px-3 py-2 font-mono text-xs">{row.username || "—"}</td>
-                <td className="px-3 py-2">{row.displayName || "—"}</td>
-                <td className="px-3 py-2">{row.role || "—"}</td>
-                <td className="px-3 py-2">
+            <TableRow className="border-t border-border" key={`${row.rowNumber}-${row.username}`}>
+                <TableCell className="px-3 py-2 text-muted-foreground tabular-nums">{row.rowNumber}</TableCell>
+                <TableCell className="px-3 py-2 font-mono text-xs">{row.username || "—"}</TableCell>
+                <TableCell className="px-3 py-2">{row.displayName || "—"}</TableCell>
+                <TableCell className="px-3 py-2">{row.role || "—"}</TableCell>
+                <TableCell className="px-3 py-2">
                     {row.error ? (
-                        <span className="z-state z-state-warning">
+                        <Badge variant="destructive">
                             {copy.users.rowErrors[row.error as keyof typeof copy.users.rowErrors] ?? copy.users.invalid}
-                        </span>
+                        </Badge>
                     ) : (
-                        <span className="z-state z-state-good">{copy.users.valid}</span>
+                        <Badge variant="default">{copy.users.valid}</Badge>
                     )}
-                </td>
-            </tr>
+                </TableCell>
+            </TableRow>
         ));
 
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-card px-3 text-sm font-medium focus-within:outline-2 focus-within:outline-ring hover:bg-muted">
+                <FieldLabel
+                    className={buttonVariants({
+                        variant: "outline",
+                        className: "relative min-h-11 cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
+                    })}>
                     {copy.users.chooseCsv}
-                    <input
+                    <Input
                         accept=".csv,text/csv"
                         className="sr-only"
                         onChange={(event) => void loadFile(event.target.files?.[0])}
                         type="file"
                     />
-                </label>
+                </FieldLabel>
                 {csvText ? (
                     <span className="text-xs text-muted-foreground">{new Blob([csvText]).size.toLocaleString()} bytes</span>
                 ) : null}
             </div>
             <form action={previewAction} className="flex flex-col gap-3">
                 <input name="csvText" type="hidden" value={csvText} />
-                <button
-                    className="inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                    disabled={previewPending || !csvText}
-                    type="submit">
+                <Button className="min-h-11 w-fit" disabled={previewPending || !csvText} type="submit">
                     {previewPending ? copy.common.saving : copy.users.preview}
-                </button>
+                </Button>
             </form>
             {preview.error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {copy.users.importErrors[preview.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>
+                        {copy.users.importErrors[preview.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
+                    </AlertDescription>
+                </Alert>
             ) : null}
             {preview.rows ? (
                 <>
                     <div className="overflow-x-auto border-y border-border">
-                        <table className="w-full min-w-[38rem] text-left text-sm">
-                            <thead>
-                                <tr className="text-xs text-muted-foreground">
-                                    <th className="px-3 py-2">#</th>
-                                    <th className="px-3 py-2">{copy.users.username}</th>
-                                    <th className="px-3 py-2">{copy.users.displayName}</th>
-                                    <th className="px-3 py-2">{copy.users.role}</th>
-                                    <th className="px-3 py-2">{copy.users.validation}</th>
-                                </tr>
-                            </thead>
-                            <tbody>{renderRows(preview.rows)}</tbody>
-                        </table>
+                        <Table className="w-full min-w-[38rem] text-left text-sm">
+                            <TableHeader>
+                                <TableRow className="text-xs text-muted-foreground">
+                                    <TableHead className="px-3 py-2">#</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.validation}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>{renderRows(preview.rows)}</TableBody>
+                        </Table>
                     </div>
                     {preview.rows.length > 200 ? (
-                        <p className="text-sm text-destructive" role="alert">
-                            {copy.users.batchLimit}
-                        </p>
+                        <Alert variant="destructive" role="alert">
+                            <AlertDescription>{copy.users.batchLimit}</AlertDescription>
+                        </Alert>
                     ) : null}
                     <form action={importAction}>
                         <input name="csvText" type="hidden" value={csvText} />
-                        <button
-                            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                        <Button
+                            className="min-h-11"
                             disabled={
                                 importPending ||
                                 validRows.length !== preview.rows.length ||
@@ -115,14 +124,16 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                             }
                             type="submit">
                             {importPending ? copy.common.saving : copy.users.import} ({validRows.length})
-                        </button>
+                        </Button>
                     </form>
                 </>
             ) : null}
             {result.error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {copy.users.importErrors[result.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>
+                        {copy.users.importErrors[result.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
+                    </AlertDescription>
+                </Alert>
             ) : null}
             {result.credentials?.length ? (
                 <section aria-labelledby="credentials-heading" className="flex flex-col gap-3 border-t border-border pt-4">
@@ -131,33 +142,30 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                     </h3>
                     <p className="text-sm text-muted-foreground">{copy.users.credentialsWarning}</p>
                     <div className="overflow-x-auto border-y border-border">
-                        <table className="w-full min-w-[34rem] text-left text-sm">
-                            <thead>
-                                <tr className="text-xs text-muted-foreground">
-                                    <th className="px-3 py-2">{copy.users.username}</th>
-                                    <th className="px-3 py-2">{copy.users.displayName}</th>
-                                    <th className="px-3 py-2">{copy.users.role}</th>
-                                    <th className="px-3 py-2">{copy.users.temporaryPassword}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                        <Table className="w-full min-w-[34rem] text-left text-sm">
+                            <TableHeader>
+                                <TableRow className="text-xs text-muted-foreground">
+                                    <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
+                                    <TableHead className="px-3 py-2">{copy.users.temporaryPassword}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {result.credentials.map((row) => (
-                                    <tr className="border-t border-border" key={row.username}>
-                                        <td className="px-3 py-2 font-mono text-xs">{row.username}</td>
-                                        <td className="px-3 py-2">{row.displayName}</td>
-                                        <td className="px-3 py-2">{copy.users.roles[row.role]}</td>
-                                        <td className="px-3 py-2 font-mono text-xs">{row.password}</td>
-                                    </tr>
+                                    <TableRow className="border-t border-border" key={row.username}>
+                                        <TableCell className="px-3 py-2 font-mono text-xs">{row.username}</TableCell>
+                                        <TableCell className="px-3 py-2">{row.displayName}</TableCell>
+                                        <TableCell className="px-3 py-2">{copy.users.roles[row.role]}</TableCell>
+                                        <TableCell className="px-3 py-2 font-mono text-xs">{row.password}</TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
-                    <button
-                        className="inline-flex min-h-11 w-fit items-center rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted"
-                        onClick={downloadCredentials}
-                        type="button">
+                    <Button variant="outline" className="min-h-11 w-fit" onClick={downloadCredentials} type="button">
                         {copy.users.download}
-                    </button>
+                    </Button>
                 </section>
             ) : null}
         </div>

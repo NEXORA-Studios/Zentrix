@@ -1,3 +1,7 @@
+import { Progress } from "@zentrix/ui/components/progress";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, GraduationCap } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
@@ -41,11 +45,9 @@ export default async function StudentHome() {
     if (offeringsError) {
         return (
             <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
-                <p
-                    className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-                    role="alert">
-                    {copy.common.error}
-                </p>
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.common.error}</AlertDescription>
+                </Alert>
             </WorkspaceShell>
         );
     }
@@ -130,9 +132,11 @@ export default async function StudentHome() {
                                 <h2 className="font-semibold" id="empty-courses">
                                     {copy.home.noCourses}
                                 </h2>
-                                <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
-                                    {copy.home.noCoursesBody}
-                                </p>
+                                <Empty>
+                                    <EmptyHeader>
+                                        <EmptyDescription>{copy.home.noCoursesBody}</EmptyDescription>
+                                    </EmptyHeader>
+                                </Empty>
                             </div>
                         </div>
                     </section>
@@ -174,30 +178,26 @@ export default async function StudentHome() {
                                                     </p>
                                                 </div>
                                                 <a
-                                                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                    className={buttonVariants({
+                                                        variant: "ghost",
+                                                        className: "min-h-10 shrink-0",
+                                                    })}
                                                     href={`/courses/${offering.id}`}>
                                                     {copy.home.viewCourse}
                                                     <ArrowRight aria-hidden="true" className="size-4" />
                                                 </a>
                                             </div>
-                                            <div
-                                                aria-label={`${progress}%`}
-                                                aria-valuemax={100}
-                                                aria-valuemin={0}
-                                                aria-valuenow={progress}
-                                                className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
-                                                role="progressbar">
-                                                <div
-                                                    className="h-full rounded-full bg-primary"
-                                                    style={{ width: `${progress}%` }}
-                                                />
-                                            </div>
+                                            <Progress aria-label={`${progress}%`} value={progress} className="mt-3" />
                                         </li>
                                     );
                                 })}
                             </ul>
                         ) : (
-                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.courses.empty}</p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.courses.empty}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         )}
                     </section>
 
@@ -227,7 +227,11 @@ export default async function StudentHome() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.home.noTasks}</p>
+                            <Empty>
+                                <EmptyHeader>
+                                    <EmptyDescription>{copy.home.noTasks}</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
                         )}
                     </section>
                 </div>
@@ -256,7 +260,7 @@ export default async function StudentHome() {
                                             ) : null}
                                         </div>
                                         <a
-                                            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={
                                                 task && submission?.offering_id
                                                     ? `/courses/${submission.offering_id}/tasks/${task.slug}`
@@ -270,7 +274,11 @@ export default async function StudentHome() {
                             })}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.home.noFeedback}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.home.noFeedback}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

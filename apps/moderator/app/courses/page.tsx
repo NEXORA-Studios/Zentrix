@@ -1,3 +1,7 @@
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { BookOpenCheck, ChevronRight, CircleSlash, GraduationCap, LayoutDashboard, Settings2, UsersRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { CourseStatusForm, OfferingStatusForm } from "@/components/course-actions";
@@ -76,9 +80,9 @@ export default async function AdminCoursesPage() {
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.courses.subtitle}</p>
                 </header>
                 {versionError || courseError ? (
-                    <p className="border-y border-destructive/40 py-4 text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
                 <section aria-labelledby="review-queue">
                     <div className="mb-3 flex items-center justify-between">
@@ -108,7 +112,7 @@ export default async function AdminCoursesPage() {
                                             </time>
                                         </div>
                                         <a
-                                            className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                                            className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/courses/${version.id}`}>
                                             {copy.courses.inspect}
                                             <ChevronRight aria-hidden="true" className="size-4" />
@@ -118,7 +122,11 @@ export default async function AdminCoursesPage() {
                             })}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.courses.noReview}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.courses.noReview}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
 
@@ -147,10 +155,16 @@ export default async function AdminCoursesPage() {
                                                     {copy.courses.offerings}
                                                 </p>
                                             </div>
-                                            <span
-                                                className={`z-state z-state-${course.status === "published" ? "good" : course.status === "in_review" ? "warning" : "muted"}`}>
+                                            <Badge
+                                                variant={
+                                                    course.status === "published"
+                                                        ? "default"
+                                                        : course.status === "in_review"
+                                                          ? "destructive"
+                                                          : "secondary"
+                                                }>
                                                 {copy.common[course.status as keyof typeof copy.common] ?? course.status}
-                                            </span>
+                                            </Badge>
                                         </div>
                                         <CourseStatusForm copy={copy} courseId={course.id} currentStatus={course.status} />
                                         <div className="mt-3 divide-y divide-border">
@@ -171,11 +185,13 @@ export default async function AdminCoursesPage() {
                                                             {classInfo?.name} · {offering.name} · {version?.title}
                                                         </span>
                                                         <span className="flex items-center gap-2">
-                                                            <span
-                                                                className={`z-state z-state-${offering.status === "active" ? "good" : "warning"}`}>
+                                                            <Badge
+                                                                variant={
+                                                                    offering.status === "active" ? "default" : "destructive"
+                                                                }>
                                                                 {copy.common[offering.status as keyof typeof copy.common] ??
                                                                     offering.status}
-                                                            </span>
+                                                            </Badge>
                                                             <OfferingStatusForm
                                                                 copy={copy}
                                                                 currentStatus={offering.status}
@@ -191,7 +207,11 @@ export default async function AdminCoursesPage() {
                             })}
                         </ul>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.courses.noCourses}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.courses.noCourses}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

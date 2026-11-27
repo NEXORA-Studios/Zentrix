@@ -1,3 +1,7 @@
+import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import {
     Activity,
     BookOpenCheck,
@@ -72,9 +76,11 @@ export default async function AdminSettingsPage() {
                                         <p className="mt-1 font-sans text-xs text-muted-foreground">{setting.description}</p>
                                     </dt>
                                     <dd>
-                                        <pre className="font-mono text-xs break-all whitespace-pre-wrap">
-                                            {JSON.stringify(setting.setting_value, null, 2)}
-                                        </pre>
+                                        <CodeBlock size="sm">
+                                            <CodeBlockContent wrap>
+                                                {JSON.stringify(setting.setting_value, null, 2)}
+                                            </CodeBlockContent>
+                                        </CodeBlock>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {names.get(setting.updated_by ?? "") ?? "—"} ·{" "}
                                             {new Intl.DateTimeFormat(locale, {
@@ -87,7 +93,11 @@ export default async function AdminSettingsPage() {
                             ))}
                         </dl>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noSettings}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.settings.noSettings}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                     <RuntimeSettingForm copy={copy} />
                 </section>
@@ -99,50 +109,56 @@ export default async function AdminSettingsPage() {
                         </h2>
                     </div>
                     {error ? (
-                        <p className="text-sm text-destructive" role="alert">
-                            {copy.common.error}
-                        </p>
+                        <Alert variant="destructive" role="alert">
+                            <AlertDescription>{copy.common.error}</AlertDescription>
+                        </Alert>
                     ) : events?.length ? (
                         <div className="overflow-x-auto border-y border-border">
-                            <table className="w-full min-w-[54rem] text-left text-sm">
-                                <thead>
-                                    <tr className="text-xs text-muted-foreground">
-                                        <th className="px-3 py-2">{copy.settings.time}</th>
-                                        <th className="px-3 py-2">{copy.settings.actor}</th>
-                                        <th className="px-3 py-2">{copy.settings.action}</th>
-                                        <th className="px-3 py-2">{copy.settings.object}</th>
-                                        <th className="px-3 py-2">{copy.settings.result}</th>
-                                        <th className="px-3 py-2">{copy.settings.reason}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                            <Table className="w-full min-w-[54rem] text-left text-sm">
+                                <TableHeader>
+                                    <TableRow className="text-xs text-muted-foreground">
+                                        <TableHead className="px-3 py-2">{copy.settings.time}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.settings.actor}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.settings.action}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.settings.object}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.settings.result}</TableHead>
+                                        <TableHead className="px-3 py-2">{copy.settings.reason}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {events.map((event) => (
-                                        <tr className="border-t border-border align-top" key={event.id}>
-                                            <td className="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground">
+                                        <TableRow className="border-t border-border align-top" key={event.id}>
+                                            <TableCell className="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground">
                                                 {new Intl.DateTimeFormat(locale, {
                                                     dateStyle: "medium",
                                                     timeStyle: "short",
                                                 }).format(new Date(event.created_at))}
-                                            </td>
-                                            <td className="px-3 py-3">{names.get(event.actor_id ?? "") ?? "—"}</td>
-                                            <td className="px-3 py-3 font-medium">{event.action}</td>
-                                            <td className="px-3 py-3 text-xs">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">
+                                                {names.get(event.actor_id ?? "") ?? "—"}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3 font-medium">{event.action}</TableCell>
+                                            <TableCell className="px-3 py-3 text-xs">
                                                 {event.object_type}
                                                 <span className="ml-1 font-mono text-muted-foreground">
                                                     {event.object_id ?? ""}
                                                 </span>
-                                            </td>
-                                            <td className="px-3 py-3">{event.result}</td>
-                                            <td className="max-w-xs px-3 py-3 text-xs whitespace-pre-wrap text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-3">{event.result}</TableCell>
+                                            <TableCell className="max-w-xs px-3 py-3 text-xs whitespace-pre-wrap text-muted-foreground">
                                                 {event.reason ?? "—"}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     ) : (
-                        <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.settings.noAudit}</p>
+                        <Empty>
+                            <EmptyHeader>
+                                <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
                     )}
                 </section>
             </div>

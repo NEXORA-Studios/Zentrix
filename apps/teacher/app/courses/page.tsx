@@ -1,3 +1,10 @@
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
+import { Input } from "@zentrix/ui/components/input";
+import { Textarea } from "@zentrix/ui/components/textarea";
 import { BookOpenText, CirclePlus, GraduationCap, ClipboardCheck, LayoutDashboard, Settings2 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { createCourseAction } from "@/app/actions/courses";
@@ -28,23 +35,21 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                         <h1 className="text-2xl font-semibold">{copy.coursesPage.title}</h1>
                         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.coursesPage.subtitle}</p>
                     </div>
-                    <a
-                        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        href="#create-course">
+                    <a className={buttonVariants({ variant: "default", className: "min-h-11" })} href="#create-course">
                         <CirclePlus aria-hidden="true" className="size-4" />
                         {copy.coursesPage.create}
                     </a>
                 </header>
 
                 {error ? (
-                    <p className="text-sm text-destructive" role="alert">
-                        {copy.common.error}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.error}</AlertDescription>
+                    </Alert>
                 ) : null}
                 {params.error ? (
-                    <p className="text-sm text-destructive" role="alert">
-                        {copy.common.saveFailed}
-                    </p>
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>{copy.common.saveFailed}</AlertDescription>
+                    </Alert>
                 ) : null}
                 {courses?.length ? (
                     <ul className="divide-y divide-border border-y border-border">
@@ -58,13 +63,19 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <span
-                                        className={`z-state z-state-${course.status === "published" ? "good" : course.status === "in_review" ? "warning" : "muted"}`}>
+                                    <Badge
+                                        variant={
+                                            course.status === "published"
+                                                ? "default"
+                                                : course.status === "in_review"
+                                                  ? "destructive"
+                                                  : "secondary"
+                                        }>
                                         {copy.coursesPage.status[course.status as keyof typeof copy.coursesPage.status] ??
                                             copy.common.unavailable}
-                                    </span>
+                                    </Badge>
                                     <a
-                                        className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                        className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                         href={`/courses/${course.id}`}>
                                         {copy.coursesPage.edit}
                                     </a>
@@ -73,49 +84,44 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                         ))}
                     </ul>
                 ) : !error ? (
-                    <p className="border-y border-border py-5 text-sm text-muted-foreground">{copy.coursesPage.empty}</p>
+                    <Empty>
+                        <EmptyHeader>
+                            <EmptyDescription>{copy.coursesPage.empty}</EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
                 ) : null}
 
                 <section aria-labelledby="create-course-title" className="border-t border-border pt-6" id="create-course">
                     <h2 className="mb-4 text-base font-semibold" id="create-course-title">
                         {copy.coursesPage.create}
                     </h2>
-                    <form action={createCourseAction} className="grid max-w-3xl gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            {copy.coursesPage.newTitle}
-                            <input
-                                className="min-h-11 rounded-md border border-input bg-background px-3 font-normal"
-                                maxLength={180}
-                                name="title"
-                                required
-                            />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            {copy.coursesPage.newSlug}
-                            <input
-                                className="min-h-11 rounded-md border border-input bg-background px-3 font-mono font-normal"
-                                maxLength={100}
-                                name="slug"
-                                pattern="[a-z0-9-]{2,100}"
-                                required
-                            />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">
-                            {copy.coursesPage.newSummary}
-                            <textarea
-                                className="min-h-20 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                                maxLength={4000}
-                                name="summary"
-                            />
-                        </label>
-                        <div className="sm:col-span-2">
-                            <button
-                                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                type="submit">
-                                <CirclePlus aria-hidden="true" className="size-4" />
-                                {copy.coursesPage.create}
-                            </button>
-                        </div>
+                    <form action={createCourseAction}>
+                        <FieldGroup className="grid max-w-3xl gap-4 sm:grid-cols-2">
+                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                                {copy.coursesPage.newTitle}
+                                <Input className="min-h-11" maxLength={180} name="title" required />
+                            </FieldLabel>
+                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                                {copy.coursesPage.newSlug}
+                                <Input
+                                    className="min-h-11 font-mono"
+                                    maxLength={100}
+                                    name="slug"
+                                    pattern="[a-z0-9\-]{2,100}"
+                                    required
+                                />
+                            </FieldLabel>
+                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
+                                {copy.coursesPage.newSummary}
+                                <Textarea className="min-h-20" maxLength={4000} name="summary" />
+                            </FieldLabel>
+                            <div className="sm:col-span-2">
+                                <Button className="min-h-11" type="submit">
+                                    <CirclePlus aria-hidden="true" data-icon="inline-start" />
+                                    {copy.coursesPage.create}
+                                </Button>
+                            </div>
+                        </FieldGroup>
                     </form>
                 </section>
             </div>

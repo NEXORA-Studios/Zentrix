@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@zentrix/ui/components/button";
 import type { Locale } from "./locale";
 import { LOCALE_COOKIE } from "./locale";
 
@@ -13,8 +14,14 @@ export function LocaleToggle({ locale }: { locale: Locale }) {
     }
 
     return (
-        <button aria-label={label} className="z-locale-control" onClick={changeLocale} title={label} type="button">
+        <Button
+            aria-label={label}
+            variant="outline"
+            className="min-h-11 min-w-11"
+            onClick={changeLocale}
+            title={label}
+            type="button">
             {locale === "zh-CN" ? "EN" : "中文"}
-        </button>
+        </Button>
     );
 }

@@ -1,5 +1,10 @@
 "use client";
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { Button } from "@zentrix/ui/components/button";
+import { Textarea } from "@zentrix/ui/components/textarea";
 import { useActionState } from "react";
 import { setAccountStatusAction } from "@/app/actions/administration";
 
@@ -9,35 +14,30 @@ export function AccountStatusForm({ userId, isActive, copy }: { userId: string; 
     const [state, action, pending] = useActionState(setAccountStatusAction, {} as { status?: "saved" | "error" });
     const nextStatus = isActive ? "disabled" : "active";
     return (
-        <details className="max-w-lg">
-            <summary
-                className={`inline-flex min-h-10 cursor-pointer items-center rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring ${isActive ? "text-destructive hover:bg-destructive/5" : "text-primary hover:bg-muted"}`}>
+        <Collapsible className="max-w-lg">
+            <CollapsibleTrigger render={<Button variant={isActive ? "destructive" : "ghost"} className="min-h-10" />}>
                 {isActive ? copy.users.disable : copy.users.enable}
-            </summary>
-            <form action={action} className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
-                <input name="userId" type="hidden" value={userId} />
-                <input name="status" type="hidden" value={nextStatus} />
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    {copy.users.reason}
-                    <textarea
-                        className="min-h-16 rounded-md border border-input bg-background px-3 py-2 font-normal"
-                        maxLength={1000}
-                        name="reason"
-                        required
-                    />
-                </label>
-                {state.status === "error" ? (
-                    <p className="text-sm text-destructive" role="alert">
-                        {copy.common.failed}
-                    </p>
-                ) : null}
-                <button
-                    className="inline-flex min-h-10 w-fit items-center rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-                    disabled={pending}
-                    type="submit">
-                    {pending ? copy.common.saving : isActive ? copy.users.disable : copy.users.enable}
-                </button>
-            </form>
-        </details>
+            </CollapsibleTrigger>
+            <CollapsibleContent keepMounted>
+                <form action={action}>
+                    <FieldGroup className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
+                        <input name="userId" type="hidden" value={userId} />
+                        <input name="status" type="hidden" value={nextStatus} />
+                        <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
+                            {copy.users.reason}
+                            <Textarea className="min-h-16" maxLength={1000} name="reason" required />
+                        </FieldLabel>
+                        {state.status === "error" ? (
+                            <Alert variant="destructive" role="alert">
+                                <AlertDescription>{copy.common.failed}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                        <Button variant="outline" className="min-h-10 w-fit" disabled={pending} type="submit">
+                            {pending ? copy.common.saving : isActive ? copy.users.disable : copy.users.enable}
+                        </Button>
+                    </FieldGroup>
+                </form>
+            </CollapsibleContent>
+        </Collapsible>
     );
 }
