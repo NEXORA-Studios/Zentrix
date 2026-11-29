@@ -1,0 +1,171 @@
+# Project ZENTRIX
+
+English · **[中文](README.md)**
+
+A Python teaching platform for training cohorts: text lessons, chapter checks, Notebook practice
+(online runs with public/hidden tests), teacher grading and review, and platform governance.
+Three Next.js apps share one self-hosted Supabase; code execution runs on a separate rootless
+sandbox node.
+
+- **Student** `apps/student` — classes, lessons, chapter checks, Notebook editing, one-shot runs, submissions and feedback
+- **Teacher** `apps/teacher` — course drafts and versions, class arrangements, progress, grading and review
+- **Moderator** `apps/moderator` — accounts and classes, course review, runtime environments and execution nodes, audit
+- **Executor** `services/executor` — test queue + one-shot run queue, rootless Docker with seccomp sandboxes
+
+## Status
+
+| Area                                                 | State                                                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Three apps, Auth, RLS, Storage                       | Implemented; passing locally and on staging                                                                        |
+| Automated test execution, one-shot run queue         | Implemented; verified on staging (8 concurrent learners, cap 4)                                                    |
+| Hidden pytest cases                                  | **Paused**: hidden test source cannot be kept from learner code in the same container, so submissions are rejected |
+| Hostile-code escape tests, 30-online-user acceptance | Not done                                                                                                           |
+| Production pilot                                     | **Not open**                                                                                                       |
+
+The security and capacity gates for execution live in [PLAN.md](PLAN.md) sections 7 and 9. Do not
+enrol real learners before they pass.
+
+## Architecture
+
+```text
+Browser
+  └─ Vercel: student / teacher / moderator (Next.js 16 App Router, Server Actions + RLS)
+       ├─ Self-hosted Supabase (Docker): Auth, Postgres 17, PostgREST, Storage, Envoy
+       └─ Execution node (rootless Docker): one-shot sandboxes, automated test worker
+            └─ Claims work and returns structured results only through service-role RPCs
+```
+
+The browser never talks to the database directly: auth, reads and writes go through Server
+Actions and land on RLS via `@supabase/ssr`.
+
+## Repository layout
+
+| Path                                           | Contents                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/student` `apps/teacher` `apps/moderator` | Three Next.js apps (ports 8401 / 8402 / 8403)                               |
+| `packages/ui` `packages/app-shell`             | shadcn/ui components and the workspace shell                                |
+| `services/executor`                            | Executor: preflight, attestation, sandbox, worker, runner image             |
+| `supabase/`                                    | Migrations, pgTAP tests, example-course seed, local config                  |
+| `docs/`                                        | Deployment environment variables, licensing                                 |
+| `PLAN.md`                                      | Product scope, capacity baseline, acceptance gates (single source of truth) |
+
+## Local development
+
+Requires Node ≥ 20.9, pnpm 12, Docker and the Supabase CLI.
+
+```bash
+pnpm install
+supabase start                 # 54321 API / 54322 DB / 54323 Studio
+supabase db reset              # apply migrations + seed
+
+cp apps/student/.env.example apps/student/.env.local
+cp apps/teacher/.env.example apps/teacher/.env.local
+cp apps/moderator/.env.example apps/moderator/.env.local
+
+# Create the first administrator once (choose your own password; it is never logged)
+ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
+ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
+ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<temporary password>' \
+pnpm --filter @zentrix-app/moderator bootstrap-admin
+
+pnpm dev
+```
+
+To point at remote staging instead of local Supabase:
+
+```bash
+pnpm dev:remote    # opens an SSH tunnel 54321 -> remote Envoy, then starts the three dev servers
+```
+
+That host is SNI-filtered on some networks and Node's server-side fetch ignores `HTTPS_PROXY`, so
+the tunnel replaces a proxy.
+
+### Environment variables
+
+| App       | Variables                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| All three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| moderator | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)         |
+
+`SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed through a `NEXT_PUBLIC_*`
+variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
+
+## Common commands
+
+```bash
+pnpm dev            # three dev servers
+pnpm build          # production build
+pnpm typecheck      # tsc --noEmit
+pnpm lint           # eslint
+pnpm format         # prettier
+
+supabase test db    # pgTAP: RLS, test queue, run queue, pytest gate (185 assertions)
+supabase db push    # push migrations to the linked project
+```
+
+Executor:
+
+```bash
+pnpm --filter @zentrix/executor check    # syntax check
+pnpm --filter @zentrix/executor test     # 26 tests: policy, runner contract, cleanup, concurrency
+node services/executor/src/preflight.mjs # node gates (refuses to start when a check fails)
+node services/executor/src/attest.mjs    # measure isolation in a real container and record it
+```
+
+### Adding UI components
+
+Components live in `packages/ui` and are shared by all three apps:
+
+```bash
+cd packages/ui
+pnpm dlx shadcn@latest add button
+```
+
+```tsx
+import { Button } from "@zentrix/ui/components/button";
+```
+
+## Execution sandbox
+
+Every run is a throwaway container: `--network=none`, read-only root, `--cap-drop=ALL`,
+`no-new-privileges`, seccomp, non-root uid, tmpfs workspace, CPU/memory/pids/time/output quotas,
+destroyed on completion.
+
+- Ordinary run: 256 MiB / 0.25 vCPU / 60 s
+- Automated test: 512 MiB / 0.5 vCPU / 5 min, at most 3 concurrent
+- The total is capped by `execution.concurrent_job_limit` at claim time (currently 4)
+
+The isolation baseline is rootless plus seccomp and deliberately **does not use AppArmor**:
+rootless Docker silently ignores custom profiles (containers report `runc (unconfined)`). See
+[services/executor/README.md](services/executor/README.md).
+
+## Known limitations
+
+- The host's cgroup v2 CPU controller is ineffective, so `--cpus` does not throttle; the job cap and execution timeouts are the backstop
+- Hidden pytest cases are unavailable (see above)
+- The bundled example course references `python-basic-pytest-v1`, but the seed never creates an execution environment; without a real runner image submissions are rejected — this fail-closed behaviour is intentional
+- Single execution node, no failover
+
+## Documentation
+
+Design docs are written in Chinese.
+
+| Document                                                   | Contents                                                        |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
+| [PLAN.md](PLAN.md)                                         | Scope, roles, capacity baseline, acceptance gates               |
+| [docs/dev/deployment-env.md](docs/dev/deployment-env.md)   | Environment variables per deployed project                      |
+| [docs/licensing.md](docs/licensing.md)                     | What is free and when a commercial license is required          |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                         | Contribution flow, relicensing grant, dependency license policy |
+| [services/executor/README.md](services/executor/README.md) | Executor boundary, runner contract, node operations             |
+
+## License
+
+AGPL-3.0-only — see [LICENSE](LICENSE). If you need to keep modifications closed or distribute
+binaries only, a commercial license is available separately: see
+[LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md), or contact
+[1913532130@qq.com](mailto:1913532130@qq.com) /
+[jim.lin@nexora-studios.tech](mailto:jim.lin@nexora-studios.tech).
+
+Running a modified version as a network service and offering its source under AGPL section 13 is
+part of using this project.
+
