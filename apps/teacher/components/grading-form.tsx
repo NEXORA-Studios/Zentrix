@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldGroup, FieldLegend, FieldSet, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLegend, FieldSet, FieldLabel } from "@zentrix/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
@@ -68,11 +68,14 @@ export function GradeSubmissionForm({
                         <div
                             className="grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_8rem]"
                             key={criterion.id}>
-                            <FieldLabel className="flex flex-col gap-2 text-sm font-medium" htmlFor={`rubric-${criterion.id}`}>
-                                {criterion.label} · {criterion.max_score}
+                            <Field>
+                                <FieldLabel htmlFor={`rubric-comment-${criterion.id}`}>
+                                    {criterion.label} · {criterion.max_score}
+                                </FieldLabel>
                                 <Input
                                     aria-label={`${criterion.label} comment`}
                                     className="min-h-10"
+                                    id={`rubric-comment-${criterion.id}`}
                                     maxLength={2000}
                                     onChange={(event) =>
                                         setComments((current) => ({ ...current, [criterion.id]: event.target.value }))
@@ -80,27 +83,33 @@ export function GradeSubmissionForm({
                                     placeholder={copy.gradingPage.feedback}
                                     value={comments[criterion.id] ?? ""}
                                 />
-                            </FieldLabel>
-                            <Input
-                                aria-label={`${criterion.label}: ${copy.gradingPage.manualScore}`}
-                                className="min-h-11 tabular-nums"
-                                id={`rubric-${criterion.id}`}
-                                max={criterion.max_score}
-                                min="0"
-                                onChange={(event) =>
-                                    setScores((current) => ({ ...current, [criterion.id]: Number(event.target.value) || 0 }))
-                                }
-                                step="0.01"
-                                type="number"
-                                value={scores[criterion.id] ?? 0}
-                            />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`rubric-${criterion.id}`}>{copy.gradingPage.manualScore}</FieldLabel>
+                                <Input
+                                    aria-label={`${criterion.label}: ${copy.gradingPage.manualScore}`}
+                                    className="min-h-11 tabular-nums"
+                                    id={`rubric-${criterion.id}`}
+                                    max={criterion.max_score}
+                                    min="0"
+                                    onChange={(event) =>
+                                        setScores((current) => ({
+                                            ...current,
+                                            [criterion.id]: Number(event.target.value) || 0,
+                                        }))
+                                    }
+                                    step="0.01"
+                                    type="number"
+                                    value={scores[criterion.id] ?? 0}
+                                />
+                            </Field>
                         </div>
                     ))}
                 </FieldSet>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.gradingPage.feedback}
-                    <Textarea className="min-h-28" maxLength={10000} name="feedback" />
-                </FieldLabel>
+                <Field>
+                    <FieldLabel htmlFor="grading-feedback">{copy.gradingPage.feedback}</FieldLabel>
+                    <Textarea className="min-h-28" id="grading-feedback" maxLength={10000} name="feedback" />
+                </Field>
                 <FieldSet className="flex flex-col gap-2">
                     <FieldLegend className="mb-1 text-sm font-medium">{copy.gradingPage.decision}</FieldLegend>
                     <RadioGroup name="decision" required aria-label={copy.gradingPage.decision}>
@@ -114,10 +123,10 @@ export function GradeSubmissionForm({
                         </FieldLabel>
                     </RadioGroup>
                 </FieldSet>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.gradingPage.reason}
-                    <Textarea className="min-h-20" maxLength={1000} name="reason" />
-                </FieldLabel>
+                <Field>
+                    <FieldLabel htmlFor="grading-reason">{copy.gradingPage.reason}</FieldLabel>
+                    <Textarea className="min-h-20" id="grading-reason" maxLength={1000} name="reason" />
+                </Field>
                 {state.status === "saved" ? (
                     <Alert role="status" aria-live="polite">
                         <AlertDescription>{copy.gradingPage.saved}</AlertDescription>

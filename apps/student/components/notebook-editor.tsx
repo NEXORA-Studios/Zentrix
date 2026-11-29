@@ -3,7 +3,7 @@
 import { Badge } from "@zentrix/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
-import { FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Spinner } from "@zentrix/ui/components/spinner";
@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { saveNotebookAction } from "@/app/actions/notebook";
 import { submitNotebookAction } from "@/app/actions/submission";
+import { readRunStatusAction, requestRunAction, type RunOutput, type RunStatus } from "@/app/actions/run";
 import { isEditableCell, type NotebookDocument } from "@/lib/notebook";
 import { MarkdownContent } from "@/components/markdown-content";
 
@@ -36,8 +37,16 @@ type Copy = {
     submissionPending: string;
     submissionError: string;
     executionUnavailable: string;
+    runQueued: string;
+    runRunning: string;
+    runFailed: string;
+    runLimited: string;
+    runPlatformError: string;
+    runOutput: string;
     refreshDraft: string;
 };
+
+const NEWLINE = String.fromCharCode(10);
 
 function sourceText(source: string | string[]) {
     return Array.isArray(source) ? source.join("") : source;
@@ -66,6 +75,11 @@ export function NotebookEditor({
     const [status, setStatus] = useState<SaveStatus>("saved");
     const [revisionValue, setRevisionValue] = useState(initialRevision);
     const [submission, submitAction, submitting] = useActionState(submitNotebookAction, {});
+    const [runStatus, setRunStatus] = useState<RunStatus["status"] | "idle" | "unavailable">("idle");
+    const [runOutputs, setRunOutputs] = useState<RunOutput[]>([]);
+    const [runReason, setRunReason] = useState<string | null>(null);
+    const [startingRun, setStartingRun] = useState(false);
+    const runTimer = useRef<number | null>(null);
     const router = useRouter();
     const [forceSave, setForceSave] = useState(0);
     const revision = useRef(initialRevision);
@@ -73,6 +87,64 @@ export function NotebookEditor({
     const currentDocument = useRef(document);
     const saving = useRef(false);
     currentDocument.current = document;
+
+    useEffect(() => {
+        return () => {
+            if (runTimer.current !== null) window.clearInterval(runTimer.current);
+        };
+    }, []);
+
+    const pollRun = useCallback((runId: string) => {
+        if (runTimer.current !== null) window.clearInterval(runTimer.current);
+        runTimer.current = window.setInterval(async () => {
+            const next = await readRunStatusAction(runId);
+            if (next.status === "queued" || next.status === "running" || next.status === "unknown") {
+                setRunStatus(next.status === "unknown" ? "system_failure" : next.status);
+                if (next.status === "unknown" && runTimer.current !== null) window.clearInterval(runTimer.current);
+                return;
+            }
+            if (runTimer.current !== null) window.clearInterval(runTimer.current);
+            if (next.status === "completed" || next.status === "failed") {
+                setRunOutputs(next.outputs);
+                setRunStatus(next.status);
+                return;
+            }
+            setRunReason(next.reason);
+            setRunStatus(next.status);
+        }, 1200);
+    }, []);
+
+    const startRun = useCallback(async () => {
+        if (runTimer.current !== null) window.clearInterval(runTimer.current);
+        setStartingRun(true);
+        setRunOutputs([]);
+        setRunReason(null);
+        setRunStatus("queued");
+        try {
+            const payload = new FormData();
+            payload.set("offeringId", offeringId);
+            payload.set("taskId", taskId);
+            payload.set("revision", String(revisionValue));
+            payload.set("document", JSON.stringify(currentDocument.current));
+            payload.set("cellIndex", "");
+            const result = await requestRunAction({}, payload);
+            if (result.status === "queued" && result.runId) {
+                if (typeof result.revision === "number") {
+                    revision.current = result.revision;
+                    setRevisionValue(result.revision);
+                    lastSaved.current = JSON.stringify(currentDocument.current);
+                    setForceSave((value) => value + 1);
+                }
+                pollRun(result.runId);
+            } else {
+                setRunStatus(result.status === "unavailable" ? "unavailable" : "system_failure");
+            }
+        } catch {
+            setRunStatus("system_failure");
+        } finally {
+            setStartingRun(false);
+        }
+    }, [offeringId, pollRun, revisionValue, taskId]);
 
     useEffect(() => {
         if (!hasPendingSubmission) return;
@@ -198,8 +270,17 @@ export function NotebookEditor({
                             {submitting ? copy.submitting : copy.submit}
                         </Button>
                     </form>
-                    <Button aria-describedby="notebook-run-status" className="min-h-11" disabled type="button">
-                        <Play aria-hidden="true" data-icon="inline-start" />
+                    <Button
+                        aria-describedby="notebook-run-status"
+                        className="min-h-11"
+                        disabled={!executionAvailable || startingRun}
+                        onClick={() => void startRun()}
+                        type="button">
+                        {startingRun ? (
+                            <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
+                        ) : (
+                            <Play aria-hidden="true" data-icon="inline-start" />
+                        )}
                         {copy.run}
                     </Button>
                 </div>
@@ -229,6 +310,34 @@ export function NotebookEditor({
                     <AlertDescription>{copy.submissionError}</AlertDescription>
                 </Alert>
             ) : null}
+            {runStatus === "queued" || runStatus === "running" ? (
+                <Alert role="status" aria-live="polite">
+                    <AlertDescription>{runStatus === "queued" ? copy.runQueued : copy.runRunning}</AlertDescription>
+                </Alert>
+            ) : null}
+            {runStatus === "failed" ? (
+                <Alert role="status" aria-live="polite">
+                    <AlertDescription>{copy.runFailed}</AlertDescription>
+                </Alert>
+            ) : null}
+            {runStatus === "timeout" || runStatus === "resource_limit" ? (
+                <Alert role="status" aria-live="polite">
+                    <AlertDescription>
+                        {copy.runLimited}
+                        {runReason ? ` (${runReason})` : ""}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            {runStatus === "unavailable" ? (
+                <Alert role="status" aria-live="polite">
+                    <AlertDescription>{copy.executionUnavailable}</AlertDescription>
+                </Alert>
+            ) : null}
+            {runStatus === "system_failure" ? (
+                <Alert variant="destructive" role="alert">
+                    <AlertDescription>{copy.runPlatformError}</AlertDescription>
+                </Alert>
+            ) : null}
             <p className="text-sm leading-6 text-muted-foreground" id="notebook-run-status">
                 {copy.opening}
             </p>
@@ -246,19 +355,20 @@ export function NotebookEditor({
                             </CardHeader>
                             <CardContent>
                                 {editable ? (
-                                    <FieldLabel className="block w-full">
-                                        <span className="sr-only">
+                                    <Field>
+                                        <FieldLabel className="sr-only" htmlFor={`notebook-cell-${cell.id}`}>
                                             {cell.cell_type === "code"
                                                 ? `${copy.codeCell} ${index + 1}`
                                                 : `${copy.markdownCell} ${index + 1}`}
-                                        </span>
+                                        </FieldLabel>
                                         <Textarea
                                             className="min-h-40 w-full resize-y font-mono"
+                                            id={`notebook-cell-${cell.id}`}
                                             onChange={(event) => updateCell(index, event.target.value)}
                                             spellCheck={cell.cell_type === "markdown"}
                                             value={source}
                                         />
-                                    </FieldLabel>
+                                    </Field>
                                 ) : cell.cell_type === "markdown" ? (
                                     <div className="p-4">
                                         <MarkdownContent source={source} />
@@ -268,6 +378,22 @@ export function NotebookEditor({
                                         <CodeBlockContent>{source}</CodeBlockContent>
                                     </CodeBlock>
                                 )}
+                                {(() => {
+                                    const output = runOutputs.find((item) => item.index === index);
+                                    if (!output) return null;
+                                    const text = [output.stdout, output.stderr].filter(Boolean).join(NEWLINE);
+                                    return (
+                                        <div className="border-t border-border px-4 py-3">
+                                            <p className="mb-2 text-xs font-medium text-muted-foreground">
+                                                {copy.runOutput}
+                                                {output.failed ? ` · ${copy.runFailed}` : ""}
+                                            </p>
+                                            <CodeBlock>
+                                                <CodeBlockContent>{text || "(no output)"}</CodeBlockContent>
+                                            </CodeBlock>
+                                        </div>
+                                    );
+                                })()}
                             </CardContent>
                         </Card>
                     );

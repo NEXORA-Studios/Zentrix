@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Textarea } from "@zentrix/ui/components/textarea";
@@ -15,11 +15,10 @@ export function ReviewCourseForm({ versionId, copy }: { versionId: string; copy:
     return (
         <form action={action}>
             <FieldGroup className="flex flex-col gap-3 border-t border-border pt-4">
-                <input name="versionId" type="hidden" value={versionId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.courses.reason}
-                    <Textarea className="min-h-20" maxLength={1000} name="reason" />
-                </FieldLabel>
+                <Field>
+                    <FieldLabel htmlFor={`review-reason-${versionId}`}>{copy.courses.reason}</FieldLabel>
+                    <Textarea className="min-h-20" id={`review-reason-${versionId}`} maxLength={1000} name="reason" />
+                </Field>
                 {state.status === "error" ? (
                     <Alert variant="destructive" role="alert">
                         <AlertDescription>{copy.common.failed}</AlertDescription>
@@ -62,10 +61,16 @@ export function CourseStatusForm({ courseId, currentStatus, copy }: { courseId: 
                     <FieldGroup className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
                         <input name="courseId" type="hidden" value={courseId} />
                         <input name="status" type="hidden" value={nextStatus} />
-                        <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                            {copy.courses.reason}
-                            <Textarea className="min-h-16" maxLength={1000} name="reason" required />
-                        </FieldLabel>
+                        <Field>
+                            <FieldLabel htmlFor={`course-status-reason-${courseId}`}>{copy.courses.reason}</FieldLabel>
+                            <Textarea
+                                className="min-h-16"
+                                id={`course-status-reason-${courseId}`}
+                                maxLength={1000}
+                                name="reason"
+                                required
+                            />
+                        </Field>
                         {state.status === "error" ? (
                             <Alert variant="destructive" role="alert">
                                 <AlertDescription>{copy.common.failed}</AlertDescription>
@@ -106,10 +111,16 @@ export function OfferingStatusForm({
                     <FieldGroup className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
                         <input name="offeringId" type="hidden" value={offeringId} />
                         <input name="status" type="hidden" value={nextStatus} />
-                        <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                            {copy.courses.reason}
-                            <Textarea className="min-h-16" maxLength={1000} name="reason" required />
-                        </FieldLabel>
+                        <Field>
+                            <FieldLabel htmlFor={`offering-status-reason-${offeringId}`}>{copy.courses.reason}</FieldLabel>
+                            <Textarea
+                                className="min-h-16"
+                                id={`offering-status-reason-${offeringId}`}
+                                maxLength={1000}
+                                name="reason"
+                                required
+                            />
+                        </Field>
                         {state.status === "error" ? (
                             <Alert variant="destructive" role="alert">
                                 <AlertDescription>{copy.common.failed}</AlertDescription>

@@ -25,10 +25,6 @@ export function assessNode({
     dockerInfo,
     diskBytes,
     availableDiskBytes,
-    apparmorProfiles,
-    apparmorProfileText,
-    apparmorProfileDigest,
-    expectedApparmorProfileDigest,
     seccompProfile,
     seccompProfileDigest,
     expectedSeccompProfileDigest,
@@ -46,30 +42,14 @@ export function assessNode({
         },
         { id: "non-root-agent", passed: Number.isInteger(uid) && uid > 0 },
         { id: "architecture", passed: ["x86_64", "amd64"].includes(dockerInfo?.Architecture) },
-        { id: "cpu-capacity", passed: Number(dockerInfo?.NCPU) >= 16 },
-        { id: "memory-capacity", passed: Number(dockerInfo?.MemTotal) >= 32 * GiB },
-        { id: "disk-capacity", passed: diskBytes >= 100 * GiB && availableDiskBytes >= 80 * GiB },
+        { id: "cpu-capacity", passed: Number(dockerInfo?.NCPU) >= 4 },
+        { id: "memory-capacity", passed: Number(dockerInfo?.MemTotal) >= 7680 * 1024 ** 2 },
+        { id: "disk-capacity", passed: diskBytes >= 24 * GiB && availableDiskBytes >= 16 * GiB },
         { id: "cgroup-v2", passed: dockerInfo?.CgroupVersion === "2" },
         { id: "rootless-daemon", passed: securityOptions.some((item) => /name=rootless/i.test(item)) },
         {
             id: "seccomp-enabled",
             passed: securityOptions.some((item) => /name=seccomp/i.test(item)) && features.linux?.seccomp?.enabled === true,
-        },
-        {
-            id: "apparmor-enforced",
-            passed:
-                features.linux?.apparmor?.enabled === true && /^zentrix-executor \(enforce\)$/m.test(apparmorProfiles ?? ""),
-        },
-        {
-            id: "apparmor-policy",
-            passed:
-                typeof apparmorProfileText === "string" &&
-                /profile zentrix-executor\b/.test(apparmorProfileText) &&
-                /deny network,/.test(apparmorProfileText) &&
-                /deny mount,/.test(apparmorProfileText) &&
-                /deny \/sys\/\*\* rwklx/.test(apparmorProfileText) &&
-                !/^\s*(?:network|capability|file),/m.test(apparmorProfileText) &&
-                apparmorProfileDigest === expectedApparmorProfileDigest,
         },
         {
             id: "seccomp-profile",
@@ -93,7 +73,6 @@ function collectLocalFacts() {
             dockerInfo: null,
             diskBytes: 0,
             availableDiskBytes: 0,
-            apparmorProfiles: "",
             seccompProfile: null,
         };
     }
@@ -104,27 +83,17 @@ function collectLocalFacts() {
     const dockerRoot = dockerInfo.DockerRootDir;
     const disk = statfsSync(dockerRoot);
     const seccompPath = "/etc/zentrix/seccomp.json";
-    const apparmorPath = process.env.ZENTRIX_APPARMOR_POLICY ?? "/etc/apparmor.d/zentrix-executor";
     const seccompContents = readFileSync(seccompPath, "utf8");
     const checkedInSeccompContents = readFileSync(resolve(sourceDirectory, "../security/seccomp.json"), "utf8");
-    const apparmorProfileText = readFileSync(apparmorPath, "utf8");
-    const expectedApparmorProfileText = readFileSync(resolve(sourceDirectory, "../security/zentrix-executor.apparmor"), "utf8");
     return {
         platform: process.platform,
         uid: process.getuid(),
         dockerInfo,
         diskBytes: Number(disk.bsize * disk.blocks),
         availableDiskBytes: Number(disk.bsize * disk.bavail),
-        apparmorProfiles: readFileSync(
-            process.env.ZENTRIX_APPARMOR_PROFILES ?? "/sys/kernel/security/apparmor/profiles",
-            "utf8"
-        ),
         seccompProfile: JSON.parse(seccompContents),
         seccompProfileDigest: sha256(seccompContents),
         expectedSeccompProfileDigest: sha256(checkedInSeccompContents),
-        apparmorProfileText,
-        apparmorProfileDigest: sha256(apparmorProfileText),
-        expectedApparmorProfileDigest: sha256(expectedApparmorProfileText),
     };
 }
 

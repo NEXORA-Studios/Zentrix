@@ -1,4 +1,4 @@
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/ui/components/button";
@@ -103,24 +103,25 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                     </h2>
                     <form action={createCourseAction}>
                         <FieldGroup className="grid max-w-3xl gap-4 sm:grid-cols-2">
-                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                                {copy.coursesPage.newTitle}
-                                <Input className="min-h-11" maxLength={180} name="title" required />
-                            </FieldLabel>
-                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                                {copy.coursesPage.newSlug}
+                            <Field>
+                                <FieldLabel htmlFor="new-course-title">{copy.coursesPage.newTitle}</FieldLabel>
+                                <Input className="min-h-11" id="new-course-title" maxLength={180} name="title" required />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor="new-course-slug">{copy.coursesPage.newSlug}</FieldLabel>
                                 <Input
                                     className="min-h-11 font-mono"
+                                    id="new-course-slug"
                                     maxLength={100}
                                     name="slug"
                                     pattern="[a-z0-9\-]{2,100}"
                                     required
                                 />
-                            </FieldLabel>
-                            <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
-                                {copy.coursesPage.newSummary}
-                                <Textarea className="min-h-20" maxLength={4000} name="summary" />
-                            </FieldLabel>
+                            </Field>
+                            <Field className="sm:col-span-2">
+                                <FieldLabel htmlFor="new-course-summary">{copy.coursesPage.newSummary}</FieldLabel>
+                                <Textarea className="min-h-20" id="new-course-summary" maxLength={4000} name="summary" />
+                            </Field>
                             <div className="sm:col-span-2">
                                 <Button className="min-h-11" type="submit">
                                     <CirclePlus aria-hidden="true" data-icon="inline-start" />

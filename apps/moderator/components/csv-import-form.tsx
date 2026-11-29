@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/ui/components/button";
@@ -61,19 +61,23 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
-                <FieldLabel
-                    className={buttonVariants({
-                        variant: "outline",
-                        className: "relative min-h-11 cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
-                    })}>
-                    {copy.users.chooseCsv}
+                <Field className="w-fit">
+                    <FieldLabel
+                        className={buttonVariants({
+                            variant: "outline",
+                            className: "relative min-h-11 cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
+                        })}
+                        htmlFor="account-csv-file">
+                        {copy.users.chooseCsv}
+                    </FieldLabel>
                     <Input
                         accept=".csv,text/csv"
                         className="sr-only"
+                        id="account-csv-file"
                         onChange={(event) => void loadFile(event.target.files?.[0])}
                         type="file"
                     />
-                </FieldLabel>
+                </Field>
                 {csvText ? (
                     <span className="text-xs text-muted-foreground">{new Blob([csvText]).size.toLocaleString()} bytes</span>
                 ) : null}

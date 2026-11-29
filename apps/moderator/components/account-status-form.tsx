@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Textarea } from "@zentrix/ui/components/textarea";
@@ -23,10 +23,16 @@ export function AccountStatusForm({ userId, isActive, copy }: { userId: string; 
                     <FieldGroup className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
                         <input name="userId" type="hidden" value={userId} />
                         <input name="status" type="hidden" value={nextStatus} />
-                        <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                            {copy.users.reason}
-                            <Textarea className="min-h-16" maxLength={1000} name="reason" required />
-                        </FieldLabel>
+                        <Field>
+                            <FieldLabel htmlFor={`account-status-reason-${userId}`}>{copy.users.reason}</FieldLabel>
+                            <Textarea
+                                className="min-h-16"
+                                id={`account-status-reason-${userId}`}
+                                maxLength={1000}
+                                name="reason"
+                                required
+                            />
+                        </Field>
                         {state.status === "error" ? (
                             <Alert variant="destructive" role="alert">
                                 <AlertDescription>{copy.common.failed}</AlertDescription>

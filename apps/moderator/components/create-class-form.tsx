@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
@@ -15,20 +15,24 @@ export function CreateClassForm({ timezones, copy }: { timezones: string[]; copy
     return (
         <form action={action}>
             <FieldGroup className="grid gap-3 border-y border-border py-4 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,18rem)_auto] sm:items-end">
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.users.className}
-                    <Input className="min-h-11" maxLength={120} name="name" required />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.users.timezone}
-                    <NativeSelect className="w-full [&>select]:min-h-11" defaultValue="Asia/Shanghai" name="timezone">
+                <Field>
+                    <FieldLabel htmlFor="class-name">{copy.users.className}</FieldLabel>
+                    <Input className="min-h-11" id="class-name" maxLength={120} name="name" required />
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor="class-timezone">{copy.users.timezone}</FieldLabel>
+                    <NativeSelect
+                        className="w-full [&>select]:min-h-11"
+                        defaultValue="Asia/Shanghai"
+                        id="class-timezone"
+                        name="timezone">
                         {timezones.map((zone) => (
                             <NativeSelectOption key={zone} value={zone}>
                                 {zone}
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
-                </FieldLabel>
+                </Field>
                 <Button className="min-h-11" disabled={pending} type="submit">
                     {pending ? copy.common.saving : copy.users.addClass}
                 </Button>

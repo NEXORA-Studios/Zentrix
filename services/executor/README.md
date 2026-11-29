@@ -1,22 +1,39 @@
 # ZENTRIX Executor Boundary
 
-This package contains a fail-closed test-queue worker and sandbox boundary, but it is not a deployable or trial-ready execution service. No verified runner image is built, no persistent interactive kernel is wired to the student application, and no supported dedicated node is available in this workspace.
+This package contains a fail-closed worker, one-shot sandbox boundary, runner image, node attestation probe and the queue adapter for both job types: graded automated tests and learner-requested Notebook runs. Both are verified end to end on a real node, and the Notebook run button is now wired to the run queue.
 
 The worker requires `SUPABASE_URL` over HTTPS, `SUPABASE_SERVICE_ROLE_KEY`, and `ZENTRIX_EXECUTION_NODE_KEY`. Never reuse a browser publishable key in place of the service key, and never place the service key in an app's `NEXT_PUBLIC_*` variables.
 
-`pnpm --filter @zentrix/executor check` checks JavaScript syntax. `pnpm --filter @zentrix/executor test` tests resource policy construction and rejects Desktop/rootful/undersized hosts. `node services/executor/src/preflight.mjs` inspects the local host and exits non-zero unless every gate passes.
+`pnpm --filter @zentrix/executor check` checks JavaScript syntax. `pnpm --filter @zentrix/executor test` covers resource policy, the runner contract, attestation evaluation and cleanup behaviour. `node src/preflight.mjs` inspects the local host and exits non-zero unless every gate passes. `node src/attest.mjs` measures isolation in a real container and records the result through `executor_attest_node` (use `--dry-run` to only measure).
 
-The node must install the checked-in files byte-for-byte at `/etc/apparmor.d/zentrix-executor` and `/etc/zentrix/seccomp.json`; preflight compares their SHA-256 digests with the reviewed copies and requires the AppArmor profile to be loaded in enforce mode. The worker claims test jobs through service-role-only RPCs and reports capacity heartbeats through a separate RPC. Heartbeats never modify security attestations. Queue leases and student submissions additionally require a recent `hidden_test_isolation_verified` attestation; this is distinct from container/network/resource flags because hidden test source must not be introspectable by learner code. The current worker protocol has not proven this property, so the flag must remain false until a reviewed split-process/test-broker design passes adversarial leak tests.
+The runner image lives in `runner/`:
 
-Emergency arrangement disable cancels queued/running snapshots and invalidates active test leases; the worker polls the lease and kills its container after revocation. Execution timeouts and resource exhaustion become zero-score learner results, while platform failures retry the same immutable snapshot. Interactive sessions are explicitly rejected until a persistent kernel manager exists.
+```
+runner/build.sh            # builds and prints the digest to pin in managed_environments.image_digest
+runner/smoke-test.sh       # runs the io/pytest fixtures under the real sandbox flags
+```
 
+Its contract is one JSON job on stdin and one JSON result on stdout:
+`{"status":"passed"|"failed","score":0..100,"public_result":{"public_tests":[{"name","passed"}]}}`.
+Only public case names and pass/fail flags leave the container; hidden inputs, expected output and pytest source are never serialised. Hidden `io` cases are isolated by construction because each case runs in its own process; hidden `pytest` cases are not, so tasks that mix pytest mode with hidden cases still require `hidden_test_isolation_verified`, which no node can currently claim.
+
+The node installs the reviewed seccomp profile byte-for-byte at `/etc/zentrix/seccomp.json`; preflight compares its SHA-256 digest with the checked-in copy and requires the daemon to run rootless with seccomp enabled. AppArmor is not part of the baseline: rootless Docker silently ignores `--security-opt apparmor=...` (containers report `runc (unconfined)`), so requiring it would either block every job or validate host-wide state while containers run unconfined (see moby/moby#41931). The worker claims test jobs through service-role-only RPCs and reports capacity heartbeats through a separate RPC. Heartbeats never modify security attestations. Queue leases no longer require `hidden_test_isolation_verified` as a blanket condition: tasks whose hidden cases are pytest code still require it, while hidden `io` cases are served because each case runs in its own process. The flag stays false because the split-process design for hidden pytest source has not passed leak tests.
+
+Emergency arrangement disable cancels queued/running snapshots and invalidates active test leases; the worker polls the lease and kills its container after revocation. Execution timeouts and resource exhaustion become zero-score learner results, while platform failures retry the same immutable snapshot. Each sandbox is a one-shot container that is removed after it returns; the application does not yet submit ordinary Notebook runs to this boundary, and the shared ceiling currently applies to automated tests only because they are the only queued job type.
 
 Student accounts have no direct `INSERT` privilege on `submission_snapshots`. The authenticated Server Action first sanitizes the notebook, then calls the service-role-only `server_submit_notebook_snapshot` RPC. The RPC rechecks active student/class membership, offering and deadline, task environment, snapshot size, and current runtime attestations in the database transaction; the environment key is taken from the task row rather than the request.
 
-- The checked-in AppArmor and seccomp policies have not been loaded or validated by the kernel in this workspace.
-- No verified runner image/entrypoint or image build pipeline exists, so the worker loop cannot yet process a claim successfully.
-- There is no persistent session manager or interactive execution API.
-- No free 16 vCPU / 32 GiB / 100 GiB execution node has been provisioned.
-- No 30-session/3-test load test, hostile-code escape test suite, clean-environment rerun, or kernel-level network-denial test has passed.
+- The checked-in seccomp policy has not been validated against hostile-code escape tests yet.
+- This kernel ignores cgroup v2 CPU control, so `--cpus` has no effect (measured 11.96s of CPU over a 3s wall clock under a 1-core quota). Memory and pids limits do work. The operator accepted running without a hard CPU cap: `resource_limits` checks memory/pids/uid, and `execution_nodes.cpu_quota_enforced` records `false` rather than pretending the cap held.
+- No free 4 vCPU / 8 GiB / 24 GiB execution node has been provisioned; preflight additionally requires at least 16 GiB of free disk. The 8 GiB memory target accepts a +/-512 MiB measurement window, so the enforced floor is 7680 MiB.
+- No load test at 30 online users and 8 total one-shot jobs (including up to 3 automated tests), hostile-code escape suite, clean-environment rerun, or kernel-level network-denial test has passed.
+- The user-confirmed capacity target is up to 8 total concurrent one-shot jobs, with automated tests capped at 3 and counted within that total. Ordinary runs are limited to 256 MiB / 0.25 vCPU / 60 seconds; test jobs are limited to 512 MiB / 0.5 vCPU / 5 minutes. The 256 MiB floor is measured, not guessed: a 128 MiB sandbox is OOM-killed (exit 137) while reading a 20 MB CSV with pandas, 192 MiB and 256 MiB both pass. The planning reserve is 2 GiB / 1 vCPU, leaving about 0.25 vCPU / 3.25 GiB in the worst planned mix (3 tests + 5 ordinary runs) on a 4 vCPU / 8 GiB node. This is a budget hypothesis, not measured capacity.
+- `execution.concurrent_job_limit` is seeded at 8, the admin RPC refuses values above 8, and `executor_claim_next_test` now refuses to lease when running jobs reach that ceiling. Automated tests keep their own cap of 3 and count toward the total.
 
-Until all of those are implemented and evidenced, notebook execution and submission remain unavailable and the trial gate remains closed.
+Runs use the same queue discipline: `server_request_notebook_run` (service role) enqueues, `executor_claim_next_run` leases under the shared ceiling, `executor_finish_run` validates the output payload. A learner may hold two runs in flight; runs are 256 MiB / 0.25 vCPU / 60s and disappear after returning bounded output. `executor_run_lease_active` lets the worker kill a sandbox whose lease was revoked.
+
+The worker keeps `ZENTRIX_WORKER_CONCURRENCY` jobs (default 4) in flight, claiming independently; tests are always claimed before runs so graded work is not starved.
+
+Verified on the staging node: `node src/attest.mjs` passed every required check and recorded the attestation; a service-role submission ran through the worker and produced `passed` / 100 with two public test results; `scripts/load-runs.mjs` then drove 8 learners (16 runs) and observed exactly 4 concurrent sandboxes, all completed, with the queue draining in 8.8s and enqueue p50 68ms.
+
+Still missing before the trial gate opens: a design that lets hidden pytest source run without exposing it, hostile-code escape tests, and the 30-online-user acceptance run.

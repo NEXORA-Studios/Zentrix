@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assessNode } from "../src/preflight.mjs";
-import { buildSandboxArgs, resourceLimits, runSandbox } from "../src/sandbox-command.mjs";
-import { classifySandboxResult, normalizePublicResult, runOne, runWorker } from "../src/test-worker.mjs";
+import { buildSandboxArgs, isMissingContainerError, resourceLimits, runSandbox } from "../src/sandbox-command.mjs";
+import { buildProbeArgs, evaluateProbe, splitChecks } from "../src/attest.mjs";
+import {
+    classifySandboxResult,
+    normalizePublicResult,
+    normalizeRunResult,
+    runOne,
+    runOneShot,
+    runWorker,
+} from "../src/test-worker.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,15 +29,15 @@ const dockerInfo = {
     OperatingSystem: "Ubuntu 24.04",
     OSType: "linux",
     Architecture: "x86_64",
-    NCPU: 16,
-    MemTotal: 32 * 1024 ** 3,
+    NCPU: 4,
+    MemTotal: 8 * 1024 ** 3,
     CgroupVersion: "2",
     SecurityOptions: ["name=rootless", "name=seccomp,profile=builtin"],
     Runtimes: {
         runc: {
             status: {
                 "org.opencontainers.runtime-spec.features": JSON.stringify({
-                    linux: { apparmor: { enabled: true }, seccomp: { enabled: true } },
+                    linux: { seccomp: { enabled: true } },
                 }),
             },
         },
@@ -41,12 +49,8 @@ function eligibleHost(overrides = {}) {
         platform: "linux",
         uid: 1000,
         dockerInfo,
-        diskBytes: 100 * 1024 ** 3,
-        availableDiskBytes: 80 * 1024 ** 3,
-        apparmorProfiles: "zentrix-executor (enforce)\n",
-        apparmorProfileText: "profile zentrix-executor { deny network, deny mount, deny /sys/** rwklx, }",
-        apparmorProfileDigest: "sha256:apparmor-policy",
-        expectedApparmorProfileDigest: "sha256:apparmor-policy",
+        diskBytes: 24 * 1024 ** 3,
+        availableDiskBytes: 16 * 1024 ** 3,
         seccompProfile: profile,
         seccompProfileDigest: "sha256:seccomp-policy",
         expectedSeccompProfileDigest: "sha256:seccomp-policy",
@@ -75,18 +79,51 @@ test("preflight rejects security profile changes from the reviewed files", () =>
 });
 
 test("preflight rejects nodes below PLAN.md resource floors", () => {
-    const undersized = { ...dockerInfo, NCPU: 8, MemTotal: 8 * 1024 ** 3 };
-    const result = assessNode(eligibleHost({ dockerInfo: undersized, diskBytes: 35 * 1024 ** 3 }));
+    const undersized = { ...dockerInfo, NCPU: 3, MemTotal: 7 * 1024 ** 3 };
+    const result = assessNode(
+        eligibleHost({
+            dockerInfo: undersized,
+            diskBytes: 23 * 1024 ** 3,
+            availableDiskBytes: 15 * 1024 ** 3,
+        })
+    );
     assert.equal(result.ready, false);
     assert.equal(result.checks.find((check) => check.id === "cpu-capacity").passed, false);
     assert.equal(result.checks.find((check) => check.id === "memory-capacity").passed, false);
     assert.equal(result.checks.find((check) => check.id === "disk-capacity").passed, false);
 });
 
+test("preflight accepts an 8 GiB host within the memory measurement window", () => {
+    const reported = { ...dockerInfo, NCPU: 4, MemTotal: 7930 * 1024 ** 2 };
+    const result = assessNode(
+        eligibleHost({
+            dockerInfo: reported,
+            diskBytes: 24 * 1024 ** 3,
+            availableDiskBytes: 16 * 1024 ** 3,
+        })
+    );
+    assert.equal(result.checks.find((check) => check.id === "memory-capacity").passed, true);
+    assert.equal(result.ready, true);
+});
+
+test("preflight still rejects memory below the measurement window", () => {
+    const reported = { ...dockerInfo, MemTotal: 7679 * 1024 ** 2 };
+    const result = assessNode(eligibleHost({ dockerInfo: reported }));
+    assert.equal(result.checks.find((check) => check.id === "memory-capacity").passed, false);
+    assert.equal(result.ready, false);
+});
+
+test("cleanup treats an already-removed container as success", () => {
+    assert.equal(isMissingContainerError({ stderr: "Error: No such object: 1c607978e41e" }), true);
+    assert.equal(isMissingContainerError({ stderr: "Error response from daemon: No such container: abc" }), true);
+    assert.equal(isMissingContainerError({ stderr: "permission denied" }), false);
+    assert.equal(isMissingContainerError(new Error("boom")), false);
+});
+
 test("sandbox command is pinned, unprivileged, offline, read-only, and mount-free", () => {
     const args = buildSandboxArgs({
         imageDigest: `sha256:${"a".repeat(64)}`,
-        kind: "interactive",
+        kind: "run",
         cidFile: "/tmp/zentrix/container-id",
     });
     assert.ok(args.includes("--network=none"));
@@ -103,27 +140,18 @@ test("sandbox command is pinned, unprivileged, offline, read-only, and mount-fre
         args.some((arg) => arg === "-v" || arg.startsWith("--mount")),
         false
     );
-    assert.ok(args.includes("--memory=1g"));
-    assert.ok(args.includes("--cpus=1"));
+    assert.ok(args.includes("--memory=256m"));
+    assert.ok(args.includes("--cpus=0.25"));
     assert.throws(() => buildSandboxArgs({ imageDigest: "python:latest", kind: "interactive" }));
 });
 
-test("checked-in security profiles contain required restrictions", () => {
+test("checked-in security profile contains required restrictions", () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "../security");
     const seccomp = JSON.parse(readFileSync(resolve(root, "seccomp.json"), "utf8"));
     const denied = new Set(seccomp.syscalls.filter((rule) => rule.action === "SCMP_ACT_ERRNO").flatMap((rule) => rule.names));
-    const apparmor = readFileSync(resolve(root, "zentrix-executor.apparmor"), "utf8");
     for (const name of ["mount", "ptrace", "bpf", "setns", "unshare", "keyctl", "perf_event_open", "userfaultfd"])
         assert.ok(denied.has(name));
-    assert.match(apparmor, /deny network,/);
-    assert.match(apparmor, /deny mount,/);
-    assert.match(apparmor, /deny \/sys\/\*\* rwklx/);
-    assert.match(apparmor, /\/dev\/null rw/);
-    assert.match(apparmor, /\/dev\/urandom r/);
-    assert.doesNotMatch(apparmor, /deny \/dev\/\*\*/);
-    assert.match(apparmor, /zentrix-runner ix/);
-    assert.match(apparmor, /python3 ix/);
-    assert.doesNotMatch(apparmor, /^\s*(?:network|capability|file),/m);
+    assert.equal(seccomp.defaultAction, "SCMP_ACT_ALLOW");
 });
 
 test("worker does not create a Supabase client if preflight fails", async () => {
@@ -342,7 +370,7 @@ test("worker posts heartbeats and polls only after a passing preflight", async (
         preflight: () => ({
             ready: true,
             checks: [],
-            nodeMetrics: { displayName: "Worker A", cpuCapacity: 16, memoryCapacityMiB: 32768, diskCapacityMiB: 102400 },
+            nodeMetrics: { displayName: "Worker A", cpuCapacity: 4, memoryCapacityMiB: 8192, diskCapacityMiB: 24576 },
         }),
         createSupabase: () => ({
             rpc: async (name, args) => {
@@ -421,24 +449,270 @@ test("worker result filtering accepts only minimal public test facts", () => {
     );
 });
 
-test("sandbox refuses to spawn when host preflight is incomplete", async () => {
+test("attestation probe runs with the sandbox isolation flags", () => {
+    const args = buildProbeArgs({ cidFile: "/tmp/zentrix/cid" });
+    assert.ok(args.includes("--network=none"));
+    assert.ok(args.includes("--read-only"));
+    assert.ok(args.includes("--cap-drop=ALL"));
+    assert.ok(args.includes("--security-opt=seccomp=/etc/zentrix/seccomp.json"));
+    assert.ok(args.includes("--security-opt=no-new-privileges:true"));
+    assert.ok(args.includes("--user=65532:65532"));
+    assert.ok(args.includes("--memory=256m"));
+    assert.ok(args.includes("--pids-limit=64"));
+    assert.ok(args.includes("--cidfile=/tmp/zentrix/cid"));
+    assert.equal(
+        args.some((arg) => arg === "-v" || arg.startsWith("--mount")),
+        false
+    );
+});
+
+test("attestation only passes when every measured property holds", () => {
+    const NL = String.fromCharCode(10);
+    const healthy = {
+        stdout: ["mem=268435456", "cpu=25000 100000", "pids=64", "uid=65532", "problems="].join(NL),
+        mounts: [],
+        binds: [],
+        tmpfs: { "/workspace": "rw,noexec,nosuid,nodev,size=64m", "/tmp": "rw,noexec,nosuid,nodev,size=16m" },
+        rootless: true,
+    };
+    assert.deepEqual(splitChecks(evaluateProbe(healthy)), {
+        rootless_runtime: true,
+        network_isolation: true,
+        read_only_root: true,
+        no_host_mounts: true,
+        resource_limits: true,
+        seccomp_enforced: true,
+        cpu_quota_enforced: true,
+    });
+
+    const leaked = evaluateProbe({
+        ...healthy,
+        stdout: [
+            "mem=268435456",
+            "cpu=25000 100000",
+            "pids=64",
+            "uid=65532",
+            "problems=network-open seccomp-open root-writable",
+        ].join(NL),
+        rootless: false,
+    });
+    assert.equal(splitChecks(leaked).network_isolation, false);
+    assert.equal(splitChecks(leaked).seccomp_enforced, false);
+    assert.equal(splitChecks(leaked).read_only_root, false);
+    assert.equal(splitChecks(leaked).rootless_runtime, false);
+
+    const hostMount = evaluateProbe({ ...healthy, binds: ["/host/data:/data"] });
+    assert.equal(splitChecks(hostMount).no_host_mounts, false);
+
+    const missingTmpfs = evaluateProbe({ ...healthy, tmpfs: {} });
+    assert.equal(splitChecks(missingTmpfs).no_host_mounts, false);
+
+    const extraTmpfs = evaluateProbe({ ...healthy, tmpfs: { "/workspace": "rw", "/tmp": "rw", "/extra": "rw" } });
+    assert.equal(splitChecks(extraTmpfs).no_host_mounts, false);
+
+    const looseLimits = evaluateProbe({
+        ...healthy,
+        stdout: ["mem=max", "cpu=max 100000", "pids=max", "uid=0", "problems="].join(NL),
+    });
+    assert.equal(splitChecks(looseLimits).resource_limits, false);
+
+    // A host without working CPU quotas still passes memory/pids, but must
+    // report the gap instead of claiming the cap is enforced.
+    const noCpuQuota = evaluateProbe({
+        ...healthy,
+        stdout: ["mem=268435456", "cpu=max 100000", "pids=64", "uid=65532", "problems="].join(NL),
+    });
+    assert.equal(splitChecks(noCpuQuota).resource_limits, true);
+    assert.equal(splitChecks(noCpuQuota).cpu_quota_enforced, false);
+});
+
+test("run results are bounded before they leave the worker", () => {
+    const ok = normalizeRunResult({
+        outputs: [{ index: 0, stdout: "hello", stderr: "", failed: false }],
+    });
+    assert.deepEqual(ok, { outputs: [{ index: 0, stdout: "hello", stderr: "", failed: false }] });
+
+    const huge = normalizeRunResult({
+        outputs: [
+            { index: 0, stdout: "a".repeat(20000), stderr: "b".repeat(20000), failed: false },
+            { index: 1, stdout: "c".repeat(20000), stderr: "", failed: true },
+        ],
+    });
+    const total = huge.outputs.reduce((sum, item) => sum + item.stdout.length + item.stderr.length, 0);
+    assert.ok(total <= 30000, `expected <=30000 chars, got ${total}`);
+    assert.equal(huge.outputs[1].failed, true);
+
+    assert.throws(() => normalizeRunResult({ outputs: [{ index: -1, stdout: "", stderr: "", failed: false }] }));
+    assert.throws(() => normalizeRunResult({ outputs: [{ index: 0.5, stdout: "", stderr: "", failed: false }] }));
+    assert.throws(() => normalizeRunResult({ outputs: "nope" }));
+    assert.throws(() => normalizeRunResult({ outputs: Array.from({ length: 101 }, () => ({ index: 0, stdout: "", stderr: "", failed: false })) }));
+});
+
+test("one-shot runs persist bounded output and release the slot", async () => {
+    const calls = [];
+    const supabase = {
+        rpc: async (name, args) => {
+            calls.push([name, args]);
+            if (name === "executor_run_lease_active") return { data: true, error: null };
+            return { data: null, error: null };
+        },
+    };
+    const sandbox = async () => ({
+        code: 0,
+        signal: null,
+        timedOut: false,
+        aborted: false,
+        outputLimited: false,
+        oomKilled: false,
+        containerCleanupFailed: false,
+        stdout: JSON.stringify({ status: "ok", outputs: [{ index: 0, stdout: "42", stderr: "", failed: false }] }),
+        stderr: "",
+    });
+
+    await runOneShot(
+        { supabase, nodeKey: "worker-a", sandbox, pollIntervalMs: 60_000 },
+        {
+            run_id: "90000000-0000-0000-0000-000000000010",
+            environment_image_digest: `sha256:${"a".repeat(64)}`,
+            document: { cells: [{ cell_type: "code", source: "print(42)" }] },
+            cell_index: 0,
+        }
+    );
+
+    const finish = calls.find(([name]) => name === "executor_finish_run");
+    assert.ok(finish, "finish_run should be called");
+    assert.equal(finish[1].p_status, "completed");
+    assert.deepEqual(finish[1].p_result, { outputs: [{ index: 0, stdout: "42", stderr: "", failed: false }] });
+});
+
+test("one-shot runs report timeouts with a run-specific reason", async () => {
+    const calls = [];
+    const supabase = {
+        rpc: async (name, args) => {
+            calls.push([name, args]);
+            if (name === "executor_run_lease_active") return { data: true, error: null };
+            return { data: null, error: null };
+        },
+    };
+    const sandbox = async () => ({
+        code: 137,
+        signal: "SIGKILL",
+        timedOut: true,
+        aborted: false,
+        outputLimited: false,
+        oomKilled: false,
+        containerCleanupFailed: false,
+        stdout: "",
+        stderr: "",
+    });
+
+    await runOneShot(
+        { supabase, nodeKey: "worker-a", sandbox, pollIntervalMs: 60_000 },
+        {
+            run_id: "90000000-0000-0000-0000-000000000011",
+            environment_image_digest: `sha256:${"a".repeat(64)}`,
+            document: { cells: [] },
+            cell_index: null,
+        }
+    );
+
+    const finish = calls.find(([name]) => name === "executor_finish_run");
+    assert.equal(finish[1].p_status, "timeout");
+    assert.deepEqual(finish[1].p_result, { reason: "run_time_limit" });
+});
+
+test("worker keeps several jobs in flight up to the configured limit", async () => {
+    const controller = new AbortController();
+    let claimed = 0;
+    let active = 0;
+    let maxActive = 0;
+    let finished = 0;
+
+    const supabase = {
+        rpc: async (name) => {
+            if (name === "executor_claim_next_test") return { data: [], error: null };
+            if (name === "executor_claim_next_run") {
+                if (claimed >= 6) return { data: [], error: null };
+                claimed += 1;
+                return {
+                    data: [
+                        {
+                            run_id: `90000000-0000-0000-0000-0000000000${String(claimed).padStart(2, "0")}`,
+                            environment_image_digest: `sha256:${"a".repeat(64)}`,
+                            document: { cells: [] },
+                            cell_index: null,
+                        },
+                    ],
+                    error: null,
+                };
+            }
+            if (name === "executor_run_lease_active") return { data: true, error: null };
+            if (name === "executor_finish_run") {
+                finished += 1;
+                if (finished === 6) controller.abort();
+                return { data: null, error: null };
+            }
+            return { data: null, error: null };
+        },
+    };
+
+    const sandbox = async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        active -= 1;
+        return {
+            code: 0,
+            signal: null,
+            timedOut: false,
+            aborted: false,
+            outputLimited: false,
+            oomKilled: false,
+            containerCleanupFailed: false,
+            stdout: JSON.stringify({ status: "ok", outputs: [] }),
+            stderr: "",
+        };
+    };
+
+    await runWorker({
+        config: { url: "https://supabase.example", serviceRoleKey: "server-only", nodeKey: "worker-a" },
+        preflight: () => ({
+            ready: true,
+            checks: [],
+            nodeMetrics: { displayName: "Worker A", cpuCapacity: 4, memoryCapacityMiB: 8192, diskCapacityMiB: 24576 },
+        }),
+        createSupabase: () => supabase,
+        concurrency: 3,
+        sandbox,
+        pause: async () => new Promise((resolve) => setTimeout(resolve, 5)),
+        signal: controller.signal,
+    });
+
+    assert.equal(finished, 6);
+    assert.ok(maxActive <= 3, `parallelism ${maxActive} exceeded the limit`);
+    assert.ok(maxActive >= 2, `expected overlapping jobs, saw ${maxActive}`);
+});
+
+test("sandbox refuses one-shot execution when host preflight is incomplete", async () => {
+    await assert.rejects(
+        runSandbox({ imageDigest: `sha256:${"a".repeat(64)}`, kind: "run", input: "{}", timeoutMs: 1000 }),
+        /Execution node preflight failed/
+    );
+});
+
+test("sandbox refuses tests when host preflight is incomplete", async () => {
     await assert.rejects(
         runSandbox({ imageDigest: `sha256:${"a".repeat(64)}`, kind: "test", input: "{}", timeoutMs: 1000 }),
         /Execution node preflight failed/
     );
 });
 
-test("sandbox refuses interactive execution until persistent sessions exist", async () => {
-    await assert.rejects(
-        runSandbox({ imageDigest: `sha256:${"a".repeat(64)}`, kind: "interactive", input: "{}", timeoutMs: 1000 }),
-        /Persistent interactive sessions are not implemented/
-    );
-});
-
-test("interactive and clean-test resource ceilings match the approved plan", () => {
-    assert.equal(resourceLimits.interactive.timeoutMs, 60_000);
+test("one-shot and clean-test resource ceilings fit the candidate node budget", () => {
+    assert.equal(resourceLimits.run.timeoutMs, 60_000);
     assert.equal(resourceLimits.test.timeoutMs, 300_000);
-    assert.equal(resourceLimits.interactive.memoryBytes, 1024 ** 3);
+    assert.equal(resourceLimits.run.memoryBytes, 256 * 1024 ** 2);
+    assert.equal(resourceLimits.run.cpuCores, 0.25);
     assert.equal(resourceLimits.test.memoryBytes, 512 * 1024 ** 2);
+    assert.equal(resourceLimits.test.cpuCores, 0.5);
     assert.equal(resourceLimits.test.maxOutputBytes, 1024 ** 2);
 });

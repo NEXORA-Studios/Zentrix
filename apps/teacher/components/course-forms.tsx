@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Card, CardContent } from "@zentrix/ui/components/card";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
@@ -10,7 +10,7 @@ import { Input } from "@zentrix/ui/components/input";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { Save } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import {
     saveCourseAction,
     createCourseVersionAction,
@@ -102,17 +102,26 @@ export function CourseInfoForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(saveCourseAction, {});
+    const fieldId = useId();
     return (
         <form action={action}>
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
                 <input name="courseId" type="hidden" value={courseId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.form.title}
-                    <Input className="min-h-11" defaultValue={initial.title} maxLength={180} name="title" required />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.form.slug}
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.form.title}</FieldLabel>
                     <Input
+                        id={`${fieldId}-title`}
+                        className="min-h-11"
+                        defaultValue={initial.title}
+                        maxLength={180}
+                        name="title"
+                        required
+                    />
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.form.slug}</FieldLabel>
+                    <Input
+                        id={`${fieldId}-slug`}
                         className="min-h-11 font-mono"
                         defaultValue={initial.slug}
                         maxLength={100}
@@ -120,25 +129,38 @@ export function CourseInfoForm({
                         pattern="[a-z0-9\-]{2,100}"
                         required
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
-                    {copy.form.summary}
-                    <Textarea className="min-h-20" defaultValue={initial.summary} maxLength={4000} name="summary" />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.form.versionTitle}
+                </Field>
+                <Field className="sm:col-span-2">
+                    <FieldLabel htmlFor={`${fieldId}-summary`}>{copy.form.summary}</FieldLabel>
+                    <Textarea
+                        id={`${fieldId}-summary`}
+                        className="min-h-20"
+                        defaultValue={initial.summary}
+                        maxLength={4000}
+                        name="summary"
+                    />
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-versionTitle`}>{copy.form.versionTitle}</FieldLabel>
                     <Input
+                        id={`${fieldId}-versionTitle`}
                         className="min-h-11"
                         defaultValue={initial.versionTitle}
                         maxLength={180}
                         name="versionTitle"
                         required
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
-                    {copy.form.description}
-                    <Textarea className="min-h-28" defaultValue={initial.description} maxLength={10000} name="description" />
-                </FieldLabel>
+                </Field>
+                <Field className="sm:col-span-2">
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.form.description}</FieldLabel>
+                    <Textarea
+                        id={`${fieldId}-description`}
+                        className="min-h-28"
+                        defaultValue={initial.description}
+                        maxLength={10000}
+                        name="description"
+                    />
+                </Field>
                 <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                     <Button className="min-h-11" disabled={pending} type="submit">
                         {pending ? (
@@ -165,18 +187,32 @@ export function CourseVersionInfoForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(saveCourseVersionAction, {});
+    const fieldId = useId();
     return (
         <form action={action}>
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
                 <input name="versionId" type="hidden" value={versionId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.versionForm.title}
-                    <Input className="min-h-11" defaultValue={initial.title} maxLength={180} name="title" required />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
-                    {copy.versionForm.description}
-                    <Textarea className="min-h-28" defaultValue={initial.description} maxLength={10000} name="description" />
-                </FieldLabel>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.versionForm.title}</FieldLabel>
+                    <Input
+                        id={`${fieldId}-title`}
+                        className="min-h-11"
+                        defaultValue={initial.title}
+                        maxLength={180}
+                        name="title"
+                        required
+                    />
+                </Field>
+                <Field className="sm:col-span-2">
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.versionForm.description}</FieldLabel>
+                    <Textarea
+                        id={`${fieldId}-description`}
+                        className="min-h-28"
+                        defaultValue={initial.description}
+                        maxLength={10000}
+                        name="description"
+                    />
+                </Field>
                 <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                     <Button className="min-h-11" disabled={pending} type="submit">
                         {pending ? (
@@ -203,18 +239,26 @@ export function CreateVersionForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(createCourseVersionAction, {});
+    const fieldId = useId();
     return (
         <form action={action}>
             <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
                 <input name="courseId" type="hidden" value={courseId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.versionForm.title}
-                    <Input className="min-h-11" defaultValue={initialTitle} maxLength={180} name="title" required />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium sm:col-span-2">
-                    {copy.versionForm.description}
-                    <Textarea className="min-h-20" maxLength={10000} name="description" />
-                </FieldLabel>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.versionForm.title}</FieldLabel>
+                    <Input
+                        id={`${fieldId}-title`}
+                        className="min-h-11"
+                        defaultValue={initialTitle}
+                        maxLength={180}
+                        name="title"
+                        required
+                    />
+                </Field>
+                <Field className="sm:col-span-2">
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.versionForm.description}</FieldLabel>
+                    <Textarea id={`${fieldId}-description`} className="min-h-20" maxLength={10000} name="description" />
+                </Field>
                 <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                     <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
                         {pending ? (
@@ -251,19 +295,28 @@ export function LessonForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(saveLessonAction, {});
+    const fieldId = useId();
     return (
         <form action={action}>
             <FieldGroup className="flex flex-col gap-3 border-t border-border py-4">
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="lessonId" type="hidden" value={lesson?.id ?? ""} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.lessonForm.title}
-                        <Input className="min-h-11" defaultValue={lesson?.title ?? ""} maxLength={180} name="title" required />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.lessonForm.slug}
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-title`}>{copy.lessonForm.title}</FieldLabel>
                         <Input
+                            id={`${fieldId}-title`}
+                            className="min-h-11"
+                            defaultValue={lesson?.title ?? ""}
+                            maxLength={180}
+                            name="title"
+                            required
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.lessonForm.slug}</FieldLabel>
+                        <Input
+                            id={`${fieldId}-slug`}
                             className="min-h-11 font-mono"
                             defaultValue={lesson?.slug ?? "lesson-1"}
                             maxLength={100}
@@ -271,37 +324,40 @@ export function LessonForm({
                             pattern="[a-z0-9\-]{2,100}"
                             required
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.lessonForm.position}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-position`}>{copy.lessonForm.position}</FieldLabel>
                         <Input
+                            id={`${fieldId}-position`}
                             className="min-h-11"
                             defaultValue={lesson?.position ?? position}
                             min="0"
                             name="position"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.lessonForm.availableFrom}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{copy.lessonForm.availableFrom}</FieldLabel>
                         <Input
+                            id={`${fieldId}-availableFrom`}
                             className="min-h-11"
                             defaultValue={lesson?.available_from?.slice(0, 16) ?? ""}
                             name="availableFrom"
                             type="datetime-local"
                         />
-                    </FieldLabel>
+                    </Field>
                 </div>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.lessonForm.content}
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-content`}>{copy.lessonForm.content}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-content`}
                         className="min-h-52 font-mono"
                         defaultValue={lesson?.content_markdown ?? ""}
                         maxLength={250000}
                         name="content"
                         required
                     />
-                </FieldLabel>
+                </Field>
                 <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
                     <Checkbox defaultChecked={lesson?.required ?? true} name="required" value="on" />
                     {copy.lessonForm.required}
@@ -359,6 +415,7 @@ export function LessonCheckForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(saveLessonCheckAction, {});
+    const fieldId = useId();
     const questions = check?.questions.map((question) => ({
         kind: question.kind,
         prompt: question.prompt_markdown,
@@ -382,19 +439,21 @@ export function LessonCheckForm({
             <FieldGroup className="flex flex-col gap-3 border-t border-border py-4">
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="lessonId" type="hidden" value={lessonId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.checkForm.title}
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.checkForm.title}</FieldLabel>
                     <Input
+                        id={`${fieldId}-title`}
                         className="min-h-11"
                         defaultValue={check?.title ?? copy.checkForm.template}
                         maxLength={180}
                         name="title"
                         required
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.checkForm.passingScore}
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-passingScore`}>{copy.checkForm.passingScore}</FieldLabel>
                     <Input
+                        id={`${fieldId}-passingScore`}
                         className="min-h-11 w-36"
                         defaultValue={check?.passing_score ?? 100}
                         max="100"
@@ -403,17 +462,18 @@ export function LessonCheckForm({
                         step="0.01"
                         type="number"
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.checkForm.template}
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-questions`}>{copy.checkForm.template}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-questions`}
                         className="min-h-48 font-mono"
                         defaultValue={JSON.stringify(questions, null, 2)}
                         maxLength={32768}
                         name="questions"
                         required
                     />
-                </FieldLabel>
+                </Field>
                 <div className="flex flex-wrap items-center gap-3">
                     <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
                         {pending ? (
@@ -460,6 +520,7 @@ export function TaskForm({
     copy: CourseCopy;
 }) {
     const [state, action, pending] = useActionState(saveTaskAction, {});
+    const fieldId = useId();
     const template = task?.notebook_template ?? {
         cells: [
             {
@@ -491,13 +552,21 @@ export function TaskForm({
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="taskId" type="hidden" value={task?.id ?? ""} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.title}
-                        <Input className="min-h-11" defaultValue={task?.title ?? ""} maxLength={180} name="title" required />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.slug}
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-title`}>{copy.taskForm.title}</FieldLabel>
                         <Input
+                            id={`${fieldId}-title`}
+                            className="min-h-11"
+                            defaultValue={task?.title ?? ""}
+                            maxLength={180}
+                            name="title"
+                            required
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.taskForm.slug}</FieldLabel>
+                        <Input
+                            id={`${fieldId}-slug`}
                             className="min-h-11 font-mono"
                             defaultValue={task?.slug ?? "practice-1"}
                             maxLength={100}
@@ -505,48 +574,53 @@ export function TaskForm({
                             pattern="[a-z0-9\-]{2,100}"
                             required
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.position}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-position`}>{copy.taskForm.position}</FieldLabel>
                         <Input
+                            id={`${fieldId}-position`}
                             className="min-h-11"
                             defaultValue={task?.position ?? position}
                             min="0"
                             name="position"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.environment}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-environmentKey`}>{copy.taskForm.environment}</FieldLabel>
                         <Input
+                            id={`${fieldId}-environmentKey`}
                             className="min-h-11 font-mono"
                             defaultValue={task?.environment_key ?? "python-basic-pytest-v1"}
                             maxLength={100}
                             name="environmentKey"
                             required
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.availableFrom}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{copy.taskForm.availableFrom}</FieldLabel>
                         <Input
+                            id={`${fieldId}-availableFrom`}
                             className="min-h-11"
                             defaultValue={task?.available_from?.slice(0, 16) ?? ""}
                             name="availableFrom"
                             type="datetime-local"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.dueAt}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-dueAt`}>{copy.taskForm.dueAt}</FieldLabel>
                         <Input
+                            id={`${fieldId}-dueAt`}
                             className="min-h-11"
                             defaultValue={task?.due_at?.slice(0, 16) ?? ""}
                             name="dueAt"
                             type="datetime-local"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.autoWeight}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-autoTestWeight`}>{copy.taskForm.autoWeight}</FieldLabel>
                         <Input
+                            id={`${fieldId}-autoTestWeight`}
                             className="min-h-11"
                             defaultValue={task?.auto_test_weight ?? 50}
                             max="100"
@@ -555,10 +629,11 @@ export function TaskForm({
                             step="1"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.manualWeight}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-manualWeight`}>{copy.taskForm.manualWeight}</FieldLabel>
                         <Input
+                            id={`${fieldId}-manualWeight`}
                             className="min-h-11"
                             defaultValue={task?.manual_weight ?? 50}
                             max="100"
@@ -567,10 +642,11 @@ export function TaskForm({
                             step="1"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.passingScore}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-passingScore`}>{copy.taskForm.passingScore}</FieldLabel>
                         <Input
+                            id={`${fieldId}-passingScore`}
                             className="min-h-11 w-36"
                             defaultValue={task?.passing_score ?? 60}
                             max="100"
@@ -579,10 +655,11 @@ export function TaskForm({
                             step="1"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.minimumAutoScore}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-minimumAutoScore`}>{copy.taskForm.minimumAutoScore}</FieldLabel>
                         <Input
+                            id={`${fieldId}-minimumAutoScore`}
                             className="min-h-11 w-36"
                             defaultValue={task?.minimum_auto_score ?? ""}
                             max="100"
@@ -591,10 +668,11 @@ export function TaskForm({
                             step="1"
                             type="number"
                         />
-                    </FieldLabel>
-                    <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                        {copy.taskForm.minimumManualScore}
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor={`${fieldId}-minimumManualScore`}>{copy.taskForm.minimumManualScore}</FieldLabel>
                         <Input
+                            id={`${fieldId}-minimumManualScore`}
                             className="min-h-11 w-36"
                             defaultValue={task?.minimum_manual_score ?? ""}
                             max="100"
@@ -603,17 +681,18 @@ export function TaskForm({
                             step="1"
                             type="number"
                         />
-                    </FieldLabel>
+                    </Field>
                 </div>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.instructions}
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-instructions`}>{copy.taskForm.instructions}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-instructions`}
                         className="min-h-32 font-mono"
                         defaultValue={task?.instructions_markdown ?? ""}
                         maxLength={100000}
                         name="instructions"
                     />
-                </FieldLabel>
+                </Field>
                 <Collapsible className="border-t border-border pt-2">
                     <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
                         {copy.taskForm.preview}
@@ -626,36 +705,39 @@ export function TaskForm({
                         </Card>
                     </CollapsibleContent>
                 </Collapsible>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.template}
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-template`}>{copy.taskForm.template}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-template`}
                         className="min-h-48 font-mono"
                         defaultValue={JSON.stringify(template, null, 2)}
                         maxLength={32768}
                         name="template"
                         required
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.testConfig}
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-testConfig`}>{copy.taskForm.testConfig}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-testConfig`}
                         className="min-h-52 font-mono"
                         defaultValue={JSON.stringify(testConfig, null, 2)}
                         maxLength={262144}
                         name="testConfig"
                         required
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.taskForm.rubric}
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-gradingRubric`}>{copy.taskForm.rubric}</FieldLabel>
                     <Textarea
+                        id={`${fieldId}-gradingRubric`}
                         className="min-h-32 font-mono"
                         defaultValue={JSON.stringify(gradingRubric, null, 2)}
                         maxLength={32768}
                         name="gradingRubric"
                         required
                     />
-                </FieldLabel>
+                </Field>
                 <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
                     <Checkbox defaultChecked={task?.required ?? true} name="required" value="on" />
                     {copy.taskForm.required}

@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
@@ -27,30 +27,32 @@ export function ChangePasswordForm({ copy }: { copy: Copy }) {
     return (
         <form action={action}>
             <FieldGroup className="flex flex-col gap-5">
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.changePassword.newPassword}
+                <Field>
+                    <FieldLabel htmlFor="new-password">{copy.changePassword.newPassword}</FieldLabel>
                     <Input
                         autoComplete="new-password"
                         className="min-h-11"
+                        id="new-password"
                         maxLength={256}
                         minLength={8}
                         name="password"
                         required
                         type="password"
                     />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.changePassword.confirmPassword}
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor="confirm-password">{copy.changePassword.confirmPassword}</FieldLabel>
                     <Input
                         autoComplete="new-password"
                         className="min-h-11"
+                        id="confirm-password"
                         maxLength={256}
                         minLength={8}
                         name="confirmation"
                         required
                         type="password"
                     />
-                </FieldLabel>
+                </Field>
                 {state.errorCode ? (
                     <Alert variant="destructive" role="alert">
                         <AlertDescription>{copy.changePassword.errors[state.errorCode]}</AlertDescription>

@@ -1,0 +1,32 @@
+{
+    "kind": "test",
+    "snapshot": {
+        "cells": [
+            {
+                "id": "c1",
+                "cell_type": "markdown",
+                "source": "# Sum two numbers",
+                "metadata": {},
+                "outputs": []
+            },
+            {
+                "id": "c2",
+                "cell_type": "code",
+                "source": "a, b = map(int, input().split())\nprint(a + b)",
+                "metadata": {},
+                "outputs": []
+            }
+        ],
+        "metadata": {},
+        "nbformat": 4,
+        "nbformat_minor": 5
+    },
+    "test_config": {
+        "mode": "io",
+        "tests": [
+            { "visibility": "public", "points": 40, "input": "1 2", "expectedOutput": "3" },
+            { "visibility": "public", "points": 30, "input": "-4 4", "expectedOutput": "0" },
+            { "visibility": "hidden", "points": 30, "input": "100000 200000", "expectedOutput": "300000" }
+        ]
+    }
+}

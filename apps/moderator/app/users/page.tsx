@@ -1,5 +1,5 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
@@ -93,17 +93,19 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.users.subtitle}</p>
                     </div>
                     <form action="/users" className="relative w-full sm:w-72">
-                        <FieldGroup className="min-h-11 flex-row items-center gap-2">
-                            <FieldLabel className="sr-only" htmlFor="admin-search">
-                                {copy.users.username}
-                            </FieldLabel>
-                            <Input
-                                className="min-h-11 min-w-0 flex-1"
-                                defaultValue={query}
-                                id="admin-search"
-                                name="q"
-                                placeholder={copy.users.username}
-                            />
+                        <FieldGroup className="min-h-11 flex-row items-end gap-2">
+                            <Field className="min-w-0 flex-1">
+                                <FieldLabel className="sr-only" htmlFor="admin-search">
+                                    {copy.users.username}
+                                </FieldLabel>
+                                <Input
+                                    className="min-h-11 min-w-0"
+                                    defaultValue={query}
+                                    id="admin-search"
+                                    name="q"
+                                    placeholder={copy.users.username}
+                                />
+                            </Field>
                             <Button variant="outline" className="min-h-11" type="submit">
                                 {locale === "en" ? "Search" : "搜索"}
                             </Button>

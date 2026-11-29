@@ -4,9 +4,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "check": "node --check src/preflight.mjs && node --check src/sandbox-command.mjs && node --check src/test-worker.mjs",
+        "check": "node --check src/preflight.mjs && node --check src/sandbox-command.mjs && node --check src/test-worker.mjs && node --check src/attest.mjs",
         "test": "node --test tests/*.test.mjs",
         "worker": "node src/test-worker.mjs",
+        "attest": "node src/attest.mjs",
         "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\""
     },
     "dependencies": {

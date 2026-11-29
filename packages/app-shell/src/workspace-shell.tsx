@@ -121,7 +121,7 @@ export function WorkspaceShell({ workspace, roleLabel, activeHref, items, locale
                             return (
                                 <SidebarMenuItem key={href} className="min-w-0 flex-1">
                                     <SidebarMenuButton
-                                        className="h-auto min-h-11 flex-col justify-center gap-1 p-1 text-center text-xs [&>span:last-child]:whitespace-normal"
+                                        className="h-auto min-h-11 flex-col justify-center gap-1 p-1 text-center text-xs leading-tight [&>span:last-child]:wrap-break-word [&>span:last-child]:overflow-visible [&>span:last-child]:text-center [&>span:last-child]:text-clip [&>span:last-child]:whitespace-normal"
                                         isActive={current}
                                         render={<a href={href} aria-current={current ? "page" : undefined} />}>
                                         <Icon aria-hidden="true" />

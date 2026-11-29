@@ -11,6 +11,7 @@ import { EnvironmentForm, RuntimeSettingForm } from "@/components/runtime-forms"
 import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireAdmin } from "@/lib/admin-session";
+import { resolveExecutionJobLimit } from "@/lib/runtime-limits";
 
 function formatDate(value: string | null, locale: string) {
     if (!value) return "—";
@@ -20,28 +21,22 @@ function formatDate(value: string | null, locale: string) {
 function hasCurrentSecurityAttestation(node: {
     security_attested: boolean;
     seccomp_profile_digest: string | null;
-    apparmor_profile_digest: string | null;
-    apparmor_profile_name: string | null;
     rootless_runtime: boolean;
     network_isolation_verified: boolean;
     read_only_root_verified: boolean;
     no_host_mounts_verified: boolean;
     resource_limits_verified: boolean;
-    hidden_test_isolation_verified: boolean;
     last_security_check_at: string | null;
 }) {
     const lastCheck = node.last_security_check_at ? Date.parse(node.last_security_check_at) : Number.NaN;
     return (
         node.security_attested &&
         /^sha256:[0-9a-f]{64}$/.test(node.seccomp_profile_digest ?? "") &&
-        /^sha256:[0-9a-f]{64}$/.test(node.apparmor_profile_digest ?? "") &&
-        node.apparmor_profile_name === "zentrix-executor" &&
         node.rootless_runtime &&
         node.network_isolation_verified &&
         node.read_only_root_verified &&
         node.no_host_mounts_verified &&
         node.resource_limits_verified &&
-        node.hidden_test_isolation_verified &&
         Number.isFinite(lastCheck) &&
         lastCheck <= Date.now() &&
         Date.now() - lastCheck <= 24 * 60 * 60 * 1000
@@ -94,7 +89,9 @@ export default async function AdminRuntimePage() {
     const nodes = nodesData ?? [];
     const queue = queuedData ?? [];
     const nodeHealthy = nodes.filter((node) => node.status === "healthy").length;
-    const activeSessions = nodes.reduce((sum, node) => sum + node.active_sessions, 0);
+    const jobLimit = resolveExecutionJobLimit(
+        settingsData?.find((setting) => setting.setting_key === "execution.concurrent_job_limit")?.setting_value
+    );
     const queued = queue.filter((item) => item.status === "queued" || item.status === "running");
     const failures = queue.filter((item) => item.status === "system_failure");
 
@@ -123,11 +120,12 @@ export default async function AdminRuntimePage() {
                     </div>
                     <div className="py-4 sm:px-5 sm:last:pr-0">
                         <dt className="text-sm text-muted-foreground">
-                            {copy.runtime.sessions} / {copy.runtime.queue}
+                            {copy.runtime.jobLimit} / {copy.runtime.queue}
                         </dt>
                         <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                            {activeSessions} / {queued.length}
+                            {jobLimit} · {queued.length}
                         </dd>
+                        <p className="mt-1 text-xs text-muted-foreground">{copy.runtime.capacityNotEnforced}</p>
                     </div>
                 </dl>
 

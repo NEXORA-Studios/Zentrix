@@ -15,6 +15,7 @@ import { WorkspaceShell } from "@zentrix/app-shell";
 import { getLocale } from "@/lib/i18n";
 import { getMessages } from "@/lib/messages";
 import { requireAdmin } from "@/lib/admin-session";
+import { resolveExecutionJobLimit } from "@/lib/runtime-limits";
 
 /**
  * UI_PLAN = `
@@ -32,7 +33,7 @@ export default async function AdminOverviewPage() {
         { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
         { label: copy.nav.settings, href: "/settings", icon: Settings2 },
     ];
-    const [students, teachers, classes, reviews, nodes, queue, recentEvents] = await Promise.all([
+    const [students, teachers, classes, reviews, nodes, queue, recentEvents, jobLimitSetting] = await Promise.all([
         admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
         admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "teacher").eq("status", "active"),
         admin.from("classes").select("id", { count: "exact", head: true }).eq("status", "active"),
@@ -54,6 +55,7 @@ export default async function AdminOverviewPage() {
             .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
             .order("created_at", { ascending: false })
             .limit(5),
+        admin.from("runtime_settings").select("setting_value").eq("setting_key", "execution.concurrent_job_limit").maybeSingle(),
     ]);
     const metrics = [
         { label: copy.overview.metrics.students, value: students.count ?? 0, icon: UsersRound },
@@ -62,7 +64,7 @@ export default async function AdminOverviewPage() {
         { label: copy.overview.metrics.review, value: reviews.count ?? 0, icon: BookOpenCheck },
     ];
     const healthyNodes = (nodes.data ?? []).filter((node) => node.status === "healthy").length;
-    const activeSessions = (nodes.data ?? []).reduce((sum, node) => sum + (node.active_sessions ?? 0), 0);
+    const jobLimit = resolveExecutionJobLimit(jobLimitSetting.data?.setting_value);
     const activeTests = (nodes.data ?? []).reduce((sum, node) => sum + (node.active_tests ?? 0), 0);
     const queueRows = queue.data ?? [];
     const serviceRows = [
@@ -71,7 +73,7 @@ export default async function AdminOverviewPage() {
             name: copy.overview.execution,
             status:
                 (nodes.data ?? []).length === 0 ? "unavailable" : healthyNodes === nodes.data?.length ? "healthy" : "degraded",
-            note: `${activeSessions} / 30 ${copy.runtime.sessions}`,
+            note: `${jobLimit} ${copy.runtime.jobLimit} · ${copy.runtime.capacityNotEnforced}`,
         },
         {
             name: copy.overview.queue,

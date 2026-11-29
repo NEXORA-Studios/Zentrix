@@ -1,5 +1,5 @@
 begin;
-select plan(51);
+select plan(62);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -68,13 +68,13 @@ select throws_ok(
     '55000', null, 'claim fails closed without a verified execution node'
 );
 select lives_ok(
-    $$select public.executor_heartbeat_node('worker-a', 'Worker A', 16, 32768, 102400)$$,
+    $$select public.executor_heartbeat_node('worker-a', 'Worker A', 4, 8192, 24576)$$,
     'worker may register capacity and heartbeat through service-only RPC'
 );
 select is((select security_attested from public.execution_nodes where node_key = 'worker-a'), false, 'heartbeat registration never sets the security attestation');
 update public.execution_nodes set status = 'offline' where node_key = 'worker-a';
 select lives_ok(
-    $$select public.executor_heartbeat_node('worker-a', 'Worker A', 16, 32768, 102400)$$,
+    $$select public.executor_heartbeat_node('worker-a', 'Worker A', 4, 8192, 24576)$$,
     'heartbeat refresh is accepted while an operator has disabled the node'
 );
 select is((select status from public.execution_nodes where node_key = 'worker-a'), 'offline', 'heartbeat does not override an operator offline state');
@@ -103,12 +103,21 @@ select throws_ok(
       values ('00000000-0000-0000-0000-000000000508', '40000000-0000-0000-0000-000000000501', '50000000-0000-0000-0000-000000000501', '70000000-0000-0000-0000-000000000507', '{"cells":[]}'::jsonb, 'python-queue-v1')$$,
     '42501', null, 'RLS blocks direct student submissions until hidden test isolation is attested'
 );
+set local role postgres;
+select is(
+    private.task_requires_hidden_isolation(
+        '{"mode":"io","tests":[{"visibility":"hidden","points":10,"input":"","expectedOutput":""}]}'::jsonb
+    ),
+    false, 'hidden io cases do not need hidden pytest isolation'
+);
+select is(
+    private.task_requires_hidden_isolation(
+        '{"mode":"pytest","tests":[{"visibility":"hidden","points":10,"code":"def test_x(): pass"}]}'::jsonb
+    ),
+    true, 'hidden pytest cases still require isolation attestation'
+);
 set local role service_role;
 select set_config('request.jwt.claim.role', 'service_role', true);
-select throws_ok(
-    $$select * from public.executor_claim_next_test('worker-a')$$,
-    '55000', null, 'executor cannot claim tests until hidden test isolation is attested'
-);
 update public.execution_nodes set hidden_test_isolation_verified = true where node_key = 'worker-a';
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000508', true);
@@ -249,6 +258,67 @@ select throws_ok(
     $$select public.server_submit_notebook_snapshot('00000000-0000-0000-0000-000000000508', '40000000-0000-0000-0000-000000000501', '50000000-0000-0000-0000-000000000501', '70000000-0000-0000-0000-000000000512', jsonb_build_object('payload', repeat('x', 10485760)))$$,
     '22023', null, 'service submission RPC rejects oversized notebook snapshots'
 );
+
+
+-- Attestation RPC: only complete, measured check sets are accepted.
+select throws_ok(
+    $$select public.executor_attest_node('worker-a', 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        '{"rootless_runtime":true,"network_isolation":true,"read_only_root":true,"no_host_mounts":true}'::jsonb)$$,
+    '22023', null, 'attestation requires every isolation check'
+);
+select throws_ok(
+    $$select public.executor_attest_node('worker-a', 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        '{"rootless_runtime":true,"network_isolation":true,"read_only_root":true,"no_host_mounts":true,"resource_limits":true,"seccomp_enforced":true,"cpu_quota_enforced":true,"extra":true}'::jsonb)$$,
+    '22023', null, 'attestation rejects unknown checks'
+);
+update public.execution_nodes set hidden_test_isolation_verified = false where node_key = 'worker-a';
+select lives_ok(
+    $$select public.executor_attest_node('worker-a', 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        '{"rootless_runtime":true,"network_isolation":true,"read_only_root":true,"no_host_mounts":true,"resource_limits":true,"seccomp_enforced":true,"cpu_quota_enforced":false}'::jsonb)$$,
+    'attestation accepts a complete measured check set'
+);
+select ok(
+    (select security_attested and rootless_runtime and network_isolation_verified
+        from public.execution_nodes where node_key = 'worker-a'),
+    'attestation records the verified isolation flags'
+);
+select is(
+    (select hidden_test_isolation_verified from public.execution_nodes where node_key = 'worker-a'),
+    false, 'attestation never grants hidden-test isolation by itself'
+);
+
+select is(
+    (select cpu_quota_enforced from public.execution_nodes where node_key = 'worker-a'),
+    false, 'attestation records a host without working CPU quotas'
+);
+select throws_ok(
+    $$select public.executor_attest_node('worker-a', 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        '{"rootless_runtime":true,"network_isolation":true,"read_only_root":true,"no_host_mounts":true,"resource_limits":true,"seccomp_enforced":true}'::jsonb)$$,
+    '22023', null, 'attestation must report CPU quota support explicitly'
+);
+
+-- Shared admission: the configured ceiling bounds running jobs.
+select lives_ok(
+    $test$do $release$
+    declare v_id uuid;
+    begin
+        for v_id in select id from public.test_runs where status = 'running'::public.test_status loop
+            perform public.executor_finish_test('worker-a', v_id, 'system_failure', null, '{"reason":"worker_shutdown"}'::jsonb);
+        end loop;
+    end;
+    $release$$test$,
+    'running jobs are released before the admission test'
+);
+update public.runtime_settings set setting_value = '{"value":1}'::jsonb where setting_key = 'execution.concurrent_job_limit';
+select is(
+    (select count(*)::int from public.executor_claim_next_test('worker-a')),
+    1, 'the configured job ceiling admits one job'
+);
+select is(
+    (select count(*)::int from public.executor_claim_next_test('worker-a')),
+    0, 'the configured job ceiling blocks a second concurrent job'
+);
+update public.runtime_settings set setting_value = '{"value":8}'::jsonb where setting_key = 'execution.concurrent_job_limit';
 
 select * from finish();
 rollback;

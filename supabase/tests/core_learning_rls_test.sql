@@ -66,7 +66,7 @@ insert into public.execution_nodes (
     apparmor_profile_name, rootless_runtime, network_isolation_verified, read_only_root_verified,
     no_host_mounts_verified, resource_limits_verified, hidden_test_isolation_verified, last_security_check_at
 ) values (
-    'rls-test-node', 'RLS test node', 'healthy', 16, 32768, 102400, now(), true,
+    'rls-test-node', 'RLS test node', 'healthy', 4, 8192, 24576, now(), true,
     'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
     'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
     'zentrix-executor', true, true, true, true, true, true, now()

@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(41);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -72,9 +72,35 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000303
 select ok(private.has_class_role('10000000-0000-0000-0000-000000000301', 'student'::public.app_role), 'student membership is restored');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000301', true);
 select lives_ok(
-    $$select public.admin_update_runtime_setting('interactive.session_limit', '{"value":30}'::jsonb, 'Set reviewed session cap')$$,
-    'admin can update a non-secret runtime setting'
+    $$select public.admin_update_runtime_setting('execution.concurrent_job_limit', '{"value":8}'::jsonb, 'Set reviewed job cap')$$,
+    'admin may set the total one-shot job cap at eight'
 );
+set local role postgres;
+select is(
+    (select setting_value ->> 'value' from public.runtime_settings where setting_key = 'execution.concurrent_job_limit'),
+    '8',
+    'total one-shot job cap is set to eight'
+);
+set local role authenticated;
+select throws_ok(
+    $$select public.admin_update_runtime_setting('execution.concurrent_job_limit', '{"value":9}'::jsonb, 'Try to exceed node cap')$$,
+    '22023', null, 'total one-shot job cap cannot be raised above eight'
+);
+select throws_ok(
+    $$select public.admin_update_runtime_setting('interactive.session_limit', '{"value":8}'::jsonb, 'Use retired session key')$$,
+    '22023', null, 'retired persistent-session setting cannot be reconfigured'
+);
+select lives_ok(
+    $$select public.admin_update_runtime_setting('execution.concurrent_job_limit', '{"value":4}'::jsonb, 'Reduce job cap for maintenance')$$,
+    'admin may lower the one-shot job cap'
+);
+set local role postgres;
+select is(
+    (select setting_value ->> 'value' from public.runtime_settings where setting_key = 'execution.concurrent_job_limit'),
+    '4',
+    'lower one-shot job cap is stored'
+);
+set local role authenticated;
 select throws_ok(
     $$select public.admin_update_runtime_setting('runtime.service_role_key', '"do-not-store"'::jsonb, 'test secret rejection')$$,
     '22023', null, 'runtime settings reject secret-like configuration keys'

@@ -12,13 +12,18 @@ const execFileAsync = promisify(execFile);
 const dockerCommand = (args) =>
     execFileAsync("docker", args, { encoding: "utf8", timeout: 5000, windowsHide: true, maxBuffer: 64 * 1024 });
 
+export function isMissingContainerError(error) {
+    const message = String(error?.stderr ?? error?.message ?? "");
+    return /no such (object|container)/i.test(message);
+}
+
 export function buildSandboxArgs({ imageDigest, kind, cidFile, executionId }) {
     if (!/^sha256:[0-9a-f]{64}$/.test(imageDigest)) throw new Error("A pinned SHA-256 environment image is required");
-    if (kind !== "interactive" && kind !== "test") throw new Error("Unsupported sandbox kind");
+    if (kind !== "run" && kind !== "test") throw new Error("Unsupported sandbox kind");
 
-    const memory = kind === "interactive" ? "1g" : "512m";
-    const cpus = kind === "interactive" ? "1" : "0.5";
-    const seconds = kind === "interactive" ? "60" : "300";
+    const memory = kind === "run" ? "256m" : "512m";
+    const cpus = kind === "run" ? "0.25" : "0.5";
+    const seconds = kind === "run" ? "60" : "300";
     return [
         "run",
         "--init",
@@ -28,9 +33,8 @@ export function buildSandboxArgs({ imageDigest, kind, cidFile, executionId }) {
         "--network=none",
         "--read-only",
         "--cap-drop=ALL",
-        "--security-opt=no-new-privileges:true",
         "--security-opt=seccomp=/etc/zentrix/seccomp.json",
-        "--security-opt=apparmor=zentrix-executor",
+        "--security-opt=no-new-privileges:true",
         "--user=65532:65532",
         `--memory=${memory}`,
         `--memory-swap=${memory}`,
@@ -51,7 +55,7 @@ export function buildSandboxArgs({ imageDigest, kind, cidFile, executionId }) {
 }
 
 export async function runSandbox({ imageDigest, kind, input, timeoutMs, signal }) {
-    if (kind !== "test") throw new Error("Persistent interactive sessions are not implemented");
+    if (kind !== "run" && kind !== "test") throw new Error("Unsupported sandbox kind");
     const maximumTimeout = resourceLimits[kind].timeoutMs;
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > maximumTimeout) {
         throw new Error("Sandbox timeout exceeds the allowed limit");
@@ -97,6 +101,7 @@ export async function runSandbox({ imageDigest, kind, input, timeoutMs, signal }
                     "ps",
                     "--all",
                     "--quiet",
+                    "--no-trunc",
                     "--filter",
                     `label=zentrix.execution_id=${executionId}`,
                 ]);
@@ -167,6 +172,7 @@ export async function runSandbox({ imageDigest, kind, input, timeoutMs, signal }
                 "ps",
                 "--all",
                 "--quiet",
+                "--no-trunc",
                 "--filter",
                 `label=zentrix.execution_id=${executionId}`,
             ]);
@@ -197,13 +203,13 @@ export async function runSandbox({ imageDigest, kind, input, timeoutMs, signal }
             try {
                 const inspected = await dockerCommand(["inspect", "--format", "{{json .State}}", id]);
                 oomKilled ||= JSON.parse(inspected.stdout).OOMKilled === true;
-            } catch {
-                containerCleanupFailed = true;
+            } catch (error) {
+                if (!isMissingContainerError(error)) containerCleanupFailed = true;
             }
             try {
                 await dockerCommand(["rm", "--force", id]);
-            } catch {
-                containerCleanupFailed = true;
+            } catch (error) {
+                if (!isMissingContainerError(error)) containerCleanupFailed = true;
             }
         }
         if (killRequested && !containerIds.size && consecutiveEmptyLists < 3) containerCleanupFailed = true;
@@ -224,6 +230,6 @@ export async function runSandbox({ imageDigest, kind, input, timeoutMs, signal }
 }
 
 export const resourceLimits = Object.freeze({
-    interactive: { memoryBytes: GiB, cpuCores: 1, timeoutMs: 60_000, maxOutputBytes },
+    run: { memoryBytes: 256 * 1024 ** 2, cpuCores: 0.25, timeoutMs: 60_000, maxOutputBytes },
     test: { memoryBytes: GiB / 2, cpuCores: 0.5, timeoutMs: 300_000, maxOutputBytes },
 });

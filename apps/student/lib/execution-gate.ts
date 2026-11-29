@@ -16,7 +16,7 @@ export async function isExecutionAvailable(environmentKey: string): Promise<bool
             admin
                 .from("execution_nodes")
                 .select(
-                    "node_key, cpu_capacity, memory_capacity_mib, disk_capacity_mib, security_attested, seccomp_profile_digest, apparmor_profile_digest, apparmor_profile_name, rootless_runtime, network_isolation_verified, read_only_root_verified, no_host_mounts_verified, resource_limits_verified, hidden_test_isolation_verified, last_security_check_at"
+                    "node_key, cpu_capacity, memory_capacity_mib, disk_capacity_mib, security_attested, seccomp_profile_digest, rootless_runtime, network_isolation_verified, read_only_root_verified, no_host_mounts_verified, resource_limits_verified, last_security_check_at"
                 )
                 .eq("status", "healthy")
                 .gte("last_heartbeat_at", heartbeatAfter)
@@ -30,19 +30,16 @@ export async function isExecutionAvailable(environmentKey: string): Promise<bool
             environment?.status === "active" &&
             (nodes ?? []).some(
                 (node) =>
-                    node.cpu_capacity >= 16 &&
-                    node.memory_capacity_mib >= 32768 &&
-                    node.disk_capacity_mib >= 102400 &&
+                    node.cpu_capacity >= 4 &&
+                    node.memory_capacity_mib >= 7680 &&
+                    node.disk_capacity_mib >= 24576 &&
                     node.security_attested &&
                     /^sha256:[0-9a-f]{64}$/.test(node.seccomp_profile_digest ?? "") &&
-                    /^sha256:[0-9a-f]{64}$/.test(node.apparmor_profile_digest ?? "") &&
-                    node.apparmor_profile_name === "zentrix-executor" &&
                     node.rootless_runtime &&
                     node.network_isolation_verified &&
                     node.read_only_root_verified &&
                     node.no_host_mounts_verified &&
-                    node.resource_limits_verified &&
-                    node.hidden_test_isolation_verified
+                    node.resource_limits_verified
             )
         );
     } catch {

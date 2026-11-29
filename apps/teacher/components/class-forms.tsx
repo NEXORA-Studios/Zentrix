@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldGroup, FieldLegend, FieldSet, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLegend, FieldSet, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
@@ -49,13 +49,18 @@ export function CreateOfferingForm({
         <form action={action}>
             <FieldGroup className="grid gap-3 border-t border-border py-4 sm:grid-cols-[minmax(10rem,1fr)_minmax(12rem,1fr)_auto] sm:items-end">
                 <input name="classId" type="hidden" value={classId} />
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.classesPage.offeringName}
-                    <Input className="min-h-11" maxLength={180} name="name" required />
-                </FieldLabel>
-                <FieldLabel className="flex w-full flex-col gap-2 text-sm font-medium">
-                    {copy.classesPage.courseVersion}
-                    <NativeSelect className="w-full [&>select]:min-h-11" defaultValue="" name="versionId" required>
+                <Field>
+                    <FieldLabel htmlFor={`offering-name-${classId}`}>{copy.classesPage.offeringName}</FieldLabel>
+                    <Input className="min-h-11" id={`offering-name-${classId}`} maxLength={180} name="name" required />
+                </Field>
+                <Field>
+                    <FieldLabel htmlFor={`offering-version-${classId}`}>{copy.classesPage.courseVersion}</FieldLabel>
+                    <NativeSelect
+                        className="w-full [&>select]:min-h-11"
+                        defaultValue=""
+                        id={`offering-version-${classId}`}
+                        name="versionId"
+                        required>
                         <NativeSelectOption disabled value="">
                             {copy.classesPage.courseVersion}
                         </NativeSelectOption>
@@ -65,7 +70,7 @@ export function CreateOfferingForm({
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
-                </FieldLabel>
+                </Field>
                 <input name="timezone" type="hidden" value={timezone} />
                 <Button className="min-h-11" disabled={pending || versions.length === 0} type="submit">
                     {pending ? (
@@ -173,17 +178,20 @@ export function OfferingRulesForm({
                     <FieldSet className="flex flex-col">
                         <FieldLegend className="mb-2 text-sm font-semibold">{copy.coursesPage.lessons}</FieldLegend>
                         {lessons.map((lesson) => (
-                            <FieldLabel
+                            <Field
                                 className="grid gap-2 border-t border-border py-3 text-sm sm:grid-cols-[minmax(10rem,1fr)_minmax(12rem,18rem)] sm:items-center"
                                 key={lesson.lessonId}>
-                                <span>
+                                <div>
                                     {lesson.title}
                                     <span className="ml-2 text-xs text-muted-foreground">{lesson.slug}</span>
-                                </span>
-                                <span className="flex flex-col gap-1">
-                                    {copy.classesPage.openAt}
+                                </div>
+                                <Field>
+                                    <FieldLabel htmlFor={`lesson-open-${lesson.lessonId}`}>
+                                        {copy.classesPage.openAt}
+                                    </FieldLabel>
                                     <Input
                                         className="min-h-10"
+                                        id={`lesson-open-${lesson.lessonId}`}
                                         onChange={(event) =>
                                             setLessonValues((current) => ({
                                                 ...current,
@@ -193,8 +201,8 @@ export function OfferingRulesForm({
                                         type="datetime-local"
                                         value={lessonValues[lesson.lessonId] ?? ""}
                                     />
-                                </span>
-                            </FieldLabel>
+                                </Field>
+                            </Field>
                         ))}
                     </FieldSet>
                 ) : null}
@@ -209,10 +217,11 @@ export function OfferingRulesForm({
                                     {task.title}
                                     <span className="ml-2 text-xs text-muted-foreground">{task.slug}</span>
                                 </span>
-                                <FieldLabel className="flex w-full flex-col gap-1 text-sm">
-                                    {copy.classesPage.openAt}
+                                <Field>
+                                    <FieldLabel htmlFor={`task-open-${task.taskId}`}>{copy.classesPage.openAt}</FieldLabel>
                                     <Input
                                         className="min-h-10"
+                                        id={`task-open-${task.taskId}`}
                                         onChange={(event) =>
                                             setTaskValues((current) => {
                                                 const previous = current[task.taskId] ?? { open: "", due: "" };
@@ -222,11 +231,12 @@ export function OfferingRulesForm({
                                         type="datetime-local"
                                         value={taskValues[task.taskId]?.open ?? ""}
                                     />
-                                </FieldLabel>
-                                <FieldLabel className="flex w-full flex-col gap-1 text-sm">
-                                    {copy.classesPage.taskDue}
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`task-due-${task.taskId}`}>{copy.classesPage.taskDue}</FieldLabel>
                                     <Input
                                         className="min-h-10"
+                                        id={`task-due-${task.taskId}`}
                                         onChange={(event) =>
                                             setTaskValues((current) => {
                                                 const previous = current[task.taskId] ?? { open: "", due: "" };
@@ -236,7 +246,7 @@ export function OfferingRulesForm({
                                         type="datetime-local"
                                         value={taskValues[task.taskId]?.due ?? ""}
                                     />
-                                </FieldLabel>
+                                </Field>
                             </div>
                         ))}
                     </FieldSet>

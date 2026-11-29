@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
@@ -70,37 +70,42 @@ export function MembershipForm({
                 })}
                 <form action={assignAction}>
                     <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
-                        <input name="classId" type="hidden" value={classId} />
-                        <input name="role" type="hidden" value="student" />
-                        <input name="assign" type="hidden" value="true" />
-                        <FieldLabel className="sr-only" htmlFor={`student-select-${classId}`}>
-                            {copy.users.assignStudent}
-                        </FieldLabel>
-                        <NativeSelect
-                            className="w-full min-w-0 [&>select]:min-h-11"
-                            defaultValue=""
-                            id={`student-select-${classId}`}
-                            name="userId"
-                            required>
-                            <NativeSelectOption disabled value="">
+                        <Field>
+                            <FieldLabel className="sr-only" htmlFor={`student-select-${classId}`}>
                                 {copy.users.assignStudent}
-                            </NativeSelectOption>
-                            {students
-                                .filter((person) => !currentStudentIds.includes(person.user_id))
-                                .map((person) => (
-                                    <NativeSelectOption key={person.user_id} value={person.user_id}>
-                                        {person.display_name} · {person.username}
-                                    </NativeSelectOption>
-                                ))}
-                        </NativeSelect>
-                        <Input
-                            aria-label={copy.users.reason}
-                            className="min-h-10 min-w-0"
-                            maxLength={500}
-                            name="reason"
-                            placeholder={copy.users.reason}
-                            required
-                        />
+                            </FieldLabel>
+                            <NativeSelect
+                                className="w-full min-w-0 [&>select]:min-h-11"
+                                defaultValue=""
+                                id={`student-select-${classId}`}
+                                name="userId"
+                                required>
+                                <NativeSelectOption disabled value="">
+                                    {copy.users.assignStudent}
+                                </NativeSelectOption>
+                                {students
+                                    .filter((person) => !currentStudentIds.includes(person.user_id))
+                                    .map((person) => (
+                                        <NativeSelectOption key={person.user_id} value={person.user_id}>
+                                            {person.display_name} · {person.username}
+                                        </NativeSelectOption>
+                                    ))}
+                            </NativeSelect>
+                        </Field>
+                        <Field>
+                            <FieldLabel className="sr-only" htmlFor={`student-reason-${classId}`}>
+                                {copy.users.reason}
+                            </FieldLabel>
+                            <Input
+                                aria-label={copy.users.reason}
+                                className="min-h-10 min-w-0"
+                                id={`student-reason-${classId}`}
+                                maxLength={500}
+                                name="reason"
+                                placeholder={copy.users.reason}
+                                required
+                            />
+                        </Field>
                         <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
                             {copy.users.assignStudent}
                         </Button>
@@ -149,37 +154,42 @@ export function MembershipForm({
                 })}
                 <form action={assignAction}>
                     <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
-                        <input name="classId" type="hidden" value={classId} />
-                        <input name="role" type="hidden" value="teacher" />
-                        <input name="assign" type="hidden" value="true" />
-                        <FieldLabel className="sr-only" htmlFor={`teacher-select-${classId}`}>
-                            {copy.users.assignTeacher}
-                        </FieldLabel>
-                        <NativeSelect
-                            className="w-full min-w-0 [&>select]:min-h-11"
-                            defaultValue=""
-                            id={`teacher-select-${classId}`}
-                            name="userId"
-                            required>
-                            <NativeSelectOption disabled value="">
+                        <Field>
+                            <FieldLabel className="sr-only" htmlFor={`teacher-select-${classId}`}>
                                 {copy.users.assignTeacher}
-                            </NativeSelectOption>
-                            {teachers
-                                .filter((person) => !currentTeacherIds.includes(person.user_id))
-                                .map((person) => (
-                                    <NativeSelectOption key={person.user_id} value={person.user_id}>
-                                        {person.display_name} · {person.username}
-                                    </NativeSelectOption>
-                                ))}
-                        </NativeSelect>
-                        <Input
-                            aria-label={copy.users.reason}
-                            className="min-h-10 min-w-0"
-                            maxLength={500}
-                            name="reason"
-                            placeholder={copy.users.reason}
-                            required
-                        />
+                            </FieldLabel>
+                            <NativeSelect
+                                className="w-full min-w-0 [&>select]:min-h-11"
+                                defaultValue=""
+                                id={`teacher-select-${classId}`}
+                                name="userId"
+                                required>
+                                <NativeSelectOption disabled value="">
+                                    {copy.users.assignTeacher}
+                                </NativeSelectOption>
+                                {teachers
+                                    .filter((person) => !currentTeacherIds.includes(person.user_id))
+                                    .map((person) => (
+                                        <NativeSelectOption key={person.user_id} value={person.user_id}>
+                                            {person.display_name} · {person.username}
+                                        </NativeSelectOption>
+                                    ))}
+                            </NativeSelect>
+                        </Field>
+                        <Field>
+                            <FieldLabel className="sr-only" htmlFor={`teacher-reason-${classId}`}>
+                                {copy.users.reason}
+                            </FieldLabel>
+                            <Input
+                                aria-label={copy.users.reason}
+                                className="min-h-10 min-w-0"
+                                id={`teacher-reason-${classId}`}
+                                maxLength={500}
+                                name="reason"
+                                placeholder={copy.users.reason}
+                                required
+                            />
+                        </Field>
                         <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
                             {copy.users.assignTeacher}
                         </Button>

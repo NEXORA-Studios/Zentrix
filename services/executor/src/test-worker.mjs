@@ -5,6 +5,8 @@ import { runSandbox, resourceLimits } from "./sandbox-command.mjs";
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const maxPublicOutputBytes = 64 * 1024;
+const maxRunOutputChars = 30000;
+const maxRunCells = 100;
 
 function readConfig() {
     const url = process.env.SUPABASE_URL;
@@ -69,6 +71,31 @@ export function normalizePublicResult(value) {
     if (Buffer.byteLength(JSON.stringify(sanitized)) > maxPublicOutputBytes)
         throw new Error("Runner result exceeded the public result limit");
     return sanitized;
+}
+
+export function normalizeRunResult(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Runner run result must be an object");
+    const outputs = value.outputs;
+    if (!Array.isArray(outputs) || outputs.length > maxRunCells) throw new Error("Runner run result has an invalid outputs array");
+
+    let remaining = maxRunOutputChars;
+    const normalized = outputs.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Run output entry must be an object");
+        const index = item.index;
+        if (!Number.isSafeInteger(index) || index < 0 || index > 1000) throw new Error("Run output index is invalid");
+        const stdout = typeof item.stdout === "string" ? item.stdout : "";
+        const stderr = typeof item.stderr === "string" ? item.stderr : "";
+        const stdoutBudget = Math.min(stdout.length, Math.max(0, Math.ceil(remaining / 2)));
+        const stderrBudget = Math.min(stderr.length, Math.max(0, remaining - stdoutBudget));
+        remaining = Math.max(0, remaining - stdoutBudget - stderrBudget);
+        return {
+            index,
+            stdout: stdout.slice(0, stdoutBudget),
+            stderr: stderr.slice(0, stderrBudget),
+            failed: item.failed === true,
+        };
+    });
+    return { outputs: normalized };
 }
 
 export async function runOne(
@@ -196,12 +223,118 @@ async function finish(supabase, nodeKey, testRunId, status, score, publicResult)
     return true;
 }
 
+export async function runOneShot(
+    { supabase, nodeKey, signal, heartbeat = async () => {}, heartbeatIntervalMs = 30_000, sandbox = runSandbox, pollIntervalMs = 1000 },
+    job
+) {
+    const imageDigest = job.environment_image_digest;
+    if (!imageDigest) {
+        await finishRun(supabase, nodeKey, job.run_id, "system_failure", { reason: "verified_image_unavailable" });
+        return;
+    }
+
+    const controller = new AbortController();
+    const onShutdown = () => controller.abort();
+    signal?.addEventListener("abort", onShutdown, { once: true });
+    let leaseRevoked = false;
+    let heartbeatTimer;
+    let leaseTimer;
+
+    let result;
+    try {
+        leaseTimer = setInterval(async () => {
+            if (leaseRevoked) return;
+            try {
+                const { data, error } = await supabase.rpc("executor_run_lease_active", {
+                    p_node_key: nodeKey,
+                    p_run_id: job.run_id,
+                });
+                if (error || data !== true) {
+                    leaseRevoked = true;
+                    controller.abort();
+                }
+            } catch {
+                leaseRevoked = true;
+                controller.abort();
+            }
+        }, pollIntervalMs);
+        heartbeatTimer = setInterval(async () => {
+            if (leaseRevoked) return;
+            try {
+                await heartbeat();
+            } catch {
+                leaseRevoked = true;
+                controller.abort();
+            }
+        }, heartbeatIntervalMs);
+        result = await sandbox({
+            imageDigest,
+            kind: "run",
+            input: JSON.stringify({ kind: "run", snapshot: job.document, cell_index: job.cell_index ?? null }),
+            timeoutMs: resourceLimits.run.timeoutMs,
+            signal: controller.signal,
+        });
+    } catch {
+        if (!leaseRevoked) await finishRun(supabase, nodeKey, job.run_id, "system_failure", { reason: "sandbox_start_failed" });
+        return;
+    } finally {
+        if (leaseTimer) clearInterval(leaseTimer);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        signal?.removeEventListener("abort", onShutdown);
+    }
+    if (leaseRevoked) return;
+
+    if (result.containerCleanupFailed) {
+        await finishRun(supabase, nodeKey, job.run_id, "system_failure", { reason: "container_cleanup_failed" });
+        return;
+    }
+    if (result.aborted) {
+        await finishRun(supabase, nodeKey, job.run_id, "system_failure", { reason: "worker_shutdown" });
+        return;
+    }
+    if (result.timedOut) {
+        await finishRun(supabase, nodeKey, job.run_id, "timeout", { reason: "run_time_limit" });
+        return;
+    }
+    if (result.outputLimited) {
+        await finishRun(supabase, nodeKey, job.run_id, "resource_limit", { reason: "output_limit" });
+        return;
+    }
+    if (result.oomKilled) {
+        await finishRun(supabase, nodeKey, job.run_id, "resource_limit", { reason: "container_memory_limit" });
+        return;
+    }
+
+    try {
+        const parsed = JSON.parse(result.stdout);
+        const outputs = normalizeRunResult(parsed);
+        const status = parsed.status === "failed" ? "failed" : "completed";
+        await finishRun(supabase, nodeKey, job.run_id, status, outputs);
+    } catch {
+        await finishRun(supabase, nodeKey, job.run_id, "system_failure", { reason: "invalid_runner_result" });
+    }
+}
+
+async function finishRun(supabase, nodeKey, runId, status, result) {
+    const { error } = await supabase.rpc("executor_finish_run", {
+        p_node_key: nodeKey,
+        p_run_id: runId,
+        p_status: status,
+        p_result: result,
+    });
+    if (error?.code === "55000") return false;
+    if (error) throw new Error(`Could not persist run result: ${error.message}`);
+    return true;
+}
+
 export async function runWorker({
     config,
     preflight = runPreflight,
     createSupabase = createClient,
     pause = sleep,
     signal,
+    concurrency = Number(process.env.ZENTRIX_WORKER_CONCURRENCY ?? 4),
+    sandbox,
 } = {}) {
     const readiness = preflight();
     if (!readiness.ready) {
@@ -228,23 +361,67 @@ export async function runWorker({
     };
     await sendHeartbeat();
 
-    while (!signal?.aborted) {
-        if (Date.now() - lastHeartbeatAt >= 30_000) await sendHeartbeat();
-        const { data, error } = await supabase.rpc("executor_claim_next_test", { p_node_key: workerConfig.nodeKey });
-        if (error) {
-            if (error.code === "55000") {
-                await pause(5_000);
+    const slots = Math.max(1, Math.min(8, Math.trunc(concurrency) || 1));
+    const inFlight = new Set();
+    const context = { supabase, nodeKey: workerConfig.nodeKey, signal, heartbeat: sendHeartbeat, ...(sandbox ? { sandbox } : {}) };
+    const dispatch = (promise) => {
+        const tracked = promise
+            .catch((error) => {
+                process.stderr.write(`${error instanceof Error ? error.message : "job failed"}
+`);
+            })
+            .finally(() => {
+                inFlight.delete(tracked);
+            });
+        inFlight.add(tracked);
+    };
+
+    try {
+        while (!signal?.aborted) {
+            if (Date.now() - lastHeartbeatAt >= 30_000) await sendHeartbeat();
+
+            if (inFlight.size >= slots) {
+                await Promise.race(inFlight);
                 continue;
             }
-            throw new Error(`Could not claim execution work: ${error.message}`);
+
+            const { data, error } = await supabase.rpc("executor_claim_next_test", { p_node_key: workerConfig.nodeKey });
+            if (error) {
+                if (error.code === "55000") {
+                    await pause(5_000);
+                    continue;
+                }
+                throw new Error(`Could not claim execution work: ${error.message}`);
+            }
+            const job = Array.isArray(data) ? data[0] : data;
+            if (job) {
+                dispatch(runOne(context, job));
+                continue;
+            }
+
+            const runClaim = await supabase.rpc("executor_claim_next_run", { p_node_key: workerConfig.nodeKey });
+            if (runClaim.error) {
+                if (runClaim.error.code === "55000") {
+                    await pause(5_000);
+                    continue;
+                }
+                throw new Error(`Could not claim run work: ${runClaim.error.message}`);
+            }
+            const run = Array.isArray(runClaim.data) ? runClaim.data[0] : runClaim.data;
+            if (run) {
+                dispatch(runOneShot(context, run));
+                continue;
+            }
+
+            await promiseWithTimeout(pause(1_000), 1_000);
         }
-        const job = Array.isArray(data) ? data[0] : data;
-        if (!job) {
-            await pause(1_000);
-            continue;
-        }
-        await runOne({ supabase, nodeKey: workerConfig.nodeKey, signal, heartbeat: sendHeartbeat }, job);
+    } finally {
+        await Promise.allSettled([...inFlight]);
     }
+}
+
+function promiseWithTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
 if (process.argv[1]?.endsWith("test-worker.mjs")) {
