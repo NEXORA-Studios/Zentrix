@@ -1,0 +1,70 @@
+name: Feature request / 功能建议
+description: Propose a capability or a change in behaviour. / 提议新增能力或调整行为。
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        也可用中文填写。
+
+        Scope decisions live in [`PLAN.md`](PLAN.md). If your idea expands the product
+        scope (new role, payment, public catalogue, AI features, multi-tenant), expect a
+        discussion before any code — those are deliberately out of the current phase.
+        范围以 `PLAN.md` 为准，超出首期范围的想法需要先讨论。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 影响范围
+      options:
+        - Student app (apps/student)
+        - Teacher app (apps/teacher)
+        - Moderator app (apps/moderator)
+        - Executor / sandbox (services/executor)
+        - Database, RLS or migrations (supabase/)
+        - Deployment / infra
+        - Documentation
+        - Licensing or distribution
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve? / 解决什么问题
+      description: Describe the situation today, not the solution yet.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution / 建议方案
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / 考虑过的替代方案
+      description: Workarounds you already tried, or why they are not enough.
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Does this change the accepted scope? / 是否改变已确认范围
+      options:
+        - No — it fits the current PLAN.md scope
+        - Not sure
+        - Yes — it needs a scope decision first
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution / 是否愿意实现
+      options:
+        - label: I can open a pull request for this.
+        - label: I have read CONTRIBUTING.md and accept the relicensing grant required for code contributions.

@@ -14,7 +14,7 @@
 
 ## 贡献者授权（必需）
 
-在 Pull Request 中附加以下声明，或签署单独的 CLA（如贡献平台有）：
+PR 模板里已内置该声明的粘贴块，提交时勾选确认即可；也可签署单独的 CLA（如贡献平台有）：
 
 ```
 I confirm that I wrote this contribution, or have the right to submit it, and I
@@ -52,6 +52,6 @@ in LICENSE-COMMERCIAL.md. I retain copyright in my contribution.
 
 ## 安全与隐私
 
-不要在 Issue/PR 中粘贴真实学员数据、密钥或生产日志。
-安全相关问题请私下联系维护者，不要公开披露可利用细节。
+不要在 Issue/PR 中粘贴真实学员数据、密钥或生产日志。漏洞请按 [SECURITY.md](SECURITY.md)
+私下报告，不要公开披露可利用细节。
 

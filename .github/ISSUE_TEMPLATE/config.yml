@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability / 安全漏洞
+    url: https://github.com/NEXORA-Studios/Zentrix/security/advisories/new
+    about: Report privately through GitHub advisories. Do not open a public issue. / 通过 GitHub 私密报告漏洞，请勿公开提交。
+  - name: Commercial license / 商业授权
+    url: mailto:1913532130@qq.com
+    about: Closed-source use, binary-only distribution or SLA requires a commercial license (AGPL-3.0 section 13 otherwise applies). / 闭源使用、只发二进制或需要 SLA 时联系购买。
+  - name: Deployment and self-hosting docs / 部署与自托管
+    url: https://github.com/NEXORA-Studios/Zentrix/blob/main/docs/dev/deployment-env.md
+    about: Environment variables per project and node setup. / 各项目环境变量与节点配置。

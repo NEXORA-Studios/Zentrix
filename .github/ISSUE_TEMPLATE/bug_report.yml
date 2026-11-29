@@ -1,0 +1,96 @@
+name: Bug report / 缺陷报告
+description: Something behaves differently from what the docs or UI promise. / 与文档或界面描述不符的行为。
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. 也可用中文填写。
+
+        **Do not paste** secrets, `.env` contents, learner data, or production logs.
+        Security vulnerabilities must **not** be filed here — see the contact links on the
+        new-issue page.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 影响范围
+      options:
+        - Student app (apps/student)
+        - Teacher app (apps/teacher)
+        - Moderator app (apps/moderator)
+        - Executor / sandbox (services/executor)
+        - Database, RLS or migrations (supabase/)
+        - Deployment / infra
+        - Documentation
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did it happen? / 运行环境
+      options:
+        - Local Supabase (supabase start)
+        - Remote staging
+        - Self-hosted production
+        - Not deployment related
+    validations:
+      required: true
+
+  - type: input
+    id: revision
+    attributes:
+      label: Commit or version / 版本
+      description: Output of `git rev-parse --short HEAD`, or the deployed build.
+      placeholder: e.g. 8c1f0a2
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened / 实际表现
+      description: Include the exact error text shown in the UI or the server log.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected / 期望表现
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1. Sign in as ...
+        2. Open ...
+        3. Click ...
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots / 日志或截图
+      description: |
+        Redact secrets and learner data first. For executor issues include the output of
+        `node services/executor/src/preflight.mjs`.
+      render: shell
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting / 提交前确认
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed secrets, tokens and real learner data from this report.
+          required: true
+        - label: This is not a security vulnerability (those go to the private contact).
+          required: true

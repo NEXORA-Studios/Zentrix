@@ -150,6 +150,7 @@ profile（容器内显示 `runc (unconfined)`），详见
 | [docs/dev/deployment-env.md](docs/dev/deployment-env.md)   | 各项目部署所需环境变量                   |
 | [docs/licensing.md](docs/licensing.md)                     | 许可范围：免费能做什么、何时需要商业许可 |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                         | 贡献流程、再许可声明、依赖许可政策       |
+| [SECURITY.md](SECURITY.md)                                 | 漏洞报告流程、威胁模型、自托管加固清单   |
 | [services/executor/README.md](services/executor/README.md) | 执行器边界、runner 契约、节点运维        |
 
 ## 许可

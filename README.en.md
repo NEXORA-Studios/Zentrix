@@ -157,6 +157,7 @@ Design docs are written in Chinese.
 | [docs/licensing.md](docs/licensing.md)                     | What is free and when a commercial license is required          |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                         | Contribution flow, relicensing grant, dependency license policy |
 | [services/executor/README.md](services/executor/README.md) | Executor boundary, runner contract, node operations             |
+| [SECURITY.md](SECURITY.md)                                 | Vulnerability reporting, threat model, self-hosting hardening   |
 
 ## License
 
