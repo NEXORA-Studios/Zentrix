@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * Run the workspace dev servers against the remote staging Supabase.
  *
