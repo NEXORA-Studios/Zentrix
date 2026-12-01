@@ -14,8 +14,7 @@ import {
 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { RuntimeSettingForm } from "@/components/runtime-forms";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 
 /**
@@ -26,13 +25,13 @@ import { requireAdmin } from "@/lib/admin-session";
  */
 export default async function AdminSettingsPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.runtime"), href: "/runtime", icon: GraduationCap },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const [{ data: settings }, { data: events, error }, { data: profiles }] = await Promise.all([
         admin
@@ -49,20 +48,20 @@ export default async function AdminSettingsPage() {
     const names = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.display_name || profile.username]));
 
     return (
-        <WorkspaceShell activeHref="/settings" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/settings" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.settings.title}</h1>
-                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{copy.settings.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{t("settings.subtitle")}</p>
                 </header>
                 <section aria-labelledby="retention-heading" className="border-y border-border py-4">
                     <div className="flex items-start gap-3">
                         <Database aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-col gap-2">
                             <p className="text-sm leading-6" id="retention-heading">
-                                {copy.settings.retention}
+                                {t("settings.retention")}
                             </p>
-                            <p className="text-sm leading-6 text-muted-foreground">{copy.settings.backup}</p>
+                            <p className="text-sm leading-6 text-muted-foreground">{t("settings.backup")}</p>
                         </div>
                     </div>
                 </section>
@@ -70,7 +69,7 @@ export default async function AdminSettingsPage() {
                     <div className="mb-3 flex items-center gap-2">
                         <Settings2 aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="runtime-settings-heading">
-                            {copy.settings.settings}
+                            {t("settings.settings")}
                         </h2>
                     </div>
                     {settings?.length ? (
@@ -101,34 +100,34 @@ export default async function AdminSettingsPage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.settings.noSettings}</EmptyDescription>
+                                <EmptyDescription>{t("settings.noSettings")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
-                    <RuntimeSettingForm copy={copy} />
+                    <RuntimeSettingForm />
                 </section>
                 <section aria-labelledby="audit-heading" className="border-t border-border pt-6">
                     <div className="mb-3 flex items-center gap-2">
                         <Activity aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="audit-heading">
-                            {copy.settings.audit}
+                            {t("settings.audit")}
                         </h2>
                     </div>
                     {error ? (
                         <Alert variant="destructive" role="alert">
-                            <AlertDescription>{copy.common.error}</AlertDescription>
+                            <AlertDescription>{t("common.error")}</AlertDescription>
                         </Alert>
                     ) : events?.length ? (
                         <div className="overflow-x-auto border-y border-border">
                             <Table className="w-full min-w-[54rem] text-left text-sm">
                                 <TableHeader>
                                     <TableRow className="text-xs text-muted-foreground">
-                                        <TableHead className="px-3 py-2">{copy.settings.time}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.settings.actor}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.settings.action}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.settings.object}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.settings.result}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.settings.reason}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.time")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.actor")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.action")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.object")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.result")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("settings.reason")}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -162,7 +161,7 @@ export default async function AdminSettingsPage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                                <EmptyDescription>{t("settings.noAudit")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

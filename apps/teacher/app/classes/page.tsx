@@ -14,8 +14,7 @@ import {
     Settings2,
 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getMessages, getTranslations } from "next-intl/server";
 import { requireTeacher } from "@/lib/teacher-session";
 import { CreateOfferingForm, OfferingRulesForm } from "@/components/class-forms";
 
@@ -43,14 +42,15 @@ type AssignableVersionRow = { id: string; title: string; version_number: number;
  * `;
  */
 export default async function TeacherClassesPage() {
-    const [{ supabase, profile }, locale] = await Promise.all([requireTeacher(), getLocale()]);
-    const copy = getMessages(locale);
+    const { supabase, profile } = await requireTeacher();
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenText },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenText },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.grading"), href: "/grading", icon: ClipboardCheck },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
 
     const { data: teacherClasses, error } = await supabase
@@ -152,15 +152,15 @@ export default async function TeacherClassesPage() {
     );
 
     return (
-        <WorkspaceShell activeHref="/classes" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/classes" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.classesPage.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.classesPage.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("classesPage.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("classesPage.subtitle")}</p>
                 </header>
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {classes.length ? (
@@ -204,20 +204,20 @@ export default async function TeacherClassesPage() {
                                             <div className="min-w-0">
                                                 <h2 className="font-semibold">{classInfo.name}</h2>
                                                 <p className="mt-1 text-sm text-muted-foreground">
-                                                    {memberCounts.get(classInfo.id) ?? 0} {copy.classesPage.students} ·{" "}
-                                                    {copy.classesPage.timezone}: {classInfo.timezone}
+                                                    {memberCounts.get(classInfo.id) ?? 0} {t("classesPage.students")} ·{" "}
+                                                    {t("classesPage.timezone")}: {classInfo.timezone}
                                                 </p>
                                             </div>
                                         </div>
                                         <Badge variant="secondary">
-                                            {copy.classesPage.classStatus[
-                                                classInfo.status as keyof typeof copy.classesPage.classStatus
-                                            ] ?? copy.common.unavailable}
+                                            {messages.classesPage.classStatus[
+                                                classInfo.status as keyof typeof messages.classesPage.classStatus
+                                            ] ?? t("common.unavailable")}
                                         </Badge>
                                     </header>
                                     <section aria-labelledby={`learners-${classInfo.id}`} className="mt-5">
                                         <h3 className="mb-2 text-sm font-semibold" id={`learners-${classInfo.id}`}>
-                                            {copy.classesPage.learnerProgress}
+                                            {t("classesPage.learnerProgress")}
                                         </h3>
                                         {learnerProgress.length ? (
                                             <ul className="divide-y divide-border border-y border-border">
@@ -227,11 +227,11 @@ export default async function TeacherClassesPage() {
                                                         key={learner.id}>
                                                         <span className="font-medium">{learner.name}</span>
                                                         <span className="text-sm text-muted-foreground">
-                                                            {copy.classesPage.progress}: {learner.done}/{learner.total} (
+                                                            {t("classesPage.progress")}: {learner.done}/{learner.total} (
                                                             {learner.percent}%)
                                                         </span>
                                                         <span className="text-sm text-muted-foreground">
-                                                            {copy.classesPage.savedDrafts}: {learner.drafts}
+                                                            {t("classesPage.savedDrafts")}: {learner.drafts}
                                                         </span>
                                                     </li>
                                                 ))}
@@ -239,7 +239,7 @@ export default async function TeacherClassesPage() {
                                         ) : (
                                             <Empty>
                                                 <EmptyHeader>
-                                                    <EmptyDescription>{copy.classesPage.noStudents}</EmptyDescription>
+                                                    <EmptyDescription>{t("classesPage.noStudents")}</EmptyDescription>
                                                 </EmptyHeader>
                                             </Empty>
                                         )}
@@ -261,12 +261,12 @@ export default async function TeacherClassesPage() {
                                                             </span>
                                                         </span>
                                                         <span className="text-xs text-muted-foreground">
-                                                            {copy.classesPage.settings}
+                                                            {t("classesPage.settings")}
                                                         </span>
                                                     </CollapsibleTrigger>
                                                     <CollapsibleContent keepMounted>
                                                         <OfferingRulesForm
-                                                            copy={copy}
+                                                           
                                                             lessons={lessons}
                                                             offeringId={offering.id}
                                                             tasks={tasks}
@@ -278,13 +278,13 @@ export default async function TeacherClassesPage() {
                                         ) : (
                                             <Empty>
                                                 <EmptyHeader>
-                                                    <EmptyDescription>{copy.classesPage.noOfferings}</EmptyDescription>
+                                                    <EmptyDescription>{t("classesPage.noOfferings")}</EmptyDescription>
                                                 </EmptyHeader>
                                             </Empty>
                                         )}
                                         <CreateOfferingForm
                                             classId={classInfo.id}
-                                            copy={copy}
+                                           
                                             timezone={classInfo.timezone}
                                             versions={versions}
                                         />
@@ -296,7 +296,7 @@ export default async function TeacherClassesPage() {
                 ) : !error ? (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.classesPage.empty}</EmptyDescription>
+                            <EmptyDescription>{t("classesPage.empty")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 ) : null}

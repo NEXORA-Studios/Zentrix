@@ -6,25 +6,19 @@ import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Save } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { changePasswordAction, type ChangePasswordState } from "@/app/actions/change-password";
+import { changePasswordAction } from "@/app/actions/change-password";
 
-type ChangePasswordCopy = {
-    newPassword: string;
-    confirmPassword: string;
-    submit: string;
-    pending: string;
-    errors: Record<NonNullable<ChangePasswordState["errorCode"]>, string>;
-};
-
-export function ChangePasswordForm({ copy }: { copy: ChangePasswordCopy }) {
+export function ChangePasswordForm() {
+    const t = useTranslations("changePassword");
     const [state, action, pending] = useActionState(changePasswordAction, {});
 
     return (
         <form action={action}>
             <FieldGroup className="flex flex-col gap-5">
                 <Field>
-                    <FieldLabel htmlFor="new-password">{copy.newPassword}</FieldLabel>
+                    <FieldLabel htmlFor="new-password">{t("newPassword")}</FieldLabel>
                     <Input
                         autoComplete="new-password"
                         className="min-h-11"
@@ -37,7 +31,7 @@ export function ChangePasswordForm({ copy }: { copy: ChangePasswordCopy }) {
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="confirm-password">{copy.confirmPassword}</FieldLabel>
+                    <FieldLabel htmlFor="confirm-password">{t("confirmPassword")}</FieldLabel>
                     <Input
                         autoComplete="new-password"
                         className="min-h-11"
@@ -51,7 +45,7 @@ export function ChangePasswordForm({ copy }: { copy: ChangePasswordCopy }) {
                 </Field>
                 {state.errorCode ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.errors[state.errorCode]}</AlertDescription>
+                        <AlertDescription>{t(`errors.${state.errorCode}`)}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Button className="min-h-11" disabled={pending} type="submit">
@@ -60,7 +54,7 @@ export function ChangePasswordForm({ copy }: { copy: ChangePasswordCopy }) {
                     ) : (
                         <Save aria-hidden="true" data-icon="inline-start" />
                     )}
-                    {pending ? copy.pending : copy.submit}
+                    {pending ? t("pending") : t("submit")}
                 </Button>
             </FieldGroup>
         </form>

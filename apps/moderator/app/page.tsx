@@ -12,8 +12,7 @@ import {
     UsersRound,
 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 import { resolveExecutionJobLimit } from "@/lib/runtime-limits";
 
@@ -25,13 +24,14 @@ import { resolveExecutionJobLimit } from "@/lib/runtime-limits";
  */
 export default async function AdminOverviewPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.runtime"), href: "/runtime", icon: GraduationCap },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const [students, teachers, classes, reviews, nodes, queue, recentEvents, jobLimitSetting] = await Promise.all([
         admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
@@ -58,36 +58,36 @@ export default async function AdminOverviewPage() {
         admin.from("runtime_settings").select("setting_value").eq("setting_key", "execution.concurrent_job_limit").maybeSingle(),
     ]);
     const metrics = [
-        { label: copy.overview.metrics.students, value: students.count ?? 0, icon: UsersRound },
-        { label: copy.overview.metrics.teachers, value: teachers.count ?? 0, icon: CircleUserRound },
-        { label: copy.overview.metrics.classes, value: classes.count ?? 0, icon: CalendarDays },
-        { label: copy.overview.metrics.review, value: reviews.count ?? 0, icon: BookOpenCheck },
+        { label: t("overview.metrics.students"), value: students.count ?? 0, icon: UsersRound },
+        { label: t("overview.metrics.teachers"), value: teachers.count ?? 0, icon: CircleUserRound },
+        { label: t("overview.metrics.classes"), value: classes.count ?? 0, icon: CalendarDays },
+        { label: t("overview.metrics.review"), value: reviews.count ?? 0, icon: BookOpenCheck },
     ];
     const healthyNodes = (nodes.data ?? []).filter((node) => node.status === "healthy").length;
     const jobLimit = resolveExecutionJobLimit(jobLimitSetting.data?.setting_value);
     const activeTests = (nodes.data ?? []).reduce((sum, node) => sum + (node.active_tests ?? 0), 0);
     const queueRows = queue.data ?? [];
     const serviceRows = [
-        { name: copy.overview.db, status: "healthy", note: locale === "en" ? "Admin query completed" : "管理查询已完成" },
+        { name: t("overview.db"), status: "healthy", note: t("overview.adminQueryCompleted") },
         {
-            name: copy.overview.execution,
+            name: t("overview.execution"),
             status:
                 (nodes.data ?? []).length === 0 ? "unavailable" : healthyNodes === nodes.data?.length ? "healthy" : "degraded",
-            note: `${jobLimit} ${copy.runtime.jobLimit} · ${copy.runtime.capacityNotEnforced}`,
+            note: `${jobLimit} ${t("runtime.jobLimit")} · ${t("runtime.capacityNotEnforced")}`,
         },
         {
-            name: copy.overview.queue,
+            name: t("overview.queue"),
             status: queueRows.some((row) => row.status === "running") ? "healthy" : "unavailable",
-            note: `${queueRows.filter((row) => row.status === "queued" || row.status === "running").length} ${copy.runtime.queue}`,
+            note: `${queueRows.filter((row) => row.status === "queued" || row.status === "running").length} ${t("runtime.queue")}`,
         },
     ];
 
     return (
-        <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.overview.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.overview.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("overview.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("overview.subtitle")}</p>
                 </header>
                 <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
                     {metrics.map(({ label, value, icon: Icon }) => (
@@ -107,7 +107,7 @@ export default async function AdminOverviewPage() {
                         <div className="mb-3 flex items-center gap-2">
                             <Activity aria-hidden="true" className="size-4 text-muted-foreground" />
                             <h2 className="text-base font-semibold" id="runtime-health">
-                                {copy.overview.health}
+                                {t("overview.health")}
                             </h2>
                         </div>
                         <ul className="divide-y divide-border border-y border-border">
@@ -122,25 +122,23 @@ export default async function AdminOverviewPage() {
                                                   ? "destructive"
                                                   : "secondary"
                                         }>
-                                        {copy.overview[service.status as keyof typeof copy.overview] as string}
+                                        {messages.overview[service.status as keyof typeof messages.overview] as string}
                                     </Badge>
                                     <span className="w-full text-sm text-muted-foreground sm:w-auto">{service.note}</span>
                                 </li>
                             ))}
                         </ul>
                         <p className="mt-3 text-xs text-muted-foreground">
-                            {locale === "en"
-                                ? `Automated tests running: ${activeTests}.`
-                                : `正在执行的自动测试：${activeTests}。`}
+                            {t("overview.activeTestsRunning", { count: activeTests })}
                         </p>
                     </section>
                     <section aria-labelledby="recent-audit">
                         <div className="mb-3 flex items-center justify-between gap-3">
                             <h2 className="text-base font-semibold" id="recent-audit">
-                                {copy.settings.audit}
+                                {t("settings.audit")}
                             </h2>
                             <a className={buttonVariants({ variant: "ghost", className: "min-h-10" })} href="/settings">
-                                {copy.overview.view}
+                                {t("overview.view")}
                             </a>
                         </div>
                         {recentEvents.data?.length ? (
@@ -163,7 +161,7 @@ export default async function AdminOverviewPage() {
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                                    <EmptyDescription>{t("settings.noAudit")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}

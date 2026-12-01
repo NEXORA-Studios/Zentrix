@@ -1,8 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { LocaleToggle, ThemeToggle } from "@zentrix/app-shell";
 import { ChangePasswordForm } from "@/components/change-password-form";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getTranslations } from "next-intl/server";
 import { requireTeacher } from "@/lib/teacher-session";
 
 /**
@@ -12,9 +11,8 @@ import { requireTeacher } from "@/lib/teacher-session";
  * `;
  */
 export default async function TeacherChangePasswordPage() {
-    const { profile } = await requireTeacher({ allowPasswordChange: true });
-    const locale = await getLocale();
-    const copy = getMessages(locale);
+    await requireTeacher({ allowPasswordChange: true });
+    const t = await getTranslations("changePassword");
     return (
         <main className="min-h-dvh bg-background text-foreground">
             <header className="flex min-h-16 items-center justify-between border-b border-border px-4 sm:px-8">
@@ -24,8 +22,8 @@ export default async function TeacherChangePasswordPage() {
                     ZENTRIX
                 </a>
                 <div className="flex items-center gap-2">
-                    <ThemeToggle locale={locale} />
-                    <LocaleToggle locale={locale} />
+                    <ThemeToggle />
+                    <LocaleToggle />
                 </div>
             </header>
             <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-lg items-center px-5 py-10">
@@ -35,13 +33,13 @@ export default async function TeacherChangePasswordPage() {
                     <CardHeader>
                         <CardTitle>
                             <h1 className="text-xl font-semibold" id="change-password-title">
-                                {copy.changePassword.title}
+                                {t("title")}
                             </h1>
                         </CardTitle>
-                        <CardDescription>{copy.changePassword.subtitle}</CardDescription>
+                        <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
-                        <ChangePasswordForm copy={copy.changePassword} />
+                        <ChangePasswordForm />
                     </CardContent>
                 </Card>
             </div>

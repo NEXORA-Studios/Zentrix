@@ -12,8 +12,7 @@ import {
     Settings2,
 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireTeacher } from "@/lib/teacher-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -39,13 +38,13 @@ function formatDate(value: string, locale: string, timezone: string) {
  */
 export default async function TeacherHome() {
     const [{ supabase, profile }, locale] = await Promise.all([requireTeacher(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenText },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenText },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.grading"), href: "/grading", icon: ClipboardCheck },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
 
     const { data: assignments, error } = await supabase
@@ -106,35 +105,35 @@ export default async function TeacherHome() {
 
     const metrics = [
         {
-            label: locale === "en" ? "Assigned classes" : "授课班级",
+            label: t("homeMetrics.assignedClasses"),
             value: String(classes.length),
-            detail: locale === "en" ? "Classes you teach" : "当前负责班级",
+            detail: t("homeMetrics.classesYouTeach"),
         },
         {
-            label: locale === "en" ? "Students" : "班级学员",
+            label: t("homeMetrics.students"),
             value: String(memberships?.length ?? 0),
-            detail: locale === "en" ? "Across assigned classes" : "来自所授班级",
+            detail: t("homeMetrics.acrossClasses"),
         },
         {
-            label: locale === "en" ? "To review" : "待批改",
+            label: t("homeMetrics.toReview"),
             value: String(pending.length),
-            detail: locale === "en" ? "Completed test runs" : "自动测试已完成",
+            detail: t("homeMetrics.completedTests"),
         },
     ];
 
     return (
-        <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
                     <p className="text-sm font-medium text-muted-foreground">
-                        {locale === "en" ? `Welcome, ${profile.display_name}` : `你好，${profile.display_name}`}
+                        {t("welcome", { name: profile.display_name })}
                     </p>
-                    <h1 className="text-2xl font-semibold">{copy.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("subtitle")}</p>
                 </header>
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
                 <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -154,11 +153,11 @@ export default async function TeacherHome() {
                             <div className="flex items-center gap-2">
                                 <BookOpenCheck aria-hidden="true" className="size-4 text-muted-foreground" />
                                 <h2 className="text-base font-semibold" id="review-heading">
-                                    {copy.review}
+                                    {t("review")}
                                 </h2>
                             </div>
                             <a className={buttonVariants({ variant: "ghost", className: "min-h-10" })} href="/grading">
-                                {copy.viewAll}
+                                {t("viewAll")}
                             </a>
                         </div>
                         {pending.length ? (
@@ -172,7 +171,7 @@ export default async function TeacherHome() {
                                             key={submission.id}>
                                             <div className="min-w-0">
                                                 <p className="font-medium">
-                                                    {taskNames.get(submission.task_id) ?? copy.gradingPage.submission}
+                                                    {taskNames.get(submission.task_id) ?? t("gradingPage.submission")}
                                                 </p>
                                                 <p className="mt-1 text-sm text-muted-foreground">
                                                     {studentNames.get(submission.student_id) ?? "—"} · {offering?.name ?? "—"}
@@ -190,10 +189,10 @@ export default async function TeacherHome() {
                                                           : "secondary"
                                                 }>
                                                 {test?.status === "passed"
-                                                    ? copy.statusLabels.passed
+                                                    ? t("statusLabels.passed")
                                                     : test?.status === "system_failure"
-                                                      ? copy.gradingPage.failure
-                                                      : copy.statusLabels.review}
+                                                      ? t("gradingPage.failure")
+                                                      : t("statusLabels.review")}
                                             </Badge>
                                         </li>
                                     );
@@ -202,27 +201,27 @@ export default async function TeacherHome() {
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                                    <EmptyDescription>{t("gradingPage.empty")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}
                         {platformFailures.length ? (
                             <div className="mt-5">
-                                <h3 className="mb-2 text-sm font-semibold">{copy.gradingPage.platformFailures}</h3>
+                                <h3 className="mb-2 text-sm font-semibold">{t("gradingPage.platformFailures")}</h3>
                                 <ul className="divide-y divide-border border-y border-border">
                                     {platformFailures.slice(0, 5).map((submission) => (
                                         <li
                                             className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
                                             key={submission.id}>
                                             <span>
-                                                {taskNames.get(submission.task_id) ?? copy.gradingPage.submission} ·{" "}
+                                                {taskNames.get(submission.task_id) ?? t("gradingPage.submission")} ·{" "}
                                                 {studentNames.get(submission.student_id) ?? "—"}
                                             </span>
-                                            <span className="text-muted-foreground">{copy.gradingPage.failure}</span>
+                                            <span className="text-muted-foreground">{t("gradingPage.failure")}</span>
                                             <a
                                                 className={buttonVariants({ variant: "link" })}
                                                 href={`/grading/${submission.id}`}>
-                                                {copy.gradingPage.open}
+                                                {t("gradingPage.open")}
                                             </a>
                                         </li>
                                     ))}
@@ -234,7 +233,7 @@ export default async function TeacherHome() {
                         <div className="mb-3 flex items-center gap-2">
                             <GraduationCap aria-hidden="true" className="size-4 text-muted-foreground" />
                             <h2 className="text-base font-semibold" id="classes-heading">
-                                {copy.classes}
+                                {t("classes")}
                             </h2>
                         </div>
                         {classes.length ? (
@@ -243,7 +242,7 @@ export default async function TeacherHome() {
                                     <li className="flex min-h-14 items-center justify-between gap-3 py-3" key={classInfo.id}>
                                         <span className="font-medium">{classInfo.name}</span>
                                         <a
-                                            aria-label={`${copy.classesPage.detail}: ${classInfo.name}`}
+                                            aria-label={`${t("classesPage.detail")}: ${classInfo.name}`}
                                             className={buttonVariants({ variant: "ghost", size: "icon", className: "size-10" })}
                                             href="/classes">
                                             <ArrowRight aria-hidden="true" className="size-4" />
@@ -254,7 +253,7 @@ export default async function TeacherHome() {
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.classesPage.empty}</EmptyDescription>
+                                    <EmptyDescription>{t("classesPage.empty")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}

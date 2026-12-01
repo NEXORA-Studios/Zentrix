@@ -11,6 +11,7 @@ import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { Save } from "lucide-react";
 import { useActionState, useId } from "react";
+import { useTranslations } from "next-intl";
 import {
     saveCourseAction,
     createCourseVersionAction,
@@ -23,70 +24,18 @@ import {
 } from "@/app/actions/courses";
 import { MarkdownPreview } from "@/components/markdown-preview";
 
-type StatusCopy = { save: string; saving: string; saved: string; saveFailed: string; unavailable: string };
-type CourseCopy = {
-    form: { title: string; slug: string; summary: string; versionTitle: string; description: string; save: string };
-    versionForm: { start: string; title: string; description: string; save: string; source: string };
-    lessonForm: {
-        new: string;
-        title: string;
-        slug: string;
-        position: string;
-        availableFrom: string;
-        content: string;
-        required: string;
-        save: string;
-        edit: string;
-        preview: string;
-    };
-    checkForm: {
-        title: string;
-        passingScore: string;
-        prompt: string;
-        options: string;
-        correct: string;
-        points: string;
-        save: string;
-        template: string;
-    };
-    taskForm: {
-        new: string;
-        title: string;
-        slug: string;
-        position: string;
-        instructions: string;
-        environment: string;
-        template: string;
-        testConfig: string;
-        rubric: string;
-        availableFrom: string;
-        dueAt: string;
-        autoWeight: string;
-        manualWeight: string;
-        passingScore: string;
-        minimumAutoScore: string;
-        minimumManualScore: string;
-        required: string;
-        save: string;
-        preview: string;
-    };
-    coursesPage: { submitReview: string };
-    submitReview: string;
-    common: StatusCopy;
-    success: string;
-};
-
-function FormNotice({ state, copy }: { state: TeacherActionState; copy: CourseCopy }) {
+function FormNotice({ state }: { state: TeacherActionState }) {
+    const t = useTranslations();
     if (state.error)
         return (
             <Alert variant="destructive" role="alert">
-                <AlertDescription>{copy.common.saveFailed}</AlertDescription>
+                <AlertDescription>{t("common.saveFailed")}</AlertDescription>
             </Alert>
         );
     if (state.success)
         return (
             <Alert role="status" aria-live="polite">
-                <AlertDescription>{copy.success}</AlertDescription>
+                <AlertDescription>{t("coursesPage.success")}</AlertDescription>
             </Alert>
         );
     return null;
@@ -95,12 +44,11 @@ function FormNotice({ state, copy }: { state: TeacherActionState; copy: CourseCo
 export function CourseInfoForm({
     courseId,
     initial,
-    copy,
 }: {
     courseId: string;
     initial: { title: string; slug: string; summary: string; versionTitle: string; description: string };
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveCourseAction, {});
     const fieldId = useId();
     return (
@@ -108,7 +56,7 @@ export function CourseInfoForm({
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
                 <input name="courseId" type="hidden" value={courseId} />
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.form.title}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.form.title")}</FieldLabel>
                     <Input
                         id={`${fieldId}-title`}
                         className="min-h-11"
@@ -119,7 +67,7 @@ export function CourseInfoForm({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.form.slug}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-slug`}>{t("coursesPage.form.slug")}</FieldLabel>
                     <Input
                         id={`${fieldId}-slug`}
                         className="min-h-11 font-mono"
@@ -131,7 +79,7 @@ export function CourseInfoForm({
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor={`${fieldId}-summary`}>{copy.form.summary}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-summary`}>{t("coursesPage.form.summary")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-summary`}
                         className="min-h-20"
@@ -141,7 +89,7 @@ export function CourseInfoForm({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-versionTitle`}>{copy.form.versionTitle}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-versionTitle`}>{t("coursesPage.form.versionTitle")}</FieldLabel>
                     <Input
                         id={`${fieldId}-versionTitle`}
                         className="min-h-11"
@@ -152,7 +100,7 @@ export function CourseInfoForm({
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.form.description}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{t("coursesPage.form.description")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-description`}
                         className="min-h-28"
@@ -168,9 +116,9 @@ export function CourseInfoForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.form.save}
+                        {pending ? t("common.saving") : t("coursesPage.form.save")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
@@ -180,12 +128,11 @@ export function CourseInfoForm({
 export function CourseVersionInfoForm({
     versionId,
     initial,
-    copy,
 }: {
     versionId: string;
     initial: { title: string; description: string };
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveCourseVersionAction, {});
     const fieldId = useId();
     return (
@@ -193,7 +140,7 @@ export function CourseVersionInfoForm({
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
                 <input name="versionId" type="hidden" value={versionId} />
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.versionForm.title}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.versionForm.title")}</FieldLabel>
                     <Input
                         id={`${fieldId}-title`}
                         className="min-h-11"
@@ -204,7 +151,7 @@ export function CourseVersionInfoForm({
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.versionForm.description}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{t("coursesPage.versionForm.description")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-description`}
                         className="min-h-28"
@@ -220,9 +167,9 @@ export function CourseVersionInfoForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.versionForm.save}
+                        {pending ? t("common.saving") : t("coursesPage.versionForm.save")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
@@ -232,12 +179,11 @@ export function CourseVersionInfoForm({
 export function CreateVersionForm({
     courseId,
     initialTitle,
-    copy,
 }: {
     courseId: string;
     initialTitle: string;
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(createCourseVersionAction, {});
     const fieldId = useId();
     return (
@@ -245,7 +191,7 @@ export function CreateVersionForm({
             <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
                 <input name="courseId" type="hidden" value={courseId} />
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.versionForm.title}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.versionForm.title")}</FieldLabel>
                     <Input
                         id={`${fieldId}-title`}
                         className="min-h-11"
@@ -256,7 +202,7 @@ export function CreateVersionForm({
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor={`${fieldId}-description`}>{copy.versionForm.description}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-description`}>{t("coursesPage.versionForm.description")}</FieldLabel>
                     <Textarea id={`${fieldId}-description`} className="min-h-20" maxLength={10000} name="description" />
                 </Field>
                 <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
@@ -266,9 +212,9 @@ export function CreateVersionForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.versionForm.start}
+                        {pending ? t("common.saving") : t("coursesPage.versionForm.start")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
@@ -279,7 +225,6 @@ export function LessonForm({
     versionId,
     lesson,
     position,
-    copy,
 }: {
     versionId: string;
     lesson?: {
@@ -292,8 +237,8 @@ export function LessonForm({
         available_from: string | null;
     };
     position: number;
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveLessonAction, {});
     const fieldId = useId();
     return (
@@ -303,7 +248,7 @@ export function LessonForm({
                 <input name="lessonId" type="hidden" value={lesson?.id ?? ""} />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-title`}>{copy.lessonForm.title}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.lessonForm.title")}</FieldLabel>
                         <Input
                             id={`${fieldId}-title`}
                             className="min-h-11"
@@ -314,7 +259,7 @@ export function LessonForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.lessonForm.slug}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-slug`}>{t("coursesPage.lessonForm.slug")}</FieldLabel>
                         <Input
                             id={`${fieldId}-slug`}
                             className="min-h-11 font-mono"
@@ -326,7 +271,7 @@ export function LessonForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-position`}>{copy.lessonForm.position}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-position`}>{t("coursesPage.lessonForm.position")}</FieldLabel>
                         <Input
                             id={`${fieldId}-position`}
                             className="min-h-11"
@@ -337,7 +282,7 @@ export function LessonForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{copy.lessonForm.availableFrom}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{t("coursesPage.lessonForm.availableFrom")}</FieldLabel>
                         <Input
                             id={`${fieldId}-availableFrom`}
                             className="min-h-11"
@@ -348,7 +293,7 @@ export function LessonForm({
                     </Field>
                 </div>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-content`}>{copy.lessonForm.content}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-content`}>{t("coursesPage.lessonForm.content")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-content`}
                         className="min-h-52 font-mono"
@@ -360,11 +305,11 @@ export function LessonForm({
                 </Field>
                 <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
                     <Checkbox defaultChecked={lesson?.required ?? true} name="required" value="on" />
-                    {copy.lessonForm.required}
+                    {t("coursesPage.lessonForm.required")}
                 </FieldLabel>
                 <Collapsible className="border-t border-border pt-2">
                     <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
-                        {copy.lessonForm.preview}
+                        {t("coursesPage.lessonForm.preview")}
                     </CollapsibleTrigger>
                     <CollapsibleContent keepMounted>
                         <Card className="mt-2">
@@ -381,9 +326,9 @@ export function LessonForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.lessonForm.save}
+                        {pending ? t("common.saving") : t("coursesPage.lessonForm.save")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
@@ -394,7 +339,6 @@ export function LessonCheckForm({
     versionId,
     lessonId,
     check,
-    copy,
 }: {
     versionId: string;
     lessonId: string;
@@ -412,8 +356,8 @@ export function LessonCheckForm({
             correct_answer: unknown;
         }[];
     };
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveLessonCheckAction, {});
     const fieldId = useId();
     const questions = check?.questions.map((question) => ({
@@ -440,18 +384,18 @@ export function LessonCheckForm({
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="lessonId" type="hidden" value={lessonId} />
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-title`}>{copy.checkForm.title}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.checkForm.title")}</FieldLabel>
                     <Input
                         id={`${fieldId}-title`}
                         className="min-h-11"
-                        defaultValue={check?.title ?? copy.checkForm.template}
+                        defaultValue={check?.title ?? t("coursesPage.checkForm.template")}
                         maxLength={180}
                         name="title"
                         required
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-passingScore`}>{copy.checkForm.passingScore}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-passingScore`}>{t("coursesPage.checkForm.passingScore")}</FieldLabel>
                     <Input
                         id={`${fieldId}-passingScore`}
                         className="min-h-11 w-36"
@@ -464,7 +408,7 @@ export function LessonCheckForm({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-questions`}>{copy.checkForm.template}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-questions`}>{t("coursesPage.checkForm.template")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-questions`}
                         className="min-h-48 font-mono"
@@ -481,9 +425,9 @@ export function LessonCheckForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.checkForm.save}
+                        {pending ? t("common.saving") : t("coursesPage.checkForm.save")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
@@ -494,7 +438,6 @@ export function TaskForm({
     versionId,
     task,
     position,
-    copy,
 }: {
     versionId: string;
     task?: {
@@ -517,8 +460,8 @@ export function TaskForm({
         minimum_manual_score: number | null;
     };
     position: number;
-    copy: CourseCopy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveTaskAction, {});
     const fieldId = useId();
     const template = task?.notebook_template ?? {
@@ -553,7 +496,7 @@ export function TaskForm({
                 <input name="taskId" type="hidden" value={task?.id ?? ""} />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-title`}>{copy.taskForm.title}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-title`}>{t("coursesPage.taskForm.title")}</FieldLabel>
                         <Input
                             id={`${fieldId}-title`}
                             className="min-h-11"
@@ -564,7 +507,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-slug`}>{copy.taskForm.slug}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-slug`}>{t("coursesPage.taskForm.slug")}</FieldLabel>
                         <Input
                             id={`${fieldId}-slug`}
                             className="min-h-11 font-mono"
@@ -576,7 +519,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-position`}>{copy.taskForm.position}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-position`}>{t("coursesPage.taskForm.position")}</FieldLabel>
                         <Input
                             id={`${fieldId}-position`}
                             className="min-h-11"
@@ -587,7 +530,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-environmentKey`}>{copy.taskForm.environment}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-environmentKey`}>{t("coursesPage.taskForm.environment")}</FieldLabel>
                         <Input
                             id={`${fieldId}-environmentKey`}
                             className="min-h-11 font-mono"
@@ -598,7 +541,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{copy.taskForm.availableFrom}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{t("coursesPage.taskForm.availableFrom")}</FieldLabel>
                         <Input
                             id={`${fieldId}-availableFrom`}
                             className="min-h-11"
@@ -608,7 +551,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-dueAt`}>{copy.taskForm.dueAt}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-dueAt`}>{t("coursesPage.taskForm.dueAt")}</FieldLabel>
                         <Input
                             id={`${fieldId}-dueAt`}
                             className="min-h-11"
@@ -618,7 +561,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-autoTestWeight`}>{copy.taskForm.autoWeight}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-autoTestWeight`}>{t("coursesPage.taskForm.autoWeight")}</FieldLabel>
                         <Input
                             id={`${fieldId}-autoTestWeight`}
                             className="min-h-11"
@@ -631,7 +574,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-manualWeight`}>{copy.taskForm.manualWeight}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-manualWeight`}>{t("coursesPage.taskForm.manualWeight")}</FieldLabel>
                         <Input
                             id={`${fieldId}-manualWeight`}
                             className="min-h-11"
@@ -644,7 +587,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-passingScore`}>{copy.taskForm.passingScore}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-passingScore`}>{t("coursesPage.taskForm.passingScore")}</FieldLabel>
                         <Input
                             id={`${fieldId}-passingScore`}
                             className="min-h-11 w-36"
@@ -657,7 +600,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-minimumAutoScore`}>{copy.taskForm.minimumAutoScore}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-minimumAutoScore`}>{t("coursesPage.taskForm.minimumAutoScore")}</FieldLabel>
                         <Input
                             id={`${fieldId}-minimumAutoScore`}
                             className="min-h-11 w-36"
@@ -670,7 +613,7 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-minimumManualScore`}>{copy.taskForm.minimumManualScore}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-minimumManualScore`}>{t("coursesPage.taskForm.minimumManualScore")}</FieldLabel>
                         <Input
                             id={`${fieldId}-minimumManualScore`}
                             className="min-h-11 w-36"
@@ -684,7 +627,7 @@ export function TaskForm({
                     </Field>
                 </div>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-instructions`}>{copy.taskForm.instructions}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-instructions`}>{t("coursesPage.taskForm.instructions")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-instructions`}
                         className="min-h-32 font-mono"
@@ -695,7 +638,7 @@ export function TaskForm({
                 </Field>
                 <Collapsible className="border-t border-border pt-2">
                     <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
-                        {copy.taskForm.preview}
+                        {t("coursesPage.taskForm.preview")}
                     </CollapsibleTrigger>
                     <CollapsibleContent keepMounted>
                         <Card className="mt-2">
@@ -706,7 +649,7 @@ export function TaskForm({
                     </CollapsibleContent>
                 </Collapsible>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-template`}>{copy.taskForm.template}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-template`}>{t("coursesPage.taskForm.template")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-template`}
                         className="min-h-48 font-mono"
@@ -717,7 +660,7 @@ export function TaskForm({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-testConfig`}>{copy.taskForm.testConfig}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-testConfig`}>{t("coursesPage.taskForm.testConfig")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-testConfig`}
                         className="min-h-52 font-mono"
@@ -728,7 +671,7 @@ export function TaskForm({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-gradingRubric`}>{copy.taskForm.rubric}</FieldLabel>
+                    <FieldLabel htmlFor={`${fieldId}-gradingRubric`}>{t("coursesPage.taskForm.rubric")}</FieldLabel>
                     <Textarea
                         id={`${fieldId}-gradingRubric`}
                         className="min-h-32 font-mono"
@@ -740,7 +683,7 @@ export function TaskForm({
                 </Field>
                 <FieldLabel className="flex min-h-11 items-center gap-3 text-sm">
                     <Checkbox defaultChecked={task?.required ?? true} name="required" value="on" />
-                    {copy.taskForm.required}
+                    {t("coursesPage.taskForm.required")}
                 </FieldLabel>
                 <div className="flex flex-wrap items-center gap-3">
                     <Button variant="outline" className="min-h-11" disabled={pending} type="submit">
@@ -749,24 +692,25 @@ export function TaskForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.taskForm.save}
+                        {pending ? t("common.saving") : t("coursesPage.taskForm.save")}
                     </Button>
-                    <FormNotice copy={copy} state={state} />
+                    <FormNotice state={state} />
                 </div>
             </FieldGroup>
         </form>
     );
 }
 
-export function SubmitReviewForm({ courseId, copy }: { courseId: string; copy: CourseCopy }) {
+export function SubmitReviewForm({ courseId }: { courseId: string }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(submitCourseAction, {});
     return (
         <form action={action} className="flex flex-wrap items-center gap-3">
             <input name="courseId" type="hidden" value={courseId} />
             <Button className="min-h-11" disabled={pending} type="submit">
-                {pending ? copy.common.saving : copy.submitReview}
+                {pending ? t("common.saving") : t("coursesPage.submitReview")}
             </Button>
-            <FormNotice copy={copy} state={state} />
+            <FormNotice state={state} />
         </form>
     );
 }

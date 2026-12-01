@@ -4,8 +4,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/emp
 import { ArrowLeft, ArrowRight, BookOpenCheck, GraduationCap, LockKeyhole, NotebookPen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireStudent } from "@/lib/student-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -43,12 +42,12 @@ type LearningProgress = { lesson_id: string; completed_at: string | null };
  */
 export default async function CourseDetailPage({ params }: { params: Promise<{ offeringId: string }> }) {
     const [{ offeringId }, { supabase }, locale] = await Promise.all([params, requireStudent(), getLocale()]);
-    const copy = messages[locale];
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: GraduationCap },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.profile, href: "/profile", icon: GraduationCap },
+        { label: t("nav.home"), href: "/", icon: GraduationCap },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.profile"), href: "/profile", icon: GraduationCap },
     ];
 
     const { data: offering, error } = await supabase
@@ -81,11 +80,11 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
     const classInfo = one(offering.classes);
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/courses">
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    {copy.course.back}
+                    {t("course.back")}
                 </a>
                 <header className="flex flex-col gap-2 border-b border-border pb-6">
                     <p className="text-sm text-muted-foreground">{classInfo?.name ?? offering.name}</p>
@@ -94,7 +93,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                         {version?.description}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                        {copy.course.progress}: {lessons.length ? Math.round((completed.size / lessons.length) * 100) : 0}%
+                        {t("course.progress")}: {lessons.length ? Math.round((completed.size / lessons.length) * 100) : 0}%
                     </p>
                 </header>
 
@@ -102,7 +101,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                     <div className="mb-3 flex items-center gap-2">
                         <BookOpenCheck aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="outline-heading">
-                            {copy.course.lessons}
+                            {t("course.lessons")}
                         </h2>
                     </div>
                     {lessons.length ? (
@@ -118,22 +117,22 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                                             <div className="min-w-0">
                                                 <p className="font-medium">{lesson.title}</p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {lesson.required ? copy.course.required : copy.course.optional}
+                                                    {lesson.required ? t("course.required") : t("course.optional")}
                                                 </p>
-                                                {done ? <Badge className="mt-1">{copy.course.completed}</Badge> : null}
+                                                {done ? <Badge className="mt-1">{t("course.completed")}</Badge> : null}
                                             </div>
                                         </div>
                                         {isOpen ? (
                                             <a
                                                 className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                                 href={`/courses/${offeringId}/lessons/${lesson.slug}`}>
-                                                {copy.course.openLesson}
+                                                {t("course.openLesson")}
                                                 <ArrowRight aria-hidden="true" className="size-4" />
                                             </a>
                                         ) : (
                                             <Badge variant="outline">
                                                 <LockKeyhole aria-hidden="true" className="size-4" />
-                                                {lessonAccess?.prerequisites_remaining ? copy.course.locked : copy.home.locked}
+                                                {lessonAccess?.prerequisites_remaining ? t("course.locked") : t("home.locked")}
                                             </Badge>
                                         )}
                                     </li>
@@ -143,7 +142,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.course.empty}</EmptyDescription>
+                                <EmptyDescription>{t("course.empty")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
@@ -153,7 +152,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                     <div className="mb-3 flex items-center gap-2">
                         <NotebookPen aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="tasks-heading">
-                            {copy.course.tasks}
+                            {t("course.tasks")}
                         </h2>
                     </div>
                     {tasks?.length ? (
@@ -163,20 +162,20 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                                     <div>
                                         <p className="font-medium">{task.title}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {task.required ? copy.course.required : copy.course.optional}
+                                            {task.required ? t("course.required") : t("course.optional")}
                                         </p>
                                     </div>
                                     {task.is_open ? (
                                         <a
                                             className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/courses/${offeringId}/tasks/${task.slug}`}>
-                                            {copy.course.openTask}
+                                            {t("course.openTask")}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     ) : (
                                         <Badge variant="outline">
                                             <LockKeyhole aria-hidden="true" className="size-4" />
-                                            {copy.course.lockedTask}
+                                            {t("course.lockedTask")}
                                         </Badge>
                                     )}
                                 </li>
@@ -185,7 +184,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.course.empty}</EmptyDescription>
+                                <EmptyDescription>{t("course.empty")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

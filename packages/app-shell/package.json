@@ -16,7 +16,8 @@
         "./styles.css": "./src/index.css"
     },
     "dependencies": {
-        "@zentrix/ui": "workspace:*"
+        "@zentrix/ui": "workspace:*",
+        "next-intl": "^4.16.2"
     },
     "peerDependencies": {
         "lucide-react": ">=0.500.0",

@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { normalizeNotebook } from "@/lib/notebook";
 import { requireStudent } from "@/lib/student-session";
 import { isExecutionAvailable } from "@/lib/execution-gate";
@@ -62,12 +61,13 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
         requireStudent(),
         getLocale(),
     ]);
-    const copy = messages[locale];
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: GraduationCap },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.classes, href: "/classes", icon: UsersRound },
-        { label: copy.nav.profile, href: "/profile", icon: CircleUserRound },
+        { label: t("nav.home"), href: "/", icon: GraduationCap },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.classes"), href: "/classes", icon: UsersRound },
+        { label: t("nav.profile"), href: "/profile", icon: CircleUserRound },
     ];
 
     const { data: offering } = await supabase
@@ -93,13 +93,13 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
     const classInfo = one(offering.classes);
     if (!access.is_open) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <div className="flex flex-col gap-6">
                     <a
                         className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                         href={`/courses/${offeringId}`}>
                         <ArrowLeft aria-hidden="true" className="size-4" />
-                        {copy.task.back}
+                        {t("task.back")}
                     </a>
                     <section aria-labelledby="task-locked" className="border-y border-border py-7">
                         <div className="flex items-start gap-3">
@@ -111,10 +111,10 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                                 <h1 className="mt-1 text-xl font-semibold" id="task-locked">
                                     {task.title}
                                 </h1>
-                                <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.task.locked}</p>
+                                <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("task.locked")}</p>
                                 {access.opens_at && new Date(access.opens_at) > new Date() ? (
                                     <p className="mt-2 text-sm text-muted-foreground">
-                                        {copy.lesson.opensAt}: {formatDate(access.opens_at, locale, offering.timezone)}
+                                        {t("lesson.opensAt")}: {formatDate(access.opens_at, locale, offering.timezone)}
                                     </p>
                                 ) : null}
                             </div>
@@ -151,9 +151,9 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
     );
     if (!taskDetails) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.task.unavailable}</AlertDescription>
+                    <AlertDescription>{t("task.unavailable")}</AlertDescription>
                 </Alert>
             </WorkspaceShell>
         );
@@ -187,13 +187,13 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
     const dueDate = access.due_at ? formatDate(access.due_at, locale, offering.timezone) : null;
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
                 <a
                     className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                     href={`/courses/${offeringId}`}>
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    {copy.task.back}
+                    {t("task.back")}
                 </a>
                 <header className="flex flex-col gap-2 border-b border-border pb-5">
                     <p className="text-sm text-muted-foreground">
@@ -203,22 +203,21 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                     {dueDate ? (
                         <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                             <CalendarClock aria-hidden="true" className="size-4" />
-                            {copy.home.due}: {dueDate}
+                            {t("home.due")}: {dueDate}
                         </p>
                     ) : null}
                 </header>
                 <Alert role="note" className="md:hidden">
-                    <AlertDescription>{copy.task.computerOnly}</AlertDescription>
+                    <AlertDescription>{t("task.computerOnly")}</AlertDescription>
                 </Alert>
                 <section aria-labelledby="instructions-heading" className="hidden max-w-3xl md:block">
                     <h2 className="mb-3 text-base font-semibold" id="instructions-heading">
-                        {copy.task.instructions}
+                        {t("task.instructions")}
                     </h2>
                     <MarkdownContent source={taskDetails.instructions_markdown} />
                 </section>
                 <div className="hidden md:block">
                     <NotebookEditor
-                        copy={copy.task}
                         executionAvailable={executionAvailable}
                         hasPendingSubmission={hasPendingSubmission}
                         initialDocument={notebook}
@@ -230,7 +229,7 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                 </div>
                 <section aria-labelledby="submissions-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="submissions-heading">
-                        {copy.task.submissions}
+                        {t("task.submissions")}
                     </h2>
                     {submissions.length ? (
                         <ul className="divide-y divide-border border-y border-border">
@@ -239,8 +238,8 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                                     className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
                                     key={submission.id}>
                                     <span>
-                                        {copy.task.testStatus[submission.status as keyof typeof copy.task.testStatus] ??
-                                            copy.common.unavailable}
+                                        {messages.task.testStatus[submission.status as keyof typeof messages.task.testStatus] ??
+                                            t("common.unavailable")}
                                     </span>
                                     <time className="text-xs text-muted-foreground">
                                         {formatDate(submission.created_at, locale, offering.timezone)}
@@ -251,22 +250,22 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.task.noSubmission}</EmptyDescription>
+                                <EmptyDescription>{t("task.noSubmission")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
                 </section>
                 <section aria-labelledby="tests-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="tests-heading">
-                        {copy.task.tests}
+                        {t("task.tests")}
                     </h2>
                     {testRuns.length ? (
                         <ul className="divide-y divide-border border-y border-border">
                             {testRuns.map((run) => (
                                 <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm" key={run.id}>
                                     <span>
-                                        {copy.task.testStatus[run.status as keyof typeof copy.task.testStatus] ??
-                                            copy.common.unavailable}
+                                        {messages.task.testStatus[run.status as keyof typeof messages.task.testStatus] ??
+                                            t("common.unavailable")}
                                     </span>
                                     <span className="text-muted-foreground tabular-nums">
                                         {run.score === null ? "—" : `${run.score}%`}
@@ -278,7 +277,7 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                                     typeof run.public_result === "object" &&
                                     Object.keys(run.public_result as Record<string, unknown>).length ? (
                                         <CodeBlock size="sm">
-                                            <CodeBlockContent wrap className="max-h-48" aria-label={copy.task.testDetails}>
+                                            <CodeBlockContent wrap className="max-h-48" aria-label={t("task.testDetails")}>
                                                 {JSON.stringify(run.public_result, null, 2)}
                                             </CodeBlockContent>
                                         </CodeBlock>
@@ -289,14 +288,14 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.task.noTestResult}</EmptyDescription>
+                                <EmptyDescription>{t("task.noTestResult")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
                 </section>
                 <section aria-labelledby="feedback-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="feedback-heading">
-                        {copy.task.feedback}
+                        {t("task.feedback")}
                     </h2>
                     {feedback.length ? (
                         <ul className="divide-y divide-border border-y border-border">
@@ -305,8 +304,8 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="font-medium">
                                             {item.decision === "passed"
-                                                ? copy.task.feedbackDecision.passed
-                                                : copy.task.feedbackDecision.needs_revision}
+                                                ? t("task.feedbackDecision.passed")
+                                                : t("task.feedbackDecision.needs_revision")}
                                         </span>
                                         <span className="text-sm text-muted-foreground tabular-nums">{item.score}%</span>
                                     </div>
@@ -322,7 +321,7 @@ export default async function TaskPage({ params }: { params: Promise<{ offeringI
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.task.noFeedback}</EmptyDescription>
+                                <EmptyDescription>{t("task.noFeedback")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

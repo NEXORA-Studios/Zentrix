@@ -13,10 +13,10 @@ import {
     SidebarProvider,
 } from "@zentrix/ui/components/sidebar";
 import type { LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { LocaleToggle } from "./locale-toggle";
 import { ThemeToggle } from "./theme-provider";
-import type { Locale } from "./locale";
 
 export interface WorkspaceNavItem {
     label: string;
@@ -30,25 +30,21 @@ export interface WorkspaceShellProps {
     roleLabel: string;
     activeHref: string;
     items: WorkspaceNavItem[];
-    locale: Locale;
     children: ReactNode;
 }
 
-export function WorkspaceShell({ workspace, roleLabel, activeHref, items, locale, children }: WorkspaceShellProps) {
-    const shellText =
-        locale === "en"
-            ? { skip: "Skip to main content", nav: "Main navigation", settings: "Display settings", theme: "Theme" }
-            : { skip: "跳至主要内容", nav: "主导航", settings: "显示设置", theme: "主题" };
+export function WorkspaceShell({ workspace, roleLabel, activeHref, items, children }: WorkspaceShellProps) {
+    const t = useTranslations("Shell");
 
     return (
         <SidebarProvider className="z-shell">
             <a className="z-skip-link" href="#main-content">
-                {shellText.skip}
+                {t("skip")}
             </a>
-            <aside className="z-sidebar" aria-label={`${workspace} ${shellText.nav}`}>
+            <aside className="z-sidebar" aria-label={`${workspace} ${t("nav")}`}>
                 <Sidebar collapsible="none" className="min-h-0 w-full flex-1">
                     <SidebarHeader>
-                        <a className="z-brand" href="/" aria-label={`${workspace}首页`}>
+                        <a className="z-brand" href="/" aria-label={`${workspace}${t("homeSuffix")}`}>
                             <span className="z-brand-mark" aria-hidden="true">
                                 Z
                             </span>
@@ -58,7 +54,7 @@ export function WorkspaceShell({ workspace, roleLabel, activeHref, items, locale
                     <SidebarContent>
                         <SidebarGroup>
                             <SidebarGroupLabel className="mt-4">{workspace}</SidebarGroupLabel>
-                            <nav aria-label={shellText.nav}>
+                            <nav aria-label={t("nav")}>
                                 <SidebarMenu>
                                     {items.map(({ label, href, icon: Icon, badge }) => {
                                         const current = href === activeHref;
@@ -88,7 +84,7 @@ export function WorkspaceShell({ workspace, roleLabel, activeHref, items, locale
                             <AvatarFallback>{roleLabel.slice(0, 1)}</AvatarFallback>
                         </Avatar>
                         <div className="z-role-copy">
-                            <span>{locale === "en" ? "Workspace" : "当前工作区"}</span>
+                            <span>{t("workspaceLabel")}</span>
                             <strong>{roleLabel}</strong>
                         </div>
                     </SidebarFooter>
@@ -105,16 +101,16 @@ export function WorkspaceShell({ workspace, roleLabel, activeHref, items, locale
                         </a>
                         <span className="z-mobile-role">{roleLabel}</span>
                     </div>
-                    <div className="z-display-controls" aria-label={shellText.settings}>
-                        <span className="z-control-label">{shellText.theme}</span>
-                        <ThemeToggle locale={locale} />
-                        <LocaleToggle locale={locale} />
+                    <div className="z-display-controls" aria-label={t("settings")}>
+                        <span className="z-control-label">{t("theme")}</span>
+                        <ThemeToggle />
+                        <LocaleToggle />
                     </div>
                 </header>
                 <main className="z-main" id="main-content" tabIndex={-1}>
                     {children}
                 </main>
-                <nav className="z-mobile-nav" aria-label={shellText.nav}>
+                <nav className="z-mobile-nav" aria-label={t("nav")}>
                     <SidebarMenu className="flex-row">
                         {items.map(({ label, href, icon: Icon, badge }) => {
                             const current = href === activeHref;

@@ -6,8 +6,9 @@ import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Spinner } from "@zentrix/ui/components/spinner";
+import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
-import { submitCheckAction, type CheckState } from "@/app/actions/lesson-check";
+import { submitCheckAction } from "@/app/actions/lesson-check";
 
 type Question = {
     id: string;
@@ -17,28 +18,18 @@ type Question = {
     options: { id: string; label: string }[];
 };
 
-type Copy = {
-    submitAnswers: string;
-    checking: string;
-    score: string;
-    passed: string;
-    retry: string;
-    error: string;
-};
-
 export function LessonCheckForm({
     offeringId,
     checkId,
     lessonPath,
     questions,
-    copy,
 }: {
     offeringId: string;
     checkId: string;
     lessonPath: string;
     questions: Question[];
-    copy: Copy;
 }) {
+    const t = useTranslations("lesson");
     const [state, action, pending] = useActionState(submitCheckAction, {});
     const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
 
@@ -57,7 +48,7 @@ export function LessonCheckForm({
                 <input name="lessonPath" type="hidden" value={lessonPath} />
                 <input name="answers" type="hidden" value={JSON.stringify(answers)} />
                 <FieldSet className="flex flex-col gap-6">
-                    <FieldLegend className="sr-only">{copy.submitAnswers}</FieldLegend>
+                    <FieldLegend className="sr-only">{t("submitAnswers")}</FieldLegend>
                     {questions.map((question, index) => (
                         <div className="flex flex-col gap-3" key={question.id}>
                             <div className="flex items-start justify-between gap-3">
@@ -106,16 +97,16 @@ export function LessonCheckForm({
                 </FieldSet>
                 {state.error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.error}</AlertDescription>
+                        <AlertDescription>{t("checkError")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {state.result ? (
                     <Alert role="status" aria-live="polite">
                         <AlertDescription>
                             <span className="font-semibold">
-                                {copy.score}: {state.result.score}%
+                                {t("score")}: {state.result.score}%
                             </span>
-                            <span className="ml-2">{state.result.passed ? copy.passed : copy.retry}</span>
+                            <span className="ml-2">{state.result.passed ? t("passed") : t("retry")}</span>
                         </AlertDescription>
                     </Alert>
                 ) : null}
@@ -123,7 +114,7 @@ export function LessonCheckForm({
                     {pending ? (
                         <Spinner aria-hidden="true" data-icon="inline-start" className="motion-reduce:animate-none" />
                     ) : null}
-                    {pending ? copy.checking : copy.submitAnswers}
+                    {pending ? t("checking") : t("submitAnswers")}
                 </Button>
             </FieldGroup>
         </form>

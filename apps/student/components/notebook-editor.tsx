@@ -9,6 +9,7 @@ import { Button } from "@zentrix/ui/components/button";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { AlertCircle, Check, Play, RefreshCw, Save } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { saveNotebookAction } from "@/app/actions/notebook";
@@ -18,33 +19,6 @@ import { isEditableCell, type NotebookDocument } from "@/lib/notebook";
 import { MarkdownContent } from "@/components/markdown-content";
 
 type SaveStatus = "saved" | "saving" | "failed" | "conflict";
-
-type Copy = {
-    workspace: string;
-    codeCell: string;
-    markdownCell: string;
-    readOnly: string;
-    save: string;
-    saving: string;
-    saved: string;
-    saveFailed: string;
-    conflict: string;
-    opening: string;
-    run: string;
-    submit: string;
-    submitting: string;
-    submissionQueued: string;
-    submissionPending: string;
-    submissionError: string;
-    executionUnavailable: string;
-    runQueued: string;
-    runRunning: string;
-    runFailed: string;
-    runLimited: string;
-    runPlatformError: string;
-    runOutput: string;
-    refreshDraft: string;
-};
 
 const NEWLINE = String.fromCharCode(10);
 
@@ -60,7 +34,6 @@ export function NotebookEditor({
     initialRevision,
     executionAvailable,
     hasPendingSubmission,
-    copy,
 }: {
     offeringId: string;
     taskId: string;
@@ -69,8 +42,8 @@ export function NotebookEditor({
     initialRevision: number;
     executionAvailable: boolean;
     hasPendingSubmission: boolean;
-    copy: Copy;
 }) {
+    const t = useTranslations("task");
     const [document, setDocument] = useState(initialDocument);
     const [status, setStatus] = useState<SaveStatus>("saved");
     const [revisionValue, setRevisionValue] = useState(initialRevision);
@@ -212,7 +185,7 @@ export function NotebookEditor({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <h2 className="text-base font-semibold" id="notebook-heading">
-                        {copy.workspace}
+                        {t("workspace")}
                     </h2>
                     <Badge
                         variant={status === "failed" || status === "conflict" ? "destructive" : "secondary"}
@@ -227,24 +200,24 @@ export function NotebookEditor({
                             <AlertCircle aria-hidden="true" className="size-3.5 text-destructive" />
                         ) : null}
                         {status === "saving"
-                            ? copy.saving
+                            ? t("saving")
                             : status === "saved"
-                              ? copy.saved
+                              ? t("saved")
                               : status === "conflict"
-                                ? copy.conflict
-                                : copy.saveFailed}
+                                ? t("conflict")
+                                : t("saveFailed")}
                     </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {status === "conflict" ? (
                         <Button variant="destructive" className="min-h-10" onClick={() => router.refresh()} type="button">
                             <RefreshCw aria-hidden="true" data-icon="inline-start" />
-                            {copy.refreshDraft}
+                            {t("refreshDraft")}
                         </Button>
                     ) : null}
                     <Button variant="outline" className="min-h-11" onClick={() => void save()} type="button">
                         <Save aria-hidden="true" data-icon="inline-start" />
-                        {copy.save}
+                        {t("save")}
                     </Button>
                     <form action={submitAction}>
                         <input name="offeringId" type="hidden" value={offeringId} />
@@ -267,7 +240,7 @@ export function NotebookEditor({
                             ) : (
                                 <Save aria-hidden="true" data-icon="inline-start" />
                             )}
-                            {submitting ? copy.submitting : copy.submit}
+                            {submitting ? t("submitting") : t("submit")}
                         </Button>
                     </form>
                     <Button
@@ -281,65 +254,65 @@ export function NotebookEditor({
                         ) : (
                             <Play aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {copy.run}
+                        {t("run")}
                     </Button>
                 </div>
             </div>
             {hasPendingSubmission && submission.status !== "queued" && submission.status !== "pending" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.submissionPending}</AlertDescription>
+                    <AlertDescription>{t("submissionPending")}</AlertDescription>
                 </Alert>
             ) : null}
             {submission.status === "queued" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.submissionQueued}</AlertDescription>
+                    <AlertDescription>{t("submissionQueued")}</AlertDescription>
                 </Alert>
             ) : null}
             {submission.status === "pending" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.submissionPending}</AlertDescription>
+                    <AlertDescription>{t("submissionPending")}</AlertDescription>
                 </Alert>
             ) : null}
             {submission.status === "unavailable" || !executionAvailable ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.executionUnavailable}</AlertDescription>
+                    <AlertDescription>{t("executionUnavailable")}</AlertDescription>
                 </Alert>
             ) : null}
             {submission.status === "error" ? (
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.submissionError}</AlertDescription>
+                    <AlertDescription>{t("submissionError")}</AlertDescription>
                 </Alert>
             ) : null}
             {runStatus === "queued" || runStatus === "running" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{runStatus === "queued" ? copy.runQueued : copy.runRunning}</AlertDescription>
+                    <AlertDescription>{runStatus === "queued" ? t("runQueued") : t("runRunning")}</AlertDescription>
                 </Alert>
             ) : null}
             {runStatus === "failed" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.runFailed}</AlertDescription>
+                    <AlertDescription>{t("runFailed")}</AlertDescription>
                 </Alert>
             ) : null}
             {runStatus === "timeout" || runStatus === "resource_limit" ? (
                 <Alert role="status" aria-live="polite">
                     <AlertDescription>
-                        {copy.runLimited}
+                        {t("runLimited")}
                         {runReason ? ` (${runReason})` : ""}
                     </AlertDescription>
                 </Alert>
             ) : null}
             {runStatus === "unavailable" ? (
                 <Alert role="status" aria-live="polite">
-                    <AlertDescription>{copy.executionUnavailable}</AlertDescription>
+                    <AlertDescription>{t("executionUnavailable")}</AlertDescription>
                 </Alert>
             ) : null}
             {runStatus === "system_failure" ? (
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.runPlatformError}</AlertDescription>
+                    <AlertDescription>{t("runPlatformError")}</AlertDescription>
                 </Alert>
             ) : null}
             <p className="text-sm leading-6 text-muted-foreground" id="notebook-run-status">
-                {copy.opening}
+                {t("opening")}
             </p>
             <div className="flex flex-col gap-4">
                 {document.cells.map((cell, index) => {
@@ -349,8 +322,8 @@ export function NotebookEditor({
                         <Card key={cell.id}>
                             <CardHeader>
                                 <CardTitle className="flex items-center justify-between">
-                                    <span>{cell.cell_type === "code" ? copy.codeCell : copy.markdownCell}</span>
-                                    <span>{editable ? "" : copy.readOnly}</span>
+                                    <span>{cell.cell_type === "code" ? t("codeCell") : t("markdownCell")}</span>
+                                    <span>{editable ? "" : t("readOnly")}</span>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
@@ -358,8 +331,8 @@ export function NotebookEditor({
                                     <Field>
                                         <FieldLabel className="sr-only" htmlFor={`notebook-cell-${cell.id}`}>
                                             {cell.cell_type === "code"
-                                                ? `${copy.codeCell} ${index + 1}`
-                                                : `${copy.markdownCell} ${index + 1}`}
+                                                ? `${t("codeCell")} ${index + 1}`
+                                                : `${t("markdownCell")} ${index + 1}`}
                                         </FieldLabel>
                                         <Textarea
                                             className="min-h-40 w-full resize-y font-mono"
@@ -385,8 +358,8 @@ export function NotebookEditor({
                                     return (
                                         <div className="border-t border-border px-4 py-3">
                                             <p className="mb-2 text-xs font-medium text-muted-foreground">
-                                                {copy.runOutput}
-                                                {output.failed ? ` · ${copy.runFailed}` : ""}
+                                                {t("runOutput")}
+                                                {output.failed ? ` · ${t("runFailed")}` : ""}
                                             </p>
                                             <CodeBlock>
                                                 <CodeBlockContent>{text || "(no output)"}</CodeBlockContent>

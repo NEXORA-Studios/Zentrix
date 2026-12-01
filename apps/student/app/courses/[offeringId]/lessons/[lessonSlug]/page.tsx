@@ -12,8 +12,7 @@ import { buttonVariants } from "@zentrix/ui/components/button";
 import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireStudent } from "@/lib/student-session";
 import { MarkdownContent } from "@/components/markdown-content";
 import { LessonCheckForm } from "@/components/lesson-check-form";
@@ -62,12 +61,12 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
         requireStudent(),
         getLocale(),
     ]);
-    const copy = messages[locale];
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: CheckCircle2 },
-        { label: copy.nav.courses, href: "/courses", icon: CheckCircle2 },
-        { label: copy.nav.classes, href: "/classes", icon: CheckCircle2 },
-        { label: copy.nav.profile, href: "/profile", icon: CheckCircle2 },
+        { label: t("nav.home"), href: "/", icon: CheckCircle2 },
+        { label: t("nav.courses"), href: "/courses", icon: CheckCircle2 },
+        { label: t("nav.classes"), href: "/classes", icon: CheckCircle2 },
+        { label: t("nav.profile"), href: "/profile", icon: CheckCircle2 },
     ];
 
     const { data: offering } = await supabase
@@ -101,13 +100,13 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
 
     if (!access.is_open) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <div className="flex flex-col gap-6">
                     <a
                         className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                         href={`/courses/${offeringId}`}>
                         <ArrowLeft aria-hidden="true" className="size-4" />
-                        {copy.lesson.back}
+                        {t("lesson.back")}
                     </a>
                     <section aria-labelledby="locked-title" className="border-y border-border py-7">
                         <div className="flex items-start gap-3">
@@ -118,11 +117,11 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                                     {lesson.title}
                                 </h1>
                                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                                    {access.prerequisites_remaining > 0 ? copy.lesson.lockedPrerequisite : copy.home.locked}
+                                    {access.prerequisites_remaining > 0 ? t("lesson.lockedPrerequisite") : t("home.locked")}
                                 </p>
                                 {access.opens_at && new Date(access.opens_at) > new Date() ? (
                                     <p className="mt-2 text-sm text-muted-foreground">
-                                        {copy.lesson.opensAt}: {formatDate(access.opens_at, locale, offering.timezone)}
+                                        {t("lesson.opensAt")}: {formatDate(access.opens_at, locale, offering.timezone)}
                                     </p>
                                 ) : null}
                             </div>
@@ -151,9 +150,9 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
 
     if (content === null || content === undefined) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.lesson.loadError}</AlertDescription>
+                    <AlertDescription>{t("lesson.loadError")}</AlertDescription>
                 </Alert>
             </WorkspaceShell>
         );
@@ -188,23 +187,23 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
     );
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
                 <a
                     className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })}
                     href={`/courses/${offeringId}`}>
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    {copy.lesson.back}
+                    {t("lesson.back")}
                 </a>
                 <header className="flex flex-col gap-1 border-b border-border pb-5">
                     <p className="text-sm text-muted-foreground">
                         {courseTitle} · {classInfo?.name ?? offering.name}
                     </p>
                     <h1 className="text-2xl font-semibold">{lesson.title}</h1>
-                    {progress?.completed_at ? <Badge className="mt-1">{copy.lesson.passed}</Badge> : null}
+                    {progress?.completed_at ? <Badge className="mt-1">{t("lesson.passed")}</Badge> : null}
                 </header>
                 <Alert role="note" className="md:hidden">
-                    <AlertDescription>{copy.lesson.computerOnly}</AlertDescription>
+                    <AlertDescription>{t("lesson.computerOnly")}</AlertDescription>
                 </Alert>
                 <article aria-label={lesson.title} className="hidden max-w-3xl md:block">
                     <MarkdownContent source={content} />
@@ -212,7 +211,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                 {courseAssets.length ? (
                     <section aria-labelledby="lesson-files-heading" className="hidden border-t border-border pt-6 md:block">
                         <h2 className="mb-3 text-base font-semibold" id="lesson-files-heading">
-                            {copy.lesson.files}
+                            {t("lesson.files")}
                         </h2>
                         <ul className="grid gap-2">
                             {courseAssets.map((file) => (
@@ -240,19 +239,18 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                     <section aria-labelledby="check-heading" className="hidden border-t border-border pt-6 md:block">
                         <div className="mb-5">
                             <h2 className="text-lg font-semibold" id="check-heading">
-                                {check.title || copy.lesson.check}
+                                {check.title || t("lesson.check")}
                             </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">{copy.lesson.check}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{t("lesson.check")}</p>
                         </div>
                         {hasProgrammingQuestion ? (
                             <Alert role="note" className="mb-4">
-                                <AlertDescription>{copy.lesson.programmingCheck}</AlertDescription>
+                                <AlertDescription>{t("lesson.programmingCheck")}</AlertDescription>
                             </Alert>
                         ) : null}
                         {quizQuestions.length && !hasProgrammingQuestion ? (
                             <LessonCheckForm
                                 checkId={check.id}
-                                copy={{ ...copy.lesson, error: copy.lesson.checkError }}
                                 lessonPath={lessonSlug}
                                 offeringId={offeringId}
                                 questions={quizQuestions.map((question) => ({
@@ -263,7 +261,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                         ) : !hasProgrammingQuestion ? (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.lesson.emptyCheck}</EmptyDescription>
+                                    <EmptyDescription>{t("lesson.emptyCheck")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         ) : null}
@@ -271,7 +269,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                 ) : (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.lesson.emptyCheck}</EmptyDescription>
+                            <EmptyDescription>{t("lesson.emptyCheck")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}

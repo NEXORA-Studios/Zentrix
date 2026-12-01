@@ -9,17 +9,17 @@ import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { Save } from "lucide-react";
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { saveEnvironmentAction, updateRuntimeSettingAction } from "@/app/actions/runtime";
 
-type Copy = (typeof import("@/lib/messages").messages)["zh-CN"];
-
-export function EnvironmentForm({ copy }: { copy: Copy }) {
+export function EnvironmentForm() {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveEnvironmentAction, {} as { status?: "saved" | "error" });
     return (
         <form action={action}>
             <FieldGroup className="grid gap-3 border-y border-border py-4 sm:grid-cols-2">
                 <Field>
-                    <FieldLabel htmlFor="environment-key">{copy.runtime.environmentKey}</FieldLabel>
+                    <FieldLabel htmlFor="environment-key">{t("runtime.environmentKey")}</FieldLabel>
                     <Input
                         className="min-h-11 font-mono"
                         id="environment-key"
@@ -30,18 +30,18 @@ export function EnvironmentForm({ copy }: { copy: Copy }) {
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="environment-display-name">{copy.runtime.displayName}</FieldLabel>
+                    <FieldLabel htmlFor="environment-display-name">{t("runtime.displayName")}</FieldLabel>
                     <Input className="min-h-11" id="environment-display-name" maxLength={160} name="displayName" required />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="environment-category">{copy.runtime.category}</FieldLabel>
+                    <FieldLabel htmlFor="environment-category">{t("runtime.category")}</FieldLabel>
                     <NativeSelect className="w-full [&>select]:min-h-11" id="environment-category" name="category">
                         <NativeSelectOption value="python_basic">Python basic</NativeSelectOption>
                         <NativeSelectOption value="data_analysis">Data analysis</NativeSelectOption>
                     </NativeSelect>
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="environment-python-version">{copy.runtime.pythonVersion}</FieldLabel>
+                    <FieldLabel htmlFor="environment-python-version">{t("runtime.pythonVersion")}</FieldLabel>
                     <Input
                         className="min-h-11 font-mono"
                         id="environment-python-version"
@@ -52,7 +52,7 @@ export function EnvironmentForm({ copy }: { copy: Copy }) {
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor="environment-image-digest">{copy.runtime.imageDigest}</FieldLabel>
+                    <FieldLabel htmlFor="environment-image-digest">{t("runtime.imageDigest")}</FieldLabel>
                     <Input
                         className="min-h-11 font-mono"
                         id="environment-image-digest"
@@ -63,7 +63,7 @@ export function EnvironmentForm({ copy }: { copy: Copy }) {
                     />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor="environment-dependency-lock">{copy.runtime.dependencyLock}</FieldLabel>
+                    <FieldLabel htmlFor="environment-dependency-lock">{t("runtime.dependencyLock")}</FieldLabel>
                     <Textarea
                         className="min-h-32 font-mono"
                         id="environment-dependency-lock"
@@ -74,12 +74,12 @@ export function EnvironmentForm({ copy }: { copy: Copy }) {
                 </Field>
                 {state.status === "error" ? (
                     <Alert variant="destructive" className="sm:col-span-2" role="alert">
-                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                        <AlertDescription>{t("common.failed")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {state.status === "saved" ? (
                     <Alert role="status" aria-live="polite" className="sm:col-span-2">
-                        <AlertDescription>{copy.common.saved}</AlertDescription>
+                        <AlertDescription>{t("common.saved")}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Button className="min-h-11 w-fit sm:col-span-2" disabled={pending} type="submit">
@@ -88,20 +88,21 @@ export function EnvironmentForm({ copy }: { copy: Copy }) {
                     ) : (
                         <Save aria-hidden="true" data-icon="inline-start" />
                     )}
-                    {pending ? copy.common.saving : copy.runtime.saveEnvironment}
+                    {pending ? t("common.saving") : t("runtime.saveEnvironment")}
                 </Button>
             </FieldGroup>
         </form>
     );
 }
 
-export function RuntimeSettingForm({ copy }: { copy: Copy }) {
+export function RuntimeSettingForm() {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(updateRuntimeSettingAction, {} as { status?: "saved" | "error" });
     return (
         <form action={action}>
             <FieldGroup className="grid gap-3 border-y border-border py-4 sm:grid-cols-2">
                 <Field>
-                    <FieldLabel htmlFor="runtime-setting-key">{copy.runtime.setting}</FieldLabel>
+                    <FieldLabel htmlFor="runtime-setting-key">{t("runtime.setting")}</FieldLabel>
                     <Input
                         className="min-h-11 font-mono"
                         id="runtime-setting-key"
@@ -112,11 +113,11 @@ export function RuntimeSettingForm({ copy }: { copy: Copy }) {
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="runtime-setting-reason">{copy.runtime.reason}</FieldLabel>
+                    <FieldLabel htmlFor="runtime-setting-reason">{t("runtime.reason")}</FieldLabel>
                     <Input className="min-h-11" id="runtime-setting-reason" maxLength={1000} name="reason" required />
                 </Field>
                 <Field className="sm:col-span-2">
-                    <FieldLabel htmlFor="runtime-setting-value">{copy.runtime.value}</FieldLabel>
+                    <FieldLabel htmlFor="runtime-setting-value">{t("runtime.value")}</FieldLabel>
                     <Textarea
                         className="min-h-28 font-mono"
                         id="runtime-setting-value"
@@ -128,12 +129,12 @@ export function RuntimeSettingForm({ copy }: { copy: Copy }) {
                 </Field>
                 {state.status === "error" ? (
                     <Alert variant="destructive" className="sm:col-span-2" role="alert">
-                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                        <AlertDescription>{t("common.failed")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {state.status === "saved" ? (
                     <Alert role="status" aria-live="polite" className="sm:col-span-2">
-                        <AlertDescription>{copy.common.saved}</AlertDescription>
+                        <AlertDescription>{t("common.saved")}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Button variant="outline" className="min-h-11 w-fit sm:col-span-2" disabled={pending} type="submit">
@@ -142,7 +143,7 @@ export function RuntimeSettingForm({ copy }: { copy: Copy }) {
                     ) : (
                         <Save aria-hidden="true" data-icon="inline-start" />
                     )}
-                    {pending ? copy.common.saving : copy.runtime.updateSetting}
+                    {pending ? t("common.saving") : t("runtime.updateSetting")}
                 </Button>
             </FieldGroup>
         </form>

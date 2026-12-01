@@ -3,8 +3,7 @@ import { Badge } from "@zentrix/ui/components/badge";
 import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { CalendarDays, GraduationCap, UsersRound, CircleUserRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireStudent } from "@/lib/student-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -20,12 +19,12 @@ function one<T>(relation: T | T[] | null | undefined): T | null {
  */
 export default async function StudentClassesPage() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
-    const copy = messages[locale];
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: GraduationCap },
-        { label: copy.nav.courses, href: "/courses", icon: CalendarDays },
-        { label: copy.nav.classes, href: "/classes", icon: UsersRound },
-        { label: copy.nav.profile, href: "/profile", icon: CircleUserRound },
+        { label: t("nav.home"), href: "/", icon: GraduationCap },
+        { label: t("nav.courses"), href: "/courses", icon: CalendarDays },
+        { label: t("nav.classes"), href: "/classes", icon: UsersRound },
+        { label: t("nav.profile"), href: "/profile", icon: CircleUserRound },
     ];
     const { data: memberships, error } = await supabase
         .from("class_memberships")
@@ -35,15 +34,15 @@ export default async function StudentClassesPage() {
         .order("assigned_at", { ascending: false });
 
     return (
-        <WorkspaceShell activeHref="/classes" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/classes" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.classes.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.classes.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("classes.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("classes.subtitle")}</p>
                 </header>
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : memberships?.length ? (
                     <ul className="divide-y divide-border border-y border-border">
@@ -52,10 +51,10 @@ export default async function StudentClassesPage() {
                             if (!classInfo) return null;
                             const label =
                                 classInfo.status === "completed"
-                                    ? copy.classes.completed
+                                    ? t("classes.completed")
                                     : classInfo.status === "disabled"
-                                      ? copy.common.unavailable
-                                      : copy.classes.active;
+                                      ? t("common.unavailable")
+                                      : t("classes.active");
                             return (
                                 <li className="flex flex-wrap items-center justify-between gap-4 py-4" key={membership.id}>
                                     <div className="flex min-w-0 items-start gap-3">
@@ -65,7 +64,7 @@ export default async function StudentClassesPage() {
                                         <div className="min-w-0">
                                             <h2 className="font-semibold">{classInfo.name}</h2>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {copy.classes.timezone}: {classInfo.timezone}
+                                                {t("classes.timezone")}: {classInfo.timezone}
                                             </p>
                                         </div>
                                     </div>
@@ -77,7 +76,7 @@ export default async function StudentClassesPage() {
                 ) : (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.classes.empty}</EmptyDescription>
+                            <EmptyDescription>{t("classes.empty")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}

@@ -6,9 +6,9 @@ import { Button } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@zentrix/ui/components/native-select";
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { setMembershipAction } from "@/app/actions/administration";
 
-type Copy = (typeof import("@/lib/messages").messages)["zh-CN"];
 type Person = { user_id: string; username: string; display_name: string };
 
 export function MembershipForm({
@@ -17,15 +17,14 @@ export function MembershipForm({
     teachers,
     currentStudentIds,
     currentTeacherIds,
-    copy,
 }: {
     classId: string;
     students: Person[];
     teachers: Person[];
     currentStudentIds: string[];
     currentTeacherIds: string[];
-    copy: Copy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(setMembershipAction, {} as { status?: "saved" | "error" });
     const [assignState, assignAction, assignPending] = useActionState(
         setMembershipAction,
@@ -35,7 +34,7 @@ export function MembershipForm({
         <div className="mt-4 grid gap-x-8 gap-y-6 xl:grid-cols-2">
             <section aria-labelledby={`students-${classId}`} className="min-w-0">
                 <h3 className="mb-2 text-sm font-semibold" id={`students-${classId}`}>
-                    {copy.users.assignStudent}
+                    {t("users.assignStudent")}
                 </h3>
                 {currentStudentIds.map((userId) => {
                     const person = students.find((item) => item.user_id === userId);
@@ -54,15 +53,15 @@ export function MembershipForm({
                             </span>
                             <span className="flex items-center gap-2">
                                 <Input
-                                    aria-label={copy.users.reason}
+                                    aria-label={t("users.reason")}
                                     className="min-h-9 w-32"
                                     maxLength={500}
                                     name="reason"
-                                    placeholder={copy.users.reason}
+                                    placeholder={t("users.reason")}
                                     required
                                 />
                                 <Button variant="destructive" className="min-h-9" disabled={pending} type="submit">
-                                    {copy.users.remove}
+                                    {t("users.remove")}
                                 </Button>
                             </span>
                         </form>
@@ -72,7 +71,7 @@ export function MembershipForm({
                     <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
                         <Field>
                             <FieldLabel className="sr-only" htmlFor={`student-select-${classId}`}>
-                                {copy.users.assignStudent}
+                                {t("users.assignStudent")}
                             </FieldLabel>
                             <NativeSelect
                                 className="w-full min-w-0 [&>select]:min-h-11"
@@ -81,7 +80,7 @@ export function MembershipForm({
                                 name="userId"
                                 required>
                                 <NativeSelectOption disabled value="">
-                                    {copy.users.assignStudent}
+                                    {t("users.assignStudent")}
                                 </NativeSelectOption>
                                 {students
                                     .filter((person) => !currentStudentIds.includes(person.user_id))
@@ -94,32 +93,32 @@ export function MembershipForm({
                         </Field>
                         <Field>
                             <FieldLabel className="sr-only" htmlFor={`student-reason-${classId}`}>
-                                {copy.users.reason}
+                                {t("users.reason")}
                             </FieldLabel>
                             <Input
-                                aria-label={copy.users.reason}
+                                aria-label={t("users.reason")}
                                 className="min-h-10 min-w-0"
                                 id={`student-reason-${classId}`}
                                 maxLength={500}
                                 name="reason"
-                                placeholder={copy.users.reason}
+                                placeholder={t("users.reason")}
                                 required
                             />
                         </Field>
                         <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
-                            {copy.users.assignStudent}
+                            {t("users.assignStudent")}
                         </Button>
                     </FieldGroup>
                 </form>
                 {state.status === "error" || assignState.status === "error" ? (
                     <Alert variant="destructive" className="mt-2" role="alert">
-                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                        <AlertDescription>{t("common.failed")}</AlertDescription>
                     </Alert>
                 ) : null}
             </section>
             <section aria-labelledby={`teachers-${classId}`} className="min-w-0">
                 <h3 className="mb-2 text-sm font-semibold" id={`teachers-${classId}`}>
-                    {copy.users.assignTeacher}
+                    {t("users.assignTeacher")}
                 </h3>
                 {currentTeacherIds.map((userId) => {
                     const person = teachers.find((item) => item.user_id === userId);
@@ -138,15 +137,15 @@ export function MembershipForm({
                             </span>
                             <span className="flex items-center gap-2">
                                 <Input
-                                    aria-label={copy.users.reason}
+                                    aria-label={t("users.reason")}
                                     className="min-h-9 w-32"
                                     maxLength={500}
                                     name="reason"
-                                    placeholder={copy.users.reason}
+                                    placeholder={t("users.reason")}
                                     required
                                 />
                                 <Button variant="destructive" className="min-h-9" disabled={pending} type="submit">
-                                    {copy.users.remove}
+                                    {t("users.remove")}
                                 </Button>
                             </span>
                         </form>
@@ -156,7 +155,7 @@ export function MembershipForm({
                     <FieldGroup className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
                         <Field>
                             <FieldLabel className="sr-only" htmlFor={`teacher-select-${classId}`}>
-                                {copy.users.assignTeacher}
+                                {t("users.assignTeacher")}
                             </FieldLabel>
                             <NativeSelect
                                 className="w-full min-w-0 [&>select]:min-h-11"
@@ -165,7 +164,7 @@ export function MembershipForm({
                                 name="userId"
                                 required>
                                 <NativeSelectOption disabled value="">
-                                    {copy.users.assignTeacher}
+                                    {t("users.assignTeacher")}
                                 </NativeSelectOption>
                                 {teachers
                                     .filter((person) => !currentTeacherIds.includes(person.user_id))
@@ -178,26 +177,26 @@ export function MembershipForm({
                         </Field>
                         <Field>
                             <FieldLabel className="sr-only" htmlFor={`teacher-reason-${classId}`}>
-                                {copy.users.reason}
+                                {t("users.reason")}
                             </FieldLabel>
                             <Input
-                                aria-label={copy.users.reason}
+                                aria-label={t("users.reason")}
                                 className="min-h-10 min-w-0"
                                 id={`teacher-reason-${classId}`}
                                 maxLength={500}
                                 name="reason"
-                                placeholder={copy.users.reason}
+                                placeholder={t("users.reason")}
                                 required
                             />
                         </Field>
                         <Button variant="outline" className="min-h-10" disabled={assignPending} type="submit">
-                            {copy.users.assignTeacher}
+                            {t("users.assignTeacher")}
                         </Button>
                     </FieldGroup>
                 </form>
                 {state.status === "error" || assignState.status === "error" ? (
                     <Alert variant="destructive" className="mt-2" role="alert">
-                        <AlertDescription>{copy.common.failed}</AlertDescription>
+                        <AlertDescription>{t("common.failed")}</AlertDescription>
                     </Alert>
                 ) : null}
             </section>

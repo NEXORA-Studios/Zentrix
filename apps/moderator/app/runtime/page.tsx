@@ -8,8 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Activity, Box, Gauge, LayoutDashboard, Settings2, ShieldCheck, UsersRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { EnvironmentForm, RuntimeSettingForm } from "@/components/runtime-forms";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 import { resolveExecutionJobLimit } from "@/lib/runtime-limits";
 
@@ -51,13 +50,13 @@ function hasCurrentSecurityAttestation(node: {
  */
 export default async function AdminRuntimePage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: Box },
-        { label: copy.nav.runtime, href: "/runtime", icon: Gauge },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: Box },
+        { label: t("nav.runtime"), href: "/runtime", icon: Gauge },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const [
         { data: environmentsData, error: environmentError },
@@ -96,36 +95,36 @@ export default async function AdminRuntimePage() {
     const failures = queue.filter((item) => item.status === "system_failure");
 
     return (
-        <WorkspaceShell activeHref="/runtime" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/runtime" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.runtime.title}</h1>
-                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{copy.runtime.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("runtime.title")}</h1>
+                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{t("runtime.subtitle")}</p>
                 </header>
                 {environmentError ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
                 <dl className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <div className="py-4 sm:px-5 sm:first:pl-0">
-                        <dt className="text-sm text-muted-foreground">{copy.runtime.environments}</dt>
+                        <dt className="text-sm text-muted-foreground">{t("runtime.environments")}</dt>
                         <dd className="mt-1 text-2xl font-semibold tabular-nums">{environments.length}</dd>
                     </div>
                     <div className="py-4 sm:px-5">
-                        <dt className="text-sm text-muted-foreground">{copy.runtime.nodes}</dt>
+                        <dt className="text-sm text-muted-foreground">{t("runtime.nodes")}</dt>
                         <dd className="mt-1 text-2xl font-semibold tabular-nums">
                             {nodeHealthy}/{nodes.length}
                         </dd>
                     </div>
                     <div className="py-4 sm:px-5 sm:last:pr-0">
                         <dt className="text-sm text-muted-foreground">
-                            {copy.runtime.jobLimit} / {copy.runtime.queue}
+                            {t("runtime.jobLimit")} / {t("runtime.queue")}
                         </dt>
                         <dd className="mt-1 text-2xl font-semibold tabular-nums">
                             {jobLimit} · {queued.length}
                         </dd>
-                        <p className="mt-1 text-xs text-muted-foreground">{copy.runtime.capacityNotEnforced}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t("runtime.capacityNotEnforced")}</p>
                     </div>
                 </dl>
 
@@ -133,7 +132,7 @@ export default async function AdminRuntimePage() {
                     <div className="mb-3 flex items-center gap-2">
                         <Box aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="environments-heading">
-                            {copy.runtime.environments}
+                            {t("runtime.environments")}
                         </h2>
                     </div>
                     {environments.length ? (
@@ -152,10 +151,10 @@ export default async function AdminRuntimePage() {
                                         </span>
                                         <Badge variant={environment.status === "active" ? "default" : "destructive"}>
                                             {environment.status === "active"
-                                                ? copy.runtime.active
+                                                ? t("runtime.active")
                                                 : environment.status === "retired"
-                                                  ? copy.runtime.retired
-                                                  : copy.runtime.unverified}
+                                                  ? t("runtime.retired")
+                                                  : t("runtime.unverified")}
                                         </Badge>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent keepMounted>
@@ -177,16 +176,16 @@ export default async function AdminRuntimePage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.runtime.noEnvironments}</EmptyDescription>
+                                <EmptyDescription>{t("runtime.noEnvironments")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
                     <Collapsible className="mt-3">
                         <CollapsibleTrigger render={<Button variant="ghost" className="min-h-10" />}>
-                            {copy.runtime.saveEnvironment}
+                            {t("runtime.saveEnvironment")}
                         </CollapsibleTrigger>
                         <CollapsibleContent keepMounted>
-                            <EnvironmentForm copy={copy} />
+                            <EnvironmentForm />
                         </CollapsibleContent>
                     </Collapsible>
                 </section>
@@ -195,7 +194,7 @@ export default async function AdminRuntimePage() {
                     <div className="mb-3 flex items-center gap-2">
                         <Activity aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="nodes-heading">
-                            {copy.runtime.nodes}
+                            {t("runtime.nodes")}
                         </h2>
                     </div>
                     {nodes.length ? (
@@ -203,13 +202,13 @@ export default async function AdminRuntimePage() {
                             <Table className="w-full min-w-[50rem] text-left text-sm">
                                 <TableHeader>
                                     <TableRow className="text-xs text-muted-foreground">
-                                        <TableHead className="px-3 py-2">{copy.runtime.nodeName}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.nodeStatus}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.cpu}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.memory}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.disk}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.security}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.runtime.heartbeat}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.nodeName")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.nodeStatus")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.cpu")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.memory")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.disk")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.security")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("runtime.heartbeat")}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -229,12 +228,12 @@ export default async function AdminRuntimePage() {
                                                               : "secondary"
                                                     }>
                                                     {node.status === "healthy"
-                                                        ? copy.overview.healthy
+                                                        ? t("overview.healthy")
                                                         : node.status === "offline"
-                                                          ? copy.overview.offline
+                                                          ? t("overview.offline")
                                                           : node.status === "degraded"
-                                                            ? copy.overview.degraded
-                                                            : copy.overview.unavailable}
+                                                            ? t("overview.degraded")
+                                                            : t("overview.unavailable")}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="px-3 py-3 tabular-nums">
@@ -250,8 +249,8 @@ export default async function AdminRuntimePage() {
                                                 <Badge
                                                     variant={hasCurrentSecurityAttestation(node) ? "default" : "destructive"}>
                                                     {hasCurrentSecurityAttestation(node)
-                                                        ? copy.runtime.attested
-                                                        : copy.runtime.unverified}
+                                                        ? t("runtime.attested")
+                                                        : t("runtime.unverified")}
                                                 </Badge>
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {formatDate(node.last_security_check_at, locale)}
@@ -268,7 +267,7 @@ export default async function AdminRuntimePage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.runtime.noNodes}</EmptyDescription>
+                                <EmptyDescription>{t("runtime.noNodes")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
@@ -278,7 +277,7 @@ export default async function AdminRuntimePage() {
                     <div className="mb-3 flex items-center gap-2">
                         <Gauge aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="queue-heading">
-                            {copy.runtime.queue}
+                            {t("runtime.queue")}
                         </h2>
                     </div>
                     {queue.length ? (
@@ -307,20 +306,20 @@ export default async function AdminRuntimePage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.runtime.noQueue}</EmptyDescription>
+                                <EmptyDescription>{t("runtime.noQueue")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
                     {failures.length ? (
                         <p className="text-warning mt-3 text-sm">
-                            {failures.length} · {locale === "en" ? "platform failures need review" : "项平台故障需要检查"}
+                            {failures.length} · {t("runtime.platformFailuresNote")}
                         </p>
                     ) : null}
                 </section>
 
                 <section aria-labelledby="settings-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="settings-heading">
-                        {copy.runtime.setting}
+                        {t("runtime.setting")}
                     </h2>
                     {settingsData?.length ? (
                         <dl className="divide-y divide-border border-y border-border">
@@ -339,7 +338,7 @@ export default async function AdminRuntimePage() {
                             ))}
                         </dl>
                     ) : null}
-                    <RuntimeSettingForm copy={copy} />
+                    <RuntimeSettingForm />
                 </section>
             </div>
         </WorkspaceShell>

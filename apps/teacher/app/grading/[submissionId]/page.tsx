@@ -6,8 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/emp
 import { ArrowLeft, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { MarkdownPreview } from "@/components/markdown-preview";
 import { requireTeacher } from "@/lib/teacher-session";
 import { GradeSubmissionForm } from "@/components/grading-form";
@@ -62,13 +61,14 @@ function readCells(value: unknown): NotebookCell[] {
  */
 export default async function TeacherSubmissionPage({ params }: { params: Promise<{ submissionId: string }> }) {
     const [{ submissionId }, { supabase }, locale] = await Promise.all([params, requireTeacher(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.grading"), href: "/grading", icon: ClipboardCheck },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const { data: submission, error } = await supabase
         .from("submission_snapshots")
@@ -115,18 +115,18 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
     const cells = readCells(workspaceResult.data?.document ?? submission.document_snapshot);
 
     return (
-        <WorkspaceShell activeHref="/grading" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/grading" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/grading">
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    {copy.common.back}
+                    {t("common.back")}
                 </a>
                 <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
                     <div className="min-w-0">
                         <p className="text-sm text-muted-foreground">{offering.name}</p>
                         <h1 className="mt-1 text-2xl font-semibold">{task.title}</h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            {copy.gradingPage.student}:{" "}
+                            {t("gradingPage.student")}:{" "}
                             {profileResult.data?.display_name ?? profileResult.data?.username ?? "—"}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -138,13 +138,13 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
 
                 <section aria-labelledby="instruction-heading" className="max-w-3xl">
                     <h2 className="mb-3 text-base font-semibold" id="instruction-heading">
-                        {copy.coursesPage.taskForm.instructions}
+                        {t("coursesPage.taskForm.instructions")}
                     </h2>
                     <MarkdownPreview source={task.instructions_markdown} />
                 </section>
                 <section aria-labelledby="snapshot-heading" className="flex flex-col gap-3">
                     <h2 className="text-base font-semibold" id="snapshot-heading">
-                        {copy.gradingPage.submission}
+                        {t("gradingPage.submission")}
                     </h2>
                     {cells.map((cell, index) => (
                         <Card key={cell.id}>
@@ -174,7 +174,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
 
                 <section aria-labelledby="test-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="test-heading">
-                        {copy.gradingPage.test}
+                        {t("gradingPage.test")}
                     </h2>
                     {latestRun ? (
                         <>
@@ -187,25 +187,25 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                                               ? "destructive"
                                               : "secondary"
                                     }>
-                                    {copy.gradingPage.testStatus[
-                                        latestRun.status as keyof typeof copy.gradingPage.testStatus
-                                    ] ?? copy.common.unavailable}
+                                    {messages.gradingPage.testStatus[
+                                        latestRun.status as keyof typeof messages.gradingPage.testStatus
+                                    ] ?? t("common.unavailable")}
                                 </Badge>
                                 <span>
-                                    {copy.gradingPage.score}: {latestRun.score === null ? "—" : `${latestRun.score}%`}
+                                    {t("gradingPage.score")}: {latestRun.score === null ? "—" : `${latestRun.score}%`}
                                 </span>
                                 <time className="text-xs text-muted-foreground">
                                     {formatDate(latestRun.created_at, locale, offering.timezone)}
                                 </time>
                                 {latestRun.status === "system_failure" ? (
-                                    <span className="text-sm text-muted-foreground">{copy.gradingPage.failure}</span>
+                                    <span className="text-sm text-muted-foreground">{t("gradingPage.failure")}</span>
                                 ) : null}
                             </div>
                             {latestRun.public_result &&
                             typeof latestRun.public_result === "object" &&
                             Object.keys(latestRun.public_result as Record<string, unknown>).length ? (
                                 <CodeBlock size="sm">
-                                    <CodeBlockContent wrap className="max-h-64" aria-label={copy.gradingPage.testDetails}>
+                                    <CodeBlockContent wrap className="max-h-64" aria-label={t("gradingPage.testDetails")}>
                                         {JSON.stringify(latestRun.public_result, null, 2)}
                                     </CodeBlockContent>
                                 </CodeBlock>
@@ -214,7 +214,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.gradingPage.failure}</EmptyDescription>
+                                <EmptyDescription>{t("gradingPage.failure")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
@@ -223,12 +223,11 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                 {latestRun && latestRun.score !== null && submission.status === "completed" ? (
                     <section aria-labelledby="grade-heading" className="border-t border-border pt-6">
                         <h2 className="mb-4 text-base font-semibold" id="grade-heading">
-                            {copy.gradingPage.detail}
+                            {t("gradingPage.detail")}
                         </h2>
                         <GradeSubmissionForm
                             autoScore={latestRun.score}
                             autoWeight={task.auto_test_weight}
-                            copy={copy}
                             manualWeight={task.manual_weight}
                             passingScore={task.passing_score}
                             rubric={task.grading_rubric}
@@ -239,7 +238,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
 
                 <section aria-labelledby="history-heading" className="border-t border-border pt-6">
                     <h2 className="mb-3 text-base font-semibold" id="history-heading">
-                        {locale === "en" ? "Feedback history" : "反馈历史"}
+                        {t("gradingPage.feedbackHistory")}
                     </h2>
                     {grades.length ? (
                         <ol className="divide-y divide-border border-y border-border">
@@ -248,8 +247,8 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                                     <div className="flex flex-wrap justify-between gap-2">
                                         <span className="font-medium">
                                             {grade.decision === "passed"
-                                                ? copy.gradingPage.passed
-                                                : copy.gradingPage.needsRevision}{" "}
+                                                ? t("gradingPage.passed")
+                                                : t("gradingPage.needsRevision")}{" "}
                                             · {grade.score}%
                                         </span>
                                         <time className="text-xs text-muted-foreground">
@@ -259,7 +258,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                                     <p className="mt-2 text-sm leading-6 whitespace-pre-wrap">{grade.feedback}</p>
                                     {grade.reason ? (
                                         <p className="mt-2 text-sm text-muted-foreground">
-                                            {copy.gradingPage.reason}: {grade.reason}
+                                            {t("gradingPage.reason")}: {grade.reason}
                                         </p>
                                     ) : null}
                                 </li>
@@ -268,7 +267,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                                <EmptyDescription>{t("gradingPage.empty")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

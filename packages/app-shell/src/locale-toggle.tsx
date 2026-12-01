@@ -1,12 +1,13 @@
 "use client";
 
 import { Button } from "@zentrix/ui/components/button";
-import type { Locale } from "./locale";
-import { LOCALE_COOKIE } from "./locale";
+import { useLocale, useTranslations } from "next-intl";
+import { LOCALE_COOKIE, type Locale } from "./locale";
 
-export function LocaleToggle({ locale }: { locale: Locale }) {
-    const nextLocale = locale === "zh-CN" ? "en" : "zh-CN";
-    const label = locale === "zh-CN" ? "切换到 English" : "Switch to 简体中文";
+export function LocaleToggle() {
+    const t = useTranslations("Shell");
+    const locale = useLocale();
+    const nextLocale: Locale = locale === "zh-CN" ? "en" : "zh-CN";
 
     function changeLocale() {
         document.cookie = `${LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; SameSite=Lax`;
@@ -15,13 +16,13 @@ export function LocaleToggle({ locale }: { locale: Locale }) {
 
     return (
         <Button
-            aria-label={label}
+            aria-label={t("localeSwitch")}
             variant="outline"
             className="min-h-11 min-w-11"
             onClick={changeLocale}
-            title={label}
+            title={t("localeSwitch")}
             type="button">
-            {locale === "zh-CN" ? "EN" : "中文"}
+            {t("localeLabel")}
         </Button>
     );
 }

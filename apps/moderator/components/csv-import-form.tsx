@@ -6,11 +6,14 @@ import { Badge } from "@zentrix/ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/ui/components/button";
 import { Input } from "@zentrix/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
+import { useTranslations, useMessages } from "next-intl";
 import { useActionState, useMemo, useState } from "react";
 import { importAccountCsvAction, previewAccountCsvAction } from "@/app/actions/administration";
 import type { ImportState } from "@/app/actions/administration";
 
-export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages").messages)["zh-CN"] }) {
+export function CsvImportForm() {
+    const t = useTranslations();
+    const messages = useMessages();
     const [csvText, setCsvText] = useState("");
     const [preview, previewAction, previewPending] = useActionState(previewAccountCsvAction, {} as ImportState);
     const [result, importAction, importPending] = useActionState(importAccountCsvAction, {} as ImportState);
@@ -49,10 +52,10 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                 <TableCell className="px-3 py-2">
                     {row.error ? (
                         <Badge variant="destructive">
-                            {copy.users.rowErrors[row.error as keyof typeof copy.users.rowErrors] ?? copy.users.invalid}
+                            {messages.users.rowErrors[row.error as keyof typeof messages.users.rowErrors] ?? t("users.invalid")}
                         </Badge>
                     ) : (
-                        <Badge variant="default">{copy.users.valid}</Badge>
+                        <Badge variant="default">{t("users.valid")}</Badge>
                     )}
                 </TableCell>
             </TableRow>
@@ -68,7 +71,7 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                             className: "relative min-h-11 cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
                         })}
                         htmlFor="account-csv-file">
-                        {copy.users.chooseCsv}
+                        {t("users.chooseCsv")}
                     </FieldLabel>
                     <Input
                         accept=".csv,text/csv"
@@ -85,13 +88,13 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
             <form action={previewAction} className="flex flex-col gap-3">
                 <input name="csvText" type="hidden" value={csvText} />
                 <Button className="min-h-11 w-fit" disabled={previewPending || !csvText} type="submit">
-                    {previewPending ? copy.common.saving : copy.users.preview}
+                    {previewPending ? t("common.saving") : t("users.preview")}
                 </Button>
             </form>
             {preview.error ? (
                 <Alert variant="destructive" role="alert">
                     <AlertDescription>
-                        {copy.users.importErrors[preview.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
+                        {messages.users.importErrors[preview.error as keyof typeof messages.users.importErrors] ?? t("common.error")}
                     </AlertDescription>
                 </Alert>
             ) : null}
@@ -102,10 +105,10 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                             <TableHeader>
                                 <TableRow className="text-xs text-muted-foreground">
                                     <TableHead className="px-3 py-2">#</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.validation}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.username")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.displayName")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.role")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.validation")}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>{renderRows(preview.rows)}</TableBody>
@@ -113,7 +116,7 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                     </div>
                     {preview.rows.length > 200 ? (
                         <Alert variant="destructive" role="alert">
-                            <AlertDescription>{copy.users.batchLimit}</AlertDescription>
+                            <AlertDescription>{t("users.batchLimit")}</AlertDescription>
                         </Alert>
                     ) : null}
                     <form action={importAction}>
@@ -127,7 +130,7 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                                 preview.rows.length > 200
                             }
                             type="submit">
-                            {importPending ? copy.common.saving : copy.users.import} ({validRows.length})
+                            {importPending ? t("common.saving") : t("users.import")} ({validRows.length})
                         </Button>
                     </form>
                 </>
@@ -135,24 +138,24 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
             {result.error ? (
                 <Alert variant="destructive" role="alert">
                     <AlertDescription>
-                        {copy.users.importErrors[result.error as keyof typeof copy.users.importErrors] ?? copy.common.error}
+                        {messages.users.importErrors[result.error as keyof typeof messages.users.importErrors] ?? t("common.error")}
                     </AlertDescription>
                 </Alert>
             ) : null}
             {result.credentials?.length ? (
                 <section aria-labelledby="credentials-heading" className="flex flex-col gap-3 border-t border-border pt-4">
                     <h3 className="text-sm font-semibold" id="credentials-heading">
-                        {copy.users.createdCredentials} · {result.imported}
+                        {t("users.createdCredentials")} · {result.imported}
                     </h3>
-                    <p className="text-sm text-muted-foreground">{copy.users.credentialsWarning}</p>
+                    <p className="text-sm text-muted-foreground">{t("users.credentialsWarning")}</p>
                     <div className="overflow-x-auto border-y border-border">
                         <Table className="w-full min-w-[34rem] text-left text-sm">
                             <TableHeader>
                                 <TableRow className="text-xs text-muted-foreground">
-                                    <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
-                                    <TableHead className="px-3 py-2">{copy.users.temporaryPassword}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.username")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.displayName")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.role")}</TableHead>
+                                    <TableHead className="px-3 py-2">{t("users.temporaryPassword")}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -160,7 +163,7 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                                     <TableRow className="border-t border-border" key={row.username}>
                                         <TableCell className="px-3 py-2 font-mono text-xs">{row.username}</TableCell>
                                         <TableCell className="px-3 py-2">{row.displayName}</TableCell>
-                                        <TableCell className="px-3 py-2">{copy.users.roles[row.role]}</TableCell>
+                                        <TableCell className="px-3 py-2">{messages.users.roles[row.role as keyof typeof messages.users.roles]}</TableCell>
                                         <TableCell className="px-3 py-2 font-mono text-xs">{row.password}</TableCell>
                                     </TableRow>
                                 ))}
@@ -168,7 +171,7 @@ export function CsvImportForm({ copy }: { copy: (typeof import("@/lib/messages")
                         </Table>
                     </div>
                     <Button variant="outline" className="min-h-11 w-fit" onClick={downloadCredentials} type="button">
-                        {copy.users.download}
+                        {t("users.download")}
                     </Button>
                 </section>
             ) : null}

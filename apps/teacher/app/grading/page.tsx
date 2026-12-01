@@ -4,8 +4,7 @@ import { buttonVariants } from "@zentrix/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpenCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireTeacher } from "@/lib/teacher-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -31,13 +30,13 @@ function formatDate(value: string, locale: string, timezone: string) {
  */
 export default async function TeacherGradingPage() {
     const [{ supabase }, locale] = await Promise.all([requireTeacher(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.grading"), href: "/grading", icon: ClipboardCheck },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const { data: submissions, error } = await supabase
         .from("submission_snapshots")
@@ -74,15 +73,15 @@ export default async function TeacherGradingPage() {
         if (!feedback.has(item.submission_id)) feedback.set(item.submission_id, item.decision);
 
     return (
-        <WorkspaceShell activeHref="/grading" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/grading" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.gradingPage.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.gradingPage.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("gradingPage.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("gradingPage.subtitle")}</p>
                 </header>
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : rows.length ? (
                     <ul className="divide-y divide-border border-y border-border">
@@ -93,7 +92,7 @@ export default async function TeacherGradingPage() {
                             return (
                                 <li className="flex flex-wrap items-center justify-between gap-4 py-4" key={submission.id}>
                                     <div className="min-w-0">
-                                        <h2 className="font-medium">{task?.title ?? copy.gradingPage.submission}</h2>
+                                        <h2 className="font-medium">{task?.title ?? t("gradingPage.submission")}</h2>
                                         <p className="mt-1 text-sm text-muted-foreground">
                                             {profiles.get(submission.student_id) ?? "—"} · {offering?.name ?? "—"}
                                         </p>
@@ -105,16 +104,16 @@ export default async function TeacherGradingPage() {
                                         {decision ? (
                                             <Badge variant={decision === "passed" ? "default" : "destructive"}>
                                                 {decision === "passed"
-                                                    ? copy.gradingPage.passed
-                                                    : copy.gradingPage.needsRevision}
+                                                    ? t("gradingPage.passed")
+                                                    : t("gradingPage.needsRevision")}
                                             </Badge>
                                         ) : (
-                                            <Badge variant="secondary">{locale === "en" ? "Needs review" : "待审核"}</Badge>
+                                            <Badge variant="secondary">{t("gradingPage.needsReview")}</Badge>
                                         )}
                                         <a
                                             className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/grading/${submission.id}`}>
-                                            {copy.gradingPage.open}
+                                            {t("gradingPage.open")}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     </div>
@@ -125,7 +124,7 @@ export default async function TeacherGradingPage() {
                 ) : (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.gradingPage.empty}</EmptyDescription>
+                            <EmptyDescription>{t("gradingPage.empty")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}

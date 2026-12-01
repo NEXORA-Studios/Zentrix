@@ -4,8 +4,7 @@ import { buttonVariants } from "@zentrix/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, GraduationCap } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireStudent } from "@/lib/student-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -33,12 +32,12 @@ function formatDate(value: string, locale: string, timezone: string) {
  */
 export default async function StudentHome() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
-    const copy = messages[locale];
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: GraduationCap },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpen },
-        { label: copy.nav.classes, href: "/classes", icon: ClipboardCheck },
-        { label: copy.nav.profile, href: "/profile", icon: CheckCircle2 },
+        { label: t("nav.home"), href: "/", icon: GraduationCap },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpen },
+        { label: t("nav.classes"), href: "/classes", icon: ClipboardCheck },
+        { label: t("nav.profile"), href: "/profile", icon: CheckCircle2 },
     ];
 
     const { data: offerings, error: offeringsError } = await supabase
@@ -50,9 +49,9 @@ export default async function StudentHome() {
 
     if (offeringsError) {
         return (
-            <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.common.error}</AlertDescription>
+                    <AlertDescription>{t("common.error")}</AlertDescription>
                 </Alert>
             </WorkspaceShell>
         );
@@ -120,14 +119,14 @@ export default async function StudentHome() {
     const offeringNames = new Map((classNameResult.data ?? []).map((offering) => [offering.id, offering.name]));
 
     return (
-        <WorkspaceShell activeHref="/" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
                     <p className="text-sm font-medium text-muted-foreground">
-                        {locale === "en" ? `Welcome, ${profile.display_name}` : `你好，${profile.display_name}`}
+                        {t("home.welcome", { name: profile.display_name })}
                     </p>
-                    <h1 className="text-2xl font-semibold">{copy.home.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.home.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("home.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("home.subtitle")}</p>
                 </header>
 
                 {courseOfferings.length === 0 ? (
@@ -136,11 +135,11 @@ export default async function StudentHome() {
                             <GraduationCap aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
                             <div>
                                 <h2 className="font-semibold" id="empty-courses">
-                                    {copy.home.noCourses}
+                                    {t("home.noCourses")}
                                 </h2>
                                 <Empty>
                                     <EmptyHeader>
-                                        <EmptyDescription>{copy.home.noCoursesBody}</EmptyDescription>
+                                        <EmptyDescription>{t("home.noCoursesBody")}</EmptyDescription>
                                     </EmptyHeader>
                                 </Empty>
                             </div>
@@ -153,7 +152,7 @@ export default async function StudentHome() {
                         <div className="mb-3 flex items-center gap-2">
                             <BookOpen aria-hidden="true" className="size-4 text-muted-foreground" />
                             <h2 className="text-base font-semibold" id="courses-heading">
-                                {copy.home.myCourses}
+                                {t("home.myCourses")}
                             </h2>
                         </div>
                         {courseOfferings.length ? (
@@ -179,7 +178,7 @@ export default async function StudentHome() {
                                                         {classInfo?.name ?? offering.name}
                                                     </p>
                                                     <p className="mt-1 text-xs text-muted-foreground">
-                                                        {completed}/{requiredLessons.length} {copy.home.completed} · v
+                                                        {completed}/{requiredLessons.length} {t("home.completed")} · v
                                                         {version?.version_number}
                                                     </p>
                                                 </div>
@@ -189,7 +188,7 @@ export default async function StudentHome() {
                                                         className: "min-h-10 shrink-0",
                                                     })}
                                                     href={`/courses/${offering.id}`}>
-                                                    {copy.home.viewCourse}
+                                                    {t("home.viewCourse")}
                                                     <ArrowRight aria-hidden="true" className="size-4" />
                                                 </a>
                                             </div>
@@ -201,7 +200,7 @@ export default async function StudentHome() {
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.courses.empty}</EmptyDescription>
+                                    <EmptyDescription>{t("courses.empty")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}
@@ -211,7 +210,7 @@ export default async function StudentHome() {
                         <div className="mb-3 flex items-center gap-2">
                             <CalendarClock aria-hidden="true" className="size-4 text-muted-foreground" />
                             <h2 className="text-base font-semibold" id="tasks-heading">
-                                {copy.home.upcoming}
+                                {t("home.upcoming")}
                             </h2>
                         </div>
                         {visibleTasks.length ? (
@@ -226,7 +225,7 @@ export default async function StudentHome() {
                                         </div>
                                         {task.due_at ? (
                                             <time className="text-xs text-muted-foreground">
-                                                {copy.home.due}: {formatDate(task.due_at, locale, offering?.timezone ?? "UTC")}
+                                                {t("home.due")}: {formatDate(task.due_at, locale, offering?.timezone ?? "UTC")}
                                             </time>
                                         ) : null}
                                     </li>
@@ -235,7 +234,7 @@ export default async function StudentHome() {
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyDescription>{copy.home.noTasks}</EmptyDescription>
+                                    <EmptyDescription>{t("home.noTasks")}</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}
@@ -246,7 +245,7 @@ export default async function StudentHome() {
                     <div className="mb-3 flex items-center gap-2">
                         <CheckCircle2 aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="feedback-heading">
-                            {copy.home.feedback}
+                            {t("home.feedback")}
                         </h2>
                     </div>
                     {feedbackResult.data?.length ? (
@@ -257,7 +256,7 @@ export default async function StudentHome() {
                                 return (
                                     <li className="flex flex-wrap items-center justify-between gap-3 py-3.5" key={item.id}>
                                         <div className="min-w-0">
-                                            <p className="font-medium">{task?.title ?? copy.task.workspace}</p>
+                                            <p className="font-medium">{task?.title ?? t("task.workspace")}</p>
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {offeringNames.get(submission?.offering_id ?? "")}
                                             </p>
@@ -272,7 +271,7 @@ export default async function StudentHome() {
                                                     ? `/courses/${submission.offering_id}/tasks/${task.slug}`
                                                     : "/courses"
                                             }>
-                                            {copy.home.readFeedback}
+                                            {t("home.readFeedback")}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     </li>
@@ -282,7 +281,7 @@ export default async function StudentHome() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.home.noFeedback}</EmptyDescription>
+                                <EmptyDescription>{t("home.noFeedback")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { LocaleToggle, ThemeToggle } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getTranslations } from "next-intl/server";
 import { requireStudentPasswordChange } from "@/lib/student-session";
 import { ChangePasswordForm } from "@/components/change-password-form";
 
@@ -13,8 +12,7 @@ import { ChangePasswordForm } from "@/components/change-password-form";
  */
 export default async function ChangePasswordPage() {
     await requireStudentPasswordChange();
-    const locale = await getLocale();
-    const copy = messages[locale].changePassword;
+    const t = await getTranslations("changePassword");
 
     return (
         <main className="min-h-dvh bg-background text-foreground">
@@ -31,8 +29,8 @@ export default async function ChangePasswordPage() {
                     <span className="text-sm font-bold">ZENTRIX</span>
                 </a>
                 <div className="flex items-center gap-2">
-                    <ThemeToggle locale={locale} />
-                    <LocaleToggle locale={locale} />
+                    <ThemeToggle />
+                    <LocaleToggle />
                 </div>
             </header>
             <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-lg items-center px-5 py-10">
@@ -42,13 +40,13 @@ export default async function ChangePasswordPage() {
                     <CardHeader>
                         <CardTitle>
                             <h1 className="text-xl font-semibold" id="password-title">
-                                {copy.title}
+                                {t("title")}
                             </h1>
                         </CardTitle>
-                        <CardDescription>{copy.subtitle}</CardDescription>
+                        <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChangePasswordForm copy={copy} />
+                        <ChangePasswordForm />
                     </CardContent>
                 </Card>
             </div>

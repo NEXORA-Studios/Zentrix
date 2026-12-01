@@ -5,8 +5,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/emp
 import { BookOpenCheck, ChevronRight, CircleSlash, GraduationCap, LayoutDashboard, Settings2, UsersRound } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { CourseStatusForm, OfferingStatusForm } from "@/components/course-actions";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 
 function one<T>(value: T | T[] | null | undefined): T | null {
@@ -41,13 +40,14 @@ type Offering = {
  */
 export default async function AdminCoursesPage() {
     const [{ admin }, locale] = await Promise.all([requireAdmin(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.runtime"), href: "/runtime", icon: GraduationCap },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const [{ data: versionsData, error: versionError }, { data: coursesData, error: courseError }, { data: offeringsData }] =
         await Promise.all([
@@ -79,21 +79,21 @@ export default async function AdminCoursesPage() {
     const pending = versions.filter((version) => version.status === "in_review");
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.courses.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.courses.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("courses.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("courses.subtitle")}</p>
                 </header>
                 {versionError || courseError ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
                 <section aria-labelledby="review-queue">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="text-base font-semibold" id="review-queue">
-                            {copy.courses.reviewQueue}
+                            {t("courses.reviewQueue")}
                         </h2>
                         <span className="text-sm text-muted-foreground tabular-nums">{pending.length}</span>
                     </div>
@@ -107,7 +107,7 @@ export default async function AdminCoursesPage() {
                                         <div className="min-w-0">
                                             <h3 className="font-semibold">{course?.title ?? version.title}</h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {version.title} · v{version.version_number} · {copy.courses.owner}:{" "}
+                                                {version.title} · v{version.version_number} · {t("courses.owner")}:{" "}
                                                 {editor?.display_name ?? editor?.username ?? "—"}
                                             </p>
                                             <time className="mt-1 block text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export default async function AdminCoursesPage() {
                                         <a
                                             className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                             href={`/courses/${version.id}`}>
-                                            {copy.courses.inspect}
+                                            {t("courses.inspect")}
                                             <ChevronRight aria-hidden="true" className="size-4" />
                                         </a>
                                     </li>
@@ -130,7 +130,7 @@ export default async function AdminCoursesPage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.courses.noReview}</EmptyDescription>
+                                <EmptyDescription>{t("courses.noReview")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
@@ -140,7 +140,7 @@ export default async function AdminCoursesPage() {
                     <div className="mb-3 flex items-center gap-2">
                         <BookOpenCheck aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="published-courses">
-                            {copy.courses.title}
+                            {t("courses.title")}
                         </h2>
                     </div>
                     {courses.length ? (
@@ -157,8 +157,8 @@ export default async function AdminCoursesPage() {
                                                 <h3 className="font-semibold">{course.title}</h3>
                                                 <p className="mt-1 text-sm text-muted-foreground">
                                                     {course.slug} · {courseVersions.length}{" "}
-                                                    {locale === "en" ? "versions" : "个版本"} · {relatedOfferings.length}{" "}
-                                                    {copy.courses.offerings}
+                                                    {t("courses.versions")} · {relatedOfferings.length}{" "}
+                                                    {t("courses.offerings")}
                                                 </p>
                                             </div>
                                             <Badge
@@ -169,10 +169,10 @@ export default async function AdminCoursesPage() {
                                                           ? "destructive"
                                                           : "secondary"
                                                 }>
-                                                {copy.common[course.status as keyof typeof copy.common] ?? course.status}
+                                                {messages.common[course.status as keyof typeof messages.common] ?? course.status}
                                             </Badge>
                                         </div>
-                                        <CourseStatusForm copy={copy} courseId={course.id} currentStatus={course.status} />
+                                        <CourseStatusForm courseId={course.id} currentStatus={course.status} />
                                         <div className="mt-3 divide-y divide-border">
                                             {relatedOfferings.map((offering) => {
                                                 const classInfo = one(offering.classes);
@@ -195,11 +195,10 @@ export default async function AdminCoursesPage() {
                                                                 variant={
                                                                     offering.status === "active" ? "default" : "destructive"
                                                                 }>
-                                                                {copy.common[offering.status as keyof typeof copy.common] ??
+                                                                {messages.common[offering.status as keyof typeof messages.common] ??
                                                                     offering.status}
                                                             </Badge>
                                                             <OfferingStatusForm
-                                                                copy={copy}
                                                                 currentStatus={offering.status}
                                                                 offeringId={offering.id}
                                                             />
@@ -215,7 +214,7 @@ export default async function AdminCoursesPage() {
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.courses.noCourses}</EmptyDescription>
+                                <EmptyDescription>{t("courses.noCourses")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

@@ -13,8 +13,7 @@ import { CreateClassForm } from "@/components/create-class-form";
 import { CsvImportForm } from "@/components/csv-import-form";
 import { MembershipForm } from "@/components/membership-form";
 import { ResetPasswordForm } from "@/components/reset-password-form";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 
 type Profile = {
@@ -37,14 +36,15 @@ type ClassTeacher = { class_id: string; teacher_id: string };
  */
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
     const [{ admin }, locale, params] = await Promise.all([requireAdmin(), getLocale(), searchParams]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const query = (params.q ?? "").trim().slice(0, 80);
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: ShieldCheck },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: GraduationCap },
-        { label: copy.nav.runtime, href: "/runtime", icon: CircleUserRound },
-        { label: copy.nav.settings, href: "/settings", icon: CircleUserRound },
+        { label: t("nav.overview"), href: "/", icon: ShieldCheck },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: GraduationCap },
+        { label: t("nav.runtime"), href: "/runtime", icon: CircleUserRound },
+        { label: t("nav.settings"), href: "/settings", icon: CircleUserRound },
     ];
 
     let profileQuery = admin
@@ -85,36 +85,36 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     const error = profilesError || classesError;
 
     return (
-        <WorkspaceShell activeHref="/users" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/users" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <h1 className="text-2xl font-semibold">{copy.users.title}</h1>
-                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.users.subtitle}</p>
+                        <h1 className="text-2xl font-semibold">{t("users.title")}</h1>
+                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("users.subtitle")}</p>
                     </div>
                     <form action="/users" className="relative w-full sm:w-72">
                         <FieldGroup className="min-h-11 flex-row items-end gap-2">
                             <Field className="min-w-0 flex-1">
                                 <FieldLabel className="sr-only" htmlFor="admin-search">
-                                    {copy.users.username}
+                                    {t("users.username")}
                                 </FieldLabel>
                                 <Input
                                     className="min-h-11 min-w-0"
                                     defaultValue={query}
                                     id="admin-search"
                                     name="q"
-                                    placeholder={copy.users.username}
+                                    placeholder={t("users.username")}
                                 />
                             </Field>
                             <Button variant="outline" className="min-h-11" type="submit">
-                                {locale === "en" ? "Search" : "搜索"}
+                                {t("users.search")}
                             </Button>
                         </FieldGroup>
                     </form>
                 </header>
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
 
@@ -122,7 +122,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     <div className="mb-3 flex items-center gap-2">
                         <CircleUserRound aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="account-list-heading">
-                            {copy.users.accounts}
+                            {t("users.accounts")}
                         </h2>
                     </div>
                     {profiles.length ? (
@@ -130,11 +130,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                             <Table className="w-full min-w-[54rem] text-left text-sm">
                                 <TableHeader>
                                     <TableRow className="text-xs text-muted-foreground">
-                                        <TableHead className="px-3 py-2">{copy.users.username}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.users.displayName}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.users.role}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.users.status}</TableHead>
-                                        <TableHead className="px-3 py-2">{copy.users.created}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("users.username")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("users.displayName")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("users.role")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("users.status")}</TableHead>
+                                        <TableHead className="px-3 py-2">{t("users.created")}</TableHead>
                                         <TableHead className="px-3 py-2" />
                                     </TableRow>
                                 </TableHeader>
@@ -146,11 +146,13 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                             </TableCell>
                                             <TableCell className="px-3 py-3 font-medium">{person.display_name}</TableCell>
                                             <TableCell className="px-3 py-3">
-                                                {person.role === "admin" ? copy.role : copy.users.roles[person.role]}
+                                                {person.role === "admin"
+                                                    ? t("role")
+                                                    : messages.users.roles[person.role as keyof typeof messages.users.roles]}
                                             </TableCell>
                                             <TableCell className="px-3 py-3">
                                                 <Badge variant={person.status === "active" ? "default" : "secondary"}>
-                                                    {person.status === "active" ? copy.common.active : copy.common.disabled}
+                                                    {person.status === "active" ? t("common.active") : t("common.disabled")}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="px-3 py-3 text-xs text-muted-foreground">
@@ -164,15 +166,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                                 <div className="flex min-w-48 flex-col gap-2">
                                                     {person.role !== "admin" ? (
                                                         <>
-                                                            <ResetPasswordForm copy={copy} userId={person.user_id} />
+                                                            <ResetPasswordForm userId={person.user_id} />
                                                             <AccountStatusForm
-                                                                copy={copy}
                                                                 isActive={person.status === "active"}
                                                                 userId={person.user_id}
                                                             />
                                                         </>
                                                     ) : (
-                                                        <span className="text-xs text-muted-foreground">{copy.role}</span>
+                                                        <span className="text-xs text-muted-foreground">{t("role")}</span>
                                                     )}
                                                 </div>
                                             </TableCell>
@@ -184,7 +185,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     ) : !error ? (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.users.noUsers}</EmptyDescription>
+                                <EmptyDescription>{t("users.noUsers")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     ) : null}
@@ -194,22 +195,21 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     <div className="mb-2 flex items-center gap-2">
                         <UsersRound aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="bulk-import-heading">
-                            {copy.users.csvTitle}
+                            {t("users.csvTitle")}
                         </h2>
                     </div>
-                    <p className="mb-4 text-sm leading-6 text-muted-foreground">{copy.users.csvHint}</p>
-                    <CsvImportForm copy={copy} />
+                    <p className="mb-4 text-sm leading-6 text-muted-foreground">{t("users.csvHint")}</p>
+                    <CsvImportForm />
                 </section>
 
                 <section aria-labelledby="classes-heading" className="border-t border-border pt-6">
                     <div className="mb-3 flex items-center gap-2">
                         <GraduationCap aria-hidden="true" className="size-4 text-muted-foreground" />
                         <h2 className="text-base font-semibold" id="classes-heading">
-                            {copy.users.classes}
+                            {t("users.classes")}
                         </h2>
                     </div>
                     <CreateClassForm
-                        copy={copy}
                         timezones={[
                             "Asia/Shanghai",
                             "Asia/Hong_Kong",
@@ -238,13 +238,12 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                                                 </span>
                                             </span>
                                             <span className="text-sm text-muted-foreground">
-                                                {currentStudents.length} {copy.users.assignStudent}
+                                                {currentStudents.length} {t("users.assignStudent")}
                                             </span>
                                         </CollapsibleTrigger>
                                         <CollapsibleContent keepMounted>
                                             <MembershipForm
                                                 classId={classInfo.id}
-                                                copy={copy}
                                                 currentStudentIds={currentStudents}
                                                 currentTeacherIds={currentTeachers}
                                                 students={students}
@@ -258,7 +257,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.users.noClasses}</EmptyDescription>
+                                <EmptyDescription>{t("users.noClasses")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}

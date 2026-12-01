@@ -1,8 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { LocaleToggle, ThemeToggle } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getTranslations } from "next-intl/server";
 import { LoginForm } from "@/components/login-form";
 
 /**
@@ -12,10 +11,9 @@ import { LoginForm } from "@/components/login-form";
  * `;
  */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-    const locale = await getLocale();
-    const copy = messages[locale].login;
+    const t = await getTranslations("login");
     const params = await searchParams;
-    const startupError = params.status === "unavailable" ? copy.errors.unavailable : null;
+    const startupError = params.status === "unavailable" ? t("errors.unavailable") : null;
 
     return (
         <main className="min-h-dvh bg-background text-foreground">
@@ -32,21 +30,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                     <span className="text-sm font-bold">ZENTRIX</span>
                 </a>
                 <div className="flex items-center gap-2">
-                    <ThemeToggle locale={locale} />
-                    <LocaleToggle locale={locale} />
+                    <ThemeToggle />
+                    <LocaleToggle />
                 </div>
             </header>
             <div className="mx-auto grid min-h-[calc(100dvh-4rem)] w-full max-w-6xl items-center gap-10 px-5 py-10 md:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)] md:px-10">
                 <section className="hidden max-w-xl md:block">
                     <p className="text-sm font-semibold text-primary">ZENTRIX</p>
-                    <h2 className="mt-3 text-3xl leading-tight font-semibold">
-                        {locale === "en" ? "A focused space for learning and practice." : "专注学习与实践的工作空间。"}
-                    </h2>
-                    <p className="mt-4 max-w-lg leading-7 text-muted-foreground">
-                        {locale === "en"
-                            ? "Sign in with the account provided by your training program."
-                            : "请使用培训班管理员为你分配的账号登录。"}
-                    </p>
+                    <h2 className="mt-3 text-3xl leading-tight font-semibold">{t("tagline")}</h2>
+                    <p className="mt-4 max-w-lg leading-7 text-muted-foreground">{t("description")}</p>
                 </section>
                 <Card
                     aria-labelledby="login-title"
@@ -54,10 +46,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                     <CardHeader>
                         <CardTitle>
                             <h1 className="text-xl font-semibold" id="login-title">
-                                {copy.title}
+                                {t("title")}
                             </h1>
                         </CardTitle>
-                        <CardDescription>{copy.subtitle}</CardDescription>
+                        <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
                         {startupError ? (
@@ -65,7 +57,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                                 <AlertDescription>{startupError}</AlertDescription>
                             </Alert>
                         ) : null}
-                        <LoginForm copy={copy} />
+                        <LoginForm />
                     </CardContent>
                 </Card>
             </div>

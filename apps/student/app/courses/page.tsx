@@ -4,8 +4,7 @@ import { buttonVariants } from "@zentrix/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader } from "@zentrix/ui/components/empty";
 import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
-import { getLocale } from "@/lib/i18n";
-import { messages } from "@/lib/messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireStudent } from "@/lib/student-session";
 
 function one<T>(relation: T | T[] | null | undefined): T | null {
@@ -21,12 +20,12 @@ function one<T>(relation: T | T[] | null | undefined): T | null {
  */
 export default async function StudentCoursesPage() {
     const [{ supabase, profile }, locale] = await Promise.all([requireStudent(), getLocale()]);
-    const copy = messages[locale];
+    const t = await getTranslations();
     const nav = [
-        { label: copy.nav.home, href: "/", icon: GraduationCap },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpen },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.profile, href: "/profile", icon: GraduationCap },
+        { label: t("nav.home"), href: "/", icon: GraduationCap },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpen },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.profile"), href: "/profile", icon: GraduationCap },
     ];
 
     const { data: offerings, error } = await supabase
@@ -38,9 +37,9 @@ export default async function StudentCoursesPage() {
 
     if (error) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.common.error}</AlertDescription>
+                    <AlertDescription>{t("common.error")}</AlertDescription>
                 </Alert>
             </WorkspaceShell>
         );
@@ -69,11 +68,11 @@ export default async function StudentCoursesPage() {
     );
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{copy.courses.title}</h1>
-                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.courses.subtitle}</p>
+                    <h1 className="text-2xl font-semibold">{t("courses.title")}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("courses.subtitle")}</p>
                 </header>
                 {items.length ? (
                     <ul className="divide-y divide-border border-y border-border">
@@ -98,14 +97,14 @@ export default async function StudentCoursesPage() {
                                                     {classInfo?.name ?? item.name} · v{version?.version_number}
                                                 </p>
                                                 <p className="mt-1 text-sm text-muted-foreground">
-                                                    {done}/{required.length} {copy.home.completed}
+                                                    {done}/{required.length} {t("home.completed")}
                                                 </p>
                                             </div>
                                         </div>
                                         <a
                                             className={buttonVariants({ variant: "default", className: "min-h-11" })}
                                             href={`/courses/${item.id}`}>
-                                            {copy.courses.open}
+                                            {t("courses.open")}
                                             <ArrowRight aria-hidden="true" className="size-4" />
                                         </a>
                                     </div>
@@ -117,7 +116,7 @@ export default async function StudentCoursesPage() {
                 ) : (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.courses.empty}</EmptyDescription>
+                            <EmptyDescription>{t("courses.empty")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}

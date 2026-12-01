@@ -7,27 +7,19 @@ import { Input } from "@zentrix/ui/components/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@zentrix/ui/components/input-group";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Eye, EyeOff, LogIn } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
-import { loginAction, type LoginState } from "@/app/actions/auth";
+import { loginAction } from "@/app/actions/auth";
 
-type Copy = {
-    username: string;
-    password: string;
-    submit: string;
-    pending: string;
-    showPassword: string;
-    hidePassword: string;
-    errors: Record<NonNullable<LoginState["errorCode"]>, string>;
-};
-
-export function LoginForm({ copy }: { copy: Copy }) {
+export function LoginForm() {
+    const t = useTranslations("login");
     const [state, action, pending] = useActionState(loginAction, {});
     const [visible, setVisible] = useState(false);
     return (
         <form action={action}>
             <FieldGroup className="gap-5">
                 <Field>
-                    <FieldLabel htmlFor="username">{copy.username}</FieldLabel>
+                    <FieldLabel htmlFor="username">{t("username")}</FieldLabel>
                     <Input
                         autoCapitalize="none"
                         autoComplete="username"
@@ -40,7 +32,7 @@ export function LoginForm({ copy }: { copy: Copy }) {
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor="password">{copy.password}</FieldLabel>
+                    <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
                     <InputGroup className="min-h-11">
                         <InputGroupInput
                             autoComplete="current-password"
@@ -54,7 +46,7 @@ export function LoginForm({ copy }: { copy: Copy }) {
                             <InputGroupButton
                                 size="icon-sm"
                                 className="min-h-10 min-w-10"
-                                aria-label={visible ? copy.hidePassword : copy.showPassword}
+                                aria-label={visible ? t("hidePassword") : t("showPassword")}
                                 onClick={() => setVisible((value) => !value)}
                                 type="button">
                                 {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
@@ -64,7 +56,7 @@ export function LoginForm({ copy }: { copy: Copy }) {
                 </Field>
                 {state.errorCode ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.errors[state.errorCode]}</AlertDescription>
+                        <AlertDescription>{t(`errors.${state.errorCode}`)}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Button className="min-h-11" disabled={pending} type="submit">
@@ -73,7 +65,7 @@ export function LoginForm({ copy }: { copy: Copy }) {
                     ) : (
                         <LogIn data-icon="inline-start" aria-hidden="true" />
                     )}
-                    {pending ? copy.pending : copy.submit}
+                    {pending ? t("pending") : t("submit")}
                 </Button>
             </FieldGroup>
         </form>

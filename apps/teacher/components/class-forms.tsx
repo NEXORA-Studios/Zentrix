@@ -8,26 +8,24 @@ import { NativeSelect, NativeSelectOption } from "@zentrix/ui/components/native-
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Plus, Save } from "lucide-react";
 import { useActionState, useState } from "react";
+import { useTranslations } from "next-intl";
 import { createOfferingAction, saveOfferingRulesAction, type TeacherMutationState } from "@/app/actions/teaching";
-import { messages } from "@/lib/messages";
 
 type VersionOption = { id: string; title: string; courseTitle: string; versionNumber: number };
 type LessonRule = { lessonId: string; slug: string; title: string; opensAt: string | null };
 type TaskRule = { taskId: string; slug: string; title: string; availableFrom: string | null; dueAt: string | null };
 
-type Copy = (typeof messages)["zh-CN"];
-
-function notice(state: TeacherMutationState, copy: Copy) {
+function notice(state: TeacherMutationState, t: (key: "common.saved" | "common.saveFailed") => string) {
     if (state.status === "saved")
         return (
             <Alert role="status" aria-live="polite">
-                <AlertDescription>{copy.common.saved}</AlertDescription>
+                <AlertDescription>{t("common.saved")}</AlertDescription>
             </Alert>
         );
     if (state.status === "error")
         return (
             <Alert variant="destructive" role="alert">
-                <AlertDescription>{copy.common.saveFailed}</AlertDescription>
+                <AlertDescription>{t("common.saveFailed")}</AlertDescription>
             </Alert>
         );
     return null;
@@ -37,24 +35,23 @@ export function CreateOfferingForm({
     classId,
     timezone,
     versions,
-    copy,
 }: {
     classId: string;
     timezone: string;
     versions: VersionOption[];
-    copy: Copy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(createOfferingAction, {});
     return (
         <form action={action}>
             <FieldGroup className="grid gap-3 border-t border-border py-4 sm:grid-cols-[minmax(10rem,1fr)_minmax(12rem,1fr)_auto] sm:items-end">
                 <input name="classId" type="hidden" value={classId} />
                 <Field>
-                    <FieldLabel htmlFor={`offering-name-${classId}`}>{copy.classesPage.offeringName}</FieldLabel>
+                    <FieldLabel htmlFor={`offering-name-${classId}`}>{t("classesPage.offeringName")}</FieldLabel>
                     <Input className="min-h-11" id={`offering-name-${classId}`} maxLength={180} name="name" required />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`offering-version-${classId}`}>{copy.classesPage.courseVersion}</FieldLabel>
+                    <FieldLabel htmlFor={`offering-version-${classId}`}>{t("classesPage.courseVersion")}</FieldLabel>
                     <NativeSelect
                         className="w-full [&>select]:min-h-11"
                         defaultValue=""
@@ -62,7 +59,7 @@ export function CreateOfferingForm({
                         name="versionId"
                         required>
                         <NativeSelectOption disabled value="">
-                            {copy.classesPage.courseVersion}
+                            {t("classesPage.courseVersion")}
                         </NativeSelectOption>
                         {versions.map((version) => (
                             <NativeSelectOption key={version.id} value={version.id}>
@@ -78,9 +75,9 @@ export function CreateOfferingForm({
                     ) : (
                         <Plus aria-hidden="true" data-icon="inline-start" />
                     )}
-                    {pending ? copy.common.saving : copy.classesPage.create}
+                    {pending ? t("common.saving") : t("classesPage.create")}
                 </Button>
-                <div className="sm:col-span-3">{notice(state, copy)}</div>
+                <div className="sm:col-span-3">{notice(state, t)}</div>
             </FieldGroup>
         </form>
     );
@@ -135,14 +132,13 @@ export function OfferingRulesForm({
     lessons,
     tasks,
     timezone,
-    copy,
 }: {
     offeringId: string;
     lessons: LessonRule[];
     tasks: TaskRule[];
     timezone: string;
-    copy: Copy;
 }) {
+    const t = useTranslations();
     const [state, action, pending] = useActionState(saveOfferingRulesAction, {});
     const [lessonValues, setLessonValues] = useState(() =>
         Object.fromEntries(lessons.map((lesson) => [lesson.lessonId, toLocalInput(lesson.opensAt, timezone)]))
@@ -172,11 +168,11 @@ export function OfferingRulesForm({
                 <input name="lessonRules" type="hidden" value={JSON.stringify(lessonRules)} />
                 <input name="taskRules" type="hidden" value={JSON.stringify(taskRules)} />
                 <p className="text-xs text-muted-foreground">
-                    {copy.classesPage.timezone}: {timezone}
+                    {t("classesPage.timezone")}: {timezone}
                 </p>
                 {lessons.length ? (
                     <FieldSet className="flex flex-col">
-                        <FieldLegend className="mb-2 text-sm font-semibold">{copy.coursesPage.lessons}</FieldLegend>
+                        <FieldLegend className="mb-2 text-sm font-semibold">{t("coursesPage.lessons")}</FieldLegend>
                         {lessons.map((lesson) => (
                             <Field
                                 className="grid gap-2 border-t border-border py-3 text-sm sm:grid-cols-[minmax(10rem,1fr)_minmax(12rem,18rem)] sm:items-center"
@@ -187,7 +183,7 @@ export function OfferingRulesForm({
                                 </div>
                                 <Field>
                                     <FieldLabel htmlFor={`lesson-open-${lesson.lessonId}`}>
-                                        {copy.classesPage.openAt}
+                                        {t("classesPage.openAt")}
                                     </FieldLabel>
                                     <Input
                                         className="min-h-10"
@@ -208,7 +204,7 @@ export function OfferingRulesForm({
                 ) : null}
                 {tasks.length ? (
                     <FieldSet className="flex flex-col">
-                        <FieldLegend className="mb-2 text-sm font-semibold">{copy.coursesPage.tasks}</FieldLegend>
+                        <FieldLegend className="mb-2 text-sm font-semibold">{t("coursesPage.tasks")}</FieldLegend>
                         {tasks.map((task) => (
                             <div
                                 className="grid gap-3 border-t border-border py-3 sm:grid-cols-[minmax(10rem,1fr)_repeat(2,minmax(11rem,1fr))] sm:items-center"
@@ -218,7 +214,7 @@ export function OfferingRulesForm({
                                     <span className="ml-2 text-xs text-muted-foreground">{task.slug}</span>
                                 </span>
                                 <Field>
-                                    <FieldLabel htmlFor={`task-open-${task.taskId}`}>{copy.classesPage.openAt}</FieldLabel>
+                                    <FieldLabel htmlFor={`task-open-${task.taskId}`}>{t("classesPage.openAt")}</FieldLabel>
                                     <Input
                                         className="min-h-10"
                                         id={`task-open-${task.taskId}`}
@@ -233,7 +229,7 @@ export function OfferingRulesForm({
                                     />
                                 </Field>
                                 <Field>
-                                    <FieldLabel htmlFor={`task-due-${task.taskId}`}>{copy.classesPage.taskDue}</FieldLabel>
+                                    <FieldLabel htmlFor={`task-due-${task.taskId}`}>{t("classesPage.taskDue")}</FieldLabel>
                                     <Input
                                         className="min-h-10"
                                         id={`task-due-${task.taskId}`}
@@ -258,9 +254,9 @@ export function OfferingRulesForm({
                         ) : (
                             <Save aria-hidden="true" data-icon="inline-start" />
                         )}
-                        {pending ? copy.common.saving : copy.classesPage.saveRules}
+                        {pending ? t("common.saving") : t("classesPage.saveRules")}
                     </Button>
-                    {notice(state, copy)}
+                    {notice(state, t)}
                 </div>
             </FieldGroup>
         </form>

@@ -2,9 +2,9 @@
 
 import { Button } from "@zentrix/ui/components/button";
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { useSyncExternalStore, type ReactNode } from "react";
-import type { Locale } from "./locale";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     return (
@@ -16,7 +16,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 const subscribeToHydration = () => () => {};
 
-export function ThemeToggle({ locale }: { locale: Locale }) {
+export function ThemeToggle() {
+    const t = useTranslations("Shell");
     const { resolvedTheme, setTheme } = useTheme();
     const hydrated = useSyncExternalStore(
         subscribeToHydration,
@@ -24,14 +25,7 @@ export function ThemeToggle({ locale }: { locale: Locale }) {
         () => false
     );
     const isDark = hydrated && resolvedTheme === "dark";
-    const label =
-        locale === "en"
-            ? isDark
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-            : isDark
-              ? "切换亮色主题"
-              : "切换暗色主题";
+    const label = isDark ? t("themeToLight") : t("themeToDark");
 
     return (
         <Button

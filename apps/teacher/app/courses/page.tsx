@@ -8,8 +8,7 @@ import { Textarea } from "@zentrix/ui/components/textarea";
 import { BookOpenText, CirclePlus, GraduationCap, ClipboardCheck, LayoutDashboard, Settings2 } from "lucide-react";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { createCourseAction } from "@/app/actions/courses";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getMessages, getTranslations } from "next-intl/server";
 import { requireTeacher } from "@/lib/teacher-session";
 
 /**
@@ -19,14 +18,15 @@ import { requireTeacher } from "@/lib/teacher-session";
  * `;
  */
 export default async function TeacherCoursesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-    const [{ supabase }, locale, params] = await Promise.all([requireTeacher(), getLocale(), searchParams]);
-    const copy = getMessages(locale);
+    const [{ supabase }, params] = await Promise.all([requireTeacher(), searchParams]);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenText },
-        { label: copy.nav.classes, href: "/classes", icon: GraduationCap },
-        { label: copy.nav.grading, href: "/grading", icon: ClipboardCheck },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenText },
+        { label: t("nav.classes"), href: "/classes", icon: GraduationCap },
+        { label: t("nav.grading"), href: "/grading", icon: ClipboardCheck },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const { data: courses, error } = await supabase
         .from("courses")
@@ -34,27 +34,27 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
         .order("updated_at", { ascending: false });
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <h1 className="text-2xl font-semibold">{copy.coursesPage.title}</h1>
-                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{copy.coursesPage.subtitle}</p>
+                        <h1 className="text-2xl font-semibold">{t("coursesPage.title")}</h1>
+                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("coursesPage.subtitle")}</p>
                     </div>
                     <a className={buttonVariants({ variant: "default", className: "min-h-11" })} href="#create-course">
                         <CirclePlus aria-hidden="true" className="size-4" />
-                        {copy.coursesPage.create}
+                        {t("coursesPage.create")}
                     </a>
                 </header>
 
                 {error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.error}</AlertDescription>
+                        <AlertDescription>{t("common.error")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {params.error ? (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>{copy.common.saveFailed}</AlertDescription>
+                        <AlertDescription>{t("common.saveFailed")}</AlertDescription>
                     </Alert>
                 ) : null}
                 {courses?.length ? (
@@ -77,13 +77,13 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                                                   ? "destructive"
                                                   : "secondary"
                                         }>
-                                        {copy.coursesPage.status[course.status as keyof typeof copy.coursesPage.status] ??
-                                            copy.common.unavailable}
+                                        {messages.coursesPage.status[course.status as keyof typeof messages.coursesPage.status] ??
+                                            t("common.unavailable")}
                                     </Badge>
                                     <a
                                         className={buttonVariants({ variant: "ghost", className: "min-h-10" })}
                                         href={`/courses/${course.id}`}>
-                                        {copy.coursesPage.edit}
+                                        {t("coursesPage.edit")}
                                     </a>
                                 </div>
                             </li>
@@ -92,23 +92,23 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                 ) : !error ? (
                     <Empty>
                         <EmptyHeader>
-                            <EmptyDescription>{copy.coursesPage.empty}</EmptyDescription>
+                            <EmptyDescription>{t("coursesPage.empty")}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 ) : null}
 
                 <section aria-labelledby="create-course-title" className="border-t border-border pt-6" id="create-course">
                     <h2 className="mb-4 text-base font-semibold" id="create-course-title">
-                        {copy.coursesPage.create}
+                        {t("coursesPage.create")}
                     </h2>
                     <form action={createCourseAction}>
                         <FieldGroup className="grid max-w-3xl gap-4 sm:grid-cols-2">
                             <Field>
-                                <FieldLabel htmlFor="new-course-title">{copy.coursesPage.newTitle}</FieldLabel>
+                                <FieldLabel htmlFor="new-course-title">{t("coursesPage.newTitle")}</FieldLabel>
                                 <Input className="min-h-11" id="new-course-title" maxLength={180} name="title" required />
                             </Field>
                             <Field>
-                                <FieldLabel htmlFor="new-course-slug">{copy.coursesPage.newSlug}</FieldLabel>
+                                <FieldLabel htmlFor="new-course-slug">{t("coursesPage.newSlug")}</FieldLabel>
                                 <Input
                                     className="min-h-11 font-mono"
                                     id="new-course-slug"
@@ -119,13 +119,13 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                                 />
                             </Field>
                             <Field className="sm:col-span-2">
-                                <FieldLabel htmlFor="new-course-summary">{copy.coursesPage.newSummary}</FieldLabel>
+                                <FieldLabel htmlFor="new-course-summary">{t("coursesPage.newSummary")}</FieldLabel>
                                 <Textarea className="min-h-20" id="new-course-summary" maxLength={4000} name="summary" />
                             </Field>
                             <div className="sm:col-span-2">
                                 <Button className="min-h-11" type="submit">
                                     <CirclePlus aria-hidden="true" data-icon="inline-start" />
-                                    {copy.coursesPage.create}
+                                    {t("coursesPage.create")}
                                 </Button>
                             </div>
                         </FieldGroup>

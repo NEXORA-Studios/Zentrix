@@ -9,8 +9,7 @@ import { ArrowLeft, BookOpenCheck, ChevronRight, GraduationCap, LayoutDashboard,
 import { notFound } from "next/navigation";
 import { WorkspaceShell } from "@zentrix/app-shell";
 import { CourseStatusForm, OfferingStatusForm, ReviewCourseForm } from "@/components/course-actions";
-import { getLocale } from "@/lib/i18n";
-import { getMessages } from "@/lib/messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin-session";
 
 /**
@@ -21,13 +20,14 @@ import { requireAdmin } from "@/lib/admin-session";
  */
 export default async function AdminCourseReviewPage({ params }: { params: Promise<{ versionId: string }> }) {
     const [{ versionId }, { admin, profile }, locale] = await Promise.all([params, requireAdmin(), getLocale()]);
-    const copy = getMessages(locale);
+    const t = await getTranslations();
+    const messages = await getMessages();
     const nav = [
-        { label: copy.nav.overview, href: "/", icon: LayoutDashboard },
-        { label: copy.nav.users, href: "/users", icon: UsersRound },
-        { label: copy.nav.courses, href: "/courses", icon: BookOpenCheck },
-        { label: copy.nav.runtime, href: "/runtime", icon: GraduationCap },
-        { label: copy.nav.settings, href: "/settings", icon: Settings2 },
+        { label: t("nav.overview"), href: "/", icon: LayoutDashboard },
+        { label: t("nav.users"), href: "/users", icon: UsersRound },
+        { label: t("nav.courses"), href: "/courses", icon: BookOpenCheck },
+        { label: t("nav.runtime"), href: "/runtime", icon: GraduationCap },
+        { label: t("nav.settings"), href: "/settings", icon: Settings2 },
     ];
     const { data: version, error } = await admin
         .from("course_versions")
@@ -52,9 +52,9 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
     });
     if (auditError) {
         return (
-            <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+            <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription>{copy.common.error}</AlertDescription>
+                    <AlertDescription>{t("common.error")}</AlertDescription>
                 </Alert>
             </WorkspaceShell>
         );
@@ -111,11 +111,11 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
         questionsByCheck.set(question.check_id, [...(questionsByCheck.get(question.check_id) ?? []), question]);
 
     return (
-        <WorkspaceShell activeHref="/courses" items={nav} locale={locale} roleLabel={copy.role} workspace={copy.workspace}>
+        <WorkspaceShell activeHref="/courses" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-7">
                 <a className={buttonVariants({ variant: "ghost", className: "min-h-10 w-fit" })} href="/courses">
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    {copy.common.back}
+                    {t("common.back")}
                 </a>
                 <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
                     <div className="min-w-0">
@@ -124,7 +124,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                         </p>
                         <h1 className="mt-1 text-2xl font-semibold">{version.title}</h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            {course.title} · {copy.courses.owner}:{" "}
+                            {course.title} · {t("courses.owner")}:{" "}
                             {(teachersData ?? []).find((teacher) => teacher.user_id === version.created_by)?.display_name ??
                                 "—"}
                         </p>
@@ -140,23 +140,23 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                   ? "destructive"
                                   : "secondary"
                         }>
-                        {copy.common[version.status as keyof typeof copy.common] ?? version.status}
+                        {messages.common[version.status as keyof typeof messages.common] ?? version.status}
                     </Badge>
                 </header>
 
                 {version.status === "in_review" ? (
                     <section aria-labelledby="review-heading" className="border-y border-border py-4">
                         <h2 className="mb-2 text-base font-semibold" id="review-heading">
-                            {copy.courses.reviewQueue}
+                            {t("courses.reviewQueue")}
                         </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">{copy.courses.contentAudit}</p>
-                        <ReviewCourseForm copy={copy} versionId={version.id} />
+                        <p className="text-sm leading-6 text-muted-foreground">{t("courses.contentAudit")}</p>
+                        <ReviewCourseForm versionId={version.id} />
                     </section>
                 ) : null}
                 <div className="grid gap-8 xl:grid-cols-2">
                     <section aria-labelledby="lesson-review">
                         <h2 className="mb-3 text-base font-semibold" id="lesson-review">
-                            {copy.courses.lessons}
+                            {t("courses.lessons")}
                         </h2>
                         <div className="divide-y divide-border border-y border-border">
                             {lessons.map((lesson) => {
@@ -169,7 +169,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                                 {lesson.position}. {lesson.title}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {lesson.required ? copy.courses.required : copy.courses.optional}
+                                                {lesson.required ? t("courses.required") : t("courses.optional")}
                                             </span>
                                         </CollapsibleTrigger>
                                         <CollapsibleContent keepMounted>
@@ -191,7 +191,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                                                         {question.kind}: {question.prompt_markdown}
                                                                     </CardTitle>
                                                                     <CardDescription>
-                                                                        {copy.courses.version} · {question.points}
+                                                                        {t("courses.version")} · {question.points}
                                                                     </CardDescription>
                                                                 </CardHeader>
                                                                 <CardContent>
@@ -204,7 +204,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                                                     ) : null}
                                                                     {question.correct_answer ? (
                                                                         <p className="mt-2 text-xs">
-                                                                            {locale === "en" ? "Answer key" : "答案"}:{" "}
+                                                                            {t("courses.answerKey")}:{" "}
                                                                             {JSON.stringify(question.correct_answer)}
                                                                         </p>
                                                                     ) : null}
@@ -222,7 +222,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                     </section>
                     <section aria-labelledby="task-review">
                         <h2 className="mb-3 text-base font-semibold" id="task-review">
-                            {locale === "en" ? "Practice tasks" : "实训任务"}
+                            {t("courses.practiceTasks")}
                         </h2>
                         <div className="divide-y divide-border border-y border-border">
                             {(tasksData ?? []).map((task) => (
@@ -242,7 +242,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                             </CodeBlock>
                                             <div>
                                                 <h3 className="mb-2 text-sm font-semibold">
-                                                    {locale === "en" ? "Automated test configuration" : "自动测试配置"}
+                                                    {t("courses.autoTestConfig")}
                                                 </h3>
                                                 <CodeBlock size="sm" className="max-h-80">
                                                     <CodeBlockContent className="max-h-80">
@@ -252,7 +252,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                             </div>
                                             <div>
                                                 <h3 className="mb-2 text-sm font-semibold">
-                                                    {locale === "en" ? "Grading rubric" : "评分量规"}
+                                                    {t("courses.gradingRubric")}
                                                 </h3>
                                                 <CodeBlock size="sm">
                                                     <CodeBlockContent>
@@ -270,7 +270,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
 
                 <section aria-labelledby="review-history" className="border-t border-border pt-5">
                     <h2 className="mb-2 text-sm font-semibold" id="review-history">
-                        {copy.settings.audit}
+                        {t("settings.audit")}
                     </h2>
                     {reviewHistory?.length ? (
                         <ul className="divide-y divide-border border-y border-border">
@@ -289,18 +289,18 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                     ) : (
                         <Empty>
                             <EmptyHeader>
-                                <EmptyDescription>{copy.settings.noAudit}</EmptyDescription>
+                                <EmptyDescription>{t("settings.noAudit")}</EmptyDescription>
                             </EmptyHeader>
                         </Empty>
                     )}
                 </section>
                 {version.status === "published" || version.status === "withdrawn" ? (
-                    <CourseStatusForm copy={copy} courseId={course.id} currentStatus={course.status} />
+                    <CourseStatusForm courseId={course.id} currentStatus={course.status} />
                 ) : null}
                 {(offeringData ?? []).length ? (
                     <section aria-labelledby="course-offerings" className="border-t border-border pt-5">
                         <h2 className="mb-3 text-base font-semibold" id="course-offerings">
-                            {copy.courses.offerings}
+                            {t("courses.offerings")}
                         </h2>
                         {(offeringData ?? []).map((offering) => {
                             const classInfo = Array.isArray(offering.classes) ? offering.classes[0] : offering.classes;
@@ -312,7 +312,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                         <GraduationCap aria-hidden="true" className="size-4 text-muted-foreground" />
                                         {classInfo?.name} · {offering.name}
                                     </span>
-                                    <OfferingStatusForm copy={copy} currentStatus={offering.status} offeringId={offering.id} />
+                                    <OfferingStatusForm currentStatus={offering.status} offeringId={offering.id} />
                                 </div>
                             );
                         })}
