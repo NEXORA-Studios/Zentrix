@@ -545,7 +545,11 @@ test("run results are bounded before they leave the worker", () => {
     assert.throws(() => normalizeRunResult({ outputs: [{ index: -1, stdout: "", stderr: "", failed: false }] }));
     assert.throws(() => normalizeRunResult({ outputs: [{ index: 0.5, stdout: "", stderr: "", failed: false }] }));
     assert.throws(() => normalizeRunResult({ outputs: "nope" }));
-    assert.throws(() => normalizeRunResult({ outputs: Array.from({ length: 101 }, () => ({ index: 0, stdout: "", stderr: "", failed: false })) }));
+    assert.throws(() =>
+        normalizeRunResult({
+            outputs: Array.from({ length: 101 }, () => ({ index: 0, stdout: "", stderr: "", failed: false })),
+        })
+    );
 });
 
 test("one-shot runs persist bounded output and release the slot", async () => {

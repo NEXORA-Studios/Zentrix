@@ -176,13 +176,7 @@ export function CourseVersionInfoForm({
     );
 }
 
-export function CreateVersionForm({
-    courseId,
-    initialTitle,
-}: {
-    courseId: string;
-    initialTitle: string;
-}) {
+export function CreateVersionForm({ courseId, initialTitle }: { courseId: string; initialTitle: string }) {
     const t = useTranslations();
     const [state, action, pending] = useActionState(createCourseVersionAction, {});
     const fieldId = useId();
@@ -282,7 +276,9 @@ export function LessonForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>{t("coursesPage.lessonForm.availableFrom")}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-availableFrom`}>
+                            {t("coursesPage.lessonForm.availableFrom")}
+                        </FieldLabel>
                         <Input
                             id={`${fieldId}-availableFrom`}
                             className="min-h-11"
@@ -600,7 +596,9 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-minimumAutoScore`}>{t("coursesPage.taskForm.minimumAutoScore")}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-minimumAutoScore`}>
+                            {t("coursesPage.taskForm.minimumAutoScore")}
+                        </FieldLabel>
                         <Input
                             id={`${fieldId}-minimumAutoScore`}
                             className="min-h-11 w-36"
@@ -613,7 +611,9 @@ export function TaskForm({
                         />
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor={`${fieldId}-minimumManualScore`}>{t("coursesPage.taskForm.minimumManualScore")}</FieldLabel>
+                        <FieldLabel htmlFor={`${fieldId}-minimumManualScore`}>
+                            {t("coursesPage.taskForm.minimumManualScore")}
+                        </FieldLabel>
                         <Input
                             id={`${fieldId}-minimumManualScore`}
                             className="min-h-11 w-36"

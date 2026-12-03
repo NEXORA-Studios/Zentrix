@@ -125,9 +125,7 @@ export default async function TeacherHome() {
         <WorkspaceShell activeHref="/" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
             <div className="flex flex-col gap-8">
                 <header className="flex flex-col gap-1.5">
-                    <p className="text-sm font-medium text-muted-foreground">
-                        {t("welcome", { name: profile.display_name })}
-                    </p>
+                    <p className="text-sm font-medium text-muted-foreground">{t("welcome", { name: profile.display_name })}</p>
                     <h1 className="text-2xl font-semibold">{t("title")}</h1>
                     <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t("subtitle")}</p>
                 </header>

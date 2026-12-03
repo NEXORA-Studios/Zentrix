@@ -9,7 +9,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { reviewCourseAction, setCourseStatusAction, setOfferingStatusAction } from "@/app/actions/courses";
 
-export function ReviewCourseForm({ versionId }: { versionId: string; }) {
+export function ReviewCourseForm({ versionId }: { versionId: string }) {
     const t = useTranslations();
     const [state, action, pending] = useActionState(reviewCourseAction, {} as { status?: "saved" | "error" });
     return (
@@ -48,7 +48,7 @@ export function ReviewCourseForm({ versionId }: { versionId: string; }) {
     );
 }
 
-export function CourseStatusForm({ courseId, currentStatus }: { courseId: string; currentStatus: string; }) {
+export function CourseStatusForm({ courseId, currentStatus }: { courseId: string; currentStatus: string }) {
     const t = useTranslations();
     const [state, action, pending] = useActionState(setCourseStatusAction, {} as { status?: "saved" | "error" });
     const nextStatus = currentStatus === "withdrawn" ? "published" : "withdrawn";
@@ -91,13 +91,7 @@ export function CourseStatusForm({ courseId, currentStatus }: { courseId: string
     );
 }
 
-export function OfferingStatusForm({
-    offeringId,
-    currentStatus,
-}: {
-    offeringId: string;
-    currentStatus: string;
-}) {
+export function OfferingStatusForm({ offeringId, currentStatus }: { offeringId: string; currentStatus: string }) {
     const t = useTranslations();
     const [state, action, pending] = useActionState(setOfferingStatusAction, {} as { status?: "saved" | "error" });
     const nextStatus = currentStatus === "disabled" ? "active" : "disabled";

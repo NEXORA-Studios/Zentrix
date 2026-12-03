@@ -19,9 +19,7 @@ import { randomUUID } from "node:crypto";
 import process from "node:process";
 
 const args = new Map(
-    process.argv
-        .slice(2)
-        .flatMap((value, index, all) => (value.startsWith("--") ? [[value.slice(2), all[index + 1]]] : []))
+    process.argv.slice(2).flatMap((value, index, all) => (value.startsWith("--") ? [[value.slice(2), all[index + 1]]] : []))
 );
 const studentCount = Number(args.get("students") ?? 8);
 const runsPerStudent = Number(args.get("runs") ?? 1);
@@ -53,7 +51,13 @@ const ids = {
 
 const document = {
     cells: [
-        { id: "c1", cell_type: "code", source: "import time\ntime.sleep(1)\nprint(sum(range(200000)))", metadata: {}, outputs: [] },
+        {
+            id: "c1",
+            cell_type: "code",
+            source: "import time\ntime.sleep(1)\nprint(sum(range(200000)))",
+            metadata: {},
+            outputs: [],
+        },
     ],
     metadata: {},
     nbformat: 4,
@@ -68,7 +72,11 @@ async function insert(table, rows) {
 async function createFixtures() {
     for (let index = 0; index < studentCount; index += 1) {
         const email = `load-${tag}-${index}@app.zentrix`;
-        const { data, error } = await admin.auth.admin.createUser({ email, password: `load-${tag}-${index}-Aa1`, email_confirm: true });
+        const { data, error } = await admin.auth.admin.createUser({
+            email,
+            password: `load-${tag}-${index}-Aa1`,
+            email_confirm: true,
+        });
         if (error || !data.user) throw new Error(`auth user: ${error?.message ?? "unknown"}`);
         ids.students.push({ id: data.user.id, username: `load-${tag}-${index}`.slice(0, 40) });
     }
@@ -88,7 +96,9 @@ async function createFixtures() {
         "class_memberships",
         ids.students.map((student) => ({ class_id: ids.classId, student_id: student.id }))
     );
-    await insert("courses", [{ id: ids.courseId, slug: `load-${tag}`, title: `Load ${tag}`, status: "published", owner_id: ids.students[0].id }]);
+    await insert("courses", [
+        { id: ids.courseId, slug: `load-${tag}`, title: `Load ${tag}`, status: "published", owner_id: ids.students[0].id },
+    ]);
     await insert("course_versions", [
         {
             id: ids.versionId,
@@ -101,7 +111,13 @@ async function createFixtures() {
         },
     ]);
     await insert("class_course_offerings", [
-        { id: ids.offeringId, class_id: ids.classId, course_version_id: ids.versionId, name: `Load ${tag} offering`, timezone: "Asia/Shanghai" },
+        {
+            id: ids.offeringId,
+            class_id: ids.classId,
+            course_version_id: ids.versionId,
+            name: `Load ${tag} offering`,
+            timezone: "Asia/Shanghai",
+        },
     ]);
     await insert("tasks", [
         {

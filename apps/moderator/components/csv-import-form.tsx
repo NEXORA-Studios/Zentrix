@@ -94,7 +94,8 @@ export function CsvImportForm() {
             {preview.error ? (
                 <Alert variant="destructive" role="alert">
                     <AlertDescription>
-                        {messages.users.importErrors[preview.error as keyof typeof messages.users.importErrors] ?? t("common.error")}
+                        {messages.users.importErrors[preview.error as keyof typeof messages.users.importErrors] ??
+                            t("common.error")}
                     </AlertDescription>
                 </Alert>
             ) : null}
@@ -138,7 +139,8 @@ export function CsvImportForm() {
             {result.error ? (
                 <Alert variant="destructive" role="alert">
                     <AlertDescription>
-                        {messages.users.importErrors[result.error as keyof typeof messages.users.importErrors] ?? t("common.error")}
+                        {messages.users.importErrors[result.error as keyof typeof messages.users.importErrors] ??
+                            t("common.error")}
                     </AlertDescription>
                 </Alert>
             ) : null}
@@ -163,7 +165,9 @@ export function CsvImportForm() {
                                     <TableRow className="border-t border-border" key={row.username}>
                                         <TableCell className="px-3 py-2 font-mono text-xs">{row.username}</TableCell>
                                         <TableCell className="px-3 py-2">{row.displayName}</TableCell>
-                                        <TableCell className="px-3 py-2">{messages.users.roles[row.role as keyof typeof messages.users.roles]}</TableCell>
+                                        <TableCell className="px-3 py-2">
+                                            {messages.users.roles[row.role as keyof typeof messages.users.roles]}
+                                        </TableCell>
                                         <TableCell className="px-3 py-2 font-mono text-xs">{row.password}</TableCell>
                                     </TableRow>
                                 ))}

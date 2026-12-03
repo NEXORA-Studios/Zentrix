@@ -76,7 +76,8 @@ export function normalizePublicResult(value) {
 export function normalizeRunResult(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Runner run result must be an object");
     const outputs = value.outputs;
-    if (!Array.isArray(outputs) || outputs.length > maxRunCells) throw new Error("Runner run result has an invalid outputs array");
+    if (!Array.isArray(outputs) || outputs.length > maxRunCells)
+        throw new Error("Runner run result has an invalid outputs array");
 
     let remaining = maxRunOutputChars;
     const normalized = outputs.map((item) => {
@@ -224,7 +225,15 @@ async function finish(supabase, nodeKey, testRunId, status, score, publicResult)
 }
 
 export async function runOneShot(
-    { supabase, nodeKey, signal, heartbeat = async () => {}, heartbeatIntervalMs = 30_000, sandbox = runSandbox, pollIntervalMs = 1000 },
+    {
+        supabase,
+        nodeKey,
+        signal,
+        heartbeat = async () => {},
+        heartbeatIntervalMs = 30_000,
+        sandbox = runSandbox,
+        pollIntervalMs = 1000,
+    },
     job
 ) {
     const imageDigest = job.environment_image_digest;
@@ -363,7 +372,13 @@ export async function runWorker({
 
     const slots = Math.max(1, Math.min(8, Math.trunc(concurrency) || 1));
     const inFlight = new Set();
-    const context = { supabase, nodeKey: workerConfig.nodeKey, signal, heartbeat: sendHeartbeat, ...(sandbox ? { sandbox } : {}) };
+    const context = {
+        supabase,
+        nodeKey: workerConfig.nodeKey,
+        signal,
+        heartbeat: sendHeartbeat,
+        ...(sandbox ? { sandbox } : {}),
+    };
     const dispatch = (promise) => {
         const tracked = promise
             .catch((error) => {

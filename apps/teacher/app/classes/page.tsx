@@ -266,7 +266,6 @@ export default async function TeacherClassesPage() {
                                                     </CollapsibleTrigger>
                                                     <CollapsibleContent keepMounted>
                                                         <OfferingRulesForm
-                                                           
                                                             lessons={lessons}
                                                             offeringId={offering.id}
                                                             tasks={tasks}
@@ -284,7 +283,7 @@ export default async function TeacherClassesPage() {
                                         )}
                                         <CreateOfferingForm
                                             classId={classInfo.id}
-                                           
+
                                             timezone={classInfo.timezone}
                                             versions={versions}
                                         />

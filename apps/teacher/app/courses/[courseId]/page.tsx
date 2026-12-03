@@ -146,10 +146,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                             {t("coursesPage.version")}
                         </h2>
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("coursesPage.versionForm.source")}</p>
-                        <CreateVersionForm
-                            courseId={detail.course.id}
-                            initialTitle={`v${detail.version.version_number + 1}`}
-                        />
+                        <CreateVersionForm courseId={detail.course.id} initialTitle={`v${detail.version.version_number + 1}`} />
                     </section>
                 ) : null}
 
@@ -194,11 +191,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                                 {lesson.slug} · {lesson.required ? t("common.required") : t("common.optional")}
                                             </span>
                                         </div>
-                                        <LessonForm
-                                            lesson={lesson}
-                                            position={lesson.position}
-                                            versionId={detail.version.id}
-                                        />
+                                        <LessonForm lesson={lesson} position={lesson.position} versionId={detail.version.id} />
                                         <div className="ml-4 border-l-2 border-border pl-4">
                                             <div className="mb-2 flex items-center gap-2 text-sm font-medium">
                                                 <ClipboardCheck aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -225,10 +218,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                     {t("coursesPage.lessonForm.new")}
                                 </CollapsibleTrigger>
                                 <CollapsibleContent keepMounted>
-                                    <LessonForm
-                                        position={detail.lessons.length + 1}
-                                        versionId={detail.version.id}
-                                    />
+                                    <LessonForm position={detail.lessons.length + 1} versionId={detail.version.id} />
                                 </CollapsibleContent>
                             </Collapsible>
                         </section>
@@ -247,11 +237,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                             <h3 className="font-medium">{task.title}</h3>
                                             <span className="text-xs text-muted-foreground">{task.slug}</span>
                                         </div>
-                                        <TaskForm
-                                            position={task.position}
-                                            task={task}
-                                            versionId={detail.version.id}
-                                        />
+                                        <TaskForm position={task.position} task={task} versionId={detail.version.id} />
                                     </div>
                                 ))
                             ) : (
@@ -267,10 +253,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
                                     {t("coursesPage.taskForm.new")}
                                 </CollapsibleTrigger>
                                 <CollapsibleContent keepMounted>
-                                    <TaskForm
-                                        position={detail.tasks.length + 1}
-                                        versionId={detail.version.id}
-                                    />
+                                    <TaskForm position={detail.tasks.length + 1} versionId={detail.version.id} />
                                 </CollapsibleContent>
                             </Collapsible>
                         </section>

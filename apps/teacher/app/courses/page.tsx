@@ -77,8 +77,9 @@ export default async function TeacherCoursesPage({ searchParams }: { searchParam
                                                   ? "destructive"
                                                   : "secondary"
                                         }>
-                                        {messages.coursesPage.status[course.status as keyof typeof messages.coursesPage.status] ??
-                                            t("common.unavailable")}
+                                        {messages.coursesPage.status[
+                                            course.status as keyof typeof messages.coursesPage.status
+                                        ] ?? t("common.unavailable")}
                                     </Badge>
                                     <a
                                         className={buttonVariants({ variant: "ghost", className: "min-h-10" })}

@@ -30,15 +30,15 @@ const sourceDirectory = dirname(fileURLToPath(import.meta.url));
 export const PROBE_SCRIPT = [
     "set -u",
     "problems=''",
-    "if ( : > /ephemeral-root-probe ) 2>/dev/null; then problems=\"$problems root-writable\"; fi",
-    "if ( echo ok > /workspace/.probe ) 2>/dev/null; then :; else problems=\"$problems workspace-readonly\"; fi",
-    "if unshare -U true 2>/dev/null; then problems=\"$problems seccomp-open\"; fi",
-    "if timeout 2 wget -q -O /dev/null http://1.1.1.1 2>/dev/null; then problems=\"$problems network-open\"; fi",
-    "echo \"mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo unknown)\"",
-    "echo \"cpu=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)\"",
-    "echo \"pids=$(cat /sys/fs/cgroup/pids.max 2>/dev/null || echo unknown)\"",
-    "echo \"uid=$(id -u)\"",
-    "echo \"problems=$problems\"",
+    'if ( : > /ephemeral-root-probe ) 2>/dev/null; then problems="$problems root-writable"; fi',
+    'if ( echo ok > /workspace/.probe ) 2>/dev/null; then :; else problems="$problems workspace-readonly"; fi',
+    'if unshare -U true 2>/dev/null; then problems="$problems seccomp-open"; fi',
+    'if timeout 2 wget -q -O /dev/null http://1.1.1.1 2>/dev/null; then problems="$problems network-open"; fi',
+    'echo "mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo unknown)"',
+    'echo "cpu=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)"',
+    'echo "pids=$(cat /sys/fs/cgroup/pids.max 2>/dev/null || echo unknown)"',
+    'echo "uid=$(id -u)"',
+    'echo "problems=$problems"',
 ].join("\n");
 
 export function buildProbeArgs({ image = PROBE_IMAGE, seccompProfile = seccompPath, workdir = "/workspace", cidFile } = {}) {
@@ -99,8 +99,7 @@ export function evaluateProbe({ stdout, mounts, binds, tmpfs, rootless }) {
         no_host_mounts: noHostMounts,
         // CPU quota is reported, not required: some kernels accept cpu.max
         // writes and ignore them. Memory and pid caps must still hold.
-        resource_limits:
-            memoryMax === String(PROBE_MEMORY_MIB * 1024 * 1024) && pidsMax === PROBE_PID_LIMIT && uid === "65532",
+        resource_limits: memoryMax === String(PROBE_MEMORY_MIB * 1024 * 1024) && pidsMax === PROBE_PID_LIMIT && uid === "65532",
         cpu_quota_enforced: cpuMax === PROBE_CPU_QUOTA,
         seccomp_enforced: !problems.includes("seccomp-open"),
         evidence: { memoryMax, cpuMax, pidsMax, uid, problems, mountTypes, destinations, bindCount, tmpfsPaths },

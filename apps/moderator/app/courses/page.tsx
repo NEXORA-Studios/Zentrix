@@ -156,9 +156,8 @@ export default async function AdminCoursesPage() {
                                             <div className="min-w-0">
                                                 <h3 className="font-semibold">{course.title}</h3>
                                                 <p className="mt-1 text-sm text-muted-foreground">
-                                                    {course.slug} · {courseVersions.length}{" "}
-                                                    {t("courses.versions")} · {relatedOfferings.length}{" "}
-                                                    {t("courses.offerings")}
+                                                    {course.slug} · {courseVersions.length} {t("courses.versions")} ·{" "}
+                                                    {relatedOfferings.length} {t("courses.offerings")}
                                                 </p>
                                             </div>
                                             <Badge
@@ -169,7 +168,8 @@ export default async function AdminCoursesPage() {
                                                           ? "destructive"
                                                           : "secondary"
                                                 }>
-                                                {messages.common[course.status as keyof typeof messages.common] ?? course.status}
+                                                {messages.common[course.status as keyof typeof messages.common] ??
+                                                    course.status}
                                             </Badge>
                                         </div>
                                         <CourseStatusForm courseId={course.id} currentStatus={course.status} />
@@ -195,8 +195,9 @@ export default async function AdminCoursesPage() {
                                                                 variant={
                                                                     offering.status === "active" ? "default" : "destructive"
                                                                 }>
-                                                                {messages.common[offering.status as keyof typeof messages.common] ??
-                                                                    offering.status}
+                                                                {messages.common[
+                                                                    offering.status as keyof typeof messages.common
+                                                                ] ?? offering.status}
                                                             </Badge>
                                                             <OfferingStatusForm
                                                                 currentStatus={offering.status}

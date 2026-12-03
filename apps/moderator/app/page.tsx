@@ -55,7 +55,11 @@ export default async function AdminOverviewPage() {
             .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
             .order("created_at", { ascending: false })
             .limit(5),
-        admin.from("runtime_settings").select("setting_value").eq("setting_key", "execution.concurrent_job_limit").maybeSingle(),
+        admin
+            .from("runtime_settings")
+            .select("setting_value")
+            .eq("setting_key", "execution.concurrent_job_limit")
+            .maybeSingle(),
     ]);
     const metrics = [
         { label: t("overview.metrics.students"), value: students.count ?? 0, icon: UsersRound },

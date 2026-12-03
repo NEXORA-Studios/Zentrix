@@ -241,9 +241,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                                 </CodeBlockContent>
                                             </CodeBlock>
                                             <div>
-                                                <h3 className="mb-2 text-sm font-semibold">
-                                                    {t("courses.autoTestConfig")}
-                                                </h3>
+                                                <h3 className="mb-2 text-sm font-semibold">{t("courses.autoTestConfig")}</h3>
                                                 <CodeBlock size="sm" className="max-h-80">
                                                     <CodeBlockContent className="max-h-80">
                                                         {JSON.stringify(task.test_config, null, 2)}
@@ -251,9 +249,7 @@ export default async function AdminCourseReviewPage({ params }: { params: Promis
                                                 </CodeBlock>
                                             </div>
                                             <div>
-                                                <h3 className="mb-2 text-sm font-semibold">
-                                                    {t("courses.gradingRubric")}
-                                                </h3>
+                                                <h3 className="mb-2 text-sm font-semibold">{t("courses.gradingRubric")}</h3>
                                                 <CodeBlock size="sm">
                                                     <CodeBlockContent>
                                                         {JSON.stringify(task.grading_rubric, null, 2)}

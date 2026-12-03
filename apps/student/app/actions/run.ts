@@ -73,11 +73,7 @@ export async function requestRunAction(_previous: RunRequestState, formData: For
 export async function readRunStatusAction(runId: string): Promise<RunStatus> {
     if (!uuidPattern.test(runId)) return { status: "unknown" };
     const { supabase } = await requireStudent();
-    const { data, error } = await supabase
-        .from("execution_runs")
-        .select("status, result")
-        .eq("id", runId)
-        .maybeSingle();
+    const { data, error } = await supabase.from("execution_runs").select("status, result").eq("id", runId).maybeSingle();
     if (error || !data) return { status: "unknown" };
 
     const status = data.status as string;
