@@ -7,4 +7,6 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
-  msw: false
+  msw: true
+  '@parcel/watcher': true
+  '@swc/core': true
