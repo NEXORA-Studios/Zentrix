@@ -15,10 +15,10 @@
     "devDependencies": {
         "@zentrix/eslint-config": "workspace:*",
         "@zentrix/typescript-config": "workspace:*",
-        "prettier": "^3.10.1",
-        "prettier-plugin-tailwindcss": "^0.8.1",
-        "turbo": "^2.11.13",
-        "typescript": "^7.0.2"
+        "prettier": "catalog:prettier",
+        "prettier-plugin-tailwindcss": "catalog:prettier",
+        "turbo": "catalog:turbo",
+        "typescript": "catalog:typescript"
     },
     "packageManager": "pnpm@12.25.1",
     "engines": {

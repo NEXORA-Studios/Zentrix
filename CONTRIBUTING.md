@@ -50,6 +50,38 @@ in LICENSE-COMMERCIAL.md. I retain copyright in my contribution.
 **对外部署时的第 13 条**：只要把修改版作为网络服务提供给用户，就必须让用户能拿到对应源码
 ——页脚或设置页放一个显眼的 Source 链接，指向公开仓库或源码包。纯内部部署不受此约束。
 
+## 依赖管理（pnpm catalogs）
+
+跨包共用的依赖版本统一写在 [pnpm-workspace.yaml](./pnpm-workspace.yaml) 的 `catalogs:`
+里，并按「必须同步升级」的耦合关系分组；`package.json` 用 `catalog:<组名>` 引用：
+
+```json
+{
+    "dependencies": { "react": "catalog:react", "next": "catalog:next" },
+    "devDependencies": { "tailwindcss": "catalog:tailwind" }
+}
+```
+
+现有分组：`react`、`next`、`supabase`、`tailwind`、`eslint`、`babel`、`typescript`、
+`prettier`、`turbo`、`markdown`。分组的意义是让"改一个就要一起改"的包在同一个组里，
+例如 `next` / `@next/env` / `@next/eslint-plugin-next`、`tailwindcss` /
+`@tailwindcss/postcss`、`turbo` / `eslint-plugin-turbo`。
+
+规则：
+
+- 升级共用依赖只改 `pnpm-workspace.yaml` 对应组，然后 `pnpm install`；不要把版本号写回
+  各个 `package.json`，否则会重新出现版本漂移。
+- 只被单个包使用的依赖才在它自己的 `package.json` 里写版本范围；一旦第二个包用上，
+  就搬进 catalog 组。
+- 新增分组用于一个新的耦合域；一个包名只能归属一个组，避免两个组给出不同版本。
+- 某个包不再共用时，用 `pnpm --filter <pkg> remove <dep>` / `add <dep>@<range>` 操作，
+  而不是手工把 `catalog:<group>` 改成具体版本。
+- 工作区内部包之间统一用 `workspace:*`（均为私有包，不发布）。
+- `peerDependencies` 仍写宽泛范围（如 `react: ">=19.0.0"`），表示允许的宿主范围，
+  不用 catalog 锁定。
+- 提交前确认 `pnpm install --frozen-lockfile` 通过，锁文件里 `catalogs.<组>` 与各
+  importer 的解析版本要同步变更。
+
 ## 安全与隐私
 
 不要在 Issue/PR 中粘贴真实学员数据、密钥或生产日志。漏洞请按 [SECURITY.md](SECURITY.md)

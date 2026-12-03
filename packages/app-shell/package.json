@@ -17,7 +17,7 @@
     },
     "dependencies": {
         "@zentrix/ui": "workspace:*",
-        "next-intl": "^4.16.2"
+        "next-intl": "catalog:next"
     },
     "peerDependencies": {
         "lucide-react": ">=0.500.0",
@@ -25,10 +25,10 @@
         "react": ">=19.0.0"
     },
     "devDependencies": {
-        "@types/react": "^19.3.3",
+        "@types/react": "catalog:react",
         "@zentrix/eslint-config": "workspace:*",
         "@zentrix/typescript-config": "workspace:*",
-        "eslint": "^10.16.0",
-        "typescript": "^7.0.2"
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
     }
 }
