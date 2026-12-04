@@ -1,0 +1,3 @@
+{
+    "i18n-ally.localesPaths": ["../../packages/translation/messages/student", "../../packages/translation/messages/common"]
+}

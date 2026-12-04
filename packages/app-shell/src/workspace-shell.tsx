@@ -14,8 +14,8 @@ import {
 } from "@zentrix/ui/components/sidebar";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LocaleToggle } from "@zentrix/translation";
 import type { ReactNode } from "react";
-import { LocaleToggle } from "./locale-toggle";
 import { ThemeToggle } from "./theme-provider";
 
 export interface WorkspaceNavItem {

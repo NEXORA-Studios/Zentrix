@@ -1,16 +1,4 @@
 {
-    "Shell": {
-        "skip": "Skip to main content",
-        "nav": "Main navigation",
-        "settings": "Display settings",
-        "theme": "Theme",
-        "workspaceLabel": "Workspace",
-        "homeSuffix": " homepage",
-        "themeToLight": "Switch to light theme",
-        "themeToDark": "Switch to dark theme",
-        "localeSwitch": "Switch to 简体中文",
-        "localeLabel": "中文"
-    },
     "workspace": "Platform administration",
     "role": "Administrator",
     "nav": {
@@ -21,7 +9,6 @@
         "settings": "Settings"
     },
     "common": {
-        "sample": "Sample view",
         "error": "Data could not be loaded. Try again.",
         "save": "Save changes",
         "saving": "Saving",
@@ -39,32 +26,14 @@
     "login": {
         "title": "Administrator sign in",
         "subtitle": "Use the administrator username and password created during setup.",
-        "username": "Username",
-        "password": "Password",
-        "submit": "Sign in",
-        "pending": "Signing in",
-        "showPassword": "Show password",
-        "hidePassword": "Hide password",
         "errors": {
-            "invalid": "The username or password is incorrect.",
-            "unavailable": "Sign-in is unavailable right now. Try again later.",
             "wrongRole": "This account is not a platform administrator."
         },
         "tagline": "A clear view of platform operations.",
         "description": "Sign in with the initial administrator account."
     },
     "changePassword": {
-        "title": "Choose a new password",
-        "subtitle": "Change the temporary password before continuing.",
-        "newPassword": "New password",
-        "confirmPassword": "Confirm new password",
-        "submit": "Save new password",
-        "pending": "Saving",
-        "errors": {
-            "mismatch": "The passwords do not match.",
-            "invalid": "Use at least 8 characters.",
-            "failed": "The password could not be updated. Try again."
-        }
+        "subtitle": "Change the temporary password before continuing."
     },
     "overview": {
         "title": "Platform overview",

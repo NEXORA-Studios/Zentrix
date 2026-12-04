@@ -1,10 +1,3 @@
-import { Button } from "@zentrix/ui/components/button";
-import { CircleUserRound, GraduationCap, LogOut, UsersRound, BookOpen } from "lucide-react";
-import { WorkspaceShell } from "@zentrix/app-shell";
-import { getTranslations } from "next-intl/server";
-import { signOutAction } from "@/app/actions/auth";
-import { requireStudent } from "@/lib/student-session";
-
 /**
  * UI_PLAN = `
  * 页面结构：个人资料：展示用户名、姓名、角色/账户状态；提供可编辑资料表单及保存反馈。
@@ -12,36 +5,40 @@ import { requireStudent } from "@/lib/student-session";
  * `;
  */
 export default async function StudentProfilePage() {
-    const [{ profile }, t] = await Promise.all([requireStudent(), getTranslations()]);
-    const nav = [
-        { label: t("nav.home"), href: "/", icon: GraduationCap },
-        { label: t("nav.courses"), href: "/courses", icon: BookOpen },
-        { label: t("nav.classes"), href: "/classes", icon: UsersRound },
-        { label: t("nav.profile"), href: "/profile", icon: CircleUserRound },
-    ];
-
-    return (
-        <WorkspaceShell activeHref="/profile" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
-            <div className="flex flex-col gap-7">
-                <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-semibold">{t("profile.title")}</h1>
-                    <p className="text-sm leading-6 text-muted-foreground">{t("profile.subtitle")}</p>
-                </header>
-                <dl className="grid max-w-2xl grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-[10rem_minmax(0,1fr)]">
-                    <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.displayName")}</dt>
-                    <dd className="py-3 font-medium sm:py-4">{profile.display_name}</dd>
-                    <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.username")}</dt>
-                    <dd className="py-3 font-medium break-all sm:py-4">{profile.username}</dd>
-                    <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.role")}</dt>
-                    <dd className="py-3 font-medium sm:py-4">{t("profile.student")}</dd>
-                </dl>
-                <form action={signOutAction}>
-                    <Button variant="outline" className="min-h-11" type="submit">
-                        <LogOut aria-hidden="true" data-icon="inline-start" />
-                        {t("profile.signOut")}
-                    </Button>
-                </form>
-            </div>
-        </WorkspaceShell>
-    );
+    // UI 代码已整体注释，暂时只返回空片段；恢复 UI 时取消下方注释即可。
+    return <></>;
+    // ===== 以下为原始 UI 实现（整体注释） =====
+    //     const [{ profile }, t] = await Promise.all([requireStudent(), getTranslations()]);
+    //     const nav = [
+    //         { label: t("nav.home"), href: "/", icon: GraduationCap },
+    //         { label: t("nav.courses"), href: "/courses", icon: BookOpen },
+    //         { label: t("nav.classes"), href: "/classes", icon: UsersRound },
+    //         { label: t("nav.profile"), href: "/profile", icon: CircleUserRound },
+    //     ];
+    //
+    //     return (
+    //         <WorkspaceShell activeHref="/profile" items={nav} roleLabel={t("role")} workspace={t("workspace")}>
+    //             <div className="flex flex-col gap-7">
+    //                 <header className="flex flex-col gap-1.5">
+    //                     <h1 className="text-2xl font-semibold">{t("profile.title")}</h1>
+    //                     <p className="text-sm leading-6 text-muted-foreground">{t("profile.subtitle")}</p>
+    //                 </header>
+    //                 <dl className="grid max-w-2xl grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-[10rem_minmax(0,1fr)]">
+    //                     <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.displayName")}</dt>
+    //                     <dd className="py-3 font-medium sm:py-4">{profile.display_name}</dd>
+    //                     <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.username")}</dt>
+    //                     <dd className="py-3 font-medium break-all sm:py-4">{profile.username}</dd>
+    //                     <dt className="py-3 text-sm text-muted-foreground sm:py-4">{t("profile.role")}</dt>
+    //                     <dd className="py-3 font-medium sm:py-4">{t("profile.student")}</dd>
+    //                 </dl>
+    //                 <form action={signOutAction}>
+    //                     <Button variant="outline" className="min-h-11" type="submit">
+    //                         <LogOut aria-hidden="true" data-icon="inline-start" />
+    //                         {t("profile.signOut")}
+    //                     </Button>
+    //                 </form>
+    //             </div>
+    //         </WorkspaceShell>
+    //     );
+    // ===== 原始 UI 实现结束 =====
 }

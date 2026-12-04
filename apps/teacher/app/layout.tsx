@@ -1,21 +1,20 @@
 import { Inter } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
 import { ThemeProvider } from "@zentrix/app-shell";
+import { getTranslationLocale, TranslationProvider } from "@zentrix/translation/server";
 import "@zentrix/ui/globals.css";
 import "@zentrix/app-shell/styles.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-    const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+    const locale = await getTranslationLocale();
 
     return (
         <html lang={locale} suppressHydrationWarning className={`${inter.variable} antialiased`}>
             <body>
-                <NextIntlClientProvider messages={messages}>
+                <TranslationProvider>
                     <ThemeProvider>{children}</ThemeProvider>
-                </NextIntlClientProvider>
+                </TranslationProvider>
             </body>
         </html>
     );

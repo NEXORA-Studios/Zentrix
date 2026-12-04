@@ -1,0 +1,41 @@
+{
+    "Shell": {
+        "skip": "Skip to main content",
+        "nav": "Main navigation",
+        "settings": "Display settings",
+        "theme": "Theme",
+        "workspaceLabel": "Workspace",
+        "homeSuffix": " homepage",
+        "themeToLight": "Switch to light theme",
+        "themeToDark": "Switch to dark theme",
+        "localeSwitch": "Switch to 简体中文",
+        "localeLabel": "中文"
+    },
+    "common": {
+        "sample": "Sample view"
+    },
+    "login": {
+        "username": "Username",
+        "password": "Password",
+        "submit": "Sign in",
+        "pending": "Signing in",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "errors": {
+            "invalid": "The username or password is incorrect.",
+            "unavailable": "Sign-in is unavailable right now. Try again later."
+        }
+    },
+    "changePassword": {
+        "title": "Choose a new password",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm new password",
+        "submit": "Save new password",
+        "pending": "Saving",
+        "errors": {
+            "mismatch": "The passwords do not match.",
+            "invalid": "Use at least 8 characters.",
+            "failed": "The password could not be updated. Try again."
+        }
+    }
+}

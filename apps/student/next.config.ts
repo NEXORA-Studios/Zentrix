@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
-import createNextIntlPlugin from "next-intl/plugin";
-
-const withNextIntl = createNextIntlPlugin();
+import { withTranslation } from "@zentrix/translation/plugin";
 
 const nextConfig: NextConfig = {
-    transpilePackages: ["@zentrix/ui", "@zentrix/app-shell"],
+    transpilePackages: ["@zentrix/ui", "@zentrix/app-shell", "@zentrix/translation"],
     experimental: {
         serverActions: {
             bodySizeLimit: "11mb",
@@ -12,4 +10,4 @@ const nextConfig: NextConfig = {
     },
 };
 
-export default withNextIntl(nextConfig);
+export default withTranslation(nextConfig);

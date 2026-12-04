@@ -6,11 +6,11 @@
     "scripts": {
         "build": "turbo build",
         "dev": "turbo dev",
+        "dev:remote": "node scripts/dev/remote-tunnel.mjs",
         "lint": "turbo lint",
         "format": "turbo format",
         "typecheck": "turbo typecheck",
-        "dev:remote": "node scripts/dev/remote-tunnel.mjs",
-        "dev:launch-browser": "node scripts/dev/launch-isolated-chrome.mjs"
+        "tool:launch-browser": "node scripts/dev/launch-isolated-chrome.mjs"
     },
     "devDependencies": {
         "@zentrix/eslint-config": "workspace:*",

@@ -12,10 +12,10 @@
     ],
     "exports": {
         ".": "./src/index.ts",
-        "./locale": "./src/locale.ts",
         "./styles.css": "./src/index.css"
     },
     "dependencies": {
+        "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",
         "next-intl": "catalog:next"
     },

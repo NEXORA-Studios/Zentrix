@@ -1,12 +1,3 @@
-import { cookies } from "next/headers";
-import { getRequestConfig } from "next-intl/server";
-import { LOCALE_COOKIE, resolveLocale } from "@zentrix/app-shell/locale";
+import requestConfig from "@zentrix/translation/request/teacher";
 
-export default getRequestConfig(async () => {
-    const store = await cookies();
-    const locale = resolveLocale(store.get(LOCALE_COOKIE)?.value);
-    return {
-        locale,
-        messages: (await import(`../messages/${locale}.json`)).default,
-    };
-});
+export default requestConfig;

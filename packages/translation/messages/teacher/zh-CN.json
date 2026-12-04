@@ -1,16 +1,4 @@
 {
-    "Shell": {
-        "skip": "跳至主要内容",
-        "nav": "主导航",
-        "settings": "显示设置",
-        "theme": "主题",
-        "workspaceLabel": "当前工作区",
-        "homeSuffix": "首页",
-        "themeToLight": "切换亮色主题",
-        "themeToDark": "切换暗色主题",
-        "localeSwitch": "切换到 English",
-        "localeLabel": "EN"
-    },
     "workspace": "教师工作台",
     "role": "教师",
     "nav": {
@@ -23,35 +11,16 @@
     "login": {
         "title": "教师登录",
         "subtitle": "使用管理员分配的用户名和密码",
-        "username": "用户名",
-        "password": "密码",
-        "submit": "登录",
-        "pending": "正在登录",
-        "showPassword": "显示密码",
-        "hidePassword": "隐藏密码",
         "errors": {
-            "invalid": "用户名或密码不正确。",
-            "unavailable": "当前无法登录，请稍后重试。",
             "wrongRole": "此账号不属于教师端。"
         },
         "tagline": "清晰掌握教学安排与学员进度。",
         "description": "使用管理员分配的教师账号登录。"
     },
     "changePassword": {
-        "title": "设置新密码",
-        "subtitle": "首次登录需要更改管理员提供的临时密码。",
-        "newPassword": "新密码",
-        "confirmPassword": "确认新密码",
-        "submit": "保存新密码",
-        "pending": "正在保存",
-        "errors": {
-            "mismatch": "两次输入的密码不一致。",
-            "invalid": "密码至少需要 8 个字符。",
-            "failed": "密码暂时无法更新，请重试。"
-        }
+        "subtitle": "首次登录需要更改管理员提供的临时密码。"
     },
     "common": {
-        "sample": "界面样例",
         "error": "数据暂时无法读取，请重试。",
         "save": "保存更改",
         "saving": "正在保存",

@@ -1,0 +1,62 @@
+{
+    "folders": [
+        {
+            "name": "root",
+            "path": ".",
+        },
+        {
+            "name": "[App] Student Web",
+            "path": "apps/student",
+        },
+        {
+            "name": "[App] Teacher Web",
+            "path": "apps/teacher",
+        },
+        {
+            "name": "[App] Moderator Web",
+            "path": "apps/moderator",
+        },
+        {
+            "name": "[Package] App Shell",
+            "path": "packages/app-shell",
+        },
+        {
+            "name": "[Package] I18n Translations",
+            "path": "packages/translation",
+        },
+        {
+            "name": "[Package] shadcn/ui",
+            "path": "packages/ui",
+        },
+        {
+            "name": "[Service] Exceutor",
+            "path": "services/executor",
+        },
+        {
+            "name": "[Docs] Dev Docs",
+            "path": "docs/dev",
+        },
+        {
+            "name": "[Infra] Supabase",
+            "path": "supabase",
+        },
+        {
+            "name": "[Script] Dev Scripts",
+            "path": "scripts/dev",
+        },
+    ],
+    "settings": {
+        "search.useIgnoreFiles": false,
+        "i18n-ally.enabledFrameworks": ["next-intl"],
+        "i18n-ally.localesPaths": [
+            "packages/translation/messages",
+            "../packages/translation/messages",
+            "../../packages/translation/messages",
+        ],
+        "i18n-ally.pathMatcher": "**/{locale}.{ext}",
+        "i18n-ally.keystyle": "nested",
+        "i18n-ally.sourceLanguage": "en",
+        "i18n-ally.displayLanguage": "zh-CN",
+    },
+}
+

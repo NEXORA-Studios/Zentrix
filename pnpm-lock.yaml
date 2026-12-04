@@ -329,6 +329,9 @@ importers:
       '@zentrix/app-shell':
         specifier: workspace:*
         version: link:../../packages/app-shell
+      '@zentrix/translation':
+        specifier: workspace:*
+        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -390,6 +393,9 @@ importers:
       '@zentrix/app-shell':
         specifier: workspace:*
         version: link:../../packages/app-shell
+      '@zentrix/translation':
+        specifier: workspace:*
+        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -454,6 +460,9 @@ importers:
       '@zentrix/app-shell':
         specifier: workspace:*
         version: link:../../packages/app-shell
+      '@zentrix/translation':
+        specifier: workspace:*
+        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -509,6 +518,9 @@ importers:
 
   packages/app-shell:
     dependencies:
+      '@zentrix/translation':
+        specifier: workspace:*
+        version: link:../translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../ui
@@ -576,6 +588,37 @@ importers:
       globals:
         specifier: catalog:eslint
         version: 17.15.0
+
+  packages/translation:
+    dependencies:
+      '@zentrix/ui':
+        specifier: workspace:*
+        version: link:../ui
+      next-intl:
+        specifier: catalog:next
+        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.3)(next@16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: '>=19.0.0'
+        version: 19.3.1
+    devDependencies:
+      '@types/react':
+        specifier: catalog:react
+        version: 19.3.3
+      '@zentrix/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@zentrix/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: catalog:eslint
+        version: 10.16.0(jiti@2.7.0)
+      next:
+        specifier: catalog:next
+        version: 16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
 
   packages/typescript-config: {}
 

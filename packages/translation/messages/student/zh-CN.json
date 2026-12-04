@@ -1,16 +1,4 @@
 {
-    "Shell": {
-        "skip": "跳至主要内容",
-        "nav": "主导航",
-        "settings": "显示设置",
-        "theme": "主题",
-        "workspaceLabel": "当前工作区",
-        "homeSuffix": "首页",
-        "themeToLight": "切换亮色主题",
-        "themeToDark": "切换暗色主题",
-        "localeSwitch": "切换到 English",
-        "localeLabel": "EN"
-    },
     "workspace": "学习空间",
     "role": "学员",
     "nav": {
@@ -39,32 +27,14 @@
     "login": {
         "title": "登录学习平台",
         "subtitle": "使用管理员分配的用户名和密码",
-        "username": "用户名",
-        "password": "密码",
-        "submit": "登录",
-        "pending": "正在登录",
-        "showPassword": "显示密码",
-        "hidePassword": "隐藏密码",
         "errors": {
-            "invalid": "用户名或密码不正确。",
-            "unavailable": "当前无法登录，请稍后重试。",
             "wrongRole": "此账号不属于学员端。"
         },
         "tagline": "专注学习与实践的工作空间。",
         "description": "请使用培训班管理员为你分配的账号登录。"
     },
     "changePassword": {
-        "title": "设置新密码",
-        "subtitle": "首次登录需要更改管理员提供的临时密码。",
-        "newPassword": "新密码",
-        "confirmPassword": "确认新密码",
-        "submit": "保存新密码",
-        "pending": "正在保存",
-        "errors": {
-            "mismatch": "两次输入的密码不一致。",
-            "invalid": "密码至少需要 8 个字符。",
-            "failed": "密码暂时无法更新，请重试。"
-        }
+        "subtitle": "首次登录需要更改管理员提供的临时密码。"
     },
     "home": {
         "title": "学习首页",
@@ -177,7 +147,6 @@
         "unavailable": "该实训当前不可用。"
     },
     "common": {
-        "sample": "界面样例",
         "error": "内容暂时无法读取，请稍后重试。",
         "unavailable": "当前不可用"
     }
