@@ -1,0 +1,789 @@
+import type {
+    AdminClassList,
+    AdminCourseList,
+    AdminOverview,
+    AdminRuntime,
+    AdminSettings,
+    AdminUserList,
+    AdminVersionDetail,
+    AuditEvent,
+    CsvImportResult,
+    CsvPreviewResult,
+} from "@zentrix/api-client/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { importAccounts, markExisting, normalizeCsv } from "../csv";
+import {
+    asRows,
+    bool,
+    errors,
+    isoOrNull,
+    list,
+    mapDbError,
+    num,
+    one,
+    optionalText,
+    rawText,
+    record,
+    text,
+    uuid,
+} from "../http";
+import type { AuthedContext } from "../router";
+import { resolveExecutionJobLimit } from "../runtime-limits";
+
+interface RawAuditEvent {
+    id: string;
+    actor_id: string | null;
+    action: string;
+    object_type: string;
+    object_id: string | null;
+    result: string;
+    reason: string | null;
+    created_at: string;
+}
+
+async function actorNames(admin: SupabaseClient, ids: (string | null)[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids.filter((value): value is string => Boolean(value)))];
+    if (!unique.length) return new Map();
+    const { data } = await admin.from("profiles").select("user_id, display_name, username").in("user_id", unique);
+    return new Map(
+        asRows<{ user_id: string; display_name: string | null; username: string }>(data).map((row) => [
+            row.user_id,
+            row.display_name || row.username,
+        ])
+    );
+}
+
+function mapAuditEvents(rows: RawAuditEvent[], names: Map<string, string>): AuditEvent[] {
+    return rows.map((row) => ({
+        id: row.id,
+        actorId: row.actor_id,
+        actorName: row.actor_id ? (names.get(row.actor_id) ?? null) : null,
+        action: row.action,
+        objectType: row.object_type,
+        objectId: row.object_id,
+        result: row.result,
+        reason: row.reason,
+        createdAt: row.created_at,
+    }));
+}
+
+/* ---------------------------------------------------------------- 读接口 */
+
+export async function overview(ctx: AuthedContext): Promise<AdminOverview> {
+    const admin = ctx.principal.admin();
+    const [students, teachers, classes, reviews, nodes, queue, events, jobLimitSetting] = await Promise.all([
+        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "student").eq("status", "active"),
+        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("role", "teacher").eq("status", "active"),
+        admin.from("classes").select("id", { count: "exact", head: true }).eq("status", "active"),
+        admin.from("course_versions").select("id", { count: "exact", head: true }).eq("status", "in_review"),
+        admin
+            .from("execution_nodes")
+            .select("node_key, display_name, status, active_tests, last_heartbeat_at")
+            .order("display_name"),
+        admin
+            .from("submission_snapshots")
+            .select("id, status, created_at, class_course_offerings!inner(name)")
+            .in("status", ["queued", "running", "system_failure"])
+            .order("created_at", { ascending: false })
+            .limit(5),
+        admin
+            .from("audit_events")
+            .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
+            .order("created_at", { ascending: false })
+            .limit(5),
+        admin
+            .from("runtime_settings")
+            .select("setting_value")
+            .eq("setting_key", "execution.concurrent_job_limit")
+            .maybeSingle(),
+    ]);
+
+    const nodeRows = asRows<{ status: string; active_tests: number | null }>(nodes.data);
+    const healthyNodes = nodeRows.filter((node) => node.status === "healthy").length;
+    const queueRows = asRows<{ id: string; status: string; created_at: string; class_course_offerings: unknown }>(queue.data);
+    const jobLimit = resolveExecutionJobLimit((jobLimitSetting.data as { setting_value?: unknown } | null)?.setting_value);
+    const activeTests = nodeRows.reduce((sum, node) => sum + (node.active_tests ?? 0), 0);
+    const eventRows = asRows<RawAuditEvent>(events.data);
+    const names = await actorNames(
+        admin,
+        eventRows.map((row) => row.actor_id)
+    );
+
+    return {
+        metrics: {
+            students: students.count ?? 0,
+            teachers: teachers.count ?? 0,
+            classes: classes.count ?? 0,
+            review: reviews.count ?? 0,
+        },
+        services: [
+            { name: "database", status: "healthy", note: "admin query completed" },
+            {
+                name: "execution",
+                status: nodeRows.length === 0 ? "unavailable" : healthyNodes === nodeRows.length ? "healthy" : "degraded",
+                note: `${jobLimit} concurrent jobs`,
+            },
+            {
+                name: "queue",
+                status: queueRows.some((row) => row.status === "running") ? "healthy" : "unavailable",
+                note: `${queueRows.filter((row) => row.status === "queued" || row.status === "running").length} pending`,
+            },
+        ],
+        activeTests,
+        queue: queueRows.map((row) => ({
+            id: row.id,
+            status: row.status,
+            offeringName: one(row.class_course_offerings as { name?: string } | { name?: string }[] | null)?.name ?? null,
+            createdAt: row.created_at,
+        })),
+        recentEvents: mapAuditEvents(eventRows, names),
+    };
+}
+
+export async function users(ctx: AuthedContext): Promise<AdminUserList> {
+    const admin = ctx.principal.admin();
+    const query = (ctx.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+
+    let profileQuery = admin
+        .from("profiles")
+        .select("user_id, username, display_name, role, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(250);
+    if (query) profileQuery = profileQuery.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`);
+
+    const [profileResult, students, teachers] = await Promise.all([
+        profileQuery,
+        admin
+            .from("profiles")
+            .select("user_id, display_name, username")
+            .eq("role", "student")
+            .eq("status", "active")
+            .limit(500),
+        admin
+            .from("profiles")
+            .select("user_id, display_name, username")
+            .eq("role", "teacher")
+            .eq("status", "active")
+            .limit(200),
+    ]);
+    if (profileResult.error) throw mapDbError(profileResult.error);
+
+    const name = (row: { display_name: string | null; username: string }) => row.display_name || row.username;
+    return {
+        users: asRows<{
+            user_id: string;
+            username: string;
+            display_name: string;
+            role: string;
+            status: string;
+            created_at: string;
+        }>(profileResult.data).map((row) => ({
+            userId: row.user_id,
+            username: row.username,
+            displayName: row.display_name,
+            role: row.role as AdminUserList["users"][number]["role"],
+            status: row.status as AdminUserList["users"][number]["status"],
+            createdAt: row.created_at,
+        })),
+        students: asRows<{ user_id: string; display_name: string | null; username: string }>(students.data).map((row) => ({
+            userId: row.user_id,
+            name: name(row),
+        })),
+        teachers: asRows<{ user_id: string; display_name: string | null; username: string }>(teachers.data).map((row) => ({
+            userId: row.user_id,
+            name: name(row),
+        })),
+    };
+}
+
+export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
+    const admin = ctx.principal.admin();
+    const [classResult, membershipResult, teacherResult] = await Promise.all([
+        admin.from("classes").select("id, name, timezone, status, created_at").order("created_at", { ascending: false }),
+        admin.from("class_memberships").select("class_id, student_id").is("removed_at", null),
+        admin.from("class_teachers").select("class_id, teacher_id"),
+    ]);
+    if (classResult.error) throw mapDbError(classResult.error);
+
+    const memberships = asRows<{ class_id: string; student_id: string }>(membershipResult.data);
+    const teachers = asRows<{ class_id: string; teacher_id: string }>(teacherResult.data);
+
+    return {
+        classes: asRows<{ id: string; name: string; timezone: string; status: string; created_at: string }>(
+            classResult.data
+        ).map((row) => ({
+            id: row.id,
+            name: row.name,
+            timezone: row.timezone,
+            status: row.status,
+            createdAt: row.created_at,
+            studentIds: memberships.filter((item) => item.class_id === row.id).map((item) => item.student_id),
+            teacherIds: teachers.filter((item) => item.class_id === row.id).map((item) => item.teacher_id),
+        })),
+    };
+}
+
+export async function courses(ctx: AuthedContext): Promise<AdminCourseList> {
+    const admin = ctx.principal.admin();
+    const [versionResult, courseResult, offeringResult] = await Promise.all([
+        admin
+            .from("course_versions")
+            .select("id, course_id, version_number, status, title, created_by, created_at, published_at")
+            .order("created_at", { ascending: false })
+            .limit(200),
+        admin.from("courses").select("id, slug, title, status, summary").order("updated_at", { ascending: false }).limit(200),
+        admin.from("class_course_offerings").select("id, course_version_id, status"),
+    ]);
+    if (versionResult.error) throw mapDbError(versionResult.error);
+    if (courseResult.error) throw mapDbError(courseResult.error);
+
+    const versions = asRows<{
+        id: string;
+        course_id: string;
+        version_number: number;
+        status: string;
+        title: string;
+        created_by: string;
+        created_at: string;
+    }>(versionResult.data);
+    const courseRows = asRows<{ id: string; slug: string; title: string; status: string }>(courseResult.data);
+    const offeringRows = asRows<{ course_version_id: string }>(offeringResult.data);
+    const names = await actorNames(
+        admin,
+        versions.map((version) => version.created_by)
+    );
+
+    return {
+        reviewQueue: versions
+            .filter((version) => version.status === "in_review")
+            .map((version) => ({
+                versionId: version.id,
+                courseId: version.course_id,
+                courseTitle: courseRows.find((course) => course.id === version.course_id)?.title ?? version.title,
+                versionNumber: version.version_number,
+                ownerName: names.get(version.created_by) ?? "—",
+                createdAt: version.created_at,
+            })),
+        courses: versions.map((version) => {
+            const course = courseRows.find((item) => item.id === version.course_id);
+            return {
+                courseId: version.course_id,
+                title: course?.title ?? version.title,
+                slug: course?.slug ?? "",
+                status: course?.status ?? "unknown",
+                versionId: version.id,
+                versionNumber: version.version_number,
+                versionStatus: version.status,
+                versionTitle: version.title,
+                ownerName: names.get(version.created_by) ?? "—",
+                createdAt: version.created_at,
+                offeringCount: offeringRows.filter((offering) => offering.course_version_id === version.id).length,
+            };
+        }),
+    };
+}
+
+export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
+    const versionId = uuid(ctx.params.versionId, "versionId");
+    const admin = ctx.principal.admin();
+
+    const { data: versionData, error } = await admin
+        .from("course_versions")
+        .select("id, course_id, version_number, status, title, description, created_by, created_at, published_at")
+        .eq("id", versionId)
+        .maybeSingle();
+    if (error) throw mapDbError(error);
+    const versionRow = versionData as {
+        id: string;
+        course_id: string;
+        version_number: number;
+        status: string;
+        title: string;
+        description: string;
+        created_by: string;
+        created_at: string;
+        published_at: string | null;
+    } | null;
+    if (!versionRow) throw errors.notFound("Version not found");
+
+    const [courseResult, lessonResult, taskResult, offeringResult, eventResult] = await Promise.all([
+        admin.from("courses").select("id, title, slug, status").eq("id", versionRow.course_id).maybeSingle(),
+        admin
+            .from("lessons")
+            .select("id, slug, title, content_markdown, position, required, available_from")
+            .eq("course_version_id", versionId)
+            .order("position"),
+        admin
+            .from("tasks")
+            .select("id, slug, title, position, required, environment_key, test_config, grading_rubric")
+            .eq("course_version_id", versionId)
+            .order("position"),
+        admin
+            .from("class_course_offerings")
+            .select("id, name, status, timezone, classes!inner(name)")
+            .eq("course_version_id", versionId),
+        admin
+            .from("audit_events")
+            .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
+            .eq("object_id", versionId)
+            .order("created_at", { ascending: false })
+            .limit(30),
+    ]);
+
+    const lessons = asRows<{
+        id: string;
+        slug: string;
+        title: string;
+        content_markdown: string;
+        position: number;
+        required: boolean;
+        available_from: string | null;
+    }>(lessonResult.data);
+    const lessonIds = lessons.map((lesson) => lesson.id);
+
+    const [checkResult, questionResult] = await Promise.all([
+        lessonIds.length
+            ? admin.from("lesson_checks").select("id, lesson_id, title, passing_score").in("lesson_id", lessonIds)
+            : Promise.resolve({
+                  data: [] as { id: string; lesson_id: string; title: string; passing_score: number }[],
+                  error: null,
+              }),
+        admin
+            .from("assessment_questions")
+            .select("id, check_id, kind, prompt_markdown, options, points, position, correct_answer"),
+    ]);
+
+    const checks = asRows<{ id: string; lesson_id: string; title: string; passing_score: number }>(checkResult.data);
+    const questions = asRows<{
+        id: string;
+        check_id: string;
+        kind: string;
+        prompt_markdown: string;
+        options: { id: string; label: string }[];
+        points: number;
+        position: number;
+        correct_answer: unknown;
+    }>(questionResult.data);
+
+    const events = asRows<RawAuditEvent>(eventResult.data);
+    const names = await actorNames(admin, [versionRow.created_by, ...events.map((event) => event.actor_id)]);
+
+    await auditVersionView(admin, versionId);
+
+    return {
+        course: (courseResult.data as { id: string; title: string; slug: string; status: string } | null) ?? {
+            id: versionRow.course_id,
+            title: versionRow.title,
+            slug: "",
+            status: "unknown",
+        },
+        version: {
+            id: versionRow.id,
+            versionNumber: versionRow.version_number,
+            status: versionRow.status,
+            title: versionRow.title,
+            description: versionRow.description,
+            ownerName: names.get(versionRow.created_by) ?? "—",
+            createdAt: versionRow.created_at,
+            publishedAt: versionRow.published_at,
+        },
+        lessons: lessons.map((lesson) => {
+            const check = checks.find((item) => item.lesson_id === lesson.id);
+            return {
+                id: lesson.id,
+                title: lesson.title,
+                slug: lesson.slug,
+                position: lesson.position,
+                required: lesson.required,
+                availableFrom: lesson.available_from,
+                contentMarkdown: lesson.content_markdown,
+                check: check
+                    ? {
+                          id: check.id,
+                          title: check.title,
+                          passingScore: check.passing_score,
+                          questions: questions
+                              .filter((question) => question.check_id === check.id)
+                              .sort((a, b) => a.position - b.position)
+                              .map((question) => ({
+                                  id: question.id,
+                                  kind: question.kind,
+                                  promptMarkdown: question.prompt_markdown,
+                                  options: question.options,
+                                  points: question.points,
+                                  position: question.position,
+                                  correctAnswer: question.correct_answer,
+                              })),
+                      }
+                    : null,
+            };
+        }),
+        tasks: asRows<{
+            id: string;
+            slug: string;
+            title: string;
+            position: number;
+            required: boolean;
+            environment_key: string | null;
+            test_config: unknown;
+            grading_rubric: unknown;
+        }>(taskResult.data).map((task) => ({
+            id: task.id,
+            title: task.title,
+            slug: task.slug,
+            position: task.position,
+            required: task.required,
+            environmentKey: task.environment_key,
+            testConfig: task.test_config,
+            gradingRubric: task.grading_rubric,
+        })),
+        offerings: asRows<{ id: string; name: string; status: string; timezone: string; classes: unknown }>(
+            offeringResult.data
+        ).map((offering) => ({
+            id: offering.id,
+            name: offering.name,
+            className: one(offering.classes as { name?: string } | { name?: string }[] | null)?.name ?? "—",
+            timezone: offering.timezone,
+            status: offering.status,
+        })),
+        events: mapAuditEvents(events, names),
+    };
+}
+
+/** 管理员查看草稿/提交内容时记录审计；60 秒内同人去重，避免刷新刷屏。 */
+async function auditVersionView(admin: SupabaseClient, versionId: string) {
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const { data: existing } = await admin
+        .from("audit_events")
+        .select("id")
+        .eq("action", "course_version_viewed")
+        .eq("object_type", "course_version")
+        .eq("object_id", versionId)
+        .gte("created_at", since)
+        .limit(1);
+    if ((existing ?? []).length) return;
+    await admin.from("audit_events").insert({
+        action: "course_version_viewed",
+        object_type: "course_version",
+        object_id: versionId,
+        result: "success",
+    });
+}
+
+export async function runtime(ctx: AuthedContext): Promise<AdminRuntime> {
+    const admin = ctx.principal.admin();
+    const [environmentResult, nodeResult, queueResult, settingResult] = await Promise.all([
+        admin
+            .from("managed_environments")
+            .select(
+                "environment_key, display_name, category, python_version, image_digest, dependency_lock, status, created_at, retired_at"
+            )
+            .order("created_at", { ascending: false }),
+        admin
+            .from("execution_nodes")
+            .select(
+                "node_key, display_name, status, cpu_used, cpu_capacity, memory_used_mib, memory_capacity_mib, active_sessions, active_tests, security_attested, last_heartbeat_at"
+            )
+            .order("display_name"),
+        admin
+            .from("submission_snapshots")
+            .select("id, status, created_at, class_course_offerings!inner(name)")
+            .in("status", ["queued", "running", "system_failure"])
+            .order("created_at", { ascending: true })
+            .limit(100),
+        admin.from("runtime_settings").select("setting_key, setting_value, description, updated_at").order("setting_key"),
+    ]);
+    if (environmentResult.error) throw mapDbError(environmentResult.error);
+
+    const settings = asRows<{ setting_key: string; setting_value: unknown; description: string | null; updated_at: string }>(
+        settingResult.data
+    );
+    return {
+        environments: asRows<{
+            environment_key: string;
+            display_name: string;
+            category: string;
+            python_version: string;
+            image_digest: string;
+            dependency_lock: unknown;
+            status: string;
+            created_at: string;
+            retired_at: string | null;
+        }>(environmentResult.data).map((row) => ({
+            environmentKey: row.environment_key,
+            displayName: row.display_name,
+            category: row.category,
+            pythonVersion: row.python_version,
+            imageDigest: row.image_digest,
+            dependencyLock: row.dependency_lock,
+            status: row.status,
+            createdAt: row.created_at,
+            retiredAt: row.retired_at,
+        })),
+        nodes: asRows<{
+            node_key: string;
+            display_name: string;
+            status: string;
+            cpu_used: number | null;
+            cpu_capacity: number | null;
+            memory_used_mib: number | null;
+            memory_capacity_mib: number | null;
+            active_sessions: number | null;
+            active_tests: number | null;
+            security_attested: boolean;
+            last_heartbeat_at: string | null;
+        }>(nodeResult.data).map((row) => ({
+            nodeKey: row.node_key,
+            displayName: row.display_name,
+            status: row.status,
+            cpuUsed: row.cpu_used,
+            cpuCapacity: row.cpu_capacity,
+            memoryUsedMib: row.memory_used_mib,
+            memoryCapacityMib: row.memory_capacity_mib,
+            activeSessions: row.active_sessions,
+            activeTests: row.active_tests,
+            securityAttested: row.security_attested,
+            lastHeartbeatAt: row.last_heartbeat_at,
+        })),
+        queue: asRows<{ id: string; status: string; created_at: string; class_course_offerings: unknown }>(
+            queueResult.data
+        ).map((row) => ({
+            id: row.id,
+            status: row.status,
+            offeringName: one(row.class_course_offerings as { name?: string } | { name?: string }[] | null)?.name ?? null,
+            createdAt: row.created_at,
+        })),
+        settings: settings.map((setting) => ({
+            key: setting.setting_key,
+            value: setting.setting_value,
+            description: setting.description,
+            updatedAt: setting.updated_at,
+        })),
+        jobLimit: resolveExecutionJobLimit(
+            settings.find((setting) => setting.setting_key === "execution.concurrent_job_limit")?.setting_value
+        ),
+    };
+}
+
+export async function settings(ctx: AuthedContext): Promise<AdminSettings> {
+    const admin = ctx.principal.admin();
+    const [settingResult, eventResult] = await Promise.all([
+        admin
+            .from("runtime_settings")
+            .select("setting_key, setting_value, description, updated_by, updated_at")
+            .order("setting_key"),
+        admin
+            .from("audit_events")
+            .select("id, actor_id, action, object_type, object_id, result, reason, created_at")
+            .order("created_at", { ascending: false })
+            .limit(100),
+    ]);
+    if (settingResult.error) throw mapDbError(settingResult.error);
+
+    const events = asRows<RawAuditEvent>(eventResult.data);
+    const names = await actorNames(
+        admin,
+        events.map((event) => event.actor_id)
+    );
+    return {
+        settings: asRows<{
+            setting_key: string;
+            setting_value: unknown;
+            description: string | null;
+            updated_by: string | null;
+            updated_at: string;
+        }>(settingResult.data).map((row) => ({
+            key: row.setting_key,
+            value: row.setting_value,
+            description: row.description,
+            updatedBy: row.updated_by,
+            updatedAt: row.updated_at,
+        })),
+        events: mapAuditEvents(events, names),
+    };
+}
+
+/* ---------------------------------------------------------------- 写接口 */
+
+export async function setUserStatus(ctx: AuthedContext) {
+    const userId = uuid(ctx.params.userId, "userId");
+    const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
+    if (body.status !== "active" && body.status !== "disabled") throw errors.invalid("status must be active or disabled");
+    const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { supabase } = ctx.principal;
+    const { error } = await supabase.rpc("admin_set_user_status", {
+        p_user_id: userId,
+        p_status: body.status,
+        p_reason: reason,
+    });
+    if (error) throw mapDbError(error);
+
+    await ctx.principal
+        .admin()
+        .auth.admin.updateUserById(userId, { ban_duration: body.status === "disabled" ? "876000h" : "none" });
+    return { status: "ok" as const };
+}
+
+export async function resetPassword(ctx: AuthedContext) {
+    const userId = uuid(ctx.params.userId, "userId");
+    const body = await ctx.body<{ reason?: unknown }>();
+    const reason = text(body.reason, "reason", { max: 2000 });
+    if (userId === ctx.principal.profile.user_id) throw errors.invalid("Cannot reset your own password here");
+
+    const temporaryPassword = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const { supabase } = ctx.principal;
+    const { error: resetError } = await supabase.rpc("admin_mark_password_reset", { p_user_id: userId, p_reason: reason });
+    if (resetError) throw mapDbError(resetError);
+
+    const { error: authError } = await ctx.principal.admin().auth.admin.updateUserById(userId, { password: temporaryPassword });
+    if (authError) throw errors.internal("Temporary password could not be set");
+
+    return { temporaryPassword };
+}
+
+export async function createClass(ctx: AuthedContext) {
+    const body = await ctx.body<{ name?: unknown; timezone?: unknown }>();
+    const name = text(body.name, "name", { max: 120 });
+    const timezone = text(body.timezone, "timezone", { max: 64 });
+
+    const { error } = await ctx.principal.supabase.rpc("admin_create_class", { p_name: name, p_timezone: timezone });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function setMembership(ctx: AuthedContext) {
+    const classId = uuid(ctx.params.classId, "classId");
+    const body = await ctx.body<{ role?: unknown; userId?: unknown; assign?: unknown; reason?: unknown }>();
+    const role = body.role;
+    if (role !== "student" && role !== "teacher") throw errors.invalid("role must be student or teacher");
+    const userId = uuid(body.userId, "userId");
+    const assign = bool(body.assign, "assign");
+    const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { supabase } = ctx.principal;
+    const { error } =
+        role === "teacher"
+            ? await supabase.rpc("admin_set_class_teacher", {
+                  p_class_id: classId,
+                  p_teacher_id: userId,
+                  p_assign: assign,
+                  p_reason: reason,
+              })
+            : await supabase.rpc("admin_set_class_member", {
+                  p_class_id: classId,
+                  p_student_id: userId,
+                  p_assign: assign,
+                  p_reason: reason,
+              });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function previewCsv(ctx: AuthedContext): Promise<CsvPreviewResult> {
+    const body = await ctx.body<{ csvText?: unknown }>();
+    const csvText = rawText(body.csvText, "csvText", { max: 2 * 1024 * 1024 });
+    const rows = await markExisting(ctx.principal.admin(), normalizeCsv(csvText));
+    return { rows };
+}
+
+export async function importCsv(ctx: AuthedContext): Promise<CsvImportResult> {
+    const body = await ctx.body<{ csvText?: unknown }>();
+    const csvText = rawText(body.csvText, "csvText", { max: 2 * 1024 * 1024 });
+    const rows = await markExisting(ctx.principal.admin(), normalizeCsv(csvText));
+    return importAccounts({ rows, admin: ctx.principal.admin(), supabase: ctx.principal.supabase });
+}
+
+export async function reviewCourse(ctx: AuthedContext) {
+    const versionId = uuid(ctx.params.versionId, "versionId");
+    const body = await ctx.body<{ action?: unknown; reason?: unknown }>();
+    if (body.action !== "approve" && body.action !== "return") throw errors.invalid("action must be approve or return");
+    const reason = optionalText(body.reason, "reason", { max: 2000 });
+    if (body.action === "return" && !reason) throw errors.invalid("reason is required when returning a version");
+
+    const { error } = await ctx.principal.supabase.rpc("admin_review_course", {
+        p_version_id: versionId,
+        p_action: body.action,
+        p_reason: reason || null,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function setCourseStatus(ctx: AuthedContext) {
+    const courseId = uuid(ctx.params.courseId, "courseId");
+    const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
+    if (body.status !== "published" && body.status !== "withdrawn") {
+        throw errors.invalid("status must be published or withdrawn");
+    }
+    const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { error } = await ctx.principal.supabase.rpc("admin_set_course_status", {
+        p_course_id: courseId,
+        p_status: body.status,
+        p_reason: reason,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function setOfferingStatus(ctx: AuthedContext) {
+    const offeringId = uuid(ctx.params.offeringId, "offeringId");
+    const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
+    if (body.status !== "active" && body.status !== "disabled") throw errors.invalid("status must be active or disabled");
+    const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { error } = await ctx.principal.supabase.rpc("admin_set_offering_status", {
+        p_offering_id: offeringId,
+        p_status: body.status,
+        p_reason: reason,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function saveEnvironment(ctx: AuthedContext) {
+    const body = await ctx.body<{
+        environmentKey?: unknown;
+        displayName?: unknown;
+        category?: unknown;
+        pythonVersion?: unknown;
+        imageDigest?: unknown;
+        dependencyLock?: unknown;
+    }>();
+    const environmentKey = text(body.environmentKey, "environmentKey", { max: 100 });
+    const displayName = text(body.displayName, "displayName", { max: 120 });
+    if (body.category !== "python_basic" && body.category !== "data_analysis") {
+        throw errors.invalid("category must be python_basic or data_analysis");
+    }
+    const pythonVersion = optionalText(body.pythonVersion, "pythonVersion", { max: 40 });
+    const imageDigest = optionalText(body.imageDigest, "imageDigest", { max: 200 });
+    const dependencyLock = optionalText(body.dependencyLock, "dependencyLock", { max: 20000 });
+
+    const { error } = await ctx.principal.supabase.rpc("admin_upsert_environment", {
+        p_environment_key: environmentKey,
+        p_display_name: displayName,
+        p_category: body.category,
+        p_python_version: pythonVersion,
+        p_image_digest: imageDigest,
+        p_dependency_lock: dependencyLock,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function updateRuntimeSetting(ctx: AuthedContext) {
+    const body = await ctx.body<{ key?: unknown; value?: unknown; reason?: unknown }>();
+    const key = text(body.key, "key", { max: 120 });
+    const reason = text(body.reason, "reason", { max: 2000 });
+    if (body.value === null || body.value === undefined) throw errors.invalid("value is required");
+    const value = body.value;
+
+    const { error } = await ctx.principal.supabase.rpc("admin_update_runtime_setting", {
+        p_setting_key: key,
+        p_setting_value: value,
+        p_reason: reason,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}

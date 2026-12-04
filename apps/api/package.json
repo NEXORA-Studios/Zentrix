@@ -1,0 +1,32 @@
+{
+    "name": "@zentrix-app/api",
+    "version": "0.0.1",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "dev": "next dev -p 8400",
+        "build": "next build",
+        "start": "next start -p 8400",
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "catalog:supabase",
+        "@zentrix/api-client": "workspace:*",
+        "csv-parse": "7.0.3",
+        "next": "catalog:next",
+        "react": "catalog:react",
+        "react-dom": "catalog:react"
+    },
+    "devDependencies": {
+        "@types/node": "catalog:typescript",
+        "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
+        "@zentrix/eslint-config": "workspace:*",
+        "@zentrix/typescript-config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    }
+}

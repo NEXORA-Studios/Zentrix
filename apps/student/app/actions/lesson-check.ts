@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ApiClientError } from "@zentrix/api-client";
 import { requireStudent } from "@/lib/student-session";
 
 export type CheckState = {
@@ -21,17 +22,17 @@ export async function submitCheckAction(_previousState: CheckState, formData: Fo
     }
     if (typeof answers !== "object" || answers === null || Array.isArray(answers)) return { error: true };
 
-    const { supabase } = await requireStudent();
-    const { data, error } = await supabase.rpc("submit_lesson_check", {
-        p_check_id: checkId,
-        p_offering_id: offeringId,
-        p_answers: answers,
-    });
-    if (error || !data || typeof data !== "object") return { error: true };
-
-    const result = data as { score?: unknown; passed?: unknown };
-    if (typeof result.score !== "number" || typeof result.passed !== "boolean") return { error: true };
-
-    revalidatePath(`/courses/${offeringId}/lessons/${lessonPath}`);
-    return { result: { score: result.score, passed: result.passed } };
+    const { api } = await requireStudent();
+    try {
+        const result = await api.student.submitLessonCheck({
+            offeringId,
+            checkId,
+            answers: answers as Record<string, string | string[]>,
+        });
+        revalidatePath(`/courses/${offeringId}/lessons/${lessonPath}`);
+        return { result };
+    } catch (error) {
+        if (error instanceof ApiClientError) return { error: true };
+        throw error;
+    }
 }

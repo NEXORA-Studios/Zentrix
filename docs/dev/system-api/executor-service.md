@@ -4,13 +4,13 @@
 
 ## 角色与配置
 
-| 项 | 值 |
-| --- | --- |
-| 入口 | `services/executor/src/test-worker.mjs` `runWorker()` |
-| Supabase 客户端 | `@supabase/supabase-js` `createClient(url, serviceRoleKey, {persistSession:false})` |
-| 必需环境变量 | `SUPABASE_URL`（**必须 https**）、`SUPABASE_SERVICE_ROLE_KEY`、`ZENTRIX_EXECUTION_NODE_KEY`（`^[a-z0-9._-]{2,100}$`） |
-| 可选 | `ZENTRIX_WORKER_CONCURRENCY`（默认 4，1–8）、`ZENTRIX_PROBE_IMAGE`（attest 用，默认 alpine:3.20） |
-| 启动门槛 | `runPreflight()` 必须全部通过（rootless daemon、seccomp、内存/磁盘容量等）否则拒绝启动 |
+| 项              | 值                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 入口            | `services/executor/src/test-worker.mjs` `runWorker()`                                                                 |
+| Supabase 客户端 | `@supabase/supabase-js` `createClient(url, serviceRoleKey, {persistSession:false})`                                   |
+| 必需环境变量    | `SUPABASE_URL`（**必须 https**）、`SUPABASE_SERVICE_ROLE_KEY`、`ZENTRIX_EXECUTION_NODE_KEY`（`^[a-z0-9._-]{2,100}$`） |
+| 可选            | `ZENTRIX_WORKER_CONCURRENCY`（默认 4，1–8）、`ZENTRIX_PROBE_IMAGE`（attest 用，默认 alpine:3.20）                     |
+| 启动门槛        | `runPreflight()` 必须全部通过（rootless daemon、seccomp、内存/磁盘容量等）否则拒绝启动                                |
 
 > `https` 要求是硬约束：`parsedUrl.protocol !== 'https:'` 直接抛错。publishable key 不能替代 service key。
 
@@ -23,16 +23,16 @@
 - `--dry-run` 只测量不写库。
 - AppArmor **不**作为基线：rootless Docker 静默忽略 `--security-opt apparmor=...`，要求它会阻塞所有作业（见 moby/moby#41931）。
 
-`isExecutionAvailable`（`apps/student/lib/execution-gate.ts`）在每次运行/提交前用 `createAdminClient` 读 `execution_nodes`，要求至少一个节点：`status=healthy` + 心跳 ≤90s + 安全认证 ≤24h + 容量达标（cpu≥4, mem≥7680, disk≥24576）+ 全部安全布尔为 true + seccomp 摘要合法。
+`isExecutionAvailable`（`apps/api/src/execution-gate.ts`）在每次运行/提交前用 service 客户端读 `execution_nodes`，要求至少一个节点：`status=healthy` + 心跳 ≤90s + 安全认证 ≤24h + 容量达标（cpu≥4, mem≥7680, disk≥24576）+ 全部安全布尔为 true + seccomp 摘要合法。
 
 ## 沙箱契约（`sandbox-command.mjs`）
 
 每个作业是**一次性容器**，返回后销毁。两种 kind：
 
-| kind | 内存 | CPU | 时限 | 用途 |
-| --- | --- | --- | --- | --- |
-| `run` | 256m | 0.25 | 60s | 学员点"运行"的一次性执行 |
-| `test` | 512m | 0.5 | 300s | 提交后的自动评分测试 |
+| kind   | 内存 | CPU  | 时限 | 用途                     |
+| ------ | ---- | ---- | ---- | ------------------------ |
+| `run`  | 256m | 0.25 | 60s  | 学员点"运行"的一次性执行 |
+| `test` | 512m | 0.5  | 300s | 提交后的自动评分测试     |
 
 Docker 参数（fail-closed）：`--network=none`、`--read-only`、`--cap-drop=ALL`、`--security-opt seccomp=/etc/zentrix/seccomp.json`、`--security-opt no-new-privileges:true`、`--user=65532:65532`、`--pids-limit=64`、`--tmpfs /workspace`（noexec）+ `/tmp`、`--entrypoint=/usr/local/bin/zentrix-runner`、镜像用 `sha256:` 摘要 pin。
 
@@ -71,15 +71,17 @@ runWorker()
 ## 作业生命周期
 
 ### test 作业（`runOne`）
+
 1. `executor_claim_next_test` → 拿到 `test_run_id` + `document_snapshot` + `test_config` + environment 元数据。
 2. `runSandbox({kind:"test", imageDigest, input:{document, test_config}})`。
 3. `classifySandboxResult`：cleanup 失败 → `system_failure`；aborted → `worker_shutdown`；超时 → `timeout`(score 0)；output/oom → `resource_limit`(score 0)；非零退出 → `runner_process_failed`。
 4. 解析 stdout → `normalizePublicResult`（只留 `public_tests`）。
 5. `executor_finish_test(nodeKey, test_run_id, status, score, public_result)`。
-   - `55000` → 视作已撤销，静默返回（不重试）。
-   - 成功 → `submission_status` 更新（passed → completed）。
+    - `55000` → 视作已撤销，静默返回（不重试）。
+    - 成功 → `submission_status` 更新（passed → completed）。
 
 ### run 作业（`runOneShot`）
+
 1. `executor_claim_next_run` → `run_id` + `document` + `cell_index`。
 2. `runSandbox({kind:"run", ...})`。
 3. 失败分类同上（`run_time_limit` 而非 `test_time_limit`）。
@@ -90,8 +92,8 @@ runWorker()
 
 - claim 时设 `lease_expires_at`（test 5 分钟，run 60s）。
 - worker 在长作业中轮询 `executor_test_lease_active` / `executor_run_lease_active`：
-  - 管理员 `admin_set_offering_status(disabled)` 会把 running test_runs 置 `system_failure` + 清租约。
-  - worker 检测到租约失效 → **杀容器**，以 `worker_lease_expired` 或 `system_failure` 结束。
+    - 管理员 `admin_set_offering_status(disabled)` 会把 running test_runs 置 `system_failure` + 清租约。
+    - worker 检测到租约失效 → **杀容器**，以 `worker_lease_expired` 或 `system_failure` 结束。
 - `executor_claim_next_*` 开头会回收所有过期租约（`lease_expires_at < now` 的 running → `system_failure` + `worker_lease_expired`）。
 
 ## 并发上限

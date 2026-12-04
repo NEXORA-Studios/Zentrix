@@ -1,0 +1,75 @@
+import type { Profile, Role } from "@zentrix/api-client/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { errors } from "./http";
+import { serviceClient, userClient } from "./supabase";
+
+export interface Principal {
+    profile: Profile;
+    /** 原始 access token，用于需要直接透传给 PostgREST 的场景。 */
+    token: string;
+    /** 用户身份客户端：RLS 生效。 */
+    supabase: SupabaseClient;
+    /** service_role 客户端，首次调用时才创建。 */
+    admin(): SupabaseClient;
+}
+
+function bearerToken(request: Request): string | null {
+    const header = request.headers.get("authorization");
+    if (!header) return null;
+    const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+    return match?.[1]?.trim() || null;
+}
+
+interface ProfileRow {
+    user_id: string;
+    username: string;
+    display_name: string;
+    role: string;
+    status: string;
+    must_change_password: boolean;
+}
+
+export interface AuthenticateOptions {
+    /** 允许 must_change_password 为真的账号访问（仅改密/自助查询接口）。 */
+    allowPasswordChange?: boolean;
+}
+
+export async function authenticate(request: Request, options: AuthenticateOptions = {}): Promise<Principal> {
+    const token = bearerToken(request);
+    if (!token) throw errors.unauthorized("Missing bearer token");
+
+    const supabase = userClient(token);
+    const { data, error } = await supabase.rpc("get_my_profile");
+    if (error) throw errors.unauthorized("Invalid or expired session");
+
+    const row = (Array.isArray(data) ? data[0] : data) as ProfileRow | null;
+    if (!row || typeof row.user_id !== "string") throw errors.unauthorized("Profile not found");
+    if (row.status !== "active") throw errors.forbidden("Account is disabled");
+    if (row.must_change_password && !options.allowPasswordChange) throw errors.passwordChangeRequired();
+
+    let adminClient: SupabaseClient | null = null;
+    const profile: Profile = {
+        user_id: row.user_id,
+        username: row.username,
+        display_name: row.display_name,
+        role: row.role as Role,
+        status: "active",
+        must_change_password: Boolean(row.must_change_password),
+    };
+
+    return {
+        profile,
+        token,
+        supabase,
+        admin: () => {
+            adminClient ??= serviceClient();
+            return adminClient;
+        },
+    };
+}
+
+export async function authenticateRole(request: Request, role: Role, options: AuthenticateOptions = {}): Promise<Principal> {
+    const principal = await authenticate(request, options);
+    if (principal.profile.role !== role) throw errors.wrongRole();
+    return principal;
+}

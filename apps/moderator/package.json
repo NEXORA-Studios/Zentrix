@@ -17,8 +17,7 @@
     },
     "dependencies": {
         "@next/env": "catalog:next",
-        "@supabase/ssr": "catalog:supabase",
-        "@supabase/supabase-js": "catalog:supabase",
+        "@zentrix/api-client": "workspace:*",
         "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",
         "csv-parse": "7.0.3",

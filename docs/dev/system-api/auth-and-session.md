@@ -1,6 +1,6 @@
 # 认证与会话
 
-ZENTRIX 用 Supabase Auth（GoTrue）做身份，但**所有账号由管理员创建**（`DISABLE_SIGNUP=true`）。会话以 cookie 形式在浏览器与 Next.js 之间流转；Server Action / RSC 在服务端用 `@supabase/ssr` 还原会话。
+ZENTRIX 用 Supabase Auth（GoTrue）做身份，但**所有账号由管理员创建**（`DISABLE_SIGNUP=true`）。会话以 httpOnly cookie（`zentrix.session`）形式在浏览器与 Web 应用之间流转；Web 应用把访问/刷新 token 经 `apps/api` 的 `/v1/auth/*` 换取与校验，不再直接持有任何 Supabase key。
 
 ## 账号模型
 
@@ -11,34 +11,28 @@ ZENTRIX 用 Supabase Auth（GoTrue）做身份，但**所有账号由管理员�
 
 ## 三类客户端
 
-| 客户端 | 构造 | key | 持有者 | `auth.uid()` |
-| --- | --- | --- | --- | --- |
-| SSR 客户端 | `createClient()` in `apps/*/lib/supabase/server.ts` | publishable + cookie | Server Component / Server Action / `proxy.ts` | ✅ 可用 |
-| Admin 客户端 | `createAdminClient()` in `apps/*/lib/supabase/admin.ts` | service_role | Server Action（仅 5 处） | ❌ `auth.uid()` 为 null |
-| 浏览器客户端 | `createClient()` in `apps/student/lib/supabase/client.ts` | publishable | 当前未用于数据请求 | ✅（但少用） |
+| 客户端         | 构造                                                       | key                            | 持有者                               | `auth.uid()`            |
+| -------------- | ---------------------------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------- |
+| Web 会话客户端 | `createServerApi()` in `packages/api-client/src/server.ts` | 无（httpOnly cookie + Bearer） | Web Server Component / Server Action | 在 API 内               |
+| API 用户客户端 | `userClient()` in `apps/api/src/supabase.ts`               | publishable + 用户 JWT         | apps/api                             | ✅ 可用                 |
+| API 特权客户端 | `serviceClient()` in `apps/api/src/supabase.ts`            | service_role                   | apps/api（仅特权端点）               | ❌ `auth.uid()` 为 null |
 
-Admin 客户端 `persistSession:false` / `autoRefreshToken:false` / `detectSessionInUrl:false`——它是无状态的服务端特权客户端。
+`apps/*` 里的 `lib/api.ts` 包装 `createServerApi`：cookie 存 `{accessToken, refreshToken, expiresAt}`，过期自动经 `/v1/auth/refresh` 换新；换新写入 cookie，写失败（RSC 渲染期间）时仅本请求生效。Web 端不接触 Supabase。
 
-## 会话刷新（`proxy.ts`）
+## 会话刷新（`packages/api-client/src/server.ts`）
 
-每个应用根目录 `proxy.ts`（Next.js 16 中间件，matcher 排除 `_next/static`、`_next/image`、`favicon.ico`、图片后缀）：
-
-1. 用请求 cookie 建 `createServerClient`。
-2. 调 `supabase.auth.getClaims()` —— 这会**自动刷新**过期 access token 并把新 cookie 写回 `response`。
-3. 返回 `response`。
-
-Server Component 中 `createClient()` 的 `setAll` 在 `try/catch` 里吞掉错误（RSC 不能写 cookie），依赖 `proxy.ts` 在下一请求刷新。
+- Web 端没有中间件。`createServerApi().session()/profile()` 在每次调用前检查 `expiresAt - 30s`，过期则用 refresh token 调 `POST /v1/auth/refresh`，成功后把新会话写回 httpOnly cookie。
+- RSC 渲染期间 `store.write` 失败会被忽略（Next 不让 RSC 写 cookie），刷新后的 token 仅本次请求有效；下一个请求会再刷新一次。
 
 ## 登录流（三端相同模式）
 
 以 `apps/student/app/actions/auth.ts` 为例：
 
-1. 校验用户名/密码格式 → `supabase.auth.signInWithPassword({ email: "${username}@app.zentrix", password })`。
-2. 调 `supabase.rpc("get_my_profile")` 取 `role` / `status` / `must_change_password`。
-3. 校验 `profile.user_id === data.user.id` 且 `status === "active"`；**角色必须匹配本端**（student 端要求 `role==="student"`，否则 `signOut` + `wrongRole`）。
-4. `must_change_password` 为 true → `redirect("/change-password")`；否则 `redirect("/")`。
+1. Web 校验用户名/密码格式 → `POST /v1/auth/login {username, password, app}`。
+2. `apps/api` 用 anon key `signInWithPassword`（email=`${username}@app.zentrix`）→ 调 `get_my_profile` 取 `role/status/must_change_password` → 校验 `profile.user_id === data.user.id` 且 `status==="active"`；**角色必须匹配 `app` 参数**（student 端要求 `role==="student"`，否则撤销 token 并返回 403 `wrong_role`）。
+3. Web 把 `{session, profile}` 写入 httpOnly cookie，`must_change_password` 为 true → `redirect("/change-password")`；否则 `redirect("/")`。
 
-> `get_my_profile` 是 `security definer` + `private.has_live_auth_session()`，返回当前 `auth.uid()` 的 profile；它**不校验角色**，角色匹配由 Server Action 做。
+> `get_my_profile` 是 `security definer` + `private.has_live_auth_session()`，返回当前 `auth.uid()` 的 profile；它**不校验角色**，角色匹配由 API 按 `app` 参数做。
 
 ## 会话校验助手
 
@@ -47,15 +41,14 @@ Server Component 中 `createClient()` 的 `setAll` 在 `try/catch` 里吞掉错�
 ```text
 requireStudent()
   └─ getStudentSession()
-       ├─ createClient()
-       ├─ supabase.auth.getClaims() → userId   （无 → /login）
-       ├─ supabase.rpc("get_my_profile")        （校验 user_id / status / role）
+       ├─ createServerApi()（读 httpOnly cookie）
+       ├─ GET /v1/auth/me → profile（无 → /login；API 不可达 → /login?status=unavailable）
+       ├─ 校验 profile.role === "student"
        └─ 若 must_change_password → 由调用方决定 redirect
 ```
 
 - `requireStudent()` / `requireTeacher()` / `requireAdmin()`：must_change_password 为 true → redirect 到 `/change-password`。
 - `requireStudentPasswordChange()` / `requireTeacherPasswordChange()` / `requireAdminPasswordChange()`：must_change_password 为 false → redirect 到 `/`。
-- `requireAdmin()` 额外返回 `admin: createAdminClient()`。
 
 **所有 RSC 页面与 Server Action 入口都先调 `require*()`**，未登录/角色不符直接 redirect。
 
@@ -63,31 +56,31 @@ requireStudent()
 
 1. 管理员创建/重置账号 → `profiles.must_change_password = true`。
 2. 用户登录后被 `require*()` 导到 `/change-password`。
-3. 提交新密码（8–256 字符，两次一致）：
-   - `supabase.auth.updateUser({ password })`（用 SSR 客户端，带用户身份）。
-   - `createAdminClient().from("profiles").update({ must_change_password: false, updated_at: now() }).eq("user_id", userId).eq("status","active")`（service_role 直写，因为 `profiles` 对 `authenticated` 只授予有限列的 SELECT + display_name 的 UPDATE）。
-   - `createAdminClient().from("audit_events").insert({ actor_id, action:"password_changed", object_type:"profile", object_id: userId, result:"success" })`。
-4. `redirect("/")`。
+3. 提交新密码（8–256 字符，两次一致）→ `POST /v1/auth/password`（`allowPasswordChange` 端点）：
+    - `userClient(token).auth.updateUser({ password })`（带用户身份）。
+    - `serviceClient().from("profiles").update({ must_change_password: false, ... }).eq("user_id", userId)`（service_role 直写，因为 `profiles` 对 `authenticated` 只授予有限列的 SELECT + display_name 的 UPDATE）。
+    - `serviceClient().from("audit_events").insert({ actor_id, action:"password_changed", ... })`。
+4. Web `redirect("/")`。
 
-> student / teacher / moderator 三端的 `changePasswordAction` 实现一致，差别只在角色校验。moderator 的 `changePasswordAction` 在 `auth.ts` 内，student/teacher 同。
+> 三端的 `changePasswordAction` 实现一致（各自 `app/actions/auth.ts`），差别只在角色校验文案。
 
 ## service_role 的使用边界
 
-`createAdminClient()` 在三个应用中出现，**仅**用于以下 5 类操作：
+`serviceClient()` 只在 `apps/api` 出现，**仅**用于以下 5 类操作：
 
-| 操作 | 文件 | 原因 |
-| --- | --- | --- |
-| `server_request_notebook_run` | `apps/student/app/actions/run.ts:58` | RPC 要求 `auth.role()='service_role'`，且需用已校验的 `profile.user_id` 作参数 |
-| `server_submit_notebook_snapshot` | `apps/student/app/actions/submission.ts:59` | 同上；学生无 `submission_snapshots` INSERT 权限 |
-| `isExecutionAvailable` | `apps/student/lib/execution-gate.ts:12` | 读 `execution_nodes` / `managed_environments`（对 `authenticated` 无 grant）判断沙箱可用 |
-| 清除 `must_change_password` + 写审计 | `apps/*/app/actions/auth.ts`（change-password）、`apps/moderator/app/actions/auth.ts`、`apps/teacher/app/actions/auth.ts` | `profiles` 列级 grant 不含 `must_change_password` UPDATE；`audit_events` 对 `authenticated` 无 INSERT |
-| 账号 CRUD + 管理员页直查 | `apps/moderator/app/actions/administration.ts`、`apps/moderator/app/**` 各 page | `auth.admin.createUser/deleteUser/updateUserById`；`profiles`/`execution_nodes`/`managed_environments`/`runtime_settings` 对 `authenticated` 无 grant |
+| 操作                                                              | apps/api 位置                                                          | 原因                                                                                                                                       |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `server_request_notebook_run` / `server_submit_notebook_snapshot` | `handlers/student.ts`（run/submit）                                    | RPC 要求 `auth.role()='service_role'`；`student_id` 取自已校验的 JWT profile，不再由调用方声明                                             |
+| `isExecutionAvailable`                                            | `execution-gate.ts`                                                    | 读 `execution_nodes` / `managed_environments`（对 `authenticated` 无 grant）判断沙箱可用                                                   |
+| 清除 `must_change_password` + 写审计                              | `handlers/auth.ts`（/v1/auth/password）                                | `profiles` 列级 grant 不含 `must_change_password` UPDATE；`audit_events` 对 `authenticated` 无 INSERT                                      |
+| 账号 CRUD                                                         | `handlers/admin.ts`（CSV / 重置密码 / 禁用）                           | `auth.admin.createUser/updateUserById`；`profiles`/`execution_nodes`/`managed_environments`/`runtime_settings` 对 `authenticated` 无 grant |
+| 管理员页特权读                                                    | `handlers/admin.ts`（overview/users/classes/courses/runtime/settings） | review 队列、审计、运行节点等表/列对 `authenticated` 无 grant，且**必须是 admin** 才能命中这些端点                                         |
 
-**核心约束**：service_role key 绝不出现在浏览器包（无 `NEXT_PUBLIC_` 前缀）；执行器与 `createAdminClient` 都在服务端。
+**核心约束**：service_role key 绝不出现在浏览器包（无 `NEXT_PUBLIC_` 前缀），也不存在于任何 Web 应用；只有 `apps/api` 服务端与 `services/executor` 持有。
 
 ## 登出
 
-`signOutAction`（三端一致）：`supabase.auth.signOut({ scope: "local" })` → `redirect("/login")`。`scope:"local"` 只清当前会话 cookie，不撤销其他设备会话。批量撤销走 `admin_revoke_user_sessions` / `admin_set_user_status`（删 `auth.sessions`）。
+`signOutAction`（三端一致）：先 `POST /v1/auth/logout`（API 用 service_role 撤销当前 token），再清掉 httpOnly cookie → `redirect("/login")`。批量撤销走 `admin_revoke_user_sessions` / `admin_set_user_status`（删 `auth.sessions`）。
 
 ## 会话"存活"判定
 

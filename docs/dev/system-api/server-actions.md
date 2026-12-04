@@ -12,96 +12,109 @@
 ## apps/student
 
 ### `app/actions/auth.ts`
-| Action | 入参 | 调用 | 返回 / 行为 |
-| --- | --- | --- | --- |
+
+| Action                          | 入参               | 调用                                           | 返回 / 行为                                                                                                 |
+| ------------------------------- | ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `loginAction(_state, formData)` | username, password | `signInWithPassword` → `rpc("get_my_profile")` | role≠student → `signOut`+`wrongRole`；must_change_password → redirect `/change-password`；否则 redirect `/` |
-| `signOutAction()` | — | `signOut({scope:"local"})` | redirect `/login` |
+| `signOutAction()`               | —                  | `signOut({scope:"local"})`                     | redirect `/login`                                                                                           |
 
 ### `app/actions/change-password.ts`
-| Action | 入参 | 调用 | 返回 |
-| --- | --- | --- | --- |
-| `changePasswordAction(_state, formData)` | password, confirmation | `getClaims` → `rpc("get_my_profile")`（校验 student/active/must_change）→ `auth.updateUser({password})` → `createAdminClient().from("profiles").update({must_change_password:false})` → `admin.from("audit_events").insert({action:"password_changed"})` | `errorCode: mismatch/invalid/failed`；成功 redirect `/` |
+
+| Action                                   | 入参                   | 调用                                                                                                                   | 返回                                                    |
+| ---------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `changePasswordAction(_state, formData)` | password, confirmation | `POST /v1/auth/password` → API：`updateUser({password})` → service 客户端清 `must_change_password` → 写 `audit_events` | `errorCode: mismatch/invalid/failed`；成功 redirect `/` |
 
 ### `app/actions/lesson-check.ts`
-| Action | 入参 | 调用 | 返回 |
-| --- | --- | --- | --- |
+
+| Action                                | 入参                                           | 调用                                                                                    | 返回                                                                 |
+| ------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `submitCheckAction(_state, formData)` | offeringId, checkId, lessonPath, answers(JSON) | `requireStudent` → `rpc("submit_lesson_check", {p_check_id, p_offering_id, p_answers})` | `{result:{score,passed}}` 或 `{error:true}`；`revalidatePath` 课时页 |
 
 ### `app/actions/notebook.ts`
-| Action | 入参 | 调用 | 返回 |
-| --- | --- | --- | --- |
+
+| Action                                                               | 入参                    | 调用                                              | 返回                                                                  |
+| -------------------------------------------------------------------- | ----------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
 | `saveNotebookAction(offeringId, taskId, document, expectedRevision)` | 直接参数（非 FormData） | `requireStudent` → `persistNotebook(...)`（见下） | `{status:"saved", revision}` 或 `conflict/unavailable/invalid/failed` |
 
 > `persistNotebook`（`lib/notebook-server.ts`）：`rpc("get_task_content")` 取模板 + environment_key → `sanitizeNotebook`（按模板锁定的可编辑 cell）→ 查 `notebook_workspaces` 现有 revision；不存在则 INSERT（expectedRevision 必须为 0），存在则乐观锁 UPDATE（`eq("revision", expectedRevision)`）。`23505` → `conflict`。这是学生**唯一直接写表**的路径。
 
 ### `app/actions/run.ts`
-| Action | 入参 | 调用 | 返回 |
-| --- | --- | --- | --- |
-| `requestRunAction(_state, formData)` | offeringId, taskId, revision, document(JSON ≤10MB), cellIndex | `requireStudent` → `persistNotebook` → `isExecutionAvailable` → `createAdminClient().rpc("server_request_notebook_run", {p_student_id, p_offering_id, p_task_id, p_idempotency_key:randomUUID, p_document, p_cell_index})` | `{status:"queued", runId, revision}` 或 `unavailable`（`55000`）/`error` |
-| `readRunStatusAction(runId)` | runId | `requireStudent` → `from("execution_runs").select("status, result").eq("id", runId).maybeSingle()` | `RunStatus` 联合类型（queued/running/completed/failed/timeout/resource_limit/system_failure/unknown） |
+
+| Action                               | 入参                                                          | 调用                                                                                                                                                   | 返回                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `requestRunAction(_state, formData)` | offeringId, taskId, revision, document(JSON ≤10MB), cellIndex | `requireStudent` → `POST /v1/student/notebook/run`（API 内 `persistNotebook` → `isExecutionAvailable` → service 客户端 `server_request_notebook_run`） | `{status:"queued", runId, revision}` 或 `unavailable`（`55000`）/`error`                              |
+| `readRunStatusAction(runId)`         | runId                                                         | `requireStudent` → `from("execution_runs").select("status, result").eq("id", runId).maybeSingle()`                                                     | `RunStatus` 联合类型（queued/running/completed/failed/timeout/resource_limit/system_failure/unknown） |
 
 > 前端 `notebook-editor.tsx` 用 `setInterval(1200ms)` 轮询 `readRunStatusAction` 直到终态。
 
 ### `app/actions/submission.ts`
-| Action | 入参 | 调用 | 返回 |
-| --- | --- | --- | --- |
-| `submitNotebookAction(_state, formData)` | offeringId, taskId, taskSlug, revision, document | `requireStudent` → 查 `submission_snapshots` 是否有 queued/running（有 → `pending`）→ `persistNotebook` → `isExecutionAvailable` → `createAdminClient().rpc("server_submit_notebook_snapshot", {...})` | `{status:"queued"}` 或 `pending`（`23505`）/`unavailable`/`error`；`revalidatePath` 任务页 |
+
+| Action                                   | 入参                                             | 调用                                                                                                                                                                      | 返回                                                                                       |
+| ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `submitNotebookAction(_state, formData)` | offeringId, taskId, taskSlug, revision, document | `requireStudent` → `POST /v1/student/notebook/submit`（API 内查 pending → `persistNotebook` → `isExecutionAvailable` → service 客户端 `server_submit_notebook_snapshot`） | `{status:"queued"}` 或 `pending`（`23505`）/`unavailable`/`error`；`revalidatePath` 任务页 |
 
 > 有 pending 提交时前端 `setInterval(3000ms)` 调 `router.refresh()` 直到状态变更。
 
 ## apps/teacher
 
 ### `app/actions/auth.ts`
-- `loginAction` / `signOutAction` / `changePasswordAction`：与 student 同模式，role 校验为 `teacher`。`changePasswordAction` 也用 `createAdminClient` 清 `must_change_password` + 写审计。
+
+- `loginAction` / `signOutAction` / `changePasswordAction`：与 student 同模式，role 校验为 `teacher`。`changePasswordAction` 走 `POST /v1/auth/password`（API 统一清 `must_change_password` + 写审计）。
 
 ### `app/actions/courses.ts`
-| Action | 入参 | RPC | revalidate |
-| --- | --- | --- | --- |
-| `createCourseAction(formData)` | slug, title, summary | `teacher_create_course` | `/courses`；redirect `/courses/{id}` |
-| `saveCourseAction(_state, formData)` | courseId, title, slug, summary, versionTitle, description | `teacher_save_course` | `/courses/{id}`, `/courses` |
-| `createCourseVersionAction(_state, formData)` | courseId, title, description | `teacher_create_course_version` | `/courses/{id}` |
-| `saveCourseVersionAction(_state, formData)` | versionId, title, description | `teacher_save_course_version` | `/courses` |
-| `saveLessonAction(_state, formData)` | versionId, lessonId, slug, title, content, position, required, availableFrom | `teacher_save_lesson` | `/courses` |
-| `saveLessonCheckAction(_state, formData)` | versionId, lessonId, title, passingScore, questions(JSON) | `teacher_save_lesson_check` | `/courses` |
-| `saveTaskAction(_state, formData)` | versionId, taskId, slug, title, instructions, position, environmentKey, autoTestWeight, manualWeight, passingScore, minimumAutoScore, minimumManualScore, required, availableFrom, dueAt, template(JSON), testConfig(JSON), gradingRubric(JSON) | `teacher_save_task` | `/courses` |
-| `submitCourseAction(_state, formData)` | courseId | `teacher_submit_course_for_review` | `/courses`, `/courses/{id}` |
+
+| Action                                        | 入参                                                                                                                                                                                                                                            | RPC                                | revalidate                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
+| `createCourseAction(formData)`                | slug, title, summary                                                                                                                                                                                                                            | `teacher_create_course`            | `/courses`；redirect `/courses/{id}` |
+| `saveCourseAction(_state, formData)`          | courseId, title, slug, summary, versionTitle, description                                                                                                                                                                                       | `teacher_save_course`              | `/courses/{id}`, `/courses`          |
+| `createCourseVersionAction(_state, formData)` | courseId, title, description                                                                                                                                                                                                                    | `teacher_create_course_version`    | `/courses/{id}`                      |
+| `saveCourseVersionAction(_state, formData)`   | versionId, title, description                                                                                                                                                                                                                   | `teacher_save_course_version`      | `/courses`                           |
+| `saveLessonAction(_state, formData)`          | versionId, lessonId, slug, title, content, position, required, availableFrom                                                                                                                                                                    | `teacher_save_lesson`              | `/courses`                           |
+| `saveLessonCheckAction(_state, formData)`     | versionId, lessonId, title, passingScore, questions(JSON)                                                                                                                                                                                       | `teacher_save_lesson_check`        | `/courses`                           |
+| `saveTaskAction(_state, formData)`            | versionId, taskId, slug, title, instructions, position, environmentKey, autoTestWeight, manualWeight, passingScore, minimumAutoScore, minimumManualScore, required, availableFrom, dueAt, template(JSON), testConfig(JSON), gradingRubric(JSON) | `teacher_save_task`                | `/courses`                           |
+| `submitCourseAction(_state, formData)`        | courseId                                                                                                                                                                                                                                        | `teacher_submit_course_for_review` | `/courses`, `/courses/{id}`          |
 
 ### `app/actions/teaching.ts`
-| Action | 入参 | RPC | revalidate |
-| --- | --- | --- | --- |
-| `createOfferingAction(_state, formData)` | classId, versionId, name, timezone | `teacher_create_offering` | `/classes` |
-| `saveOfferingRulesAction(_state, formData)` | offeringId, lessonRules(JSON), taskRules(JSON) | `teacher_save_offering_rules` | `/classes` |
-| `gradeSubmissionAction(_state, formData)` | submissionId, manualScore, feedback, decision(passed/needs_revision), reason, rubric(JSON) | `teacher_grade_submission` | `/grading`, `/grading/{id}` |
+
+| Action                                      | 入参                                                                                       | RPC                           | revalidate                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------- | --------------------------- |
+| `createOfferingAction(_state, formData)`    | classId, versionId, name, timezone                                                         | `teacher_create_offering`     | `/classes`                  |
+| `saveOfferingRulesAction(_state, formData)` | offeringId, lessonRules(JSON), taskRules(JSON)                                             | `teacher_save_offering_rules` | `/classes`                  |
+| `gradeSubmissionAction(_state, formData)`   | submissionId, manualScore, feedback, decision(passed/needs_revision), reason, rubric(JSON) | `teacher_grade_submission`    | `/grading`, `/grading/{id}` |
 
 ## apps/moderator
 
 > 管理员页除 Action 外，RSC 中大量用 `admin.from(...)` 直查（`profiles`/`execution_nodes`/`managed_environments`/`runtime_settings`/`course_versions` 等），因为这些表对 `authenticated` 无 grant。
 
 ### `app/actions/auth.ts`
-- `loginAction` / `signOutAction` / `changePasswordAction`：role 校验为 `admin`；`loginAction` 额外校验 `profile.user_id === data.user.id`。`changePasswordAction` 用 `createAdminClient`。
+
+- `loginAction` / `signOutAction` / `changePasswordAction`：role 校验为 `admin`；`loginAction` 走 `POST /v1/auth/login {app:"moderator"}`，API 校验 `profile.user_id === data.user.id` 与角色。`changePasswordAction` 走 `POST /v1/auth/password`。
 
 ### `app/actions/administration.ts`
-| Action | 入参 | 调用 | revalidate |
-| --- | --- | --- | --- |
-| `previewAccountCsvAction(_state, formData)` | csvText | 解析 CSV（`csv-parse`）+ 查 `profiles` username 去重 → 返回校验后 rows | — |
-| `importAccountCsvAction(_state, formData)` | csvText | 逐行：`service.auth.admin.createUser`（随机密码）→ `rpc("admin_create_profile")`（失败回滚删 auth user）→ 收集 credentials | `/users`, `/` |
-| `createClassAction(_state, formData)` | name, timezone | `rpc("admin_create_class")` | `/users` |
-| `setMembershipAction(_state, formData)` | classId, userId, role, assign, reason | `rpc("admin_set_class_teacher" 或 "admin_set_class_member")` | `/users` |
-| `setAccountStatusAction(_state, formData)` | userId, status, reason | `rpc("admin_set_user_status")` + `admin.auth.admin.updateUserById(userId, {ban_duration})` | `/users` |
-| `resetPasswordAction(_state, formData)` | userId, reason | `rpc("admin_mark_password_reset")` + `admin.auth.admin.updateUserById(userId, {password})`（随机密码） | `/users` |
+
+| Action                                      | 入参                                  | 调用                                                                                                                       | revalidate    |
+| ------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `previewAccountCsvAction(_state, formData)` | csvText                               | 解析 CSV（`csv-parse`）+ 查 `profiles` username 去重 → 返回校验后 rows                                                     | —             |
+| `importAccountCsvAction(_state, formData)`  | csvText                               | 逐行：`service.auth.admin.createUser`（随机密码）→ `rpc("admin_create_profile")`（失败回滚删 auth user）→ 收集 credentials | `/users`, `/` |
+| `createClassAction(_state, formData)`       | name, timezone                        | `rpc("admin_create_class")`                                                                                                | `/users`      |
+| `setMembershipAction(_state, formData)`     | classId, userId, role, assign, reason | `rpc("admin_set_class_teacher" 或 "admin_set_class_member")`                                                               | `/users`      |
+| `setAccountStatusAction(_state, formData)`  | userId, status, reason                | `rpc("admin_set_user_status")` + `admin.auth.admin.updateUserById(userId, {ban_duration})`                                 | `/users`      |
+| `resetPasswordAction(_state, formData)`     | userId, reason                        | `rpc("admin_mark_password_reset")` + `admin.auth.admin.updateUserById(userId, {password})`（随机密码）                     | `/users`      |
 
 ### `app/actions/courses.ts`
-| Action | 入参 | RPC | revalidate |
-| --- | --- | --- | --- |
-| `reviewCourseAction(_state, formData)` | versionId, action(approve/return), reason | `admin_review_course` | `/courses`, `/courses/{versionId}` |
-| `setCourseStatusAction(_state, formData)` | courseId, status(published/withdrawn), reason | `admin_set_course_status` | `/courses`, `/courses/{courseId}` |
-| `setOfferingStatusAction(_state, formData)` | offeringId, status(active/disabled), reason | `admin_set_offering_status` | `/courses` |
+
+| Action                                      | 入参                                          | RPC                         | revalidate                         |
+| ------------------------------------------- | --------------------------------------------- | --------------------------- | ---------------------------------- |
+| `reviewCourseAction(_state, formData)`      | versionId, action(approve/return), reason     | `admin_review_course`       | `/courses`, `/courses/{versionId}` |
+| `setCourseStatusAction(_state, formData)`   | courseId, status(published/withdrawn), reason | `admin_set_course_status`   | `/courses`, `/courses/{courseId}`  |
+| `setOfferingStatusAction(_state, formData)` | offeringId, status(active/disabled), reason   | `admin_set_offering_status` | `/courses`                         |
 
 ### `app/actions/runtime.ts`
-| Action | 入参 | RPC | revalidate |
-| --- | --- | --- | --- |
-| `saveEnvironmentAction(_state, formData)` | environmentKey, displayName, category, pythonVersion, imageDigest, dependencyLock | `admin_upsert_environment` | `/runtime` |
-| `updateRuntimeSettingAction(_state, formData)` | settingKey, settingValue(JSON), reason | `admin_update_runtime_setting` | `/runtime` |
+
+| Action                                         | 入参                                                                              | RPC                            | revalidate |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------ | ---------- |
+| `saveEnvironmentAction(_state, formData)`      | environmentKey, displayName, category, pythonVersion, imageDigest, dependencyLock | `admin_upsert_environment`     | `/runtime` |
+| `updateRuntimeSettingAction(_state, formData)` | settingKey, settingValue(JSON), reason                                            | `admin_update_runtime_setting` | `/runtime` |
 
 ## RSC 直查（非 Action）
 

@@ -1,10 +1,9 @@
 "use server";
 
+import { ApiClientError, type SaveNotebookResult } from "@zentrix/api-client";
 import { requireStudent } from "@/lib/student-session";
-import { persistNotebook } from "@/lib/notebook-server";
 
-export type SaveNotebookResult =
-    { status: "saved"; revision: number } | { status: "conflict" | "unavailable" | "invalid" | "failed" };
+export type { SaveNotebookResult };
 
 export async function saveNotebookAction(
     offeringId: string,
@@ -12,19 +11,11 @@ export async function saveNotebookAction(
     document: unknown,
     expectedRevision: number
 ): Promise<SaveNotebookResult> {
-    const { supabase, profile } = await requireStudent();
+    const { api } = await requireStudent();
     try {
-        const result = await persistNotebook({
-            supabase,
-            studentId: profile.user_id,
-            offeringId,
-            taskId,
-            document,
-            expectedRevision,
-        });
-        if (result.status !== "saved") return { status: result.status };
-        return { status: "saved", revision: result.revision };
-    } catch {
-        return { status: "failed" };
+        return await api.student.saveNotebook({ offeringId, taskId, document, expectedRevision });
+    } catch (error) {
+        if (error instanceof ApiClientError) return { status: "failed" };
+        throw error;
     }
 }

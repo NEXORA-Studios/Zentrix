@@ -1,30 +1,30 @@
+import "server-only";
+
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { ApiClientError } from "@zentrix/api-client";
+import { createRequestApi } from "@/lib/api";
 
-export async function requireTeacher(options: { allowPasswordChange?: boolean } = {}) {
-    let supabase;
+async function getTeacherSession() {
+    const session = createRequestApi();
+    let profile;
     try {
-        supabase = await createClient();
-    } catch {
-        redirect("/login?status=unavailable");
+        profile = await session.profile();
+    } catch (error) {
+        if (error instanceof ApiClientError && (error.status === 0 || error.code === "unavailable")) {
+            redirect("/login?status=unavailable");
+        }
+        redirect("/login");
     }
-
-    const { data: claims, error: claimsError } = await supabase.auth.getClaims();
-    const userId = claims?.claims?.sub;
-    if (claimsError || typeof userId !== "string") redirect("/login");
-
-    const { data, error } = await supabase.rpc("get_my_profile");
-    const profile = (Array.isArray(data) ? data[0] : data) as {
-        user_id: string;
-        username: string;
-        display_name: string;
-        role: string;
-        status: string;
-        must_change_password: boolean;
-    } | null;
-    if (error || !profile || profile.user_id !== userId || profile.role !== "teacher" || profile.status !== "active") {
+    if (!profile) redirect("/login");
+    if (profile.role !== "teacher") {
+        await session.clear();
         redirect("/login?status=wrong-role");
     }
-    if (profile.must_change_password && !options.allowPasswordChange) redirect("/change-password");
-    return { supabase, profile };
+    return { ...session, profile };
+}
+
+export async function requireTeacher(options: { allowPasswordChange?: boolean } = {}) {
+    const session = await getTeacherSession();
+    if (session.profile.must_change_password && !options.allowPasswordChange) redirect("/change-password");
+    return session;
 }

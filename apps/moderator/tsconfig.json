@@ -3,7 +3,9 @@
     "compilerOptions": {
         "paths": {
             "@/*": ["./*"],
-            "@zentrix/ui/*": ["../../packages/ui/src/*"]
+            "@zentrix/ui/*": ["../../packages/ui/src/*"],
+            "@zentrix/api-client": ["../../packages/api-client/src/index.ts"],
+            "@zentrix/api-client/*": ["../../packages/api-client/src/*"]
         },
         "plugins": [
             {

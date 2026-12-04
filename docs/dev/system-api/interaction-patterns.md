@@ -8,7 +8,7 @@
 浏览器 ──form POST──▶ Next.js loginAction(student)
   └─ createClient()（SSR，带 cookie）
      ├─ auth.signInWithPassword({email:"${username}@app.zentrix", password})
-     │    └─ GoTrue 验证 → Set-Cookie: sb-*-auth-token
+     │    └─ GoTrue 验证 → 返回 session → Web 写 httpOnly cookie（zentrix.session）
      ├─ rpc("get_my_profile")
      │    └─ private.has_live_auth_session() → profiles 行
      ├─ 校验 profile.user_id === user.id && status==='active'
@@ -16,6 +16,7 @@
      └─ must_change_password === true → redirect('/change-password')
                                     else → redirect('/')
 ```
+
 - GoTrue 成功即写 cookie；但若角色不符，Action 主动 `signOut` 清掉。
 - 三端 loginAction 结构相同，仅 role 比较值不同。
 
@@ -51,6 +52,7 @@
   └─ return {score, passed}
   └─ revalidatePath(课时页) → RSC 重渲染
 ```
+
 > 编程题测验当前不可提交（`0A000`）；前端把 `0A000` 当普通 error。
 
 ## Notebook 保存（乐观锁）
@@ -80,6 +82,7 @@
      └─ return {status:'saved', revision, document, environmentKey}
   └─ return {status, revision}
 ```
+
 - RLS：`notebook_insert_owner` / `notebook_update_owner` 校验 `student_id=auth.uid()` + `can_run_offering` + `is_task_open` + kind=notebook。
 - 前端收到 `conflict` → 提示刷新拉最新 revision（`refreshDraft`）。
 - 保存与运行/提交解耦：保存只写 `notebook_workspaces`，不触发执行。
@@ -91,12 +94,12 @@
   └─ requireStudent()
   └─ persistNotebook(...)   ← 先保存最新文档
   └─ isExecutionAvailable()
-     └─ createAdminClient()
+     └─ apps/api serviceClient()
         └─ from("managed_environments").select(status).eq("environment_key",envKey).single() → status='active'
         └─ from("execution_nodes").select(...).eq("status","healthy")
              └─ 心跳≤90s + 安全全 true + cpu≥4/mem≥7680/disk≥24576
      └─ false → return {errorCode:'unavailable'}
-  └─ createAdminClient().rpc("server_request_notebook_run",{
+  └─ POST /v1/student/notebook/run → apps/api serviceClient().rpc("server_request_notebook_run",{
         p_student_id:userId, p_offering_id, p_task_id,
         p_idempotency_key:randomUUID(), p_document, p_cell_index})
      └─ auth.role()='service_role' 校验
@@ -122,7 +125,7 @@
   └─ 查 submission_snapshots 是否 queued/running → 有 → return {status:'pending'}
   └─ persistNotebook(...)
   └─ isExecutionAvailable() → false → 'unavailable'
-  └─ createAdminClient().rpc("server_submit_notebook_snapshot",{
+  └─ POST /v1/student/notebook/submit → apps/api serviceClient().rpc("server_submit_notebook_snapshot",{
         p_student_id, p_offering_id, p_task_id,
         p_idempotency_key:randomUUID(), p_document_snapshot})
      └─ pytest + hidden？ → raise 55000 'pytest tasks are paused' → 'unavailable'
@@ -221,34 +224,32 @@
   └─ return {credentials, imported: N}
   └─ revalidatePath(/users, /)
 ```
+
 > 导入是 student/teacher 账号；管理员账号不能经 RPC 建（`admin_create_profile` 拒绝 role=admin）。管理员经 `ZENTRIX_BOOTSTRAP_ADMIN_*` 环境变量在部署时创建。
 
 ## 会话过期与刷新
 
 ```text
-任意请求 ──▶ proxy.ts
-  └─ createServerClient(url, publishable_key, {cookies: read+set})
-  └─ supabase.auth.getClaims()
-     ├─ access token 有效 → 返回 claims
-     └─ 过期但 refresh token 有效 → 自动刷新 → Set-Cookie 新 sb-*-auth-token → 返回 claims
-  └─ return response（带新 cookie）
-
-Server Component createClient()
-  └─ 同样调 getClaims()，但 setAll 在 try/catch 吞错（RSC 不能写 cookie）
-  └─ 依赖 proxy.ts 在下一请求完成刷新
+任意请求 ──▶ createServerApi()（apps/*/lib/api.ts，读 httpOnly cookie zentrix.session）
+  └─ expiresAt - 30s 未过期 → 直接用本会话的 access token
+  └─ 过期但 refresh token 有效 → POST /v1/auth/refresh → 新 {accessToken, refreshToken, expiresAt}
+       └─ 写回 httpOnly cookie（RSC 渲染期间写失败会被忽略，下一请求再刷新）
+Server Action / RSC 任意调用 → createRequestApi().api.*（Bearer access token）
+  └─ 401 → onUnauthorized → 再刷新一次并重试
 ```
-- refresh token 失效 → `getClaims()` 返回 null → `require*()` redirect `/login`。
+
+- refresh token 失效 → `/v1/auth/refresh` 返回 401 → `require*()` 清 cookie 并 redirect `/login`。
 - `admin_set_user_status(disabled)` / `admin_revoke_user_sessions` 删 `auth.sessions` → 下次请求 refresh 失效 → 强制登出。
 
 ## 错误传播总结
 
-| 层 | 错误 | 表现 |
-| --- | --- | --- |
-| Postgres RPC | `42501` | 权限/角色/资源不可用 → Action `{error:true}` 或 `{errorCode:'invalid'}` |
-| Postgres RPC | `22023` | 入参/业务校验失败 → Action `{error:true}` |
-| Postgres RPC | `55000` | 前置条件（无草稿/环境未 active/无节点/并发满/pytest 暂停）→ Action `{errorCode:'unavailable'}` |
-| Postgres RPC | `23505` | 唯一冲突 → Action `{errorCode:'pending'}`（提交）或 `{status:'conflict'}`（notebook） |
-| Postgres RPC | `P0002` | 实体不存在 → Action `{error:true}` |
-| Supabase Auth | `invalid_credentials` | `signInWithPassword` 失败 → `{errorCode:'invalid'}` |
-| 执行器沙箱 | timeout/oom | `executor_finish_*` 存 `timeout`/`resource_limit` → 前端轮询读到终态 |
-| 执行器租约 | 被撤销 | `executor_finish_*` 收 `55000` → 静默不重试 |
+| 层            | 错误                  | 表现                                                                                           |
+| ------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| Postgres RPC  | `42501`               | 权限/角色/资源不可用 → Action `{error:true}` 或 `{errorCode:'invalid'}`                        |
+| Postgres RPC  | `22023`               | 入参/业务校验失败 → Action `{error:true}`                                                      |
+| Postgres RPC  | `55000`               | 前置条件（无草稿/环境未 active/无节点/并发满/pytest 暂停）→ Action `{errorCode:'unavailable'}` |
+| Postgres RPC  | `23505`               | 唯一冲突 → Action `{errorCode:'pending'}`（提交）或 `{status:'conflict'}`（notebook）          |
+| Postgres RPC  | `P0002`               | 实体不存在 → Action `{error:true}`                                                             |
+| Supabase Auth | `invalid_credentials` | `signInWithPassword` 失败 → `{errorCode:'invalid'}`                                            |
+| 执行器沙箱    | timeout/oom           | `executor_finish_*` 存 `timeout`/`resource_limit` → 前端轮询读到终态                           |
+| 执行器租约    | 被撤销                | `executor_finish_*` 收 `55000` → 静默不重试                                                    |

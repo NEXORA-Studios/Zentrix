@@ -1,33 +1,26 @@
+import "server-only";
+
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { ApiClientError } from "@zentrix/api-client";
+import { createRequestApi } from "@/lib/api";
 
 async function getStudentSession() {
-    let supabase: Awaited<ReturnType<typeof createClient>>;
+    const session = createRequestApi();
+    let profile;
     try {
-        supabase = await createClient();
-    } catch {
-        redirect("/login?status=unavailable");
-    }
-
-    const { data, error } = await supabase.auth.getClaims();
-    const userId = data?.claims?.sub;
-    if (error || typeof userId !== "string") redirect("/login");
-
-    const { data: profileData, error: profileError } = await supabase.rpc("get_my_profile");
-    const profile = (Array.isArray(profileData) ? profileData[0] : profileData) as {
-        user_id: string;
-        username: string;
-        display_name: string;
-        role: string;
-        status: string;
-        must_change_password: boolean;
-    } | null;
-
-    if (profileError || !profile || profile.user_id !== userId || profile.status !== "active" || profile.role !== "student") {
+        profile = await session.profile();
+    } catch (error) {
+        if (error instanceof ApiClientError && (error.status === 0 || error.code === "unavailable")) {
+            redirect("/login?status=unavailable");
+        }
         redirect("/login");
     }
-
-    return { supabase, profile };
+    if (!profile) redirect("/login");
+    if (profile.role !== "student") {
+        await session.clear();
+        redirect("/login?status=wrong-role");
+    }
+    return { ...session, profile };
 }
 
 export async function requireStudent() {

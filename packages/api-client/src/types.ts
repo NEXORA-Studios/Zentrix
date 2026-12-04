@@ -1,0 +1,756 @@
+/**
+ * ZENTRIX API v1 契约。
+ *
+ * 这份文件是 apps/api 与所有调用方（三个 web app、以后的桌面端）共享的唯一定义。
+ * 修改任何一个 DTO 都意味着破坏性变更，请同步更新 docs/dev/system-api/api-surface.md。
+ */
+
+export const API_VERSION = "v1";
+
+export type AppKey = "student" | "teacher" | "moderator";
+export type Role = "student" | "teacher" | "admin";
+export type AccountStatus = "active" | "disabled";
+
+export type ErrorCode =
+    | "invalid_request"
+    | "invalid_credentials"
+    | "unauthorized"
+    | "forbidden"
+    | "wrong_role"
+    | "password_change_required"
+    | "not_found"
+    | "conflict"
+    | "pending"
+    | "unavailable"
+    | "has_errors"
+    | "partial_import"
+    | "rate_limited"
+    | "internal";
+
+export interface ApiErrorBody {
+    error: { code: ErrorCode; message: string };
+}
+
+/** 通用行类型：直接来自 Postgres 的列，保持宽松以免与迁移漂移。 */
+export type Row = Record<string, unknown>;
+
+/* ------------------------------------------------------------------ 身份 */
+
+export interface Profile {
+    user_id: string;
+    username: string;
+    display_name: string;
+    role: Role;
+    status: AccountStatus;
+    must_change_password: boolean;
+}
+
+export interface Session {
+    accessToken: string;
+    refreshToken: string;
+    /** 绝对过期时间（Unix 毫秒） */
+    expiresAt: number;
+}
+
+export interface LoginRequest {
+    username: string;
+    password: string;
+    app: AppKey;
+}
+
+export interface LoginResult {
+    session: Session;
+    profile: Profile;
+}
+
+export interface ChangePasswordRequest {
+    password: string;
+}
+
+/* ------------------------------------------------------------- Notebook */
+
+export interface NotebookCell {
+    id: string;
+    cell_type: "code" | "markdown";
+    metadata: Record<string, unknown>;
+    source: string | string[];
+    outputs?: unknown[];
+    execution_count?: number | null;
+}
+
+export interface NotebookDocument {
+    cells: NotebookCell[];
+    metadata: Record<string, unknown>;
+    nbformat: number;
+    nbformat_minor: number;
+    [key: string]: unknown;
+}
+
+export type SaveNotebookRequest = {
+    offeringId: string;
+    taskId: string;
+    document: unknown;
+    expectedRevision: number;
+};
+
+export type SaveNotebookResult =
+    { status: "saved"; revision: number } | { status: "conflict" | "unavailable" | "invalid" | "failed" };
+
+export interface RunRequest {
+    offeringId: string;
+    taskId: string;
+    revision: number;
+    document: unknown;
+    cellIndex: number | null;
+}
+
+export interface RunOutput {
+    index: number;
+    stdout: string;
+    stderr: string;
+    failed: boolean;
+}
+
+export type RunStatus =
+    | { status: "queued" }
+    | { status: "running" }
+    | { status: "unknown" }
+    | { status: "completed"; outputs: RunOutput[] }
+    | { status: "failed"; outputs: RunOutput[] }
+    | { status: "timeout"; reason: string }
+    | { status: "resource_limit"; reason: string }
+    | { status: "system_failure"; reason: string };
+
+export type RunRequestResult = { status: "queued" | "unavailable" | "error"; runId?: string; revision?: number };
+
+export type SubmitNotebookRequest = {
+    offeringId: string;
+    taskId: string;
+    revision: number;
+    document: unknown;
+};
+
+export type SubmitNotebookResult = { status: "queued" | "pending" | "unavailable" | "error" };
+
+/* ---------------------------------------------------------------- 学员 */
+
+export interface StudentCourseSummary {
+    offeringId: string;
+    offeringName: string;
+    classId: string;
+    className: string;
+    versionId: string;
+    versionTitle: string;
+    versionNumber: number;
+    timezone: string;
+    offeringStatus: string;
+    requiredLessons: number;
+    completedLessons: number;
+    progress: number;
+}
+
+export interface StudentTaskSummary {
+    taskId: string;
+    taskSlug: string;
+    title: string;
+    required: boolean;
+    offeringId: string;
+    offeringName: string;
+    timezone: string;
+    availableFrom: string | null;
+    dueAt: string | null;
+}
+
+export interface StudentFeedbackSummary {
+    id: string;
+    score: number;
+    decision: string;
+    feedback: string;
+    createdAt: string;
+    offeringId: string;
+    offeringName: string;
+    taskSlug: string;
+    taskTitle: string;
+}
+
+export interface StudentOverview {
+    courses: StudentCourseSummary[];
+    upcomingTasks: StudentTaskSummary[];
+    feedback: StudentFeedbackSummary[];
+}
+
+export interface StudentCourseList {
+    courses: StudentCourseSummary[];
+}
+
+export interface StudentLessonOutline {
+    lessonId: string;
+    slug: string;
+    title: string;
+    position: number;
+    required: boolean;
+    isOpen: boolean;
+    opensAt: string | null;
+    prerequisitesRemaining: number;
+    completed: boolean;
+}
+
+export interface StudentTaskOutline {
+    taskId: string;
+    slug: string;
+    title: string;
+    required: boolean;
+    isOpen: boolean;
+    opensAt: string | null;
+    dueAt: string | null;
+}
+
+export interface StudentCourseDetail {
+    offeringId: string;
+    offeringName: string;
+    className: string;
+    timezone: string;
+    versionTitle: string;
+    versionDescription: string;
+    versionNumber: number;
+    progress: number;
+    lessons: StudentLessonOutline[];
+    tasks: StudentTaskOutline[];
+}
+
+export interface StudentLessonFile {
+    name: string;
+    url: string;
+}
+
+export interface StudentLessonDetail {
+    offeringId: string;
+    offeringName: string;
+    className: string;
+    courseTitle: string;
+    timezone: string;
+    lesson: { id: string; slug: string; title: string; position: number; required: boolean };
+    isOpen: boolean;
+    opensAt: string | null;
+    prerequisitesRemaining: number;
+    completedAt: string | null;
+    contentMarkdown: string;
+    files: StudentLessonFile[];
+    check: null | {
+        id: string;
+        title: string;
+        passingScore: number;
+        hasProgrammingQuestion: boolean;
+        questions: {
+            id: string;
+            kind: "single_choice" | "multiple_choice" | "boolean";
+            promptMarkdown: string;
+            options: { id: string; label: string }[];
+            points: number;
+            position: number;
+        }[];
+    };
+}
+
+export interface StudentTaskDetail {
+    offeringId: string;
+    offeringName: string;
+    className: string;
+    courseTitle: string;
+    timezone: string;
+    task: {
+        id: string;
+        slug: string;
+        title: string;
+        required: boolean;
+        position: number;
+        instructionsMarkdown: string;
+        availableFrom: string | null;
+        dueAt: string | null;
+    };
+    isOpen: boolean;
+    workspace: { document: NotebookDocument; revision: number } | null;
+    executionAvailable: boolean;
+    hasPendingSubmission: boolean;
+    submissions: { id: string; status: string; createdAt: string }[];
+    testRuns: {
+        id: string;
+        submissionId: string;
+        status: string;
+        score: number | null;
+        publicResult: unknown;
+        createdAt: string;
+    }[];
+    feedback: { id: string; submissionId: string; score: number; decision: string; feedback: string; createdAt: string }[];
+}
+
+export interface StudentClassList {
+    classes: { id: string; name: string; timezone: string; status: string; assignedAt: string }[];
+}
+
+export interface LessonCheckRequest {
+    offeringId: string;
+    checkId: string;
+    answers: Record<string, string | string[]>;
+}
+
+export interface LessonCheckResult {
+    score: number;
+    passed: boolean;
+}
+
+/* ---------------------------------------------------------------- 教师 */
+
+export interface TeacherMetrics {
+    assignedClasses: number;
+    students: number;
+    toReview: number;
+}
+
+export interface TeacherOverview {
+    metrics: TeacherMetrics;
+    pending: {
+        submissionId: string;
+        taskTitle: string;
+        studentName: string;
+        offeringName: string;
+        timezone: string;
+        createdAt: string;
+        testStatus: string | null;
+    }[];
+    platformFailures: {
+        submissionId: string;
+        taskTitle: string;
+        studentName: string;
+        offeringName: string;
+        timezone: string;
+        createdAt: string;
+    }[];
+    classes: { id: string; name: string; status: string }[];
+}
+
+export interface TeacherCourseSummary {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string;
+    status: string;
+    updatedAt: string;
+}
+
+export interface TeacherCourseList {
+    courses: TeacherCourseSummary[];
+}
+
+export interface TeacherLesson {
+    id: string;
+    slug: string;
+    title: string;
+    contentMarkdown: string;
+    position: number;
+    required: boolean;
+    availableFrom: string | null;
+    check: null | {
+        id: string;
+        title: string;
+        passingScore: number;
+        questions: {
+            id: string;
+            kind: string;
+            promptMarkdown: string;
+            options: { id: string; label: string }[];
+            points: number;
+            position: number;
+            correctAnswer: unknown;
+        }[];
+    };
+}
+
+export interface TeacherTask {
+    id: string;
+    slug: string;
+    title: string;
+    instructionsMarkdown: string;
+    required: boolean;
+    position: number;
+    environmentKey: string | null;
+    notebookTemplate: unknown;
+    testConfig: unknown;
+    gradingRubric: unknown;
+    availableFrom: string | null;
+    dueAt: string | null;
+    autoTestWeight: number;
+    manualWeight: number;
+    passingScore: number;
+    minimumAutoScore: number | null;
+    minimumManualScore: number | null;
+}
+
+export interface TeacherCourseDetail {
+    course: { id: string; slug: string; title: string; summary: string; status: string };
+    version: { id: string; versionNumber: number; status: string; title: string; description: string };
+    lessons: TeacherLesson[];
+    tasks: TeacherTask[];
+    validation: { hasRequiredLesson: boolean; hasAllChecks: boolean; hasRequiredTask: boolean };
+}
+
+export interface TeacherClassList {
+    classes: {
+        id: string;
+        name: string;
+        timezone: string;
+        status: string;
+        memberCount: number;
+        offerings: {
+            id: string;
+            name: string;
+            timezone: string;
+            versionId: string;
+            versionTitle: string;
+            versionNumber: number;
+            lessons: { lessonId: string; slug: string; title: string; opensAt: string | null }[];
+            tasks: { taskId: string; slug: string; title: string; availableFrom: string | null; dueAt: string | null }[];
+        }[];
+        learners: { studentId: string; name: string; done: number; total: number; percent: number; drafts: number }[];
+    }[];
+    assignableVersions: { id: string; title: string; versionNumber: number; courseTitle: string }[];
+}
+
+export interface TeacherGradingList {
+    submissions: {
+        submissionId: string;
+        taskTitle: string;
+        taskSlug: string;
+        studentName: string;
+        offeringName: string;
+        timezone: string;
+        status: string;
+        createdAt: string;
+        testStatus: string | null;
+        decision: string | null;
+    }[];
+}
+
+export interface TeacherSubmissionDetail {
+    submissionId: string;
+    status: string;
+    environmentKey: string;
+    createdAt: string;
+    offeringId: string;
+    offeringName: string;
+    timezone: string;
+    studentName: string;
+    task: {
+        id: string;
+        title: string;
+        slug: string;
+        instructionsMarkdown: string;
+        autoTestWeight: number;
+        manualWeight: number;
+        passingScore: number;
+        gradingRubric: unknown;
+    };
+    cells: { id: string; cellType: "code" | "markdown"; source: string }[];
+    testRuns: { id: string; status: string; score: number | null; publicResult: unknown; createdAt: string }[];
+    grades: {
+        id: string;
+        score: number;
+        feedback: string;
+        decision: string;
+        reason: string | null;
+        rubric: unknown;
+        createdAt: string;
+    }[];
+}
+
+/* ---------------------------------------------------------------- 管理 */
+
+export interface AdminOverview {
+    metrics: { students: number; teachers: number; classes: number; review: number };
+    services: { name: string; status: "healthy" | "degraded" | "offline" | "unavailable"; note: string }[];
+    activeTests: number;
+    queue: { id: string; status: string; offeringName: string | null; createdAt: string }[];
+    recentEvents: AuditEvent[];
+}
+
+export interface AuditEvent {
+    id: string;
+    actorId: string | null;
+    actorName: string | null;
+    action: string;
+    objectType: string;
+    objectId: string | null;
+    result: string;
+    reason: string | null;
+    createdAt: string;
+}
+
+export interface AdminUserList {
+    users: {
+        userId: string;
+        username: string;
+        displayName: string;
+        role: Role;
+        status: AccountStatus;
+        createdAt: string;
+    }[];
+    students: { userId: string; name: string }[];
+    teachers: { userId: string; name: string }[];
+}
+
+export interface AdminClassList {
+    classes: {
+        id: string;
+        name: string;
+        timezone: string;
+        status: string;
+        createdAt: string;
+        studentIds: string[];
+        teacherIds: string[];
+    }[];
+}
+
+export interface AdminCourseList {
+    reviewQueue: {
+        versionId: string;
+        courseId: string;
+        courseTitle: string;
+        versionNumber: number;
+        ownerName: string;
+        createdAt: string;
+    }[];
+    courses: {
+        courseId: string;
+        title: string;
+        slug: string;
+        status: string;
+        versionId: string;
+        versionNumber: number;
+        versionStatus: string;
+        versionTitle: string;
+        ownerName: string;
+        createdAt: string;
+        offeringCount: number;
+    }[];
+}
+
+export interface AdminVersionDetail {
+    course: { id: string; title: string; slug: string; status: string };
+    version: {
+        id: string;
+        versionNumber: number;
+        status: string;
+        title: string;
+        description: string;
+        ownerName: string;
+        createdAt: string;
+        publishedAt: string | null;
+    };
+    lessons: {
+        id: string;
+        title: string;
+        slug: string;
+        position: number;
+        required: boolean;
+        availableFrom: string | null;
+        contentMarkdown: string;
+        check: null | {
+            id: string;
+            title: string;
+            passingScore: number;
+            questions: {
+                id: string;
+                kind: string;
+                promptMarkdown: string;
+                options: { id: string; label: string }[];
+                points: number;
+                position: number;
+                correctAnswer: unknown;
+            }[];
+        };
+    }[];
+    tasks: {
+        id: string;
+        title: string;
+        slug: string;
+        position: number;
+        required: boolean;
+        environmentKey: string | null;
+        testConfig: unknown;
+        gradingRubric: unknown;
+    }[];
+    offerings: { id: string; name: string; className: string; timezone: string; status: string }[];
+    events: AuditEvent[];
+}
+
+export interface AdminRuntime {
+    environments: {
+        environmentKey: string;
+        displayName: string;
+        category: string;
+        pythonVersion: string;
+        imageDigest: string;
+        dependencyLock: unknown;
+        status: string;
+        createdAt: string;
+        retiredAt: string | null;
+    }[];
+    nodes: {
+        nodeKey: string;
+        displayName: string;
+        status: string;
+        cpuUsed: number | null;
+        cpuCapacity: number | null;
+        memoryUsedMib: number | null;
+        memoryCapacityMib: number | null;
+        activeSessions: number | null;
+        activeTests: number | null;
+        securityAttested: boolean;
+        lastHeartbeatAt: string | null;
+    }[];
+    queue: { id: string; status: string; offeringName: string | null; createdAt: string }[];
+    settings: { key: string; value: unknown; description: string | null; updatedAt: string }[];
+    jobLimit: number;
+}
+
+export interface AdminSettings {
+    settings: { key: string; value: unknown; description: string | null; updatedBy: string | null; updatedAt: string }[];
+    events: AuditEvent[];
+}
+
+/* ------------------------------------------------------------ 写操作入参 */
+
+export interface CreateCourseRequest {
+    slug: string;
+    title: string;
+    summary: string;
+}
+
+export interface SaveCourseRequest {
+    title: string;
+    slug: string;
+    summary: string;
+    versionTitle: string;
+    description: string;
+}
+
+export interface SaveVersionRequest {
+    title: string;
+    description: string;
+}
+
+export interface SaveLessonRequest {
+    lessonId: string | null;
+    slug: string;
+    title: string;
+    contentMarkdown: string;
+    position: number;
+    required: boolean;
+    availableFrom: string | null;
+}
+
+export interface SaveLessonCheckRequest {
+    lessonId: string;
+    title: string;
+    passingScore: number;
+    questions: unknown[];
+}
+
+export interface SaveTaskRequest {
+    taskId: string | null;
+    slug: string;
+    title: string;
+    instructionsMarkdown: string;
+    position: number;
+    environmentKey: string;
+    required: boolean;
+    notebookTemplate: unknown;
+    testConfig: unknown;
+    gradingRubric: unknown;
+    availableFrom: string | null;
+    dueAt: string | null;
+    autoTestWeight: number;
+    manualWeight: number;
+    passingScore: number;
+    minimumAutoScore: number | null;
+    minimumManualScore: number | null;
+}
+
+export interface CreateOfferingRequest {
+    classId: string;
+    versionId: string;
+    name: string;
+    timezone: string;
+}
+
+export interface SaveOfferingRulesRequest {
+    lessonRules: unknown[];
+    taskRules: unknown[];
+}
+
+export interface GradeSubmissionRequest {
+    rubric: Record<string, unknown>;
+    manualScore: number;
+    feedback: string;
+    decision: "passed" | "needs_revision";
+    reason: string | null;
+}
+
+export interface CreateClassRequest {
+    name: string;
+    timezone: string;
+}
+
+export interface SetMembershipRequest {
+    role: "student" | "teacher";
+    userId: string;
+    assign: boolean;
+    reason: string;
+}
+
+export interface SetAccountStatusRequest {
+    status: AccountStatus;
+    reason: string;
+}
+
+export interface CsvPreviewResult {
+    rows: {
+        rowNumber: number;
+        username: string;
+        displayName: string;
+        role: string;
+        error: string | null;
+    }[];
+}
+
+export interface CsvImportResult {
+    imported: number;
+    credentials: { username: string; displayName: string; role: string; password: string }[];
+    rows?: CsvPreviewResult["rows"];
+    error?: "invalid-csv" | "has-errors" | "partial-import";
+}
+
+export interface ReviewCourseRequest {
+    action: "approve" | "return";
+    reason: string | null;
+}
+
+export interface SetStatusRequest {
+    status: string;
+    reason: string;
+}
+
+export interface SaveEnvironmentRequest {
+    environmentKey: string;
+    displayName: string;
+    category: "python_basic" | "data_analysis";
+    pythonVersion: string;
+    imageDigest: string;
+    dependencyLock: string;
+}
+
+export interface UpdateRuntimeSettingRequest {
+    key: string;
+    value: unknown;
+    reason: string;
+}

@@ -1,0 +1,25 @@
+{
+    "extends": "@zentrix/typescript-config/nextjs.json",
+    "compilerOptions": {
+        "paths": {
+            "@/*": ["./*"],
+            "@zentrix/api-client": ["../../packages/api-client/src/index.ts"],
+            "@zentrix/api-client/*": ["../../packages/api-client/src/*"]
+        },
+        "plugins": [
+            {
+                "name": "next"
+            }
+        ]
+    },
+    "include": [
+        "next-env.d.ts",
+        "next.config.ts",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.mts",
+        ".next/types/**/*.ts",
+        ".next/dev/types/**/*.ts"
+    ],
+    "exclude": ["node_modules"]
+}

@@ -27,19 +27,21 @@ rootless 沙箱节点上。
 
 ```text
 浏览器
-  └─ Vercel：student / teacher / moderator（Next.js 16 App Router，服务端 Action + RLS）
+  └─ Vercel：student / teacher / moderator / api（Next.js 16 App Router）
+       ├─ apps/api：唯一持有 service-role 的应用层入口（账号管理/审计/入队/执行闸）
        ├─ 自托管 Supabase（Docker）：Auth、Postgres 17、PostgREST、Storage、Envoy
        └─ 执行节点（rootless Docker）：一次性沙箱、自动测试 worker
             └─ 仅经 service-role RPC 领取任务并回传结构化结果
 ```
 
-浏览器不直连数据库：鉴权、查询和写入都走 Server Action，再经 `@supabase/ssr` 落到 RLS。
+浏览器不直连数据库：鉴权、查询和写入都走 Server Action → `apps/api`（HTTP + JWT 透传）→ RLS/RPC。
 
 ## 仓库结构
 
 | 路径                                           | 内容                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------- |
 | `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                     |
+| `apps/api`                                     | API 层（端口 8400）：唯一持有 service-role 的入口                |
 | `packages/ui`                                  | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
 | `services/executor`                            | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
 | `supabase/`                                    | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
@@ -58,6 +60,7 @@ supabase db reset              # 应用迁移 + seed
 cp apps/student/.env.example apps/student/.env.local
 cp apps/teacher/.env.example apps/teacher/.env.local
 cp apps/moderator/.env.example apps/moderator/.env.local
+cp apps/api/.env.example apps/api/.env.local
 
 # 一次性创建首个管理员（密码自己设，不写入日志）
 ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
@@ -65,13 +68,13 @@ ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<临时密码>' \
 pnpm --filter @zentrix-app/moderator bootstrap-admin
 
-pnpm dev
+pnpm dev              # 8400 API + 8401 student + 8402 teacher + 8403 moderator
 ```
 
 连远端 staging 而不是本地 Supabase 时用：
 
 ```bash
-pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起三个 dev 服务
+pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起 api + 三个 dev 服务
 ```
 
 该主机在部分网络被 SNI 阻断，Node 的服务端 fetch 也不吃 `HTTPS_PROXY`，所以走隧道而不是代理。
@@ -89,7 +92,7 @@ pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起三个 
 ## 常用命令
 
 ```bash
-pnpm dev            # 三端开发服务
+pnpm dev            # API(8400) + 三端(8401/8402/8403) 开发服务
 pnpm build          # 生产构建
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint

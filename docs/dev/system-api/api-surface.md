@@ -1,0 +1,89 @@
+# ZENTRIX API 面（apps/api）
+
+> 一个薄 HTTP 层，把三个 web 应用与 Postgres/执行器之间的调用收敛到单一入口。
+> 本文是 `packages/api-client/src/types.ts` 的配套文档；**任何 DTO 变更必须同步两处**。
+
+## 定位与边界
+
+```
+浏览器 ──(Server Action)──> apps/* (Next.js) ──HTTP JSON──> apps/api (Next route handlers) ──Supabase(RPC/RLS)──> Postgres 17
+                                                              │
+                                                              └──service_role：仅 账号管理/审计/入队/执行闸 ┄┄┄┄┄┄> 执行器(executor_*)
+```
+
+- **鉴权**：Bearer JWT（Supabase access token）透传。`apps/api` 用 anon key + 该 token 查 `get_my_profile`
+  校验角色；Postgres 侧 RLS / `SECURITY DEFINER` 函数仍是最终授权门。
+- **会话**：三个 web 应用把 access/refresh token 放在 httpOnly cookie（`zentrix.session`，见 `packages/api-client/src/server.ts`），
+  过期自动经 `/v1/auth/refresh` 换新。web 端**不再持有任何 Supabase key**。
+- **特权**：`SUPABASE_SERVICE_ROLE_KEY` 只存在于 `apps/api` 与 `services/executor`。`apps/api` 只在
+  账号管理（CSV 导入、重置密码、改密清标记+审计）、`server_*` 入队、`execution_nodes` 读取（执行闸）时使用。
+- **错误**：统一 `{ error: { code, message } }`。`code` 枚举见 `packages/api-client/src/types.ts` 的 `ErrorCode`；
+  数据库错误码按 `docs/dev/system-api/README.md` 约定映射（42501→403、55000→409、23505→409、P0002→404 等）。
+
+## 路由总表
+
+- 鉴权要求：`public` = 无需登录；`student/teacher/admin` = 对应角色，403 `wrong_role`；
+  改密相关端点 `allowPasswordChange`。
+- 所有 JSON 请求体上限 12MB；响应 `cache-control: no-store`。
+
+### 身份 `v1/auth/*`
+
+| 方法与路径               | 鉴权                 | 说明                                                                                                  |
+| ------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `POST /v1/auth/login`    | public               | `{username, password, app}` → `{session, profile}`；失败 401 `invalid_credentials` / 403 `wrong_role` |
+| `POST /v1/auth/refresh`  | public               | `{refreshToken}` → `{session}`                                                                        |
+| `POST /v1/auth/logout`   | public               | 撤销当前 token（service_role）                                                                        |
+| `GET /v1/auth/me`        | public（解析 token） | `{profile}`；供 cookie 会话校验                                                                       |
+| `POST /v1/auth/password` | public（解析 token） | `{password}`；改密 + 清除 `must_change_password` + 审计                                               |
+
+### 学员 `v1/student/*`
+
+| 方法路径                                      | 返回类型                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| `GET overview`                                | `StudentOverview`（我的课程 + 近期任务 + 最新反馈）                          |
+| `GET courses`                                 | `StudentCourseList`                                                          |
+| `GET courses/:offeringId`                     | `StudentCourseDetail`（目录 + 任务 + 访问状态）                              |
+| `GET courses/:offeringId/lessons/:lessonSlug` | `StudentLessonDetail`（内容、附件签名 URL、章节检测、写 `learning_records`） |
+| `GET courses/:offeringId/tasks/:taskSlug`     | `StudentTaskDetail`（工作区、执行可用性、提交/测试/反馈）                    |
+| `GET classes`                                 | `StudentClassList`                                                           |
+| `PUT notebook`                                | `SaveNotebookResult`（保存草稿，revision 乐观锁）                            |
+| `POST notebook/run`                           | `RunRequestResult`（入队执行）                                               |
+| `GET notebook/run/:runId`                     | `RunStatus`（轮询）                                                          |
+| `POST notebook/submit`                        | `SubmitNotebookResult`（入队自动测试）                                       |
+| `POST lesson-check`                           | `LessonCheckResult`                                                          |
+
+### 教师 `v1/teacher/*`
+
+| 方法路径                                                                                                                                              | 返回类型                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `GET overview`                                                                                                                                        | `TeacherOverview`                                      |
+| `GET/POST courses`                                                                                                                                    | 列表 / `{courseId}`                                    |
+| `GET/PATCH courses/:courseId`                                                                                                                         | `TeacherCourseDetail` / `{status:"ok"}`                |
+| `POST courses/:courseId/versions`、`POST .../submit-review`                                                                                           | `{status:"ok"}`                                        |
+| `PATCH versions/:versionId`、`POST versions/:versionId/lessons`、`POST versions/:versionId/lessons/:lessonId/check`、`POST versions/:versionId/tasks` | `{status:"ok"}`                                        |
+| `GET classes`                                                                                                                                         | `TeacherClassList`（含学员进度、开课规则、可分配版本） |
+| `POST offerings`、`PUT offerings/:offeringId/rules`                                                                                                   | `{status:"ok"}`                                        |
+| `GET grading`                                                                                                                                         | `TeacherGradingList`                                   |
+| `GET/POST grading/:submissionId`                                                                                                                      | `TeacherSubmissionDetail` / `{status:"ok"}`（评分）    |
+
+### 管理 `v1/admin/*`
+
+| 方法路径                                                                                                          | 返回类型                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `GET overview`                                                                                                    | `AdminOverview`                                  |
+| `GET users?q=`                                                                                                    | `AdminUserList`                                  |
+| `PATCH users/:userId/status`、`POST users/:userId/password-reset`                                                 | `{status:"ok"}` / `{temporaryPassword}`          |
+| `GET/POST classes`、`PUT classes/:classId/memberships`                                                            | `AdminClassList` / `{status:"ok"}`               |
+| `POST accounts/csv/preview                                                                                        | import`                                          | `CsvPreviewResult` / `CsvImportResult` |
+| `GET courses`、`GET courses/versions/:versionId`                                                                  | `AdminCourseList` / `AdminVersionDetail`         |
+| `POST courses/versions/:versionId/review`、`PATCH courses/:courseId/status`、`PATCH offerings/:offeringId/status` | `{status:"ok"}`                                  |
+| `GET runtime`                                                                                                     | `AdminRuntime`（环境/节点/队列/配置 + 并发上限） |
+| `POST runtime/environments`、`PUT runtime/settings`                                                               | `{status:"ok"}`                                  |
+| `GET settings`                                                                                                    | `AdminSettings`（运行配置 + 审计）               |
+
+## 客户端
+
+- `packages/api-client`：`createApiClient({baseUrl, getToken, onUnauthorized})`（浏览器/任意 JS）与
+  `createServerApi({baseUrl, store})`（服务端 + httpOnly cookie 会话 + 自动刷新）。
+- 三个 web 应用统一走 `apps/*/lib/api.ts` → `createRequestApi()`；页面在 RSC 里调 `require<Role>()` 并通过
+  `session.api.*` 读数据，Server Action 通过 `session.api.*` 写数据。

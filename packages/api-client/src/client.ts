@@ -1,0 +1,277 @@
+import type {
+    AdminClassList,
+    AdminCourseList,
+    AdminOverview,
+    AdminRuntime,
+    AdminSettings,
+    AdminUserList,
+    AdminVersionDetail,
+    AppKey,
+    ChangePasswordRequest,
+    CreateClassRequest,
+    CreateCourseRequest,
+    CreateOfferingRequest,
+    CsvImportResult,
+    CsvPreviewResult,
+    ErrorCode,
+    GradeSubmissionRequest,
+    LessonCheckRequest,
+    LessonCheckResult,
+    LoginRequest,
+    LoginResult,
+    Profile,
+    ReviewCourseRequest,
+    RunRequest,
+    RunRequestResult,
+    RunStatus,
+    SaveCourseRequest,
+    SaveEnvironmentRequest,
+    SaveLessonCheckRequest,
+    SaveLessonRequest,
+    SaveNotebookRequest,
+    SaveNotebookResult,
+    SaveOfferingRulesRequest,
+    SaveTaskRequest,
+    SaveVersionRequest,
+    Session,
+    SetAccountStatusRequest,
+    SetMembershipRequest,
+    SetStatusRequest,
+    StudentClassList,
+    StudentCourseDetail,
+    StudentCourseList,
+    StudentLessonDetail,
+    StudentOverview,
+    StudentTaskDetail,
+    SubmitNotebookRequest,
+    SubmitNotebookResult,
+    TeacherClassList,
+    TeacherCourseDetail,
+    TeacherCourseList,
+    TeacherGradingList,
+    TeacherOverview,
+    TeacherSubmissionDetail,
+    UpdateRuntimeSettingRequest,
+} from "./types";
+
+export class ApiClientError extends Error {
+    readonly code: ErrorCode;
+    readonly status: number;
+
+    constructor(code: ErrorCode, status: number, message?: string) {
+        super(message ?? code);
+        this.name = "ApiClientError";
+        this.code = code;
+        this.status = status;
+    }
+
+    /** 网络层失败（无响应）时也走这里，便于调用方统一 catch。 */
+    static from(status: number, body: unknown): ApiClientError {
+        const code = (body as { error?: { code?: ErrorCode } } | null)?.error?.code;
+        const message = (body as { error?: { message?: string } } | null)?.error?.message;
+        if (code) return new ApiClientError(code, status, message);
+        if (status === 401) return new ApiClientError("unauthorized", status, message);
+        if (status === 403) return new ApiClientError("forbidden", status, message);
+        if (status === 404) return new ApiClientError("not_found", status, message);
+        if (status === 429) return new ApiClientError("rate_limited", status, message);
+        if (status >= 400 && status < 500) return new ApiClientError("invalid_request", status, message);
+        return new ApiClientError("internal", status, message);
+    }
+}
+
+export interface ApiClientOptions {
+    baseUrl: string;
+    /** 返回当前 access token；登录/刷新等公开端点可以忽略。 */
+    getToken?: () => string | null | Promise<string | null>;
+    /** 收到 401 时尝试换一次新 token；返回 null 表示放弃（仍按 401 抛出）。 */
+    onUnauthorized?: () => Promise<string | null>;
+    fetchImpl?: typeof fetch;
+}
+
+export interface RequestOptions {
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: unknown;
+    token?: string | null;
+    signal?: AbortSignal;
+}
+
+const trimBase = (value: string) => value.replace(/\/+$/, "");
+
+export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }: ApiClientOptions) {
+    const base = trimBase(baseUrl);
+    const doFetch = fetchImpl ?? fetch;
+
+    async function request<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
+        const token = options.token !== undefined ? options.token : await getToken?.();
+        const headers: Record<string, string> = { accept: "application/json" };
+        if (options.body !== undefined) headers["content-type"] = "application/json";
+        if (token) headers.authorization = `Bearer ${token}`;
+
+        let response: Response;
+        try {
+            response = await doFetch(`${base}${path}`, {
+                method: options.method ?? "GET",
+                headers,
+                body: options.body === undefined ? undefined : JSON.stringify(options.body),
+                signal: options.signal,
+                cache: "no-store",
+            });
+        } catch (error) {
+            throw new ApiClientError("unavailable", 0, error instanceof Error ? error.message : "network error");
+        }
+
+        if (response.status === 401 && !retried && onUnauthorized) {
+            const next = await onUnauthorized();
+            if (next) return request<T>(path, { ...options, token: next }, true);
+        }
+
+        if (response.status === 204) return undefined as T;
+        const text = await response.text();
+        const payload = text ? (JSON.parse(text) as unknown) : null;
+        if (!response.ok) throw ApiClientError.from(response.status, payload);
+        return payload as T;
+    }
+
+    const auth = {
+        login: (body: LoginRequest) => request<LoginResult>("/v1/auth/login", { method: "POST", body, token: null }),
+        refresh: (refreshToken: string) =>
+            request<{ session: Session }>("/v1/auth/refresh", { method: "POST", body: { refreshToken }, token: null }),
+        logout: () => request<void>("/v1/auth/logout", { method: "POST" }),
+        me: () => request<{ profile: Profile }>("/v1/auth/me"),
+        changePassword: (body: ChangePasswordRequest) =>
+            request<{ status: "ok" }>("/v1/auth/password", { method: "POST", body }),
+    };
+
+    const student = {
+        overview: () => request<StudentOverview>("/v1/student/overview"),
+        courses: () => request<StudentCourseList>("/v1/student/courses"),
+        course: (offeringId: string) => request<StudentCourseDetail>(`/v1/student/courses/${encodeURIComponent(offeringId)}`),
+        lesson: (offeringId: string, lessonSlug: string) =>
+            request<StudentLessonDetail>(
+                `/v1/student/courses/${encodeURIComponent(offeringId)}/lessons/${encodeURIComponent(lessonSlug)}`
+            ),
+        task: (offeringId: string, taskSlug: string) =>
+            request<StudentTaskDetail>(
+                `/v1/student/courses/${encodeURIComponent(offeringId)}/tasks/${encodeURIComponent(taskSlug)}`
+            ),
+        classes: () => request<StudentClassList>("/v1/student/classes"),
+        saveNotebook: (body: SaveNotebookRequest) =>
+            request<SaveNotebookResult>("/v1/student/notebook", { method: "PUT", body }),
+        requestRun: (body: RunRequest) => request<RunRequestResult>("/v1/student/notebook/run", { method: "POST", body }),
+        runStatus: (runId: string) => request<RunStatus>(`/v1/student/notebook/run/${encodeURIComponent(runId)}`),
+        submitNotebook: (body: SubmitNotebookRequest) =>
+            request<SubmitNotebookResult>("/v1/student/notebook/submit", { method: "POST", body }),
+        submitLessonCheck: (body: LessonCheckRequest) =>
+            request<LessonCheckResult>("/v1/student/lesson-check", { method: "POST", body }),
+    };
+
+    const teacher = {
+        overview: () => request<TeacherOverview>("/v1/teacher/overview"),
+        courses: () => request<TeacherCourseList>("/v1/teacher/courses"),
+        createCourse: (body: CreateCourseRequest) =>
+            request<{ courseId: string }>("/v1/teacher/courses", { method: "POST", body }),
+        course: (courseId: string) => request<TeacherCourseDetail>(`/v1/teacher/courses/${encodeURIComponent(courseId)}`),
+        saveCourse: (courseId: string, body: SaveCourseRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}`, { method: "PATCH", body }),
+        submitCourse: (courseId: string) =>
+            request<{ status: "ok" }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}/submit-review`, {
+                method: "POST",
+            }),
+        createVersion: (courseId: string, body: SaveVersionRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}/versions`, {
+                method: "POST",
+                body,
+            }),
+        saveVersion: (versionId: string, body: SaveVersionRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/versions/${encodeURIComponent(versionId)}`, {
+                method: "PATCH",
+                body,
+            }),
+        saveLesson: (versionId: string, body: SaveLessonRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/versions/${encodeURIComponent(versionId)}/lessons`, {
+                method: "POST",
+                body,
+            }),
+        saveLessonCheck: (versionId: string, body: SaveLessonCheckRequest) =>
+            request<{ status: "ok" }>(
+                `/v1/teacher/versions/${encodeURIComponent(versionId)}/lessons/${encodeURIComponent(body.lessonId)}/check`,
+                { method: "POST", body }
+            ),
+        saveTask: (versionId: string, body: SaveTaskRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/versions/${encodeURIComponent(versionId)}/tasks`, {
+                method: "POST",
+                body,
+            }),
+        classes: () => request<TeacherClassList>("/v1/teacher/classes"),
+        createOffering: (body: CreateOfferingRequest) =>
+            request<{ status: "ok" }>("/v1/teacher/offerings", { method: "POST", body }),
+        saveOfferingRules: (offeringId: string, body: SaveOfferingRulesRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/offerings/${encodeURIComponent(offeringId)}/rules`, {
+                method: "PUT",
+                body,
+            }),
+        grading: () => request<TeacherGradingList>("/v1/teacher/grading"),
+        submission: (submissionId: string) =>
+            request<TeacherSubmissionDetail>(`/v1/teacher/grading/${encodeURIComponent(submissionId)}`),
+        grade: (submissionId: string, body: GradeSubmissionRequest) =>
+            request<{ status: "ok" }>(`/v1/teacher/grading/${encodeURIComponent(submissionId)}`, {
+                method: "POST",
+                body,
+            }),
+    };
+
+    const admin = {
+        overview: () => request<AdminOverview>("/v1/admin/overview"),
+        users: (query?: string) => request<AdminUserList>(`/v1/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`),
+        setUserStatus: (userId: string, body: SetAccountStatusRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/users/${encodeURIComponent(userId)}/status`, {
+                method: "PATCH",
+                body,
+            }),
+        resetPassword: (userId: string, body: { reason: string }) =>
+            request<{ temporaryPassword: string }>(`/v1/admin/users/${encodeURIComponent(userId)}/password-reset`, {
+                method: "POST",
+                body,
+            }),
+        classes: () => request<AdminClassList>("/v1/admin/classes"),
+        createClass: (body: CreateClassRequest) => request<{ status: "ok" }>("/v1/admin/classes", { method: "POST", body }),
+        setMembership: (classId: string, body: SetMembershipRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/classes/${encodeURIComponent(classId)}/memberships`, {
+                method: "PUT",
+                body,
+            }),
+        previewCsv: (csvText: string) =>
+            request<CsvPreviewResult>("/v1/admin/accounts/csv/preview", { method: "POST", body: { csvText } }),
+        importCsv: (csvText: string) =>
+            request<CsvImportResult>("/v1/admin/accounts/csv/import", { method: "POST", body: { csvText } }),
+        courses: () => request<AdminCourseList>("/v1/admin/courses"),
+        version: (versionId: string) =>
+            request<AdminVersionDetail>(`/v1/admin/courses/versions/${encodeURIComponent(versionId)}`),
+        reviewCourse: (versionId: string, body: ReviewCourseRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/courses/versions/${encodeURIComponent(versionId)}/review`, {
+                method: "POST",
+                body,
+            }),
+        setCourseStatus: (courseId: string, body: SetStatusRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/courses/${encodeURIComponent(courseId)}/status`, {
+                method: "PATCH",
+                body,
+            }),
+        setOfferingStatus: (offeringId: string, body: SetStatusRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/offerings/${encodeURIComponent(offeringId)}/status`, {
+                method: "PATCH",
+                body,
+            }),
+        runtime: () => request<AdminRuntime>("/v1/admin/runtime"),
+        saveEnvironment: (body: SaveEnvironmentRequest) =>
+            request<{ status: "ok" }>("/v1/admin/runtime/environments", { method: "POST", body }),
+        updateRuntimeSetting: (body: UpdateRuntimeSettingRequest) =>
+            request<{ status: "ok" }>("/v1/admin/runtime/settings", { method: "PUT", body }),
+        settings: () => request<AdminSettings>("/v1/admin/settings"),
+    };
+
+    return { request, auth, student, teacher, admin };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+export type { AppKey };

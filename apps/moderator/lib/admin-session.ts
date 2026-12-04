@@ -1,35 +1,32 @@
+import "server-only";
+
 import { redirect } from "next/navigation";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { ApiClientError } from "@zentrix/api-client";
+import { createRequestApi } from "@/lib/api";
 
 async function verifyAdministrator() {
-    let supabase;
+    const session = createRequestApi();
+    let profile;
     try {
-        supabase = await createClient();
-    } catch {
-        redirect("/login?status=unavailable");
+        profile = await session.profile();
+    } catch (error) {
+        if (error instanceof ApiClientError && (error.status === 0 || error.code === "unavailable")) {
+            redirect("/login?status=unavailable");
+        }
+        redirect("/login");
     }
-    const { data: claims, error } = await supabase.auth.getClaims();
-    const userId = claims?.claims?.sub;
-    if (error || typeof userId !== "string") redirect("/login");
-    const { data, error: profileError } = await supabase.rpc("get_my_profile");
-    const profile = (Array.isArray(data) ? data[0] : data) as {
-        user_id: string;
-        username: string;
-        display_name: string;
-        role: string;
-        status: string;
-        must_change_password: boolean;
-    } | null;
-    if (profileError || !profile || profile.user_id !== userId || profile.role !== "admin" || profile.status !== "active")
+    if (!profile) redirect("/login");
+    if (profile.role !== "admin") {
+        await session.clear();
         redirect("/login?status=wrong-role");
-    return { supabase, profile };
+    }
+    return { ...session, profile };
 }
 
 export async function requireAdmin() {
     const session = await verifyAdministrator();
     if (session.profile.must_change_password) redirect("/change-password");
-    return { ...session, admin: createAdminClient() };
+    return session;
 }
 
 export async function requireAdminPasswordChange() {
