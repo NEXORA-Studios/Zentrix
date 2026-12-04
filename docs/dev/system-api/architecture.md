@@ -30,13 +30,13 @@
 
 ## 三个应用
 
-| 应用 | 包名 | 端口（开发） | 角色 | 职责 |
-| --- | --- | --- | --- | --- |
-| `apps/student` | `@zentrix-app/student` | 8401 | `student` | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看 |
-| `apps/teacher` | `@zentrix-app/teacher` | 8402 | `teacher` | 课程草稿/版本、班级安排、进度、批改与审核提交 |
-| `apps/moderator` | `@zentrix-app/moderator` | 8403 | `admin` | 账号与班级、课程审核与上下架、运行环境与执行节点、审计 |
+| 应用             | 包名                     | 端口（开发） | 角色      | 职责                                                   |
+| ---------------- | ------------------------ | ------------ | --------- | ------------------------------------------------------ |
+| `apps/student`   | `@zentrix-app/student`   | 8401         | `student` | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看  |
+| `apps/teacher`   | `@zentrix-app/teacher`   | 8402         | `teacher` | 课程草稿/版本、班级安排、进度、批改与审核提交          |
+| `apps/moderator` | `@zentrix-app/moderator` | 8403         | `admin`   | 账号与班级、课程审核与上下架、运行环境与执行节点、审计 |
 
-三者共享 `packages/ui`（shadcn 组件）与 `packages/app-shell`（`WorkspaceShell` 布局、`theme-provider`），其余代码相互独立。除 `next-themes` 外，`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
+三者共享 `packages/ui`（shadcn 组件）。原 `packages/app-shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
 
 ## 请求边界
 
@@ -48,10 +48,10 @@
 
 ### 2. Next.js → Supabase（两类客户端）
 
-| 客户端 | 文件 | key | 用途 |
-| --- | --- | --- | --- |
-| `createClient()` | `apps/*/lib/supabase/server.ts` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`（anon）+ cookie | RSC / Server Action / `proxy.ts` 中间件；走用户身份 + RLS |
-| `createAdminClient()` | `apps/*/lib/supabase/admin.ts` | `SUPABASE_SERVICE_ROLE_KEY` | **仅** 5 类 service_role-only 操作（见下） |
+| 客户端                | 文件                            | key                                                    | 用途                                                      |
+| --------------------- | ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| `createClient()`      | `apps/*/lib/supabase/server.ts` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`（anon）+ cookie | RSC / Server Action / `proxy.ts` 中间件；走用户身份 + RLS |
+| `createAdminClient()` | `apps/*/lib/supabase/admin.ts`  | `SUPABASE_SERVICE_ROLE_KEY`                            | **仅** 5 类 service_role-only 操作（见下）                |
 
 `proxy.ts`（Next.js 16 根中间件）每个请求调用 `supabase.auth.getClaims()` 刷新会话 cookie；matcher 排除静态资源。
 
@@ -81,12 +81,12 @@ Server Action
 
 ## 信任边界
 
-| 边界 | 信任依据 |
-| --- | --- |
-| 浏览器 ↔ Next.js | Supabase Auth cookie（`sb-*-auth`），由 `proxy.ts` 每请求刷新 |
+| 边界               | 信任依据                                                                      |
+| ------------------ | ----------------------------------------------------------------------------- |
+| 浏览器 ↔ Next.js   | Supabase Auth cookie（`sb-*-auth`），由 `proxy.ts` 每请求刷新                 |
 | Next.js ↔ Postgres | publishable key + JWT（`auth.uid()` 可用）**或** service_role key（绕过 RLS） |
-| 执行器 ↔ Postgres | service_role key + `ZENTRIX_EXECUTION_NODE_KEY`（节点身份） |
-| Postgres 内部 | `SECURITY DEFINER` 函数 + `private.is_active_*()` + RLS + 列级 grant 四层叠加 |
+| 执行器 ↔ Postgres  | service_role key + `ZENTRIX_EXECUTION_NODE_KEY`（节点身份）                   |
+| Postgres 内部      | `SECURITY DEFINER` 函数 + `private.is_active_*()` + RLS + 列级 grant 四层叠加 |
 
 **关键不变量**：
 

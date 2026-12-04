@@ -37,14 +37,14 @@ rootless 沙箱节点上。
 
 ## 仓库结构
 
-| 路径                                           | 内容                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                 |
-| `packages/ui` `packages/app-shell`             | shadcn/ui 组件与工作台外壳                                   |
-| `services/executor`                            | 执行器：preflight、attestation、sandbox、worker、runner 镜像 |
-| `supabase/`                                    | 迁移、pgTAP 测试、示例课程 seed、本地配置                    |
-| `docs/`                                        | 部署环境变量、许可说明                                       |
-| `PLAN.md`                                      | 产品范围、容量基线、验收门槛（唯一决策来源）                 |
+| 路径                                           | 内容                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                     |
+| `packages/ui`                                  | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
+| `services/executor`                            | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
+| `supabase/`                                    | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
+| `docs/`                                        | 部署环境变量、许可说明                                           |
+| `PLAN.md`                                      | 产品范围、容量基线、验收门槛（唯一决策来源）                     |
 
 ## 本地开发
 
@@ -161,4 +161,3 @@ AGPL-3.0-only，见 [LICENSE](LICENSE)。商业使用需保留修改闭源或只
 [jim.lin@nexora-studios.tech](mailto:jim.lin@nexora-studios.tech)。
 
 对外部署修改版并按 AGPL 第 13 条提供源码入口，是使用本项目的义务之一。
-

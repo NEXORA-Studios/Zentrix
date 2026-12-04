@@ -15,7 +15,6 @@
     "dependencies": {
         "@supabase/ssr": "catalog:supabase",
         "@supabase/supabase-js": "catalog:supabase",
-        "@zentrix/app-shell": "workspace:*",
         "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",
         "lucide-react": "catalog:react",

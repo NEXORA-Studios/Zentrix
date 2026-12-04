@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { withTranslation } from "@zentrix/translation/plugin";
 
 const nextConfig: NextConfig = {
-    transpilePackages: ["@zentrix/ui", "@zentrix/app-shell", "@zentrix/translation"],
+    transpilePackages: ["@zentrix/ui", "@zentrix/translation"],
     experimental: {
         serverActions: {
             bodySizeLimit: "11mb",

@@ -43,7 +43,7 @@ Actions and land on RLS via `@supabase/ssr`.
 | Path                                           | Contents                                                                    |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |
 | `apps/student` `apps/teacher` `apps/moderator` | Three Next.js apps (ports 8401 / 8402 / 8403)                               |
-| `packages/ui` `packages/app-shell`             | shadcn/ui components and the workspace shell                                |
+| `packages/ui`                                  | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
 | `services/executor`                            | Executor: preflight, attestation, sandbox, worker, runner image             |
 | `supabase/`                                    | Migrations, pgTAP tests, example-course seed, local config                  |
 | `docs/`                                        | Deployment environment variables, licensing                                 |
@@ -169,4 +169,3 @@ binaries only, a commercial license is available separately: see
 
 Running a modified version as a network service and offering its source under AGPL section 13 is
 part of using this project.
-
