@@ -4,9 +4,10 @@ English · **[中文](README.md)**
 
 A Python teaching platform for training cohorts: text lessons, chapter checks, Notebook practice
 (online runs with public/hidden tests), teacher grading and review, and platform governance.
-Three Next.js apps share one self-hosted Supabase; code execution runs on a separate rootless
-sandbox node.
+Three business apps share one self-hosted Supabase; code execution runs on a separate rootless
+sandbox node. The marketing site is deployed separately.
 
+- **Site** `apps/site` — marketing pages and the entry point to the three apps (port 3000)
 - **Student** `apps/student` — classes, lessons, chapter checks, Notebook editing, one-shot runs, submissions and feedback
 - **Teacher** `apps/teacher` — course drafts and versions, class arrangements, progress, grading and review
 - **Moderator** `apps/moderator` — accounts and classes, course review, runtime environments and execution nodes, audit
@@ -29,7 +30,7 @@ enrol real learners before they pass.
 
 ```text
 Browser
-  └─ Vercel: student / teacher / moderator (Next.js 16 App Router, Server Actions + RLS)
+  └─ Vercel: site / student / teacher / moderator / api (Next.js 16 App Router)
        ├─ Self-hosted Supabase (Docker): Auth, Postgres 17, PostgREST, Storage, Envoy
        └─ Execution node (rootless Docker): one-shot sandboxes, automated test worker
             └─ Claims work and returns structured results only through service-role RPCs
@@ -42,6 +43,7 @@ Actions and land on RLS via `@supabase/ssr`.
 
 | Path                                           | Contents                                                                    |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/site`                                    | Marketing site and app entry points (port 3000); no business logic          |
 | `apps/student` `apps/teacher` `apps/moderator` | Three Next.js apps (ports 8401 / 8402 / 8403)                               |
 | `packages/ui`                                  | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
 | `services/executor`                            | Executor: preflight, attestation, sandbox, worker, runner image             |
@@ -84,6 +86,7 @@ the tunnel replaces a proxy.
 
 | App       | Variables                                                                                       |
 | --------- | ----------------------------------------------------------------------------------------------- |
+| site      | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`    |
 | All three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 | moderator | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)         |
 
@@ -93,7 +96,7 @@ variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
 ## Common commands
 
 ```bash
-pnpm dev            # three dev servers
+pnpm dev            # site (3000) + three dev servers
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint
@@ -114,7 +117,7 @@ node services/executor/src/attest.mjs    # measure isolation in a real container
 
 ### Adding UI components
 
-Components live in `packages/ui` and are shared by all three apps:
+Components live in `packages/ui` and are shared by the apps:
 
 ```bash
 cd packages/ui

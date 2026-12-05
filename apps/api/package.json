@@ -13,6 +13,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@zentrix/common": "workspace:*",
         "@supabase/supabase-js": "catalog:supabase",
         "@zentrix/api-client": "workspace:*",
         "csv-parse": "7.0.3",

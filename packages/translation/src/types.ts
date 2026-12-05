@@ -3,6 +3,7 @@
 
 import type commonEn from "../messages/common/en.json";
 import type moderatorEn from "../messages/moderator/en.json";
+import type siteEn from "../messages/site/en.json";
 import type studentEn from "../messages/student/en.json";
 import type teacherEn from "../messages/teacher/en.json";
 
@@ -25,5 +26,6 @@ export type MergeMessages<Base extends MessageObject, Override extends MessageOb
 
 export type CommonMessages = typeof commonEn;
 export type ModeratorMessages = MergeMessages<CommonMessages, typeof moderatorEn>;
+export type SiteMessages = MergeMessages<CommonMessages, typeof siteEn>;
 export type StudentMessages = MergeMessages<CommonMessages, typeof studentEn>;
 export type TeacherMessages = MergeMessages<CommonMessages, typeof teacherEn>;

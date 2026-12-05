@@ -2,9 +2,10 @@
 
 按项目列出远端部署需要配置的变量。占位符 `{{...}}` 表示从既有部署中读取，不要写入仓库。
 
-## 1. 三个 Next.js 应用（Vercel，各自独立项目）
+## 1. Web 应用（Vercel，各自独立项目）
 
-三个项目都连**同一个** Supabase 实例，所以这三个值完全相同。
+三个业务端（student / teacher / moderator）都连**同一个** Supabase 实例，所以这三个值完全相同。
+site（官网）不连数据库，只需要可选的三个入口地址。
 
 | 变量                                   | 值                                              | 作用域               | 说明                                    |
 | -------------------------------------- | ----------------------------------------------- | -------------------- | --------------------------------------- |
@@ -14,9 +15,18 @@
 
 | 项目      | 根目录           | 包名                     |
 | --------- | ---------------- | ------------------------ |
+| site      | `apps/site`      | `@zentrix-app/site`      |
 | student   | `apps/student`   | `@zentrix-app/student`   |
 | teacher   | `apps/teacher`   | `@zentrix-app/teacher`   |
 | moderator | `apps/moderator` | `@zentrix-app/moderator` |
+
+官网可选变量（留空回落到 localhost 开发端口）：
+
+| 变量                         | 值                            |
+| ---------------------------- | ----------------------------- |
+| `NEXT_PUBLIC_STUDENT_URL`    | `https://student.<domain>`    |
+| `NEXT_PUBLIC_TEACHER_URL`    | `https://teacher.<domain>`    |
+| `NEXT_PUBLIC_MODERATOR_URL`  | `https://moderator.<domain>`  |
 
 Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Install `pnpm install`；Build `pnpm --filter @zentrix-app/<app> build`；Node 24.x。
 

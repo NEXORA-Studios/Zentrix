@@ -3,9 +3,10 @@
 **[English](README.en.md)** · 中文
 
 面向培训班的 Python 教学平台：图文课程、章节检测、Notebook 实训（在线运行 + 公开/隐藏测试）、
-教师评分与审核、平台治理。三个 Next.js 应用共用一个自托管 Supabase，代码执行跑在独立的
-rootless 沙箱节点上。
+教师评分与审核、平台治理。三个业务端共用一个自托管 Supabase，代码执行跑在独立的
+rootless 沙箱节点上；官网单独部署。
 
+- **官网** `apps/site` — 宣传页与三端入口，纯宣传页，不含业务逻辑（端口 3000）
 - **学员端** `apps/student` — 班级课程、章节检测、Notebook 编辑、一次性运行、提交与反馈
 - **教师端** `apps/teacher` — 课程草稿/版本、班级安排、进度、批改与审核
 - **管理端** `apps/moderator` — 账号与班级、课程审核、运行环境与执行节点、审计
@@ -27,7 +28,7 @@ rootless 沙箱节点上。
 
 ```text
 浏览器
-  └─ Vercel：student / teacher / moderator / api（Next.js 16 App Router）
+  └─ Vercel：site / student / teacher / moderator / api（Next.js 16 App Router）
        ├─ apps/api：唯一持有 service-role 的应用层入口（账号管理/审计/入队/执行闸）
        ├─ 自托管 Supabase（Docker）：Auth、Postgres 17、PostgREST、Storage、Envoy
        └─ 执行节点（rootless Docker）：一次性沙箱、自动测试 worker
@@ -40,6 +41,7 @@ rootless 沙箱节点上。
 
 | 路径                                           | 内容                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------- |
+| `apps/site`                                    | 官网与三端入口（端口 3000），纯宣传页，不含业务逻辑              |
 | `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                     |
 | `apps/api`                                     | API 层（端口 8400）：唯一持有 service-role 的入口                |
 | `packages/ui`                                  | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
@@ -68,7 +70,7 @@ ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<临时密码>' \
 pnpm --filter @zentrix-app/moderator bootstrap-admin
 
-pnpm dev              # 8400 API + 8401 student + 8402 teacher + 8403 moderator
+pnpm dev              # 3000 site + 8400 API + 8401 student + 8402 teacher + 8403 moderator
 ```
 
 连远端 staging 而不是本地 Supabase 时用：
@@ -83,6 +85,7 @@ pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起 api + 
 
 | 应用      | 变量                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------- |
+| site      | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`       |
 | 三端      | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
 | moderator | 另有 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）               |
 
@@ -92,7 +95,7 @@ pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起 api + 
 ## 常用命令
 
 ```bash
-pnpm dev            # API(8400) + 三端(8401/8402/8403) 开发服务
+pnpm dev            # site(3000) + API(8400) + 三端(8401/8402/8403) 开发服务
 pnpm build          # 生产构建
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint
@@ -113,7 +116,7 @@ node services/executor/src/attest.mjs    # 在真实容器里实测隔离并写�
 
 ### 添加 UI 组件
 
-组件放在 `packages/ui`，三端共用：
+组件放在 `packages/ui`，各应用共用：
 
 ```bash
 cd packages/ui

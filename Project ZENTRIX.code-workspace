@@ -5,6 +5,10 @@
             "path": ".",
         },
         {
+            "name": "[App] Site",
+            "path": "apps/site",
+        },
+        {
             "name": "[App] Student Web",
             "path": "apps/student",
         },
@@ -23,6 +27,10 @@
         {
             "name": "[Package] I18n Translations",
             "path": "packages/translation",
+        },
+        {
+            "name": "[Package] Common Variables",
+            "path": "packages/common",
         },
         {
             "name": "[Package] shadcn/ui",

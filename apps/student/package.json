@@ -13,6 +13,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@zentrix/common": "workspace:*",
         "@zentrix/api-client": "workspace:*",
         "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",

@@ -1,0 +1,412 @@
+{
+    "meta": {
+        "title": "ZENTRIX · 泽拓计划",
+        "description": "A self-hosted Python teaching platform for training programs: written lessons, chapter checks, notebook labs, teacher grading and platform governance.",
+        "featuresTitle": "Features",
+        "featuresDescription": "Courses, checks, notebook labs, grading, classes and governance — what each part of ZENTRIX does.",
+        "pricingTitle": "Licence",
+        "pricingDescription": "ZENTRIX is released under AGPL-3.0-only. Self-hosting is free; closed-source commercial use is available under a commercial licence.",
+        "aboutTitle": "About",
+        "aboutDescription": "ZENTRIX is built by NEXORA Studios to give training programs a Python teaching platform they own.",
+        "notFoundTitle": "Page not found",
+        "notFoundDescription": "There is no page at this address."
+    },
+    "brand": {
+        "name": "ZENTRIX",
+        "nameZh": "泽拓计划",
+        "descriptor": "Python teaching platform"
+    },
+    "nav": {
+        "home": "Home",
+        "features": "Features",
+        "pricing": "Licence",
+        "about": "About",
+        "entry": "Enter student app",
+        "menu": "Open navigation"
+    },
+    "home": {
+        "hero": {
+            "title": "Your Python course, on your own server.",
+            "deck": "ZENTRIX is a Python teaching platform for training programs: written lessons, chapter checks, notebook labs, teacher grading and platform governance. You deploy the three apps and the database; student code runs in an isolated sandbox.",
+            "primary": "Enter student app",
+            "secondary": "See features",
+            "badge": "Self-hosted · AGPL-3.0-only · sandboxed runs"
+        },
+        "spec": {
+            "runtimeLabel": "Runtime",
+            "runtimeValue": "Next.js 16 · App Router",
+            "dataLabel": "Data",
+            "dataValue": "Self-hosted Supabase",
+            "executorLabel": "Execution",
+            "executorValue": "rootless Docker + seccomp",
+            "licenseLabel": "Licence",
+            "licenseValue": "AGPL-3.0-only"
+        },
+        "entries": {
+            "title": "Three ways in, one set of course data.",
+            "subtitle": "Students, teachers and administrators see the same courses and progress — with different permissions.",
+            "action": "Enter",
+            "student": {
+                "name": "Student app",
+                "description": "Take lessons, pass chapter checks, write Python in notebooks, read teacher feedback."
+            },
+            "teacher": {
+                "name": "Teacher app",
+                "description": "Draft courses and versions, schedule classes, grade labs, review content."
+            },
+            "moderator": {
+                "name": "Admin app",
+                "description": "Manage accounts and classes, review courses, watch execution nodes and audit records."
+            }
+        },
+        "flow": {
+            "title": "From authoring to governance, one path.",
+            "subtitle": "Course content, class schedules, lab submissions and grades line up with each other — no moving data between systems.",
+            "steps": {
+                "build": {
+                    "title": "Author",
+                    "body": "Courses are drafted, then published as versions. Chapters, lessons, checks and lab tasks are arranged together."
+                },
+                "schedule": {
+                    "title": "Schedule",
+                    "body": "Assign a course version to a class, set open and due times, and show them in the class time zone."
+                },
+                "lab": {
+                    "title": "Practise",
+                    "body": "Students write Markdown and Python in a notebook. One-off runs execute in a sandbox and return output."
+                },
+                "grade": {
+                    "title": "Grade",
+                    "body": "Submissions enter the automated test queue. Teacher grades and feedback are written back, and progress rolls up to the class."
+                },
+                "govern": {
+                    "title": "Govern",
+                    "body": "Accounts, classes, course review, execution node status and audit records live in one admin app."
+                }
+            }
+        },
+        "ownership": {
+            "title": "The whole system runs on your infrastructure.",
+            "body": "The browser never talks to the database directly. Every read and write goes through a Server Action into the API layer, where RLS and RPC decide who can see what; only the API layer holds the service-role key.",
+            "runtime": "Next.js 16 · App Router",
+            "data": "Self-hosted Supabase (Auth / Postgres / Storage)",
+            "executor": "Separate executor · rootless Docker · seccomp",
+            "license": "AGPL-3.0-only"
+        },
+        "cta": {
+            "title": "See how a class actually runs.",
+            "body": "The student, teacher and admin apps are in preview. You can also read the licence first and decide whether it fits your program.",
+            "primary": "Enter student app",
+            "secondary": "Read the licence"
+        },
+        "status": "Preview release · production trial not open"
+    },
+    "features": {
+        "intro": {
+            "title": "One course, from content to execution.",
+            "deck": "ZENTRIX keeps authoring, scheduling, practice, grading and governance on the same data. Here is what each part does."
+        },
+        "groups": {
+            "courses": {
+                "title": "Courses and versions",
+                "body": "Courses are drafted first, then published as versions. A class is bound to a version, so editing a course never quietly changes a class that is already running.",
+                "points": {
+                    "a": "Chapters and lessons in order",
+                    "b": "Required and optional lessons",
+                    "c": "Unlock rules",
+                    "d": "Version notes keep their line breaks"
+                }
+            },
+            "checks": {
+                "title": "Chapter checks",
+                "body": "Each lesson can end with a check. Submissions are recorded against the student and the lesson.",
+                "points": {
+                    "a": "Unlocks with the lesson",
+                    "b": "Every submission recorded",
+                    "c": "Teachers see completion",
+                    "d": "Past submissions stay readable"
+                }
+            },
+            "notebook": {
+                "title": "Notebook labs",
+                "body": "Markdown notes and Python cells live in one document. Saving uses a revision-based optimistic lock, so two people cannot silently overwrite each other.",
+                "points": {
+                    "a": "One-off runs",
+                    "b": "Automated test submissions",
+                    "c": "Cell-level output returned",
+                    "d": "Revision-based optimistic lock"
+                }
+            },
+            "grading": {
+                "title": "Grading and feedback",
+                "body": "Teacher grades and feedback land on the submission itself, and students see the three most recent notes on the task page.",
+                "points": {
+                    "a": "Grades",
+                    "b": "Written feedback",
+                    "c": "Feedback visible only to the student",
+                    "d": "Progress roll-up"
+                }
+            },
+            "classes": {
+                "title": "Classes and progress",
+                "body": "The class decides who sees which course, and when.",
+                "points": {
+                    "a": "Class course assignments",
+                    "b": "Due dates",
+                    "c": "Class time zones",
+                    "d": "Completion rates"
+                }
+            },
+            "access": {
+                "title": "Accounts and permissions",
+                "body": "Administrators create accounts, and the role decides which app you can enter. Permission checks live in database RLS, not just hidden buttons in the interface.",
+                "points": {
+                    "a": "Student, teacher, admin",
+                    "b": "Forced password change on first sign-in",
+                    "c": "Session refresh",
+                    "d": "RLS defines the read and write scope"
+                }
+            },
+            "runtime": {
+                "title": "Execution and audit",
+                "body": "Execution nodes are deployed separately. They claim work only through service-role RPC and return structured results.",
+                "points": {
+                    "a": "One-off run queue",
+                    "b": "Automated test queue",
+                    "c": "Node security verification",
+                    "d": "Audit records"
+                }
+            }
+        },
+        "status": {
+            "title": "Current status",
+            "note": "We will not enrol students publicly until the security and capacity gates pass.",
+            "rows": {
+                "apps": {
+                    "label": "Three apps, auth, RLS, storage",
+                    "value": "Passing locally and on staging",
+                    "state": "done"
+                },
+                "tests": {
+                    "label": "Automated tests and one-off runs",
+                    "value": "8 concurrent learners, cap 4",
+                    "state": "done"
+                },
+                "hidden": {
+                    "label": "Hidden pytest cases",
+                    "value": "Cannot keep test source secret in the same container",
+                    "state": "paused"
+                },
+                "escape": {
+                    "label": "Sandbox escape testing",
+                    "value": "Not started",
+                    "state": "pending"
+                },
+                "trial": {
+                    "label": "Production trial",
+                    "value": "Closed until the security and capacity gates pass",
+                    "state": "pending"
+                }
+            },
+            "states": {
+                "done": "Done",
+                "paused": "Paused",
+                "pending": "Pending"
+            }
+        },
+        "cta": {
+            "title": "Walk through it as a student.",
+            "body": "All three entries are real apps; what you see today is the preview release.",
+            "primary": "Enter student app",
+            "secondary": "Read the licence"
+        }
+    },
+    "pricing": {
+        "intro": {
+            "title": "Free to self-host. Commercial use by arrangement.",
+            "deck": "ZENTRIX is released under AGPL-3.0-only. Running it yourself, changing it and forking it cost nothing. If you need a closed-source network service, binary-only distribution or commercial support, that is a commercial licence."
+        },
+        "plans": {
+            "free": {
+                "name": "AGPL self-hosted",
+                "price": "Free",
+                "description": "Classrooms, in-house training, company intranets, personal study and research.",
+                "points": {
+                    "a": "Full three apps and executor",
+                    "b": "Modify and fork",
+                    "c": "If you offer it as a network service, provide your modified source under section 13",
+                    "d": "No trademark grant"
+                },
+                "action": "See features"
+            },
+            "commercial": {
+                "name": "Commercial licence",
+                "price": "By arrangement",
+                "description": "For closed-source network services, binary-only distribution, combination with closed modules, or support and SLAs.",
+                "points": {
+                    "a": "Closed-source network service",
+                    "b": "Binary-only distribution",
+                    "c": "Combination with closed modules",
+                    "d": "Support, SLA and indemnity",
+                    "e": "No trademark grant"
+                },
+                "action": "Talk to us"
+            }
+        },
+        "comparison": {
+            "title": "Where the two licences differ",
+            "taskHeader": "What you want to do",
+            "agplHeader": "AGPL-3.0-only",
+            "commercialHeader": "Commercial licence",
+            "rows": {
+                "selfUse": {
+                    "task": "Deploy it for yourself, without offering it publicly",
+                    "agpl": "Allowed",
+                    "commercial": "Allowed"
+                },
+                "modify": {
+                    "task": "Read, change and fork the code",
+                    "agpl": "Allowed",
+                    "commercial": "Allowed"
+                },
+                "network": {
+                    "task": "Offer a modified version as a network service",
+                    "agpl": "Provide modified source",
+                    "commercial": "May stay closed"
+                },
+                "binary": {
+                    "task": "Distribute binaries",
+                    "agpl": "Provide source as well",
+                    "commercial": "Binaries only"
+                },
+                "combine": {
+                    "task": "Combine it with closed modules into a product",
+                    "agpl": "Whole work under AGPL",
+                    "commercial": "May stay closed"
+                },
+                "support": {
+                    "task": "Support, SLA, indemnity",
+                    "agpl": "None",
+                    "commercial": "Per contract"
+                },
+                "trademark": {
+                    "task": "Use the ZENTRIX name or trademark",
+                    "agpl": "Not granted",
+                    "commercial": "Not granted"
+                }
+            }
+        },
+        "faq": {
+            "title": "Common questions",
+            "items": {
+                "school": {
+                    "q": "Is it free for a school or training provider?",
+                    "a": "Yes, if you deploy it for your own students. If you modify it and offer it as a network service, section 13 of the AGPL requires you to provide the modified source to users. If you do not want to publish it, buy a commercial licence."
+                },
+                "intranet": {
+                    "q": "We want to train staff on the company intranet. Do we need to pay?",
+                    "a": "No. With no public network service and no distribution, the AGPL obligations do not trigger."
+                },
+                "platform": {
+                    "q": "What if we run a paid online teaching platform on it?",
+                    "a": "Two options: publish your modifications, or buy a commercial licence."
+                },
+                "private": {
+                    "q": "Can our modifications stay in a private repository?",
+                    "a": "Yes, as long as you do not offer the service publicly or distribute it. Once you do, you need a commercial licence or must meet section 13."
+                },
+                "rename": {
+                    "q": "Does renaming it or changing the design count as a modification?",
+                    "a": "Yes. It is still covered by the AGPL."
+                }
+            }
+        },
+        "contact": {
+            "title": "Commercial licensing and support",
+            "body": "Licences are negotiated case by case; terms are not published. Email us about deployment, pilots or licensing."
+        }
+    },
+    "about": {
+        "intro": {
+            "title": "A teaching tool for training programs, not another course marketplace.",
+            "deck": "ZENTRIX is built by NEXORA Studios. It assumes the course content is yours, the student data is yours, and the runtime is yours too."
+        },
+        "why": {
+            "title": "Why ZENTRIX",
+            "paragraphs": {
+                "first": "Training programs usually end up gluing a course site, a code runner and a spreadsheet together. The course lives in one place, the exercises in another, and the record of who did what is somewhere else.",
+                "second": "ZENTRIX puts the course, the class, the lab and the grade on one data model, and lets you run the whole thing yourself. There is no mandatory third-party service between your students and your database."
+            }
+        },
+        "principles": {
+            "title": "Design principles",
+            "items": {
+                "data": {
+                    "title": "Your data stays yours",
+                    "body": "The database, files and execution nodes can all be self-hosted. No mandatory third party sits on the critical path."
+                },
+                "execution": {
+                    "title": "Execution is isolated from the app",
+                    "body": "Student code runs in a one-off sandbox on a separate node; the business app never touches the execution environment."
+                },
+                "permissions": {
+                    "title": "Permissions live in the database",
+                    "body": "RLS decides what can be read. The interface only shows the result."
+                },
+                "interface": {
+                    "title": "The interface follows the class",
+                    "body": "Courses, classes, due dates and feedback are organised around what teachers and students actually do."
+                }
+            }
+        },
+        "stack": {
+            "title": "What it is built from",
+            "items": {
+                "apps": {
+                    "label": "Applications",
+                    "value": "Next.js 16 App Router · React 19"
+                },
+                "data": {
+                    "label": "Data",
+                    "value": "Self-hosted Supabase (Auth / Postgres / PostgREST / Storage)"
+                },
+                "execution": {
+                    "label": "Execution",
+                    "value": "Separate executor · rootless Docker · seccomp"
+                },
+                "license": {
+                    "label": "Licence",
+                    "value": "AGPL-3.0-only"
+                },
+                "status": {
+                    "label": "Status",
+                    "value": "Preview release; production trial not open"
+                }
+            }
+        },
+        "status": {
+            "title": "Where it stands",
+            "body": "The three apps, auth, RLS, storage and the execution queues are implemented. Hidden pytest cases are paused because they cannot be kept secret from students inside the same container, and escape and capacity testing is not finished.",
+            "note": "No public enrolment until the security and capacity gates pass."
+        },
+        "contact": {
+            "title": "Talk to us",
+            "body": "Questions about deployment, licensing or a pilot: email us."
+        }
+    },
+    "footer": {
+        "tagline": "A self-hosted Python teaching platform for training programs.",
+        "product": "Product",
+        "entries": "Apps",
+        "license": "Licence",
+        "contact": "Contact",
+        "rights": "© 2026 NEXORA Studios",
+        "licenseLine": "AGPL-3.0-only",
+        "status": "Preview release · production trial not open"
+    },
+    "notFound": {
+        "title": "This page does not exist.",
+        "body": "The address may be wrong, or the page has moved.",
+        "action": "Back to home"
+    }
+}

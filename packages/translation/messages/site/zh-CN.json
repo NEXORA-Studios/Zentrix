@@ -1,0 +1,412 @@
+{
+    "meta": {
+        "title": "ZENTRIX · 泽拓计划",
+        "description": "面向培训班的 Python 教学平台：图文课程、章节检测、Notebook 实训、教师评分与平台治理，整套系统自托管。",
+        "featuresTitle": "功能",
+        "featuresDescription": "课程、检测、Notebook 实训、评分、班级与治理，ZENTRIX 的每个部分具体做什么。",
+        "pricingTitle": "许可",
+        "pricingDescription": "ZENTRIX 以 AGPL-3.0-only 发布。自己部署免费，闭源商用可另购商业许可。",
+        "aboutTitle": "关于",
+        "aboutDescription": "ZENTRIX 由 NEXORA Studios 开发，给培训机构一套能自己掌握的 Python 教学平台。",
+        "notFoundTitle": "页面不存在",
+        "notFoundDescription": "这个地址没有对应的页面。"
+    },
+    "brand": {
+        "name": "ZENTRIX",
+        "nameZh": "泽拓计划",
+        "descriptor": "Python 教学平台"
+    },
+    "nav": {
+        "home": "首页",
+        "features": "功能",
+        "pricing": "许可",
+        "about": "关于",
+        "entry": "进入学员端",
+        "menu": "打开导航"
+    },
+    "home": {
+        "hero": {
+            "title": "把 Python 课，装进你自己的服务器。",
+            "deck": "ZENTRIX 是面向培训班的 Python 教学平台：图文课程、章节检测、Notebook 实训、教师评分与平台治理。三端应用和数据库都由你部署，学员代码在独立沙箱里运行。",
+            "primary": "进入学员端",
+            "secondary": "查看功能",
+            "badge": "自托管 · AGPL-3.0-only · 独立沙箱执行"
+        },
+        "spec": {
+            "runtimeLabel": "运行时",
+            "runtimeValue": "Next.js 16 · App Router",
+            "dataLabel": "数据",
+            "dataValue": "自托管 Supabase",
+            "executorLabel": "执行",
+            "executorValue": "rootless Docker + seccomp",
+            "licenseLabel": "许可",
+            "licenseValue": "AGPL-3.0-only"
+        },
+        "entries": {
+            "title": "三个入口，一套课程数据。",
+            "subtitle": "学员、教师、管理员看到的是同一份课程与进度，只是权限不同。",
+            "action": "进入",
+            "student": {
+                "name": "学员端",
+                "description": "上课、完成章节检测、在 Notebook 里写 Python、查看教师反馈。"
+            },
+            "teacher": {
+                "name": "教师端",
+                "description": "建课与版本、安排班级、批改实训、审核课程内容。"
+            },
+            "moderator": {
+                "name": "管理端",
+                "description": "管理账号与班级、审核课程、查看执行节点与审计记录。"
+            }
+        },
+        "flow": {
+            "title": "从建课到治理，一条线走完。",
+            "subtitle": "课程内容、班级安排、实训提交和评分记录互相对得上，不用在几个系统之间搬数据。",
+            "steps": {
+                "build": {
+                    "title": "建课",
+                    "body": "课程以草稿编辑，发布成版本；章节、课时、检测与实训任务一起编排。"
+                },
+                "schedule": {
+                    "title": "排班",
+                    "body": "把某个课程版本安排给班级，设置开放时间与截止时间，按班级时区显示。"
+                },
+                "lab": {
+                    "title": "实训",
+                    "body": "学员在 Notebook 里写 Markdown 与 Python，一次性运行在沙箱中执行并返回输出。"
+                },
+                "grade": {
+                    "title": "批改",
+                    "body": "提交进入自动测试队列；教师评分与反馈写回，进度汇总到班级视图。"
+                },
+                "govern": {
+                    "title": "治理",
+                    "body": "账号、班级、课程审核、执行节点状态与审计记录集中在一个管理端。"
+                }
+            }
+        },
+        "ownership": {
+            "title": "整套系统，跑在你自己的基础设施上。",
+            "body": "浏览器不直连数据库。所有读写经 Server Action 进入 API 层，再由 RLS 和 RPC 决定谁能看到什么；只有 API 层持有 service-role。",
+            "runtime": "Next.js 16 · App Router",
+            "data": "自托管 Supabase（Auth / Postgres / Storage）",
+            "executor": "独立执行器 · rootless Docker · seccomp",
+            "license": "AGPL-3.0-only"
+        },
+        "cta": {
+            "title": "先看看它怎么上课。",
+            "body": "学员端、教师端、管理端都在预览中；也可以先读许可条款，确认它适合你的机构。",
+            "primary": "进入学员端",
+            "secondary": "查看许可"
+        },
+        "status": "预览版本 · 未开放生产试用"
+    },
+    "features": {
+        "intro": {
+            "title": "一套课程，从内容到执行。",
+            "deck": "ZENTRIX 把课程的编写、安排、练习、批改和治理放在同一套数据上。下面是每个部分具体做什么。"
+        },
+        "groups": {
+            "courses": {
+                "title": "课程与版本",
+                "body": "课程先以草稿编辑，确认后发布为版本。班级绑定的是版本，改课不会悄悄影响正在上课的班级。",
+                "points": {
+                    "a": "章节与课时排序",
+                    "b": "必修与选修",
+                    "c": "开放条件",
+                    "d": "版本说明保留换行"
+                }
+            },
+            "checks": {
+                "title": "章节检测",
+                "body": "每个课时后可以放检测题，提交记录跟着学员和课时走。",
+                "points": {
+                    "a": "随课时开放",
+                    "b": "提交即记录",
+                    "c": "教师端可见完成情况",
+                    "d": "历史提交可回看"
+                }
+            },
+            "notebook": {
+                "title": "Notebook 实训",
+                "body": "Markdown 说明和 Python 代码单元写在同一个文档里。保存带 revision 乐观锁，避免两个人互相覆盖。",
+                "points": {
+                    "a": "一次性运行",
+                    "b": "自动测试提交",
+                    "c": "单元级输出回传",
+                    "d": "revision 乐观锁"
+                }
+            },
+            "grading": {
+                "title": "评分与反馈",
+                "body": "教师评分和反馈直接落在提交上，学员在任务页看到最近三条反馈。",
+                "points": {
+                    "a": "评分",
+                    "b": "文字反馈",
+                    "c": "反馈只对本人可见",
+                    "d": "进度汇总"
+                }
+            },
+            "classes": {
+                "title": "班级与进度",
+                "body": "班级决定谁在什么时候看到哪门课。",
+                "points": {
+                    "a": "班级课程安排",
+                    "b": "截止时间",
+                    "c": "班级时区",
+                    "d": "完成率"
+                }
+            },
+            "access": {
+                "title": "账号与权限",
+                "body": "账号由管理员创建，角色决定能进哪个端；权限判断落在数据库的 RLS 上，而不是只在界面上藏按钮。",
+                "points": {
+                    "a": "学员、教师、管理员",
+                    "b": "首次登录强制改密",
+                    "c": "会话自动刷新",
+                    "d": "RLS 决定读写范围"
+                }
+            },
+            "runtime": {
+                "title": "执行与审计",
+                "body": "执行节点独立部署，只经 service-role RPC 领取任务并回传结构化结果。",
+                "points": {
+                    "a": "一次性运行队列",
+                    "b": "自动测试队列",
+                    "c": "节点安全验证",
+                    "d": "审计记录"
+                }
+            }
+        },
+        "status": {
+            "title": "当前状态",
+            "note": "未通过安全与容量门槛前，不会对外招生。",
+            "rows": {
+                "apps": {
+                    "label": "三端业务、Auth、RLS、Storage",
+                    "value": "本地与 staging 通过",
+                    "state": "done"
+                },
+                "tests": {
+                    "label": "自动测试与一次性运行",
+                    "value": "8 人并发，上限 4",
+                    "state": "done"
+                },
+                "hidden": {
+                    "label": "隐藏 pytest 用例",
+                    "value": "无法在同一容器内对学员代码保密",
+                    "state": "paused"
+                },
+                "escape": {
+                    "label": "恶意代码逃逸测试",
+                    "value": "尚未开始",
+                    "state": "pending"
+                },
+                "trial": {
+                    "label": "生产试用",
+                    "value": "安全与容量门槛通过前不开放",
+                    "state": "pending"
+                }
+            },
+            "states": {
+                "done": "已实现",
+                "paused": "暂停",
+                "pending": "未完成"
+            }
+        },
+        "cta": {
+            "title": "从学员端走一遍。",
+            "body": "三个入口都是真实应用；现在进入，看到的是预览版本。",
+            "primary": "进入学员端",
+            "secondary": "查看许可"
+        }
+    },
+    "pricing": {
+        "intro": {
+            "title": "自己部署免费，闭源商用另议。",
+            "deck": "ZENTRIX 以 AGPL-3.0-only 发布。自己用、改、fork 都不用付费；需要闭源对外提供服务、只发二进制或商业支持时，再谈商业许可。"
+        },
+        "plans": {
+            "free": {
+                "name": "AGPL 自托管",
+                "price": "免费",
+                "description": "课堂、机构内训、公司内网、个人学习与研究。",
+                "points": {
+                    "a": "完整三端应用与执行器",
+                    "b": "可修改、可 fork",
+                    "c": "对外提供网络服务时，按第 13 条提供修改后的源码",
+                    "d": "不包含商标授权"
+                },
+                "action": "查看功能"
+            },
+            "commercial": {
+                "name": "商业许可",
+                "price": "按个案协商",
+                "description": "需要闭源、只发二进制、与闭源模块组合，或需要支持与 SLA 时。",
+                "points": {
+                    "a": "闭源对外提供网络服务",
+                    "b": "只分发二进制",
+                    "c": "与闭源模块组合",
+                    "d": "支持、SLA 与赔偿条款",
+                    "e": "不包含商标授权"
+                },
+                "action": "联系我们"
+            }
+        },
+        "comparison": {
+            "title": "两种许可的边界",
+            "taskHeader": "你想做的事",
+            "agplHeader": "AGPL-3.0-only",
+            "commercialHeader": "商业许可",
+            "rows": {
+                "selfUse": {
+                    "task": "自己部署自己用，不对外",
+                    "agpl": "可以",
+                    "commercial": "可以"
+                },
+                "modify": {
+                    "task": "读代码、改代码、fork",
+                    "agpl": "可以",
+                    "commercial": "可以"
+                },
+                "network": {
+                    "task": "修改后对外提供网络服务",
+                    "agpl": "必须提供修改后的源码",
+                    "commercial": "可以闭源"
+                },
+                "binary": {
+                    "task": "分发二进制",
+                    "agpl": "必须同时提供源码",
+                    "commercial": "只发二进制"
+                },
+                "combine": {
+                    "task": "与闭源模块组合成产品",
+                    "agpl": "整个组合作品受 AGPL 约束",
+                    "commercial": "可以闭源"
+                },
+                "support": {
+                    "task": "支持、SLA、赔偿条款",
+                    "agpl": "无",
+                    "commercial": "按合同"
+                },
+                "trademark": {
+                    "task": "使用 ZENTRIX 名称或商标",
+                    "agpl": "不授予",
+                    "commercial": "不授予"
+                }
+            }
+        },
+        "faq": {
+            "title": "常见问题",
+            "items": {
+                "school": {
+                    "q": "学校或培训机构免费用吗？",
+                    "a": "自己部署给自己学员用，免费。改了代码并对外提供访问时，按 AGPL 第 13 条向用户提供修改后的源码；不想公开就买商业许可。"
+                },
+                "intranet": {
+                    "q": "公司内网做员工培训要买吗？",
+                    "a": "不要。没有对外网络服务、没有分发，就不触发 AGPL 义务。"
+                },
+                "platform": {
+                    "q": "拿它做收费的在线教学平台呢？",
+                    "a": "两种选择：公开你对本项目的修改，或者购买商业许可。"
+                },
+                "private": {
+                    "q": "修改可以留在私有仓库吗？",
+                    "a": "可以，只要不对外提供服务或分发。一旦对外，就需要商业许可或履行第 13 条。"
+                },
+                "rename": {
+                    "q": "改名、换皮肤算修改吗？",
+                    "a": "算，仍然受 AGPL 约束。"
+                }
+            }
+        },
+        "contact": {
+            "title": "商业许可与支持",
+            "body": "商业许可按个案协商，条款不公开。部署、试用与许可问题都可以直接发邮件。"
+        }
+    },
+    "about": {
+        "intro": {
+            "title": "给培训班的教与学工具，而不是又一个课程市场。",
+            "deck": "ZENTRIX 由 NEXORA Studios 开发。它假设课程内容是你的、学员数据是你的、运行环境也是你的。"
+        },
+        "why": {
+            "title": "为什么做 ZENTRIX",
+            "paragraphs": {
+                "first": "培训班通常把课程站、代码运行器和表格拼在一起：课程在一个地方，练习在另一个地方，谁做了什么又记在别处。",
+                "second": "ZENTRIX 把课程、班级、实训和评分放进同一套数据模型，并且让你自己运行整套系统。学员和数据库之间，没有必须经过的第三方服务。"
+            }
+        },
+        "principles": {
+            "title": "设计原则",
+            "items": {
+                "data": {
+                    "title": "数据留在自己手里",
+                    "body": "数据库、文件和执行节点都能自托管，关键路径上没有必须依赖的第三方。"
+                },
+                "execution": {
+                    "title": "执行与业务隔离",
+                    "body": "学员代码在独立节点的一次性沙箱里运行，业务应用不接触执行环境。"
+                },
+                "permissions": {
+                    "title": "权限落在数据库层",
+                    "body": "RLS 决定谁能读到什么，界面只负责显示结果。"
+                },
+                "interface": {
+                    "title": "界面跟着课堂走",
+                    "body": "课程、班级、截止时间和反馈，按教师和学员的实际动作组织。"
+                }
+            }
+        },
+        "stack": {
+            "title": "技术构成",
+            "items": {
+                "apps": {
+                    "label": "应用",
+                    "value": "Next.js 16 App Router · React 19"
+                },
+                "data": {
+                    "label": "数据",
+                    "value": "自托管 Supabase（Auth / Postgres / PostgREST / Storage）"
+                },
+                "execution": {
+                    "label": "执行",
+                    "value": "独立执行器 · rootless Docker · seccomp"
+                },
+                "license": {
+                    "label": "许可",
+                    "value": "AGPL-3.0-only"
+                },
+                "status": {
+                    "label": "状态",
+                    "value": "预览版本，未开放生产试用"
+                }
+            }
+        },
+        "status": {
+            "title": "现在到哪一步",
+            "body": "三端业务、Auth、RLS、Storage 与执行队列已实现；隐藏 pytest 用例暂停，因为无法在同一容器内对学员代码保密；逃逸测试与容量验收尚未完成。",
+            "note": "安全与容量门槛通过之前，不会对外招生。"
+        },
+        "contact": {
+            "title": "聊聊",
+            "body": "部署、许可或试用相关问题，发邮件即可。"
+        }
+    },
+    "footer": {
+        "tagline": "面向培训班的 Python 教学平台，整套系统自托管。",
+        "product": "产品",
+        "entries": "入口",
+        "license": "许可",
+        "contact": "联系",
+        "rights": "© 2026 NEXORA Studios",
+        "licenseLine": "AGPL-3.0-only",
+        "status": "预览版本 · 未开放生产试用"
+    },
+    "notFound": {
+        "title": "这个页面不存在。",
+        "body": "地址可能写错了，或者页面已经移走。",
+        "action": "回到首页"
+    }
+}

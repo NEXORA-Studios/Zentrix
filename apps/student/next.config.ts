@@ -1,11 +1,13 @@
 import type { NextConfig } from "next";
+import { allowedDevOrigins, serverActionsBodySizeLimit, transpilePackages } from "@zentrix/common/next-config";
 import { withTranslation } from "@zentrix/translation/plugin";
 
 const nextConfig: NextConfig = {
-    transpilePackages: ["@zentrix/api-client", "@zentrix/translation"],
+    allowedDevOrigins: [...allowedDevOrigins],
+    transpilePackages: [...transpilePackages.roleApps],
     experimental: {
         serverActions: {
-            bodySizeLimit: "3mb",
+            bodySizeLimit: serverActionsBodySizeLimit.roleApps,
         },
     },
 };

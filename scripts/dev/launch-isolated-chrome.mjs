@@ -55,6 +55,7 @@ if (!Chrome) {
 
 // Profiles and corresponding URLs
 const Instances = [
+    { Name: "site", Port: 3000 },
     { Name: "student", Port: 8401 },
     { Name: "teacher", Port: 8402 },
     { Name: "admin", Port: 8403 },

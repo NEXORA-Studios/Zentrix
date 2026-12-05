@@ -18,6 +18,7 @@ body:
     attributes:
       label: Area / 影响范围
       options:
+        - Site / landing (apps/site)
         - Student app (apps/student)
         - Teacher app (apps/teacher)
         - Moderator app (apps/moderator)
