@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
-import { allowedDevOrigins, transpilePackages } from "@zentrix/common/next-config";
-import { withTranslation } from "@zentrix/translation/plugin";
+import { allowedDevOrigins } from "@zentrix/common/next-config";
 
 const nextConfig: NextConfig = {
     allowedDevOrigins: [...allowedDevOrigins],
-    transpilePackages: [...transpilePackages.site],
 };
 
-export default withTranslation(nextConfig);
+export default nextConfig;

@@ -12,9 +12,7 @@
 /** `transpilePackages`：按应用类型划分的变量。 */
 export const transpilePackages = {
     /** 学员 / 教师 / 管理三端 */
-    roleApps: ["@zentrix/api-client", "@zentrix/translation"],
-    /** 官网（site） */
-    site: ["@zentrix/translation"],
+    roleApps: ["@zentrix/api-client"],
     /** API 层 */
     api: ["@zentrix/api-client"],
 };

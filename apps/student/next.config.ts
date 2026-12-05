@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import { allowedDevOrigins, serverActionsBodySizeLimit, transpilePackages } from "@zentrix/common/next-config";
-import { withTranslation } from "@zentrix/translation/plugin";
 
 const nextConfig: NextConfig = {
     allowedDevOrigins: [...allowedDevOrigins],
@@ -12,4 +11,4 @@ const nextConfig: NextConfig = {
     },
 };
 
-export default withTranslation(nextConfig);
+export default nextConfig;

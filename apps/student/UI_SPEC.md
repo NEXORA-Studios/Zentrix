@@ -13,7 +13,7 @@
 | 包名      | `@zentrix-app/student`                                               |
 | 角色      | 学员（student）                                                      |
 | 开发端口  | 8401（`next dev -p 8401`）                                           |
-| 语言/框架 | Next.js App Router（RSC）+ React 19 + next-intl + Supabase           |
+| 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                       |
 | 样式      | Tailwind v4 + `@zentrix/ui`（shadcn `base-nova`）                    |
 | Markdown  | `react-markdown` + `remark-gfm`（`components/markdown-content.tsx`） |
 | 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/app-shell` 的 `ThemeProvider`    |
@@ -83,7 +83,7 @@
 - 左侧文案：`ZENTRIX` / 「专注学习与实践的工作空间。」/「请使用培训班管理员为你分配的账号登录。」
 - 右侧：`Card` 标题「登录学习平台」，副标题「使用管理员分配的用户名和密码」；`LoginForm`（用户名、密码 + 显示/隐藏、登录、正在登录）。
 - 错误：`?status=unavailable` → 「当前无法登录，请稍后重试。」；action `invalid` → 「用户名或密码不正确。」
-- i18n：`login.*`（common 包提供 `common.login.*` 字段）。
+- 文案：原先的 `login.*`（common 包 `common.login.*`）字段，现将中文直接写在组件里。
 
 ### 4.2 `/change-password` — 设置新密码
 
@@ -197,10 +197,10 @@
 
 ## 7. i18n
 
-- 消息：`packages/translation/messages/student/{en,zh-CN}.json`（**未删除**）。
-- 命名空间：`workspace`、`role`、`nav.*`、`login.*`、`changePassword.*`、`home.*`、`courses.*`、`course.*`、`lesson.*`、`task.*`、`classes.*`、`profile.*`、`common.*`。
-- `task.testStatus.*`、`task.feedbackDecision.*` 用于枚举到文案的映射（`getMessages()` 读取后按 key 索引）。
-- `global.d.ts` 为 `next-intl` 注入 `StudentMessages` 类型；`i18n/request.ts` 指向 `@zentrix/translation/request/student`。
+- 现状：**只支持中文，文案硬编码在组件里**。应用不依赖 `next-intl`，没有 `i18n/request.ts`、`global.d.ts`，`app/layout.tsx` 固定 `<html lang="zh-CN">`。
+- `packages/translation` 包整体保留（消息目录、`next-intl` 请求配置、`TranslationProvider`、`withTranslation()` 插件）。将来恢复多语言时，重新接回 `i18n/request.ts` + `global.d.ts` + `withTranslation()` 即可。
+- 命名空间：`workspace`、`role`、`nav.*`、`login.*`、`changePassword.*`、`home.*`、`courses.*`、`course.*`、`lesson.*`、`task.*`、`classes.*`、`profile.*`、`common.*`（`messages/student/zh-CN.json` 可作为文案与 key 命名的参考）。
+- 枚举文案（如 `task.testStatus.*`、`task.feedbackDecision.*`）同样直接写成中文常量映射，不再走 `getMessages()`。
 
 ---
 
@@ -235,5 +235,5 @@ components/notebook-editor.tsx
 components/theme-provider.tsx
 ```
 
-保留：`app/layout.tsx`（精简为无样式骨架）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`i18n/request.ts`、`global.d.ts`、`components.json`、`postcss.config.mjs`。
+保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`。
 `@zentrix/app-shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app-shell/src/styles.css`。

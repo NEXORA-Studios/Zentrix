@@ -19,12 +19,10 @@
         "@zentrix/common": "workspace:*",
         "@next/env": "catalog:next",
         "@zentrix/api-client": "workspace:*",
-        "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",
         "csv-parse": "7.0.3",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
-        "next-intl": "catalog:next",
         "next-themes": "catalog:react",
         "react": "catalog:react",
         "react-dom": "catalog:react"

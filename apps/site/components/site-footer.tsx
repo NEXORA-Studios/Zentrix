@@ -1,38 +1,35 @@
 import { Badge } from "@zentrix/ui/components/badge";
 import { Separator } from "@zentrix/ui/components/separator";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
 
 import { contactEmails, entryPoints } from "@/lib/entry-points";
 import { Brand } from "./brand";
 
-export async function SiteFooter() {
-    const t = await getTranslations();
+const product = [
+    { href: "/features", label: "功能" },
+    { href: "/pricing", label: "许可" },
+    { href: "/about", label: "关于" },
+];
 
-    const product = [
-        { href: "/features", label: t("nav.features") },
-        { href: "/pricing", label: t("nav.pricing") },
-        { href: "/about", label: t("nav.about") },
-    ];
+const entries = [
+    { href: entryPoints.student, label: "学员端" },
+    { href: entryPoints.teacher, label: "教师端" },
+    { href: entryPoints.moderator, label: "管理端" },
+];
 
-    const entries = [
-        { href: entryPoints.student, label: t("home.entries.student.name") },
-        { href: entryPoints.teacher, label: t("home.entries.teacher.name") },
-        { href: entryPoints.moderator, label: t("home.entries.moderator.name") },
-    ];
-
+export function SiteFooter() {
     return (
         <footer className="border-t border-border/60 bg-muted/30">
             <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
                 <div className="grid gap-8 md:grid-cols-4">
                     <div className="flex flex-col items-start gap-3">
-                        <Brand name={t("brand.name")} nameZh={t("brand.nameZh")} />
-                        <p className="text-sm text-muted-foreground">{t("footer.tagline")}</p>
-                        <Badge variant="outline">{t("footer.status")}</Badge>
+                        <Brand name="ZENTRIX" nameZh="泽拓计划" />
+                        <p className="text-sm text-muted-foreground">面向培训班的 Python 教学平台，整套系统自托管。</p>
+                        <Badge variant="outline">预览版本 · 未开放生产试用</Badge>
                     </div>
 
-                    <nav aria-label={t("footer.product")}>
-                        <h2 className="text-sm font-medium">{t("footer.product")}</h2>
+                    <nav aria-label="产品">
+                        <h2 className="text-sm font-medium">产品</h2>
                         <ul className="mt-3 flex flex-col gap-2">
                             {product.map((item) => (
                                 <li key={item.href}>
@@ -46,8 +43,8 @@ export async function SiteFooter() {
                         </ul>
                     </nav>
 
-                    <nav aria-label={t("footer.entries")}>
-                        <h2 className="text-sm font-medium">{t("footer.entries")}</h2>
+                    <nav aria-label="入口">
+                        <h2 className="text-sm font-medium">入口</h2>
                         <ul className="mt-3 flex flex-col gap-2">
                             {entries.map((item) => (
                                 <li key={item.href}>
@@ -62,7 +59,7 @@ export async function SiteFooter() {
                     </nav>
 
                     <div>
-                        <h2 className="text-sm font-medium">{t("footer.contact")}</h2>
+                        <h2 className="text-sm font-medium">联系</h2>
                         <ul className="mt-3 flex flex-col gap-2">
                             {contactEmails.map((email) => (
                                 <li key={email}>
@@ -74,15 +71,15 @@ export async function SiteFooter() {
                                 </li>
                             ))}
                         </ul>
-                        <p className="mt-3 text-xs text-muted-foreground">{t("footer.licenseLine")}</p>
+                        <p className="mt-3 text-xs text-muted-foreground">AGPL-3.0-only</p>
                     </div>
                 </div>
 
                 <Separator className="my-8" />
 
                 <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                    <p>{t("footer.rights")}</p>
-                    <p>{t("brand.descriptor")}</p>
+                    <p>© 2026 NEXORA Studios</p>
+                    <p>Python 教学平台</p>
                 </div>
             </div>
         </footer>

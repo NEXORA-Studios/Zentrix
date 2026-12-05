@@ -369,9 +369,6 @@ importers:
       '@zentrix/common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/translation':
-        specifier: workspace:*
-        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -384,9 +381,6 @@ importers:
       next:
         specifier: catalog:next
         version: 16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl:
-        specifier: catalog:next
-        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.3)(next@16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: catalog:react
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -427,9 +421,6 @@ importers:
       '@zentrix/common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/translation':
-        specifier: workspace:*
-        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -439,9 +430,6 @@ importers:
       next:
         specifier: catalog:next
         version: 16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl:
-        specifier: catalog:next
-        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.3)(next@16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react:
         specifier: catalog:react
         version: 19.3.1
@@ -482,9 +470,6 @@ importers:
       '@zentrix/common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/translation':
-        specifier: workspace:*
-        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -494,9 +479,6 @@ importers:
       next:
         specifier: catalog:next
         version: 16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl:
-        specifier: catalog:next
-        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.3)(next@16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: catalog:react
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -546,9 +528,6 @@ importers:
       '@zentrix/common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/translation':
-        specifier: workspace:*
-        version: link:../../packages/translation
       '@zentrix/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -558,9 +537,6 @@ importers:
       next:
         specifier: catalog:next
         version: 16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl:
-        specifier: catalog:next
-        version: 4.16.2(@swc/helpers@0.5.23)(@types/react@19.3.3)(next@16.4.6(@babel/core@8.1.4)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: catalog:react
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

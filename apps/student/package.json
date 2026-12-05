@@ -15,11 +15,9 @@
     "dependencies": {
         "@zentrix/common": "workspace:*",
         "@zentrix/api-client": "workspace:*",
-        "@zentrix/translation": "workspace:*",
         "@zentrix/ui": "workspace:*",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
-        "next-intl": "catalog:next",
         "next-themes": "catalog:react",
         "react": "catalog:react",
         "react-dom": "catalog:react",

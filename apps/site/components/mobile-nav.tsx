@@ -10,35 +10,32 @@ import {
     SheetTrigger,
 } from "@zentrix/ui/components/sheet";
 import { Menu } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 
 import { entryPoints } from "@/lib/entry-points";
 import { ButtonLink } from "./button-link";
 
-export async function MobileNav() {
-    const t = await getTranslations();
+const nav = [
+    { href: "/features", label: "功能" },
+    { href: "/pricing", label: "许可" },
+    { href: "/about", label: "关于" },
+];
 
-    const nav = [
-        { href: "/features", label: t("nav.features") },
-        { href: "/pricing", label: t("nav.pricing") },
-        { href: "/about", label: t("nav.about") },
-    ];
+const entries = [
+    { href: entryPoints.student, label: "学员端" },
+    { href: entryPoints.teacher, label: "教师端" },
+    { href: entryPoints.moderator, label: "管理端" },
+];
 
-    const entries = [
-        { href: entryPoints.student, label: t("home.entries.student.name") },
-        { href: entryPoints.teacher, label: t("home.entries.teacher.name") },
-        { href: entryPoints.moderator, label: t("home.entries.moderator.name") },
-    ];
-
+export function MobileNav() {
     return (
         <Sheet>
-            <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label={t("nav.menu")} />}>
+            <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="打开导航" />}>
                 <Menu />
             </SheetTrigger>
             <SheetContent side="right">
                 <SheetHeader>
-                    <SheetTitle>{t("brand.name")}</SheetTitle>
-                    <SheetDescription>{t("brand.descriptor")}</SheetDescription>
+                    <SheetTitle>ZENTRIX</SheetTitle>
+                    <SheetDescription>Python 教学平台</SheetDescription>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 px-4">
                     {nav.map((item) => (
@@ -55,7 +52,7 @@ export async function MobileNav() {
                 </nav>
                 <SheetFooter>
                     <ButtonLink href={entryPoints.student} className="w-full">
-                        {t("nav.entry")}
+                        进入学员端
                     </ButtonLink>
                 </SheetFooter>
             </SheetContent>

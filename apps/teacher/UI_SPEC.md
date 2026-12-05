@@ -13,7 +13,7 @@
 | 包名      | `@zentrix-app/teacher`                                               |
 | 角色      | 教师（teacher）                                                      |
 | 开发端口  | 8402（`next dev -p 8402`）                                           |
-| 语言/框架 | Next.js App Router（RSC）+ React 19 + next-intl + Supabase           |
+| 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                       |
 | 样式      | Tailwind v4 + `@zentrix/ui`（shadcn `base-nova`）                    |
 | Markdown  | `react-markdown` + `remark-gfm`（`components/markdown-preview.tsx`） |
 | 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/app-shell` 的 `ThemeProvider`    |
@@ -188,10 +188,10 @@
 
 ## 6. i18n
 
-- 消息：`packages/translation/messages/teacher/{en,zh-CN}.json`（**未删除**）。
-- 命名空间：`workspace`、`role`、`nav.*`、`login.*`、`changePassword.*`、`title`/`subtitle`/`welcome`（教学概览）、`homeMetrics.*`、`review`、`viewAll`、`classes`、`statusLabels.*`、`classesPage.*`、`coursesPage.*`、`gradingPage.*`、`profile.*`、`common.*`。
-- 枚举映射：`coursesPage.status.*`、`classesPage.classStatus.*`、`gradingPage.testStatus.*`（通过 `getMessages()` 按 key 索引）。
-- `global.d.ts` 注入 `TeacherMessages` 类型；`i18n/request.ts` → `@zentrix/translation/request/teacher`。
+- 现状：**只支持中文，文案硬编码在组件里**。应用不依赖 `next-intl`，没有 `i18n/request.ts`、`global.d.ts`，`app/layout.tsx` 固定 `<html lang="zh-CN">`。
+- `packages/translation` 包整体保留（消息目录、`next-intl` 请求配置、`TranslationProvider`、`withTranslation()` 插件）。将来恢复多语言时，重新接回 `i18n/request.ts` + `global.d.ts` + `withTranslation()` 即可。
+- 命名空间：`workspace`、`role`、`nav.*`、`login.*`、`changePassword.*`、`title`/`subtitle`/`welcome`（教学概览）、`homeMetrics.*`、`review`、`viewAll`、`classes`、`statusLabels.*`、`classesPage.*`、`coursesPage.*`、`gradingPage.*`、`profile.*`、`common.*`（`messages/teacher/zh-CN.json` 可作为文案与 key 命名的参考）。
+- 枚举文案（如 `coursesPage.status.*`、`classesPage.classStatus.*`、`gradingPage.testStatus.*`）直接写成中文常量映射，不再走 `getMessages()`。
 
 ---
 
@@ -227,5 +227,5 @@ components/markdown-preview.tsx
 components/theme-provider.tsx
 ```
 
-保留：`app/layout.tsx`（精简为无样式骨架）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`i18n/request.ts`、`global.d.ts`、`components.json`、`postcss.config.mjs`。
+保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`。
 `@zentrix/app-shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app-shell/src/styles.css`。

@@ -13,7 +13,7 @@
 | 包名      | `@zentrix-app/moderator`                                                             |
 | 角色      | 平台管理员（admin）                                                                  |
 | 开发端口  | 8403（`next dev -p 8403`）                                                           |
-| 语言/框架 | Next.js App Router（RSC）+ React 19 + next-intl + Supabase                           |
+| 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                                       |
 | 样式      | Tailwind v4 + shadcn 风格组件库 `@zentrix/ui`（`base-nova` style，中性色，RTL 预留） |
 | 字体      | `Inter`（`--font-sans`）                                                             |
 | 主题      | `@zentrix/app-shell` 的 `ThemeProvider`（next-themes，`class` 属性，亮/暗）          |
@@ -58,7 +58,7 @@
 
 - 无障碍：首屏 `跳至主要内容` skip-link；`aria-current="page"` 标记当前项；导航项 `min-h-11`（44px 触控目标）。
 - 顶栏右侧「显示设置」：主题切换按钮（亮/暗）+ 语言切换（中文 / English）。
-- 工作区名 `平台管理`，角色标签 `管理员`（i18n key `workspace` / `role`）。
+- 工作区名 `平台管理`，角色标签 `管理员`（中文文案直接硬编码）。
 
 ### 导航项（5 项，顺序固定）
 
@@ -96,7 +96,7 @@
 - 表单字段：`用户名`、`密码`（带显示/隐藏密码切换）、提交按钮「登录」、提交中「正在登录」。
 - 错误提示（`Alert` destructive）：`?status=unavailable` → 「当前无法登录，请稍后重试。」；`?status=wrong-role` → 「此账号不属于平台管理员。」；action 返回 `invalid` → 「用户名或密码不正确。」
 - 数据/动作：`loginAction`；成功后按 `next` 参数或 `/` 跳转。
-- i18n 命名空间：`login`（+ `common.login`）。
+- 文案：原先的 `login`（+ `common.login`）字段，现将中文直接写在组件里。
 
 ### 4.2 `/change-password` — 设置新密码
 
@@ -105,7 +105,7 @@
 - 字段：`新密码`、`确认新密码`、提交「保存新密码」、提交中「正在保存」。
 - 校验错误：`mismatch` 两次不一致、`invalid` 少于 8 字符、`failed` 更新失败。
 - 数据/动作：`requireAdminPasswordChange()` + `changePasswordAction`。
-- i18n：`changePassword`（+ `common.changePassword`）。
+- 文案：原先的 `changePassword`（+ `common.changePassword`）字段，现将中文直接写在组件里。
 
 ### 4.3 `/` — 平台概览
 
@@ -210,10 +210,10 @@
 
 ## 6. i18n
 
-- 消息目录：`packages/translation/messages/moderator/{en,zh-CN}.json`（**未删除**，key 已按删除前的页面组织好）。
-- 命名空间：`workspace`、`role`、`nav.*`、`common.*`、`login.*`、`changePassword.*`、`overview.*`、`users.*`、`courses.*`、`runtime.*`、`settings.*`。
-- 服务端读取：`getTranslations()` / `getMessages()`（`next-intl`），locale 由 `getTranslationLocale()` 决定；`global.d.ts` 为 `next-intl` 提供类型增强，`i18n/request.ts` 指向 `@zentrix/translation/request/moderator`。
-- 主题/语言切换文案在 `common` 包的 `Shell.*` 命名空间。
+- 现状：**只支持中文，文案硬编码在组件里**。应用不依赖 `next-intl`，没有 `i18n/request.ts`、`global.d.ts`，`app/layout.tsx` 固定 `<html lang="zh-CN">`。
+- `packages/translation` 包整体保留（消息目录、`next-intl` 请求配置、`TranslationProvider`、`withTranslation()` 插件）。将来恢复多语言时，重新接回 `i18n/request.ts` + `global.d.ts` + `withTranslation()` 即可。
+- 命名空间：`workspace`、`role`、`nav.*`、`common.*`、`login.*`、`changePassword.*`、`overview.*`、`users.*`、`courses.*`、`runtime.*`、`settings.*`（`messages/moderator/zh-CN.json` 可作为文案与 key 命名的参考）。
+- 主题切换文案在 `messages/common/zh-CN.json` 的 `Shell.*`。
 
 ---
 
@@ -252,5 +252,5 @@ components/runtime-forms.tsx
 components/theme-provider.tsx
 ```
 
-保留：`app/layout.tsx`（精简为无样式骨架）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`i18n/request.ts`、`global.d.ts`、`components.json`、`postcss.config.mjs`、`scripts/*`。
+保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`、`scripts/*`。
 `@zentrix/app-shell` 已整体删除；如需核对旧样式（`.z-shell`、`.z-sidebar`、`.z-topbar`、`.z-mobile-nav`、`.z-skip-link` 等）用 `git show 4eb1454:packages/app-shell/src/styles.css`。
