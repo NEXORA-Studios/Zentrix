@@ -53,12 +53,10 @@ Actions and land on RLS via `@supabase/ssr`.
 
 ## Local development
 
-Requires Node ≥ 20.9, pnpm 12, Docker and the Supabase CLI.
+Requires Node ≥ 20.9 and pnpm 12. Development uses the staging Supabase through an SSH tunnel; the local Supabase stack is not started.
 
 ```bash
 pnpm install
-supabase start                 # 54321 API / 54322 DB / 54323 Studio
-supabase db reset              # apply migrations + seed
 
 cp apps/student/.env.example apps/student/.env.local
 cp apps/teacher/.env.example apps/teacher/.env.local
@@ -73,21 +71,15 @@ pnpm --filter @zentrix-app/moderator bootstrap-admin
 pnpm dev
 ```
 
-To point at remote staging instead of local Supabase:
-
-```bash
-pnpm dev:remote    # opens an SSH tunnel 54321 -> remote Envoy, then starts the three dev servers
-```
-
-That host is SNI-filtered on some networks and Node's server-side fetch ignores `HTTPS_PROXY`, so
-the tunnel replaces a proxy.
+`pnpm dev` starts the SSH tunnel, site, API and three apps. The API waits for the forwarded Supabase health endpoint before starting, and a lost SSH tunnel fails the Turbo run. Use the Supabase CLI for migration work when needed.
 
 ### Environment variables
 
 | App       | Variables                                                                                       |
 | --------- | ----------------------------------------------------------------------------------------------- |
-| site      | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`    |
-| All three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| site       | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL` |
+| tunnel     | Optional: `ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`              |
+| all three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 | moderator | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)         |
 
 `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed through a `NEXT_PUBLIC_*`
@@ -96,7 +88,7 @@ variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
 ## Common commands
 
 ```bash
-pnpm dev            # site (3000) + three dev servers
+pnpm dev            # SSH tunnel + site (3000) + API (8400) + three apps (8401/8402/8403)
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint

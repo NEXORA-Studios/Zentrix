@@ -19,5 +19,8 @@
     },
     "rtl": true,
     "menuColor": "default",
-    "menuAccent": "subtle"
+    "menuAccent": "subtle",
+    "registries": {
+        "@react-bits": "https://reactbits.dev/r/{name}.json"
+    }
 }

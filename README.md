@@ -52,12 +52,10 @@ rootless 沙箱节点上；官网单独部署。
 
 ## 本地开发
 
-需要 Node ≥ 20.9、pnpm 12、Docker、Supabase CLI。
+需要 Node ≥ 20.9 和 pnpm 12。开发时通过 SSH 隧道连接 staging Supabase；不启动本地 Supabase 容器。
 
 ```bash
 pnpm install
-supabase start                 # 54321 API / 54322 DB / 54323 Studio
-supabase db reset              # 应用迁移 + seed
 
 cp apps/student/.env.example apps/student/.env.local
 cp apps/teacher/.env.example apps/teacher/.env.local
@@ -70,22 +68,17 @@ ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<临时密码>' \
 pnpm --filter @zentrix-app/moderator bootstrap-admin
 
-pnpm dev              # 3000 site + 8400 API + 8401 student + 8402 teacher + 8403 moderator
+pnpm dev              # SSH 隧道 + site + API + 三端；隧道失败会结束整个 dev task
 ```
 
-连远端 staging 而不是本地 Supabase 时用：
-
-```bash
-pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起 api + 三个 dev 服务
-```
-
-该主机在部分网络被 SNI 阻断，Node 的服务端 fetch 也不吃 `HTTPS_PROXY`，所以走隧道而不是代理。
+Supabase CLI 仍可用于迁移相关操作。`pnpm dev` 会等待 SSH 转发健康检查通过；隧道断开后，Turbo 会结束所有开发服务。
 
 ### 环境变量
 
 | 应用      | 变量                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------- |
 | site      | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`       |
+| 隧道      | 可选：`ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                  |
 | 三端      | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
 | moderator | 另有 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）               |
 
@@ -95,7 +88,7 @@ pnpm dev:remote    # 先建立 SSH 隧道 54321 → 远端 Envoy，再起 api + 
 ## 常用命令
 
 ```bash
-pnpm dev            # site(3000) + API(8400) + 三端(8401/8402/8403) 开发服务
+pnpm dev            # SSH 隧道 + site(3000) + API(8400) + 三端(8401/8402/8403)
 pnpm build          # 生产构建
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint

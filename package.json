@@ -5,8 +5,8 @@
     "private": true,
     "scripts": {
         "build": "turbo build",
-        "dev": "turbo dev",
-        "dev:remote": "node scripts/dev/remote-tunnel.mjs",
+        "dev": "turbo dev --filter=./apps/*",
+        "dev:remote": "turbo dev --filter=./apps/* --filter=./services/remote-tunnel",
         "lint": "turbo lint",
         "format": "turbo format",
         "typecheck": "turbo typecheck",

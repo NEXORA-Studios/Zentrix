@@ -1,184 +1,224 @@
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Separator } from "@zentrix/ui/components/separator";
-import { ArrowRight, ArrowUpRight, GraduationCap, Presentation, ShieldCheck } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/ui/components/accordion";
+import { Card, CardContent } from "@zentrix/ui/components/card";
+import { ChevronDown } from "lucide-react";
 
 import { ButtonLink } from "@/components/button-link";
-import { entryPoints } from "@/lib/entry-points";
+import { LoopSteps } from "@/components/loop-steps";
+import { RoleLinks } from "@/components/role-links";
+import { signupUrl } from "@/lib/entry-points";
 
-const spec = [
-    { label: "运行时", value: "Next.js 16 · App Router" },
-    { label: "数据", value: "自托管 Supabase（Auth / Postgres / Storage）" },
-    { label: "执行", value: "独立执行器 · rootless Docker · seccomp" },
-    { label: "许可", value: "AGPL-3.0-only" },
-];
+// 首屏产品预览卡片暂时收起，恢复时一并取消注释。
+// const submissions = [
+//     { name: "林晓", task: "循环与列表", detail: "2 个测试未通过" },
+//     { name: "张一鸣", task: "函数参数", detail: "等待评分" },
+//     { name: "陈默", task: "字典练习", detail: "21:04 提交" },
+// ];
 
-const flowSteps = [
+const faq = [
     {
-        title: "建课",
-        body: "课程以草稿编辑，发布成版本；章节、课时、检测与实训任务一起编排。",
+        question: "学员要自己装环境吗？",
+        answer: "不用。学员在浏览器里打开 Notebook，代码在独立的环境里运行，运行结果和报错直接回到页面。换台电脑、换个系统，打开就能继续写。",
     },
     {
-        title: "排班",
-        body: "把某个课程版本安排给班级，设置开放时间与截止时间，按班级时区显示。",
+        question: "账号和班级怎么来？",
+        answer: "注册时选身份。老师注册后先建班，生成一个注册 Key 发给学员；学员用这个 Key 注册进来。同一个账号可以同时是学员、老师和管理员。",
     },
     {
-        title: "实训",
-        body: "学员在 Notebook 里写 Markdown 与 Python，一次性运行在沙箱中执行并返回输出。",
+        question: "提交之后会发生什么？",
+        answer: "提交进入自动测试队列，跑完可以看到每条测试的结果；需要人工判断的部分留在待批改里，由老师打分和写评语。",
     },
     {
-        title: "批改",
-        body: "提交进入自动测试队列；教师评分与反馈写回，进度汇总到班级视图。",
-    },
-    {
-        title: "治理",
-        body: "账号、班级、课程审核、执行节点状态与审计记录集中在一个管理端。",
-    },
-];
-
-const entries = [
-    {
-        name: "学员端",
-        description: "上课、完成章节检测、在 Notebook 里写 Python、查看教师反馈。",
-        href: entryPoints.student,
-        Icon: GraduationCap,
-    },
-    {
-        name: "教师端",
-        description: "建课与版本、安排班级、批改实训、审核课程内容。",
-        href: entryPoints.teacher,
-        Icon: Presentation,
-    },
-    {
-        name: "管理端",
-        description: "管理账号与班级、审核课程、查看执行节点与审计记录。",
-        href: entryPoints.moderator,
-        Icon: ShieldCheck,
+        question: "没有现成课程，怎么开始？",
+        answer: "平台自带一份示例课程，章节、检测和实训任务都有，可以直接改成自己的课；也可以从空白草稿一课一课搭。",
     },
 ];
 
 export default function HomePage() {
     return (
         <>
-            <section className="border-b border-border/60">
-                <div className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-20 text-center sm:px-6 sm:py-28">
-                    <Badge variant="secondary">自托管 · AGPL-3.0-only · 独立沙箱执行</Badge>
-                    <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                        把 Python 课，装进你自己的服务器。
-                    </h1>
-                    <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-                        ZENTRIX 是面向培训班的 Python 教学平台：图文课程、章节检测、Notebook
-                        实训、教师评分与平台治理。三端应用和数据库都由你部署，学员代码在独立沙箱里运行。
-                    </p>
-                    <div className="mt-8 flex flex-wrap justify-center gap-3">
-                        <ButtonLink href={entryPoints.student} size="lg" className="h-10 px-5">
-                            进入学员端
-                            <ArrowRight data-icon="inline-end" />
-                        </ButtonLink>
-                        <ButtonLink href="/features" size="lg" variant="outline" className="h-10 px-5">
-                            查看功能
-                        </ButtonLink>
-                    </div>
-                </div>
-            </section>
-
-            <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                <div className="flex flex-col gap-2">
-                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">三个入口，一套课程数据。</h2>
-                    <p className="max-w-2xl text-sm text-muted-foreground">
-                        学员、教师、管理员看到的是同一份课程与进度，只是权限不同。
-                    </p>
-                </div>
-                <div className="mt-8 grid gap-4 md:grid-cols-3">
-                    {entries.map(({ name, description, href, Icon }) => (
-                        <Card key={href} className="flex flex-col">
-                            <CardHeader>
-                                <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                    <Icon className="size-4" />
-                                </div>
-                                <CardTitle>{name}</CardTitle>
-                                <CardDescription>{description}</CardDescription>
-                            </CardHeader>
-                            <CardFooter className="mt-auto">
-                                <ButtonLink href={href} variant="outline" className="w-full">
-                                    进入
-                                    <ArrowUpRight data-icon="inline-end" />
-                                </ButtonLink>
-                            </CardFooter>
-                        </Card>
-                    ))}
-                </div>
-            </section>
-
-            <section className="border-y border-border/60 bg-muted/30">
-                <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
-                    <div>
-                        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">从建课到治理，一条线走完。</h2>
-                        <p className="mt-3 max-w-md text-sm text-muted-foreground">
-                            课程内容、班级安排、实训提交和评分记录互相对得上，不用在几个系统之间搬数据。
+            <section className="relative flex min-h-[calc(100svh_-_3.5rem)] items-center border-b border-border/60">
+                <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+                    <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+                        <h1 className="animate-rise-in text-4xl leading-[1.15] font-semibold tracking-tight text-balance motion-reduce:animate-none sm:text-5xl lg:text-6xl">
+                            让每一节编程课，
+                            <br className="hidden sm:block" />
+                            都有据可依。
+                        </h1>
+                        <p className="animate-rise-in mt-5 max-w-2xl text-base text-muted-foreground delay-75 motion-reduce:animate-none sm:text-lg">
+                            备课、上课、批改和学情在同一个地方完成。学员在浏览器里写代码，提交后自动跑测试；老师看到的，是可以直接用的反馈和每个班的真实进度。
+                        </p>
+                        <div className="animate-rise-in mt-8 flex flex-wrap justify-center gap-3 delay-150 motion-reduce:animate-none">
+                            <ButtonLink href={signupUrl} size="lg" className="h-10 px-5">
+                                免费注册试用
+                            </ButtonLink>
+                            <ButtonLink href="/features" size="lg" variant="outline" className="h-10 px-5">
+                                看看怎么上课
+                            </ButtonLink>
+                        </div>
+                        <p className="animate-rise-in mt-4 text-xs text-muted-foreground delay-200 motion-reduce:animate-none">
+                            不用准备服务器，也不用给学员装环境。现在支持 Python，后续会接入更多语言。
                         </p>
                     </div>
-                    <Card>
-                        <CardContent className="py-2">
-                            {flowSteps.map((step, index) => (
-                                <div key={step.title}>
-                                    {index > 0 ? <Separator /> : null}
-                                    <div className="flex gap-4 py-4">
-                                        <Badge variant="outline" className="h-6 w-8 shrink-0 justify-center font-mono">
-                                            {String(index + 1).padStart(2, "0")}
-                                        </Badge>
-                                        <div>
-                                            <h3 className="text-sm font-medium">{step.title}</h3>
-                                            <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-                                        </div>
-                                    </div>
+
+                    {/*
+                    <div className="mx-auto mt-12 w-full max-w-4xl overflow-hidden rounded-xl border bg-card sm:mt-16">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+                            <p className="text-xs font-medium text-muted-foreground">教师端 · 编程入门 · 周三晚班</p>
+                            <p className="text-xs text-muted-foreground tabular-nums">还剩 12 份待批改</p>
+                        </div>
+                        <div className="grid md:grid-cols-[1.1fr_1fr]">
+                            <div className="border-b p-5 md:border-r md:border-b-0">
+                                <div className="flex items-baseline justify-between gap-4">
+                                    <p className="text-sm font-medium">第 4 章 · 循环与列表</p>
+                                    <span className="text-xs text-muted-foreground tabular-nums">33 / 40 完成</span>
                                 </div>
-                            ))}
+                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+                                    <div className="h-full w-[82.5%] rounded-full bg-primary" />
+                                </div>
+                                <p className="mt-2 text-xs text-muted-foreground">截止 周五 22:00 · 实训 2 份未提交</p>
+
+                                <ul className="mt-6 flex flex-col gap-3">
+                                    {submissions.map((item) => (
+                                        <li key={item.name} className="flex items-center justify-between gap-4">
+                                            <span className="flex items-center gap-2 text-sm">
+                                                <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground">
+                                                    {item.name.slice(0, 1)}
+                                                </span>
+                                                {item.name}
+                                            </span>
+                                            <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                {item.task}
+                                                <span className="text-border">·</span>
+                                                {item.detail}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <p className="mt-6 text-xs text-muted-foreground">按截止时间排，先看没跑过的。</p>
+                            </div>
+
+                            <div className="bg-[#12332A] p-5 text-[#E7EFE7]">
+                                <div className="flex items-center justify-between gap-4 text-[11px] text-[#9DBBAA]">
+                                    <span>林晓的提交</span>
+                                    <span>第 3 次</span>
+                                </div>
+                                <p className="mt-4 text-[11px] text-[#7EAF97]">第 2 个单元</p>
+                                <pre className="mt-2 overflow-x-auto font-mono text-[12.5px] leading-6">
+                                    <code>
+                                        <span className="text-[#8FAF9F]"># 计算总分</span>
+                                        {"\n"}
+                                        <span className="text-[#A8D5C0]">def</span> total(scores):
+                                        {"\n    "}
+                                        <span className="text-[#A8D5C0]">return</span> sum(scores)
+                                        {"\n\n"}
+                                        total([90, 78, 85])
+                                    </code>
+                                </pre>
+                                <div className="mt-4 flex items-center gap-3 border-t border-[#2C5142] pt-3">
+                                    <span className="text-[11px] text-[#7EAF97]">输出</span>
+                                    <span className="font-mono text-[12.5px] text-[#E7EFE7]">253</span>
+                                </div>
+                                <p className="mt-5 border-s-2 border-[#D9603F] ps-3 text-xs leading-5 text-[#F0C9BC]">
+                                    边界情况想一下：传入空列表时应该得到 0。这里不用额外判断，但值得在注释里写清楚。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    */}
+                </div>
+                <div className="absolute inset-x-0 bottom-6 flex justify-center">
+                    <div className="animate-in delay-1000 duration-700 fill-mode-both fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
+                        <a
+                            href="#loop"
+                            aria-label="向下滚动"
+                            className="flex size-9 animate-bounce items-center justify-center rounded-full border border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:animate-none">
+                            <ChevronDown className="size-4" />
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <section id="loop" className="scroll-mt-14 border-b border-border/60">
+                <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+                    <div className="max-w-2xl">
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                            一节课从头到尾，都在同一个地方。
+                        </h2>
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            课程、练习、提交和评分不再是四套互不相干的表格。上一环留下的东西，下一环可以直接用。
+                        </p>
+                    </div>
+
+                    <LoopSteps />
+                </div>
+            </section>
+
+            <section className="border-b border-border/60 bg-muted/30">
+                <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+                    <div>
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                            学员、老师、管理员，看的是同一份数据。
+                        </h2>
+                        <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+                            三个入口对应三种权限，背后是同一份课程和进度。一个账号可以同时拥有多种身份，不用为每个角色再注册一次；老师在教师端改的东西，学员端立刻能看到。
+                        </p>
+                    </div>
+
+                    <RoleLinks />
+                </div>
+            </section>
+
+            <section className="border-b border-border/60">
+                <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+                    <div>
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                            开始之前，老师常问的几件事。
+                        </h2>
+                        <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+                            还有别的问题，直接写信问，不用先填表。
+                        </p>
+                    </div>
+
+                    <Card>
+                        <CardContent>
+                            <Accordion>
+                                {faq.map((item) => (
+                                    <AccordionItem key={item.question} value={item.question}>
+                                        <AccordionTrigger>{item.question}</AccordionTrigger>
+                                        <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
+                                    </AccordionItem>
+                                ))}
+                            </Accordion>
                         </CardContent>
                     </Card>
                 </div>
             </section>
 
-            <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                <Card className="bg-primary text-primary-foreground">
-                    <CardContent className="grid gap-8 p-6 sm:p-8 lg:grid-cols-2">
-                        <div>
-                            <h2 className="text-2xl font-semibold tracking-tight">整套系统，跑在你自己的基础设施上。</h2>
-                            <p className="mt-3 max-w-md text-sm text-primary-foreground/80">
-                                浏览器不直连数据库。所有读写经 Server Action 进入 API 层，再由 RLS 和 RPC 决定谁能看到什么；只有
-                                API 层持有 service-role。
-                            </p>
-                        </div>
-                        <dl className="flex flex-col gap-3">
-                            {spec.map((item) => (
-                                <div
-                                    key={item.label}
-                                    className="flex flex-col gap-1 border-b border-primary-foreground/20 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                                    <dt className="text-xs text-primary-foreground/70">{item.label}</dt>
-                                    <dd className="font-mono text-xs">{item.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </CardContent>
-                </Card>
-            </section>
-
-            <section className="border-t border-border/60">
+            <section>
                 <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                    <Card>
-                        <CardContent className="flex flex-col items-center gap-4 p-8 text-center sm:p-12">
-                            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">先看看它怎么上课。</h2>
-                            <p className="max-w-xl text-sm text-muted-foreground">
-                                学员端、教师端、管理端都在预览中；也可以先读许可条款，确认它适合你的机构。
-                            </p>
-                            <div className="mt-2 flex flex-wrap justify-center gap-3">
-                                <ButtonLink href={entryPoints.student}>进入学员端</ButtonLink>
-                                <ButtonLink href="/pricing" variant="outline">
-                                    查看许可
-                                </ButtonLink>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <div className="rounded-xl bg-primary px-6 py-12 text-center text-primary-foreground sm:px-10">
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                            先开一个班，上完第一节课再决定。
+                        </h2>
+                        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-primary-foreground">
+                            注册后就能备课、把学员加进来、发第一个实训。不用装环境，也不用先准备服务器。
+                        </p>
+                        <div className="mt-7 flex flex-wrap justify-center gap-3">
+                            <ButtonLink
+                                href={signupUrl}
+                                size="lg"
+                                className="h-10 bg-primary-foreground px-5 text-primary hover:bg-primary-foreground/90">
+                                免费注册试用
+                            </ButtonLink>
+                            <ButtonLink
+                                href="/features"
+                                size="lg"
+                                variant="outline"
+                                className="h-10 border-primary-foreground/30 bg-transparent px-5 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                                看看功能
+                            </ButtonLink>
+                        </div>
+                    </div>
                 </div>
             </section>
         </>

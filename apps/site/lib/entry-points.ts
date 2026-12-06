@@ -25,4 +25,10 @@ export const entryPoints = {
     moderator: resolveBase("moderator"),
 } satisfies Record<EntryKey, string>;
 
+/**
+ * Where the "免费注册试用" button lands: the hosted signup flow.
+ * Set NEXT_PUBLIC_SIGNUP_URL once the hosted app has a signup route; until then it falls back to the teacher app.
+ */
+export const signupUrl = process.env.NEXT_PUBLIC_SIGNUP_URL?.trim() || entryPoints.teacher;
+
 export const contactEmails = ["1913532130@qq.com", "jim.lin@nexora-studios.tech"] as const;

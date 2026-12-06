@@ -1,58 +1,47 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/ui/components/accordion";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
+import { Card, CardContent } from "@zentrix/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/button-link";
+import { PricingPlans } from "@/components/pricing-plans";
+import { Reveal } from "@/components/reveal";
 import { contactEmails } from "@/lib/entry-points";
 
-const freePoints = [
-    "完整三端应用与执行器",
-    "可修改、可 fork",
-    "对外提供网络服务时，按第 13 条提供修改后的源码",
-    "不包含商标授权",
-];
-
-const commercialPoints = ["闭源对外提供网络服务", "只分发二进制", "与闭源模块组合", "支持、SLA 与赔偿条款", "不包含商标授权"];
-
-const comparisonRows = [
-    { task: "自己部署自己用，不对外", agpl: "可以", commercial: "可以" },
-    { task: "读代码、改代码、fork", agpl: "可以", commercial: "可以" },
-    { task: "修改后对外提供网络服务", agpl: "必须提供修改后的源码", commercial: "可以闭源" },
-    { task: "分发二进制", agpl: "必须同时提供源码", commercial: "只发二进制" },
-    { task: "与闭源模块组合成产品", agpl: "整个组合作品受 AGPL 约束", commercial: "可以闭源" },
-    { task: "支持、SLA、赔偿条款", agpl: "无", commercial: "按合同" },
-    { task: "使用 ZENTRIX 名称或商标", agpl: "不授予", commercial: "不授予" },
+const tracks = [
+    { label: "账号数", individual: "标准 8 个 / 专业 16 个", organization: "按人数" },
+    { label: "适合谁", individual: "一个人带小班", organization: "学校、机构、教研组" },
+    { label: "怎么付费", individual: "自助按月或按年", organization: "按账号数报价" },
+    { label: "账号管理", individual: "自己管自己的班", organization: "管理员统一管" },
+    { label: "管理端", individual: "专业授权包含", organization: "组织专业包含" },
 ];
 
 const faq = [
     {
-        question: "学校或培训机构免费用吗？",
-        answer: "自己部署给自己学员用，免费。改了代码并对外提供访问时，按 AGPL 第 13 条向用户提供修改后的源码；不想公开就买商业许可。",
+        question: "试用结束之后会怎样？",
+        answer: "注册后先获得 7 天标准授权，最多 1 位老师带 7 名学员，功能和付费后的标准授权一样。到期不会自动扣费，也不需要先填支付方式。",
     },
     {
-        question: "公司内网做员工培训要买吗？",
-        answer: "不要。没有对外网络服务、没有分发，就不触发 AGPL 义务。",
+        question: "一个账号能同时有几种身份？",
+        answer: "学员、教师、管理员可以同时拥有，随时切换，但只算一个账号。订阅是针对整个平台的，不按角色重复收费。",
     },
     {
-        question: "拿它做收费的在线教学平台呢？",
-        answer: "两种选择：公开你对本项目的修改，或者购买商业许可。",
+        question: "学员怎么进班？",
+        answer: "老师生成一个注册 Key 发给学员。学员用这个 Key 注册时选择学生身份，进来就能看到自己班的课程和任务。",
     },
     {
-        question: "修改可以留在私有仓库吗？",
-        answer: "可以，只要不对外提供服务或分发。一旦对外，就需要商业许可或履行第 13 条。",
+        question: "组织订阅怎么算钱？",
+        answer: "按账号数报价：老师、管理员、学员都各算一个账号。账号越多，人均越低；统一付费、统一开票，具体价格按人数和使用期限核算。",
     },
     {
-        question: "改名、换皮肤算修改吗？",
-        answer: "算，仍然受 AGPL 约束。",
+        question: "可以随时取消吗？",
+        answer: "个人订阅可以。按月付随时可以停，已经付过的周期继续用到结束；年付到期不自动续，续不续由你决定。",
     },
 ];
 
 export const metadata: Metadata = {
-    title: "许可",
-    description: "ZENTRIX 以 AGPL-3.0-only 发布。自己部署免费，闭源商用可另购商业许可。",
+    title: "价格",
+    description: "订阅是针对整个平台的。个人月度 ¥49/月起，年度订阅按 10 个月收；组织订阅按账号数报价。注册即得 7 天试用。",
 };
 
 export default function PricingPage() {
@@ -60,95 +49,50 @@ export default function PricingPage() {
         <>
             <section className="border-b border-border/60 bg-muted/30">
                 <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                    <Badge variant="outline">许可</Badge>
-                    <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
-                        自己部署免费，闭源商用另议。
+                    <h1 className="animate-rise-in max-w-3xl text-3xl font-semibold tracking-tight text-balance motion-reduce:animate-none sm:text-4xl lg:text-5xl">
+                        先用 7 天，再决定要不要订阅。
                     </h1>
-                    <p className="mt-4 max-w-2xl text-muted-foreground">
-                        ZENTRIX 以 AGPL-3.0-only 发布。自己用、改、fork
-                        都不用付费；需要闭源对外提供服务、只发二进制或商业支持时，再谈商业许可。
+                    <p className="animate-rise-in mt-4 max-w-2xl text-muted-foreground delay-75 motion-reduce:animate-none">
+                        订阅买的是整个平台，不按角色算：一个账号可以同时是学员、老师和管理员。选一种订阅方式，下面的价格和内容会跟着变。
                     </p>
                 </div>
             </section>
 
-            <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>AGPL 自托管</CardTitle>
-                            <CardDescription>课堂、机构内训、公司内网、个人学习与研究。</CardDescription>
-                            <CardAction>
-                                <Badge variant="secondary">免费</Badge>
-                            </CardAction>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="flex flex-col gap-2">
-                                {freePoints.map((point) => (
-                                    <li key={point} className="flex items-start gap-2 text-sm">
-                                        <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                                        {point}
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                        <CardFooter>
-                            <ButtonLink href="/features" variant="outline" className="w-full">
-                                查看功能
-                            </ButtonLink>
-                        </CardFooter>
-                    </Card>
-
-                    <Card className="ring-primary">
-                        <CardHeader>
-                            <CardTitle>商业许可</CardTitle>
-                            <CardDescription>需要闭源、只发二进制、与闭源模块组合，或需要支持与 SLA 时。</CardDescription>
-                            <CardAction>
-                                <Badge>按个案协商</Badge>
-                            </CardAction>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="flex flex-col gap-2">
-                                {commercialPoints.map((point) => (
-                                    <li key={point} className="flex items-start gap-2 text-sm">
-                                        <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                                        {point}
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                        <CardFooter>
-                            <ButtonLink
-                                href={`mailto:${contactEmails[0]}?subject=ZENTRIX%20commercial%20licence`}
-                                className="w-full">
-                                联系我们
-                            </ButtonLink>
-                        </CardFooter>
-                    </Card>
+            <section className="border-b border-border/60">
+                <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:max-w-none lg:px-0">
+                    <Reveal>
+                        <PricingPlans />
+                    </Reveal>
                 </div>
             </section>
 
-            <section className="border-y border-border/60 bg-muted/30">
-                <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">两种许可的边界</h2>
-                    <Card className="mt-6">
+            <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+                <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
+                    <div>
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">两种授权的区别</h2>
+                        <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+                            功能没有删减，区别在账号数量和谁来付费、谁来管账号。
+                        </p>
+                    </div>
+                    <Card>
                         <CardContent>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>你想做的事</TableHead>
-                                        <TableHead>AGPL-3.0-only</TableHead>
-                                        <TableHead>商业许可</TableHead>
+                                        <TableHead className="w-28"> </TableHead>
+                                        <TableHead>个人授权</TableHead>
+                                        <TableHead>组织授权</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {comparisonRows.map((row) => (
-                                        <TableRow key={row.task}>
-                                            <TableCell className="font-medium whitespace-normal">{row.task}</TableCell>
+                                    {tracks.map((row) => (
+                                        <TableRow key={row.label}>
+                                            <TableCell className="font-medium whitespace-normal">{row.label}</TableCell>
                                             <TableCell className="whitespace-normal text-muted-foreground">
-                                                {row.agpl}
+                                                {row.individual}
                                             </TableCell>
                                             <TableCell className="whitespace-normal text-muted-foreground">
-                                                {row.commercial}
+                                                {row.organization}
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -159,42 +103,49 @@ export default function PricingPage() {
                 </div>
             </section>
 
-            <section className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-                <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">常见问题</h2>
-                <Card className="mt-6">
-                    <CardContent>
-                        <Accordion>
-                            {faq.map((item) => (
-                                <AccordionItem key={item.question} value={item.question}>
-                                    <AccordionTrigger>{item.question}</AccordionTrigger>
-                                    <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
-                                </AccordionItem>
-                            ))}
-                        </Accordion>
-                    </CardContent>
-                </Card>
+            <section className="border-y border-border/60 bg-muted/30">
+                <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+                    <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
+                        <div>
+                            <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">常见问题</h2>
+                            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+                                没写到的，发邮件问，不用先填表。
+                            </p>
+                        </div>
+                        <Card>
+                            <CardContent>
+                                <Accordion>
+                                    {faq.map((item) => (
+                                        <AccordionItem key={item.question} value={item.question}>
+                                            <AccordionTrigger>{item.question}</AccordionTrigger>
+                                            <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
+                                        </AccordionItem>
+                                    ))}
+                                </Accordion>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
             </section>
 
-            <section className="border-t border-border/60">
-                <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-                    <Card>
-                        <CardContent className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <h2 className="text-2xl font-semibold tracking-tight">商业许可与支持</h2>
-                                <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-                                    商业许可按个案协商，条款不公开。部署、试用与许可问题都可以直接发邮件。
-                                </p>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                {contactEmails.map((email) => (
-                                    <ButtonLink key={email} href={`mailto:${email}`} variant="outline">
-                                        {email}
-                                    </ButtonLink>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
+            <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+                <Card>
+                    <CardContent className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-2xl font-semibold tracking-tight">发票、授权与账单</h2>
+                            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                                这些不走自助流程，直接发邮件说明需求即可。
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            {contactEmails.map((email) => (
+                                <ButtonLink key={email} href={`mailto:${email}`} variant="outline">
+                                    {email}
+                                </ButtonLink>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             </section>
         </>
     );

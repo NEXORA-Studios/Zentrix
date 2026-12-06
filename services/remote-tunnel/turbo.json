@@ -1,0 +1,8 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "dev": {
+            "passThroughEnv": ["ZENTRIX_TUNNEL_*", "SSH_AUTH_SOCK"]
+        }
+    }
+}

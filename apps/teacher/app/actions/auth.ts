@@ -22,7 +22,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     } catch (error) {
         if (error instanceof ApiClientError) {
             if (error.code === "wrong_role") return { errorCode: "wrongRole" };
-            if (error.code === "unavailable" || error.status === 0) return { errorCode: "unavailable" };
+            if (error.code === "unavailable" || error.status === 0 || error.status >= 500) return { errorCode: "unavailable" };
         }
         return { errorCode: "invalid" };
     }

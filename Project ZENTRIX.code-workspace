@@ -41,6 +41,10 @@
             "path": "services/executor",
         },
         {
+            "name": "[Service] Remote Tunnel",
+            "path": "services/remote-tunnel",
+        },
+        {
             "name": "[Docs] Dev Docs",
             "path": "docs/dev",
         },

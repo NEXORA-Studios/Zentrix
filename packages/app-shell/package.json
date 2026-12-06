@@ -1,0 +1,31 @@
+{
+    "name": "@zentrix/app-shell",
+    "version": "0.0.0",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@zentrix/ui": "workspace:*",
+        "lucide-react": "catalog:react",
+        "next": "catalog:next",
+        "next-themes": "catalog:react",
+        "react": "catalog:react"
+    },
+    "devDependencies": {
+        "@types/react": "catalog:react",
+        "@zentrix/eslint-config": "workspace:*",
+        "@zentrix/typescript-config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    },
+    "exports": {
+        ".": "./src/index.ts",
+        "./theme-provider": "./src/components/theme/theme-provider.tsx",
+        "./theme-toggle": "./src/components/theme/theme-toggle.tsx"
+    }
+}

@@ -11,12 +11,12 @@ import {
 } from "@zentrix/ui/components/sheet";
 import { Menu } from "lucide-react";
 
-import { entryPoints } from "@/lib/entry-points";
+import { entryPoints, signupUrl } from "@/lib/entry-points";
 import { ButtonLink } from "./button-link";
 
 const nav = [
     { href: "/features", label: "功能" },
-    { href: "/pricing", label: "许可" },
+    { href: "/pricing", label: "价格" },
     { href: "/about", label: "关于" },
 ];
 
@@ -34,8 +34,8 @@ export function MobileNav() {
             </SheetTrigger>
             <SheetContent side="right">
                 <SheetHeader>
-                    <SheetTitle>ZENTRIX</SheetTitle>
-                    <SheetDescription>Python 教学平台</SheetDescription>
+                    <SheetTitle>泽拓计划</SheetTitle>
+                    <SheetDescription>编程教学平台</SheetDescription>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 px-4">
                     {nav.map((item) => (
@@ -51,8 +51,8 @@ export function MobileNav() {
                     ))}
                 </nav>
                 <SheetFooter>
-                    <ButtonLink href={entryPoints.student} className="w-full">
-                        进入学员端
+                    <ButtonLink href={signupUrl} className="w-full">
+                        免费注册试用
                     </ButtonLink>
                 </SheetFooter>
             </SheetContent>

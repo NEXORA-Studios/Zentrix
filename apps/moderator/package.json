@@ -16,6 +16,7 @@
         "smoke-local-learning": "node scripts/smoke-local-learning.mjs"
     },
     "dependencies": {
+        "@zentrix/app-shell": "workspace:*",
         "@zentrix/common": "workspace:*",
         "@next/env": "catalog:next",
         "@zentrix/api-client": "workspace:*",

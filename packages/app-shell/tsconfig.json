@@ -1,0 +1,12 @@
+{
+    "extends": "@zentrix/typescript-config/react-library.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "paths": {
+            "@zentrix/app-shell/*": ["./src/*"]
+        }
+    },
+    "include": ["."],
+    "exclude": ["node_modules", "dist"]
+}
