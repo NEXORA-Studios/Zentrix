@@ -25,7 +25,7 @@ export async function submitNotebookAction(
     const { api } = await requireStudent();
     try {
         const result = await api.student.submitNotebook({ offeringId, taskId, revision: expectedRevision, document });
-        if (result.status === "queued") revalidatePath(`/courses/${offeringId}/tasks/${taskSlug}`);
+        if (result.status === "queued") revalidatePath(`/portal/courses/${offeringId}/tasks/${taskSlug}`);
         return result;
     } catch (error) {
         if (error instanceof ApiClientError) return { status: error.code === "pending" ? "pending" : "error" };

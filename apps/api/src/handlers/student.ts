@@ -202,6 +202,7 @@ export async function overview(ctx: AuthedContext): Promise<StudentOverview> {
         .map((task) => ({ task, offering: activeByVersion.get(task.course_version_id) }))
         .filter((item): item is { task: TaskRow; offering: OfferingRow } => Boolean(item.offering))
         .filter(({ task }) => !task.available_from || new Date(task.available_from).getTime() <= now)
+        .filter(({ task }) => !task.due_at || new Date(task.due_at).getTime() > now)
         .slice(0, 5)
         .map(({ task, offering }) => ({
             taskId: task.id,

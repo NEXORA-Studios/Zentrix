@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PortalShell } from "@zentrix/app-shell";
 
+import { signOutAction } from "@/app/actions/auth";
 import { portalMenu } from "@/lib/portal-menu";
 import { requireStudent } from "@/lib/student-session";
 
@@ -14,7 +15,8 @@ export default async function PortalLayout({ children }: { children: React.React
             roleLabel="学员端"
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
-            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "学员" }}>
+            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "学员" }}
+            signOutAction={signOutAction}>
             {children}
         </PortalShell>
     );

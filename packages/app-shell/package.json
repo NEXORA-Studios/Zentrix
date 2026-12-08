@@ -14,10 +14,12 @@
         "lucide-react": "catalog:react",
         "next": "catalog:next",
         "next-themes": "catalog:react",
-        "react": "catalog:react"
+        "react": "catalog:react",
+        "react-dom": "catalog:react"
     },
     "devDependencies": {
         "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
         "@zentrix/eslint-config": "workspace:*",
         "@zentrix/typescript-config": "workspace:*",
         "eslint": "catalog:eslint",

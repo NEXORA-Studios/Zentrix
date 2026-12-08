@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { ApiClientError } from "@zentrix/api-client";
-import { createRequestApi } from "@/lib/api";
+import { requireStudentPasswordChange } from "@/lib/student-session";
 
 export type ChangePasswordState = { errorCode?: "mismatch" | "invalid" | "failed" };
 
@@ -15,7 +15,7 @@ export async function changePasswordAction(
     if (password.length < 8 || password.length > 256) return { errorCode: "invalid" };
     if (password !== confirmation) return { errorCode: "mismatch" };
 
-    const session = createRequestApi();
+    const session = await requireStudentPasswordChange();
     try {
         await session.api.auth.changePassword({ password });
     } catch (error) {
@@ -26,5 +26,5 @@ export async function changePasswordAction(
         return { errorCode: "failed" };
     }
 
-    redirect("/");
+    redirect("/portal");
 }

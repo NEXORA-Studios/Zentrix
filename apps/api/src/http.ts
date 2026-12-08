@@ -56,7 +56,7 @@ export async function readBody<T>(request: Request): Promise<T> {
 
 /* ------------------------------------------------------------- 校验工具 */
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuidPattern = UUID;
 export const slugPattern = /^[a-z0-9-]{2,100}$/;
 

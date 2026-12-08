@@ -59,6 +59,10 @@ export function normalizeNotebook(value: unknown): NotebookDocument {
     } as NotebookDocument;
 }
 
+function hasValidSource(source: unknown): source is string | string[] {
+    return typeof source === "string" || (Array.isArray(source) && source.every((line) => typeof line === "string"));
+}
+
 function isEditableCell(cell: NotebookCell): boolean {
     const metadata = cell.metadata;
     const zentrix = isRecord(metadata.zentrix) ? metadata.zentrix : {};
@@ -66,26 +70,74 @@ function isEditableCell(cell: NotebookCell): boolean {
     return zentrix.editable === true || tags.includes("zentrix:answer");
 }
 
-/** 只允许提交模板里标记为可编辑的单元；其余单元一律用模板原文覆盖。 */
+const NEW_CELL_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
+const MAX_NOTEBOOK_CELLS = 100;
+
+/**
+ * Keep every locked template cell byte-for-byte equivalent in source and relative order.
+ * Template answer cells may be edited, removed, and reordered; additional cells must be
+ * explicitly marked editable and are normalized to a minimal editable metadata shape.
+ */
 export function sanitizeNotebook(candidate: unknown, template: unknown): NotebookDocument | null {
     const base = normalizeNotebook(template);
-    if (!isRecord(candidate) || !Array.isArray(candidate.cells) || candidate.cells.length !== base.cells.length) return null;
+    if (
+        !isRecord(candidate) ||
+        !Array.isArray(candidate.cells) ||
+        !candidate.cells.length ||
+        candidate.cells.length > MAX_NOTEBOOK_CELLS
+    )
+        return null;
+    if (base.cells.length > MAX_NOTEBOOK_CELLS) return null;
 
+    const templateById = new Map(base.cells.map((cell) => [cell.id, cell]));
+    if (templateById.size !== base.cells.length) return null;
+    const lockedCells = base.cells.filter((cell) => !isEditableCell(cell));
+    const seen = new Set<string>();
     const cells: NotebookCell[] = [];
-    for (const [index, original] of base.cells.entries()) {
-        const submitted = candidate.cells[index];
-        if (!isRecord(submitted) || submitted.id !== original.id || submitted.cell_type !== original.cell_type) return null;
+    let lockedIndex = 0;
 
-        const editable = isEditableCell(original);
-        const source = editable ? sourceText(submitted.source) : sourceText(original.source);
+    for (const submitted of candidate.cells) {
+        if (!isRecord(submitted) || typeof submitted.id !== "string" || seen.has(submitted.id)) return null;
+        if (submitted.cell_type !== "code" && submitted.cell_type !== "markdown") return null;
+        if (!hasValidSource(submitted.source)) return null;
+        seen.add(submitted.id);
+
+        const original = templateById.get(submitted.id);
+        if (original && !isEditableCell(original)) {
+            const expected = lockedCells[lockedIndex];
+            if (
+                !expected ||
+                expected.id !== original.id ||
+                submitted.cell_type !== original.cell_type ||
+                sourceText(submitted.source) !== sourceText(original.source)
+            ) {
+                return null;
+            }
+            lockedIndex += 1;
+            cells.push({ ...original });
+            continue;
+        }
+
+        if (original) {
+            if (submitted.cell_type !== original.cell_type) return null;
+            cells.push({ ...original, source: sourceText(submitted.source), outputs: [], execution_count: null });
+            continue;
+        }
+
+        if (!NEW_CELL_ID.test(submitted.id)) return null;
+        const metadata = isRecord(submitted.metadata) ? submitted.metadata : {};
+        if (!isEditableCell({ id: submitted.id, cell_type: submitted.cell_type, source: "", metadata })) return null;
         cells.push({
-            ...original,
-            source,
-            outputs: editable ? [] : (original.outputs ?? []),
-            execution_count: editable ? null : (original.execution_count ?? null),
+            id: submitted.id,
+            cell_type: submitted.cell_type,
+            metadata: { zentrix: { editable: true } },
+            source: sourceText(submitted.source),
+            outputs: [],
+            execution_count: null,
         });
     }
 
+    if (lockedIndex !== lockedCells.length) return null;
     return { ...base, cells };
 }
 

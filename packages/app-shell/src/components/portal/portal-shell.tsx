@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import BranchedMenu, { type BranchedMenuItem } from "@zentrix/ui/components/BranchedMenu";
-import { Avatar, AvatarFallback } from "@zentrix/ui/components/avatar";
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -25,6 +24,7 @@ import {
     useSidebar,
 } from "@zentrix/ui/components/sidebar";
 
+import { PortalUserMenu } from "./portal-user-menu";
 import { ThemeToggle } from "../theme/theme-toggle";
 
 export type PortalShellProps = {
@@ -34,6 +34,7 @@ export type PortalShellProps = {
     user: { displayName: string; username: string; roleLabel: string };
     logoSrc: string;
     homeHref?: string;
+    signOutAction?: () => Promise<void>;
 };
 
 export function PortalShell(props: PortalShellProps) {
@@ -44,19 +45,24 @@ export function PortalShell(props: PortalShellProps) {
     );
 }
 
-function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/portal" }: PortalShellProps) {
+function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/portal", signOutAction }: PortalShellProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { setOpenMobile } = useSidebar();
     const entries = menu.flatMap(
         (group) => group.children ?? (group.value ? [{ value: group.value, label: group.label }] : [])
     );
-    const current = entries.find((item) => item.value === pathname);
-    const group = menu.find((item) => item.children?.some((child) => child.value === pathname));
+    const current = entries
+        .filter((item) => pathname === item.value || pathname.startsWith(`${item.value}/`))
+        .sort((left, right) => right.value.length - left.value.length)[0];
+    const group = menu.find((item) => item.children?.some((child) => child.value === current?.value));
+    const isDetailRoute = Boolean(current && current.value !== pathname);
+    const detailLabel = pathname.includes("/lessons/") ? "课时学习" : pathname.includes("/tasks/") ? "项目实训" : "课程目录";
     const crumbs: { label: string; href?: string }[] = [
         { label: roleLabel, href: homeHref },
         ...(group ? [{ label: group.label }] : []),
-        { label: current?.label ?? "工作台" },
+        ...(current ? [{ label: current.label, href: isDetailRoute ? current.value : undefined }] : []),
+        ...(!current ? [{ label: "工作台" }] : isDetailRoute ? [{ label: detailLabel }] : []),
     ];
 
     return (
@@ -81,7 +87,7 @@ function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/po
                 </SidebarHeader>
                 <SidebarContent className="px-5 py-5">
                     <BranchedMenu
-                        activeValue={pathname}
+                        activeValue={current?.value ?? pathname}
                         ariaLabel={`${roleLabel}主导航`}
                         className="w-full"
                         color="var(--sidebar-foreground)"
@@ -100,26 +106,7 @@ function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/po
                 </SidebarContent>
                 <SidebarFooter className="gap-4 p-5">
                     <Separator />
-                    <section aria-label="当前用户" className="flex min-w-0 items-center gap-3">
-                        <Avatar size="lg">
-                            <AvatarFallback>
-                                {Array.from(user.displayName || user.username)
-                                    .slice(0, 2)
-                                    .join("")
-                                    .toUpperCase()}
-                            </AvatarFallback>
-                        </Avatar>
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            <p className="truncate text-sm font-medium" title={user.displayName}>
-                                {user.displayName}
-                            </p>
-                            <p
-                                className="truncate text-xs text-muted-foreground"
-                                title={`@${user.username} · ${user.roleLabel}`}>
-                                @{user.username} · {user.roleLabel}
-                            </p>
-                        </div>
-                    </section>
+                    <PortalUserMenu user={user} signOutAction={signOutAction} />
                 </SidebarFooter>
             </Sidebar>
             <div className="flex min-w-0 flex-1 flex-col">

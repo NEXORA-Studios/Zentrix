@@ -38,6 +38,6 @@ export async function signOutAction() {
     try {
         await session.logout();
     } finally {
-        redirect("/login");
+        redirect("/auth/login");
     }
 }

@@ -52,6 +52,8 @@
 | `POST notebook/submit`                        | `SubmitNotebookResult`（入队自动测试）                                       |
 | `POST lesson-check`                           | `LessonCheckResult`                                                          |
 
+Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元，至少保留一个单元；可编辑单元可增删和排序，锁定模板单元必须保留原文、类型及相对顺序。新增单元必须标记 `metadata.zentrix.editable=true`（或 `zentrix:answer` tag），服务端会清理输出与非模板元数据。单元 ID 不可重复，新增 ID 仅支持 1–80 位字母、数字、下划线和短横线。
+
 ### 教师 `v1/teacher/*`
 
 | 方法路径                                                                                                                                              | 返回类型                                               |

@@ -625,10 +625,16 @@ importers:
       react:
         specifier: catalog:react
         version: 19.3.1
+      react-dom:
+        specifier: catalog:react
+        version: 19.3.1(react@19.3.1)
     devDependencies:
       '@types/react':
         specifier: catalog:react
         version: 19.3.3
+      '@types/react-dom':
+        specifier: catalog:react
+        version: 19.3.0(@types/react@19.3.3)
       '@zentrix/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config

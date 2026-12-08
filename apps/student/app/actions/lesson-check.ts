@@ -29,7 +29,7 @@ export async function submitCheckAction(_previousState: CheckState, formData: Fo
             checkId,
             answers: answers as Record<string, string | string[]>,
         });
-        revalidatePath(`/courses/${offeringId}/lessons/${lessonPath}`);
+        revalidatePath(`/portal/courses/${offeringId}/lessons/${lessonPath}`);
         return { result };
     } catch (error) {
         if (error instanceof ApiClientError) return { error: true };
