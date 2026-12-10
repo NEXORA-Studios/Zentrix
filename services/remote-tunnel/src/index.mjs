@@ -9,10 +9,15 @@
  */
 import { spawn } from "node:child_process";
 import process from "node:process";
+import dotenv from "dotenv";
 
-const host = process.env.ZENTRIX_TUNNEL_HOST ?? "root@hk.yuns-lab.tech";
-const localPort = process.env.ZENTRIX_TUNNEL_PORT ?? "54321";
-const remoteTarget = process.env.ZENTRIX_TUNNEL_TARGET ?? "127.0.0.1:8000";
+dotenv.config({
+    path: ".env.local",
+});
+
+const host = process.env.ZENTRIX_TUNNEL_HOST;
+const localPort = process.env.ZENTRIX_TUNNEL_PORT;
+const remoteTarget = process.env.ZENTRIX_TUNNEL_TARGET;
 const initialRestartDelayMs = 1_000;
 const maxRestartDelayMs = 30_000;
 const stableConnectionMs = 30_000;
@@ -60,9 +65,7 @@ function startTunnel() {
             restartDelayMs = initialRestartDelayMs;
         }
 
-        process.stderr.write(
-            `[W] Staging tunnel ${reason}; restarting in ${restartDelayMs / 1_000}s.\n`
-        );
+        process.stderr.write(`[W] Staging tunnel ${reason}; restarting in ${restartDelayMs / 1_000}s.\n`);
         restartTimer = setTimeout(() => {
             restartTimer = undefined;
             startTunnel();
@@ -75,9 +78,7 @@ function startTunnel() {
         restart("failed to start");
     });
     tunnel.once("exit", (code, signal) => {
-        const reason = signal
-            ? `was terminated by ${signal}`
-            : `exited with code ${code}`;
+        const reason = signal ? `was terminated by ${signal}` : `exited with code ${code}`;
         restart(reason);
     });
 }
@@ -95,3 +96,4 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 }
 
 startTunnel();
+
