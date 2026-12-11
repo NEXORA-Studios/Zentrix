@@ -28,7 +28,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     }
 
     if (profile.must_change_password) redirect("/change-password");
-    redirect("/");
+    redirect("/portal");
 }
 
 export async function signOutAction() {
@@ -36,7 +36,7 @@ export async function signOutAction() {
     try {
         await session.logout();
     } finally {
-        redirect("/login");
+        redirect("/auth/login");
     }
 }
 
@@ -59,5 +59,5 @@ export async function changePasswordAction(_state: ChangePasswordState, formData
         return { errorCode: "failed" };
     }
 
-    redirect("/");
+    redirect("/portal");
 }

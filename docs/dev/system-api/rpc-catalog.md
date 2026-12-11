@@ -4,15 +4,15 @@
 
 ## 错误码约定
 
-| errcode | 含义                                                     | 前端映射                      |
-| ------- | -------------------------------------------------------- | ----------------------------- |
-| `42501` | 权限不足 / 角色不符 / 资源不可用                         | `invalid` / `error`           |
-| `22023` | 入参非法 / 业务校验失败                                  | `invalid` / `error`           |
-| `55000` | 业务前置条件不满足（无草稿、环境未 active、节点不达标）  | `unavailable`（run）/ `error` |
-| `P0002` | 实体不存在                                               | `error` / `notFound`          |
-| `28000` | 未认证                                                   | `invalid`                     |
-| `23505` | 唯一冲突（乐观锁 / 幂等键）                              | `conflict` / `pending`        |
-| `0A000` | 编程题需隔离运行器（`submit_lesson_check` 的 python 题） | —                             |
+| errcode | 含义                                                                           | 前端映射                      |
+| ------- | ------------------------------------------------------------------------------ | ----------------------------- |
+| `42501` | 权限不足 / 角色不符 / 资源不可用                                               | `invalid` / `error`           |
+| `22023` | 入参非法 / 业务校验失败                                                        | `invalid` / `error`           |
+| `55000` | 业务前置条件不满足（无草稿、环境未 active、节点不达标）                        | `unavailable`（run）/ `error` |
+| `P0002` | 实体不存在                                                                     | `error` / `notFound`          |
+| `28000` | 未认证                                                                         | `invalid`                     |
+| `23505` | 唯一冲突（乐观锁 / 幂等键）                                                    | `conflict` / `pending`        |
+| `0A000` | 历史：编程题无判分链路（`submit_lesson_check` 自 `20261211120000` 起不再抛出） | —                             |
 
 ## private.* 辅助函数
 
@@ -36,7 +36,8 @@
 | `can_submit_task(p_offering_id, p_task_id)`     | offering, task   | boolean | student + offering active + class active + kind=notebook + `is_task_open` + 未过截止 + 环境 active + 有达标节点（`20261129135634` 重定义，含安全门槛） |
 | `can_read_submission(p_submission_id)`          | submission       | boolean | admin / 学生本人 / 同班 teacher                                                                                                                        |
 | `job_limit()`                                   | —                | integer | `runtime_settings.execution.concurrent_job_limit`，clamp 1–8（`security invoker`）                                                                     |
-| `running_job_count()`                           | —                | integer | running 的 test_runs + execution_runs 数                                                                                                               |
+| `running_job_count()`                           | —                | integer | running 的 test_runs + execution_runs + lesson_check_runs 数（共享并发上限，`20261211120000` 起）                                                      |
+| `lesson_check_environment_key(p_version_id)`    | version          | text    | 章节检测编程题使用的执行环境：该版本第一个 Notebook 实训的 `environment_key`，否则最新 active 环境                                                     |
 | `task_requires_hidden_isolation(p_test_config)` | jsonb            | boolean | mode=pytest 且有 hidden 用例（`immutable` / `security invoker`）                                                                                       |
 
 ## public.* 函数 —— 学生侧（授予 `authenticated`）
@@ -72,15 +73,19 @@
 - **校验**：`is_active_user` + `can_access_offering`
 - **用途**：列出任务及开放/截止时间。
 
-### `submit_lesson_check(p_check_id, p_offering_id, p_answers)`
+### `submit_lesson_check(p_check_id, p_offering_id, p_answers, p_run_id default null)`
 
 - **返回**：`jsonb` —— `{ attemptId, score, passed }`
-- **校验**：`is_active_user` + `can_run_offering` + check 属于 active offering 的 published version 的 lesson 且 `is_lesson_open`
-- **入参**：`p_answers` 必须是 object，键数 ≤100
-- **特殊**：若 check 含 `kind='python'` 的题 → `raise 'Programming checks require the isolated runner' using errcode='0A000'`（**当前未接隔离运行器，编程题测验无法提交**）
-- **评分**：`single_choice`/`boolean` → 答案等于 `correct_answer`；`multiple_choice` → 排序后数组相等。`score = round(earned/total*100, 2)`，`passed = score >= passing_score`
-- **副作用**：插 `lesson_check_attempts`；`passed` 则 upsert `learning_records.completed_at`
-- **前端**：`submitCheckAction` → 返回 `{score, passed}` → `revalidatePath`
+- **校验**：`is_active_user` + `can_run_offering` + check 属于 active offering 的 published version 的 lesson 且 `is_lesson_open`；`p_answers` 必须是 object、≤10 MiB、键数 ≤100 且键必须属于该检测
+- **编程题**：含 `kind='python'` 的题时必须提供 `p_run_id`
+    - run 必须属于本人 + 当前 offering + 当前 check，且状态 ∈ completed/timeout/resource_limit
+    - 提交的每道编程题答案必须与入队时**逐字一致**（防止复用旧运行结果）
+    - completed 时读取 `result -> questions -> <id> ->> score`（0–100）；timeout/resource_limit 时编程题按 0 分结案
+    - 得分 = `round(points * score / 100, 2)`
+- **客观题**：`single_choice`/`boolean` → 答案等于 `correct_answer`；`multiple_choice` → 排序后数组相等
+- **总分**：`score = round((客观题得分 + 编程题得分)/检测总分*100, 2)`，`passed = score >= passing_score`
+- **副作用**：插 `lesson_check_attempts`（含代码答案）；`passed` 则 upsert `learning_records.completed_at`
+- **前端**：先调 `requestCheckRunAction` 入队、轮询 `readCheckRunStatusAction`，终态后调用 `submitCheckAction` 提交
 
 ## public.* 函数 —— 教师侧（授予 `authenticated`）
 
@@ -207,6 +212,7 @@
 | ------------------------------------------------------------------------------------------------------------------------------ | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `admin_upsert_environment(p_environment_key, p_display_name, p_category, p_python_version, p_image_digest, p_dependency_lock)` | —    | void | category ∈ python_basic/data_analysis；python_version `^[0-9.]+$`；image_digest `^sha256:[0-9a-f]{64}$`；upsert `managed_environments`                                                |
 | `admin_update_runtime_setting(p_setting_key, p_setting_value, p_reason)`                                                       | —    | void | key 不能含 `secret/token/password/credential/private_key/service_role/api_key`（大小写不敏感）；value 文本不能含这些关键词作为 JSON key；reason 必填；upsert `runtime_settings`；审计 |
+| `admin_set_environment_status(p_environment_key, p_status, p_reason)`                                                          | —    | void | status ∈ active/unverified/retired；reason 1–2000；激活要求已固定 `sha256:` 镜像摘要；写 `retired_at`；审计 `managed_environment_status_changed`（`20261211140000`）                  |
 
 ## public.* 函数 —— 执行器 / 服务端（授予 `service_role`）
 
@@ -229,6 +235,16 @@
 - **副作用**：插 `submission_snapshots`（queued）+ 自动建首条 `test_runs`（queued, attempt=1）
 - **API**：`POST /v1/student/notebook/submit` → service 客户端 `rpc(...)`；`23505`（唯一冲突）→ `pending`
 
+### `server_request_lesson_check_run(p_student_id, p_offering_id, p_check_id, p_idempotency_key, p_answers)`
+
+- **返回**：`uuid`（check run id）
+- **校验**：`p_answers` object 且 1–5 个键、每个值是 ≤512 KiB 字符串；联表校验 student active + membership + offering active + class active + published version + `is_lesson_open`
+- **业务**：提交的题目必须与该检测的 python 题**完全一致**；每道 python 题都要有合法 `test_config`（mode io/pytest + tests 1–100）；pytest + hidden 用例仍需节点 `hidden_test_isolation_verified`
+- **环境**：`private.lesson_check_environment_key(version_id)`；环境须 active；有达标节点（cpu≥4/mem≥7680/disk≥24576/security_attested/seccomp/rootless/...）
+- **并发**：`running_job_count() < job_limit()`；同一学生最多 2 个进行中 check run
+- **副作用**：插 `lesson_check_runs`（queued，幂等键去重）
+- **API**：`POST /v1/student/lesson-check/run`；`55000` → `unavailable`
+
 ### `executor_heartbeat_node(p_node_key, p_display_name, p_cpu_capacity, p_memory_capacity_mib, p_disk_capacity_mib)`
 
 - **返回**：void
@@ -246,10 +262,17 @@
 ### `executor_claim_next_test(p_node_key)`
 
 - **返回**：`table(test_run_id, submission_id, attempt, student_id, offering_id, task_id, environment_key, document_snapshot, test_config, environment_category, environment_image_digest)` 或空
-- **并发**：`pg_advisory_xact_lock` 串行化；先回收过期租约（running 超 lease → system_failure）；**tests 优先于 runs**
+- **并发**：`pg_advisory_xact_lock` 串行化；先回收过期租约（running 超 lease → system_failure）；worker 优先 tests，其次 checks，最后 runs
 - **校验**：`running_job_count() < job_limit()`；pytest+hidden 任务跳过（`task_requires_hidden_isolation`）
 - **副作用**：test_run → running + 设 lease_expires_at（5 分钟）+ 增 node.active_tests
 - **定义迁移**：最终态在 `20261129163559`（pause pytest）
+
+### `executor_claim_next_check(p_node_key)`
+
+- **返回**：`table(check_run_id, student_id, offering_id, check_id, environment_key, answers, questions, environment_image_digest)` 或空
+- **逻辑**：与 test/run 队列共享 `pg_advisory_xact_lock` 与并发上限；先回收过期租约；分值按 test 沙箱计（`node.active_tests` +0.5 CPU / +512 MiB）；lease 25 分钟
+- **返回的 `questions`**：`[{id, points, test_config}]`（仅 python 题，按 position 排序）；隐藏用例不会离开数据库
+- **定义迁移**：`20261211120000`
 
 ### `executor_claim_next_run(p_node_key)`
 
@@ -272,10 +295,20 @@
 - **副作用**：run → 终态；减 node.active_runs
 - **定义迁移**：`20261129143617`
 
+### `executor_finish_check(p_node_key, p_check_run_id, p_status, p_result)`
+
+- **返回**：void
+- **校验**：status ∈ completed/timeout/resource_limit/system_failure；result object ≤64 KiB，且文本不能含隐藏配置关键词
+    - completed：`{questions: {<id>: {score, public_tests:[{name,passed}]}}}`，题目集合必须等于该检测的 python 题，score 0–100
+    - failure：`{reason}` reason ∈ `test_time_limit/output_limit/container_memory_limit/container_cleanup_failed/worker_shutdown/runner_process_failed/sandbox_start_failed/invalid_runner_result/verified_image_unavailable/worker_lease_expired`
+- **副作用**：check run → 终态；减 node.active_tests
+- **定义迁移**：`20261211120000`
+
 ### `executor_run_lease_active(p_node_key, p_run_id)` / `executor_test_lease_active(p_node_key, p_test_run_id)`
 
 - **返回**：boolean
 - **用途**：worker 轮询租约是否仍有效（`status=running` 且 `lease_expires_at > now` 且 node_key 匹配）；管理员紧急停用 offering 时撤销租约 → worker 检测到后杀容器
+- `executor_check_lease_active(p_node_key, p_check_run_id)` 提供同样的检查题运行租约轮询
 
 ## 跨应用 RPC 使用矩阵
 
@@ -285,7 +318,8 @@
 | `get_lesson_content` / `get_task_content`                         | ✅ 课时/任务页                     | —                | —                | —                  |
 | `get_offering_lesson_access` / `get_offering_task_access`         | ✅ 目录页                          | ✅ 班级页        | —                | —                  |
 | `submit_lesson_check`                                             | ✅ 测验                            | —                | —                | —                  |
+| `requestLessonCheckRun` → `server_request_lesson_check_run`       | ✅（经 `apps/api` service 客户端） | —                | —                | —                  |
 | `teacher_*`（create/save/submit/grade/list/get）                  | —                                  | ✅               | —                | —                  |
 | `admin_*`（create/set/review/upsert/update）                      | —                                  | —                | ✅               | —                  |
 | `server_request_notebook_run` / `server_submit_notebook_snapshot` | ✅（经 `apps/api` service 客户端） | —                | —                | —                  |
-| `executor_*`                                                      | —                                  | —                | —                | ✅（service_role） |
+| `executor_*`（test/run/check 队列）                               | —                                  | —                | —                | ✅（service_role） |

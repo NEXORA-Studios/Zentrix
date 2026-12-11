@@ -350,7 +350,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
               }),
         admin
             .from("assessment_questions")
-            .select("id, check_id, kind, prompt_markdown, options, points, position, correct_answer"),
+            .select("id, check_id, kind, prompt_markdown, options, points, position, correct_answer, test_config"),
     ]);
 
     const checks = asRows<{ id: string; lesson_id: string; title: string; passing_score: number }>(checkResult.data);
@@ -363,6 +363,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
         points: number;
         position: number;
         correct_answer: unknown;
+        test_config: unknown;
     }>(questionResult.data);
 
     const events = asRows<RawAuditEvent>(eventResult.data);
@@ -413,6 +414,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
                                   points: question.points,
                                   position: question.position,
                                   correctAnswer: question.correct_answer,
+                                  testConfig: question.test_config,
                               })),
                       }
                     : null,
@@ -767,6 +769,24 @@ export async function saveEnvironment(ctx: AuthedContext) {
         p_python_version: pythonVersion,
         p_image_digest: imageDigest,
         p_dependency_lock: dependencyLock,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+export async function setEnvironmentStatus(ctx: AuthedContext) {
+    const environmentKey = ctx.params.environmentKey ?? "";
+    if (!/^[a-z0-9._-]{2,100}$/.test(environmentKey)) throw errors.invalid("Invalid environment key");
+    const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
+    if (body.status !== "active" && body.status !== "unverified" && body.status !== "retired") {
+        throw errors.invalid("status must be active, unverified or retired");
+    }
+    const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { error } = await ctx.principal.supabase.rpc("admin_set_environment_status", {
+        p_environment_key: environmentKey,
+        p_status: body.status,
+        p_reason: reason,
     });
     if (error) throw mapDbError(error);
     return { status: "ok" as const };

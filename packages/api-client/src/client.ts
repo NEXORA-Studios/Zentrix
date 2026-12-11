@@ -17,6 +17,9 @@ import type {
     GradeSubmissionRequest,
     LessonCheckRequest,
     LessonCheckResult,
+    LessonCheckRunRequest,
+    LessonCheckRunRequestResult,
+    LessonCheckRunStatus,
     LoginRequest,
     LoginResult,
     Profile,
@@ -35,6 +38,7 @@ import type {
     SaveVersionRequest,
     Session,
     SetAccountStatusRequest,
+    SetEnvironmentStatusRequest,
     SetMembershipRequest,
     SetStatusRequest,
     StudentClassList,
@@ -163,6 +167,10 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
             request<SubmitNotebookResult>("/v1/student/notebook/submit", { method: "POST", body }),
         submitLessonCheck: (body: LessonCheckRequest) =>
             request<LessonCheckResult>("/v1/student/lesson-check", { method: "POST", body }),
+        requestLessonCheckRun: (body: LessonCheckRunRequest) =>
+            request<LessonCheckRunRequestResult>("/v1/student/lesson-check/run", { method: "POST", body }),
+        lessonCheckRunStatus: (runId: string) =>
+            request<LessonCheckRunStatus>(`/v1/student/lesson-check/run/${encodeURIComponent(runId)}`),
     };
 
     const teacher = {
@@ -267,6 +275,11 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
             request<{ status: "ok" }>("/v1/admin/runtime/environments", { method: "POST", body }),
         updateRuntimeSetting: (body: UpdateRuntimeSettingRequest) =>
             request<{ status: "ok" }>("/v1/admin/runtime/settings", { method: "PUT", body }),
+        setEnvironmentStatus: (environmentKey: string, body: SetEnvironmentStatusRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/runtime/environments/${encodeURIComponent(environmentKey)}/status`, {
+                method: "PATCH",
+                body,
+            }),
         settings: () => request<AdminSettings>("/v1/admin/settings"),
     };
 

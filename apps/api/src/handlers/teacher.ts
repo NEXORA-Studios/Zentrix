@@ -202,6 +202,7 @@ interface RawLesson {
             points: number;
             position: number;
             correct_answer: unknown;
+            test_config: unknown;
         }[];
     };
 }
@@ -261,6 +262,7 @@ export async function course(ctx: AuthedContext): Promise<TeacherCourseDetail> {
                       points: question.points,
                       position: question.position,
                       correctAnswer: question.correct_answer,
+                      testConfig: question.test_config,
                   })),
               }
             : null,

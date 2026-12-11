@@ -1,0 +1,27 @@
+import { ApiClientError } from "@zentrix/api-client";
+import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ModeratorUsers } from "@/components/moderator-users";
+import { requireAdmin } from "@/lib/admin-session";
+
+export default async function ModeratorUsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+    const [{ q }, { api }] = await Promise.all([searchParams, requireAdmin()]);
+    const query = (q ?? "").trim().slice(0, 80);
+
+    try {
+        const [users, classes] = await Promise.all([api.admin.users(query || undefined), api.admin.classes()]);
+        return <ModeratorUsers classes={classes.classes} query={query || undefined} users={users} />;
+    } catch (cause) {
+        const message =
+            cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
+                ? "连接管理服务时遇到问题，请稍后刷新重试。"
+                : "账号与班级数据暂时无法读取，请稍后刷新重试。";
+        return (
+            <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+                <Alert role="alert" variant="destructive">
+                    <AlertTitle>账号与班级暂时无法读取</AlertTitle>
+                    <AlertDescription>{message}</AlertDescription>
+                </Alert>
+            </div>
+        );
+    }
+}

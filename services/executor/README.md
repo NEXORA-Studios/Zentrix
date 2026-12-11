@@ -1,6 +1,6 @@
 # ZENTRIX Executor Boundary
 
-This package contains a fail-closed worker, one-shot sandbox boundary, runner image, node attestation probe and the queue adapter for both job types: graded automated tests and learner-requested Notebook runs. Both are verified end to end on a real node, and the Notebook run button is now wired to the run queue.
+This package contains a fail-closed worker, one-shot sandbox boundary, runner image, node attestation probe and the queue adapter for three job types: graded automated tests (`test_runs`), lesson-check programming questions (`lesson_check_runs`), and learner-requested Notebook runs (`execution_runs`). Automated tests and Notebook runs are verified end to end on a real node; programming checks reuse the same test sandbox but have not yet been exercised on the staging node.
 
 The worker requires `SUPABASE_URL` over HTTPS, `SUPABASE_SERVICE_ROLE_KEY`, and `ZENTRIX_EXECUTION_NODE_KEY`. Never reuse a browser publishable key in place of the service key, and never place the service key in an app's `NEXT_PUBLIC_*` variables.
 
@@ -31,6 +31,8 @@ Student accounts have no direct `INSERT` privilege on `submission_snapshots`. Th
 - `execution.concurrent_job_limit` is seeded at 8, the admin RPC refuses values above 8, and `executor_claim_next_test` now refuses to lease when running jobs reach that ceiling. Automated tests keep their own cap of 3 and count toward the total.
 
 Runs use the same queue discipline: `server_request_notebook_run` (service role) enqueues, `executor_claim_next_run` leases under the shared ceiling, `executor_finish_run` validates the output payload. A learner may hold two runs in flight; runs are 256 MiB / 0.25 vCPU / 60s and disappear after returning bounded output. `executor_run_lease_active` lets the worker kill a sandbox whose lease was revoked.
+
+Lesson-check programming questions follow the same discipline with a second queue: `server_request_lesson_check_run` (service role) snapshots the learner's code for every python question, the environment is resolved from the course version's first Notebook task (falling back to the newest active managed environment), and each check may hold at most 5 code answers and 2 in-flight runs per learner. The worker leases a run through `executor_claim_next_check` (25 minute lease, counted as a test slot), executes one `kind=test` sandbox per question with the question's stored `test_config`, and stores only per-question scores plus public test facts through `executor_finish_check`. Submission then calls `submit_lesson_check(..., p_run_id)` which recomputes the combined score and refuses code that no longer matches the graded run.
 
 The worker keeps `ZENTRIX_WORKER_CONCURRENCY` jobs (default 4) in flight, claiming independently; tests are always claimed before runs so graded work is not starved.
 

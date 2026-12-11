@@ -393,6 +393,12 @@ importers:
       react-dom:
         specifier: catalog:react
         version: 19.3.1(react@19.3.1)
+      react-markdown:
+        specifier: catalog:markdown
+        version: 10.1.0(@types/react@19.3.3)(react@19.3.1)
+      remark-gfm:
+        specifier: catalog:markdown
+        version: 4.0.1
     devDependencies:
       '@tailwindcss/postcss':
         specifier: catalog:tailwind

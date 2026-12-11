@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@zentrix/api-client";
+import type { MutationState, ResetPasswordState } from "@/app/actions/types";
 import { requireAdmin } from "@/lib/admin-session";
 
 export type ImportRow = {
@@ -46,12 +47,12 @@ export async function importAccountCsvAction(_state: ImportState, formData: Form
     if (result.error) {
         return { rows: result.rows, credentials: result.credentials, error: result.error, imported: result.imported };
     }
-    revalidatePath("/users");
-    revalidatePath("/");
+    revalidatePath("/portal/users");
+    revalidatePath("/portal");
     return { imported: result.imported, credentials: result.credentials };
 }
 
-export async function createClassAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function createClassAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {
     const name = String(formData.get("name") ?? "").trim();
     const timezone = String(formData.get("timezone") ?? "").trim();
     if (!name || name.length > 120 || !timezone) return { status: "error" as const };
@@ -63,11 +64,11 @@ export async function createClassAction(_state: { status?: "saved" | "error" }, 
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/users");
+    revalidatePath("/portal/users");
     return { status: "saved" as const };
 }
 
-export async function setMembershipAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function setMembershipAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {
     const classId = String(formData.get("classId") ?? "");
     const userId = String(formData.get("userId") ?? "");
     const reason = String(formData.get("reason") ?? "").trim();
@@ -90,11 +91,14 @@ export async function setMembershipAction(_state: { status?: "saved" | "error" }
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/users");
+    revalidatePath("/portal/users");
     return { status: "saved" as const };
 }
 
-export async function setAccountStatusAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function setAccountStatusAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
     const userId = String(formData.get("userId") ?? "");
     const status = String(formData.get("status") ?? "disabled");
     const reason = String(formData.get("reason") ?? "").trim();
@@ -107,14 +111,14 @@ export async function setAccountStatusAction(_state: { status?: "saved" | "error
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/users");
+    revalidatePath("/portal/users");
     return { status: "saved" as const };
 }
 
 export async function resetPasswordAction(
     _state: { temporaryPassword?: string; status?: "saved" | "error" },
     formData: FormData
-) {
+): Promise<ResetPasswordState> {
     const userId = String(formData.get("userId") ?? "");
     const reason = String(formData.get("reason") ?? "").trim();
     if (!userId || !reason) return { status: "error" as const };
@@ -127,6 +131,6 @@ export async function resetPasswordAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/users");
+    revalidatePath("/portal/users");
     return { status: "saved" as const, temporaryPassword };
 }

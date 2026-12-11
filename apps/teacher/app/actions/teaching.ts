@@ -25,7 +25,7 @@ export async function createOfferingAction(_state: TeacherMutationState, formDat
 
     const { api } = await requireTeacher();
     const result = await mutate(() => api.teacher.createOffering({ classId, versionId, name, timezone }));
-    if (result.status === "saved") revalidatePath("/classes");
+    if (result.status === "saved") revalidatePath("/portal/classes");
     return result;
 }
 
@@ -43,7 +43,7 @@ export async function saveOfferingRulesAction(_state: TeacherMutationState, form
 
     const { api } = await requireTeacher();
     const result = await mutate(() => api.teacher.saveOfferingRules(offeringId, { lessonRules, taskRules }));
-    if (result.status === "saved") revalidatePath("/classes");
+    if (result.status === "saved") revalidatePath("/portal/classes");
     return result;
 }
 
@@ -81,8 +81,8 @@ export async function gradeSubmissionAction(_state: TeacherMutationState, formDa
         })
     );
     if (result.status === "saved") {
-        revalidatePath("/grading");
-        revalidatePath(`/grading/${submissionId}`);
+        revalidatePath("/portal/grading");
+        revalidatePath(`/portal/grading/${submissionId}`);
     }
     return result;
 }

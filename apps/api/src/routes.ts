@@ -36,6 +36,20 @@ export const routes: Route[] = [
     { method: "GET", path: "v1/student/notebook/run/:runId", kind: "user", role: "student", handler: student.runStatus },
     { method: "POST", path: "v1/student/notebook/submit", kind: "user", role: "student", handler: student.submitNotebook },
     { method: "POST", path: "v1/student/lesson-check", kind: "user", role: "student", handler: student.submitLessonCheck },
+    {
+        method: "POST",
+        path: "v1/student/lesson-check/run",
+        kind: "user",
+        role: "student",
+        handler: student.requestLessonCheckRun,
+    },
+    {
+        method: "GET",
+        path: "v1/student/lesson-check/run/:runId",
+        kind: "user",
+        role: "student",
+        handler: student.lessonCheckRunStatus,
+    },
 
     /* ------------------------------------------------------------ 教师 */
     { method: "GET", path: "v1/teacher/overview", kind: "user", role: "teacher", handler: teacher.overview },
@@ -121,6 +135,13 @@ export const routes: Route[] = [
     },
     { method: "GET", path: "v1/admin/runtime", kind: "user", role: "admin", handler: admin.runtime },
     { method: "POST", path: "v1/admin/runtime/environments", kind: "user", role: "admin", handler: admin.saveEnvironment },
+    {
+        method: "PATCH",
+        path: "v1/admin/runtime/environments/:environmentKey/status",
+        kind: "user",
+        role: "admin",
+        handler: admin.setEnvironmentStatus,
+    },
     { method: "PUT", path: "v1/admin/runtime/settings", kind: "user", role: "admin", handler: admin.updateRuntimeSetting },
     { method: "GET", path: "v1/admin/settings", kind: "user", role: "admin", handler: admin.settings },
 ];

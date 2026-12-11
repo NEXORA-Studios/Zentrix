@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type {
+    LessonCheckQuestionResult,
     LessonCheckResult,
+    LessonCheckRunRequestResult,
+    LessonCheckRunStatus,
     NotebookDocument,
     RunOutput,
     RunRequestResult,
@@ -367,6 +370,64 @@ export async function course(ctx: AuthedContext): Promise<StudentCourseDetail> {
     };
 }
 
+/** 与 private.lesson_check_environment_key 保持一致的环境解析与闸门检查。 */
+function requiresHiddenPytestIsolation(value: unknown): boolean {
+    if (!value || typeof value !== "object") return false;
+    const config = value as { mode?: unknown; tests?: unknown };
+    if (config.mode !== "pytest" || !Array.isArray(config.tests)) return false;
+    return config.tests.some(
+        (test) => Boolean(test) && typeof test === "object" && (test as { visibility?: unknown }).visibility === "hidden"
+    );
+}
+
+async function isCheckExecutionAvailable(
+    ctx: AuthedContext,
+    versionId: string,
+    hiddenPytestRequired: boolean
+): Promise<boolean> {
+    try {
+        const admin = ctx.principal.admin();
+        const { data: taskRow } = await admin
+            .from("tasks")
+            .select("environment_key")
+            .eq("course_version_id", versionId)
+            .not("environment_key", "is", null)
+            .order("position", { ascending: true })
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+        let environmentKey = (taskRow as { environment_key?: string | null } | null)?.environment_key ?? null;
+        if (!environmentKey) {
+            const { data: environmentRow } = await admin
+                .from("managed_environments")
+                .select("environment_key")
+                .eq("status", "active")
+                .order("created_at", { ascending: false })
+                .order("environment_key", { ascending: true })
+                .limit(1)
+                .maybeSingle();
+            environmentKey = (environmentRow as { environment_key?: string } | null)?.environment_key ?? null;
+        }
+        if (!environmentKey || !(await isExecutionAvailable(admin, environmentKey))) return false;
+        if (!hiddenPytestRequired) return true;
+
+        const heartbeatAfter = new Date(Date.now() - 90_000).toISOString();
+        const attestedAfter = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { data: nodeData } = await admin
+            .from("execution_nodes")
+            .select("node_key")
+            .eq("status", "healthy")
+            .eq("security_attested", true)
+            .eq("hidden_test_isolation_verified", true)
+            .gte("last_heartbeat_at", heartbeatAfter)
+            .gte("last_security_check_at", attestedAfter)
+            .limit(1);
+        return (nodeData ?? []).length > 0;
+    } catch {
+        return false;
+    }
+}
+
 export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
     const offeringId = uuid(ctx.params.offeringId, "offeringId");
     const lessonSlug = ctx.params.lessonSlug ?? "";
@@ -439,7 +500,7 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
     const { data: questionData } = check
         ? await supabase
               .from("assessment_questions")
-              .select("id, kind, prompt_markdown, options, points, position")
+              .select("id, kind, prompt_markdown, options, points, position, test_config")
               .eq("check_id", check.id)
               .order("position")
         : { data: [] };
@@ -450,11 +511,17 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
         options: { id: string; label: string }[];
         points: number;
         position: number;
+        test_config: unknown;
     }>(questionData);
-    const objective = questions.filter(
-        (question): question is typeof question & { kind: "single_choice" | "multiple_choice" | "boolean" } =>
-            question.kind === "single_choice" || question.kind === "multiple_choice" || question.kind === "boolean"
-    );
+    const pythonQuestions = questions.filter((question) => question.kind === "python");
+    const hasProgrammingQuestion = pythonQuestions.length > 0;
+    const executionAvailable = hasProgrammingQuestion
+        ? await isCheckExecutionAvailable(
+              ctx,
+              offering.course_version_id,
+              pythonQuestions.some((question) => requiresHiddenPytestIsolation(question.test_config))
+          )
+        : true;
 
     const folder = `course/${lessonRow.course_version_id}/lesson/${lessonRow.id}`;
     const { data: assetEntries } = await supabase.storage.from("course-content").list(folder, {
@@ -493,12 +560,13 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
                   id: check.id,
                   title: check.title,
                   passingScore: check.passing_score,
-                  hasProgrammingQuestion: questions.some((question) => question.kind === "python"),
-                  questions: objective.map((question) => ({
+                  hasProgrammingQuestion,
+                  executionAvailable,
+                  questions: questions.map((question) => ({
                       id: question.id,
-                      kind: question.kind,
+                      kind: question.kind as "single_choice" | "multiple_choice" | "boolean" | "python",
                       promptMarkdown: question.prompt_markdown,
-                      options: question.options,
+                      options: question.kind === "python" ? [] : question.options,
                       points: question.points,
                       position: question.position,
                   })),
@@ -815,15 +883,17 @@ export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebook
 }
 
 export async function submitLessonCheck(ctx: AuthedContext): Promise<LessonCheckResult> {
-    const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown }>();
+    const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown; runId?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
     const checkId = uuid(body.checkId, "checkId");
     const answers = record(body.answers, "answers");
+    const runId = body.runId === undefined || body.runId === null ? null : uuid(body.runId, "runId");
 
     const { data, error } = await ctx.principal.supabase.rpc("submit_lesson_check", {
         p_check_id: checkId,
         p_offering_id: offeringId,
         p_answers: answers,
+        p_run_id: runId,
     });
     if (error) throw mapDbError(error);
 
@@ -832,4 +902,105 @@ export async function submitLessonCheck(ctx: AuthedContext): Promise<LessonCheck
         throw errors.unavailable("Check result is not available");
     }
     return { score: result.score, passed: result.passed };
+}
+
+const MAX_PROGRAMMING_ANSWERS = 5;
+const MAX_PROGRAMMING_SOURCE = 512 * 1024;
+
+function programmingAnswers(value: unknown): Record<string, string> {
+    const answers = record(value, "answers");
+    const entries = Object.entries(answers);
+    if (entries.length < 1 || entries.length > MAX_PROGRAMMING_ANSWERS) {
+        throw errors.invalid(`answers must contain 1-${MAX_PROGRAMMING_ANSWERS} programming questions`);
+    }
+    const result: Record<string, string> = {};
+    for (const [questionId, code] of entries) {
+        if (typeof code !== "string" || code.length > MAX_PROGRAMMING_SOURCE) {
+            throw errors.invalid("answers must map question ids to code strings");
+        }
+        result[questionId] = code;
+    }
+    return result;
+}
+
+function readCheckQuestionResults(value: unknown): LessonCheckQuestionResult[] {
+    const questions = (value as { questions?: unknown } | null)?.questions;
+    if (!questions || typeof questions !== "object" || Array.isArray(questions)) return [];
+    return Object.entries(questions as Record<string, unknown>).flatMap(([questionId, entry]) => {
+        if (!entry || typeof entry !== "object") return [];
+        const candidate = entry as { score?: unknown; public_tests?: unknown };
+        const score = typeof candidate.score === "number" ? candidate.score : Number(candidate.score);
+        if (!Number.isFinite(score)) return [];
+        const publicTests = Array.isArray(candidate.public_tests)
+            ? candidate.public_tests.flatMap((test) => {
+                  if (!test || typeof test !== "object") return [];
+                  const item = test as { name?: unknown; passed?: unknown };
+                  if (typeof item.name !== "string" || typeof item.passed !== "boolean") return [];
+                  return [{ name: item.name, passed: item.passed }];
+              })
+            : [];
+        return [{ questionId, score, publicTests }];
+    });
+}
+
+function readCheckReason(value: unknown): string | undefined {
+    const reason = (value as { reason?: unknown } | null)?.reason;
+    return typeof reason === "string" ? reason : undefined;
+}
+
+/** 入队编程题判分；执行环境与节点校验在数据库事务内完成。 */
+export async function requestLessonCheckRun(ctx: AuthedContext): Promise<LessonCheckRunRequestResult> {
+    const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown }>();
+    const offeringId = uuid(body.offeringId, "offeringId");
+    const checkId = uuid(body.checkId, "checkId");
+    const answers = programmingAnswers(body.answers);
+
+    const { data, error } = await ctx.principal.admin().rpc("server_request_lesson_check_run", {
+        p_student_id: ctx.principal.profile.user_id,
+        p_offering_id: offeringId,
+        p_check_id: checkId,
+        p_idempotency_key: randomUUID(),
+        p_answers: answers,
+    });
+    if (error) {
+        if (error.code === "55000") return { status: "unavailable" };
+        if (error.code === "42501" || error.code === "22023" || error.code === "42883" || error.code === "PGRST202") {
+            return { status: "error" };
+        }
+        throw mapDbError(error);
+    }
+    if (data === null || data === undefined) throw errors.internal("Check run was not created");
+    return { status: "queued", runId: String(data) };
+}
+
+/** 读取本学员的编程题判分进度与公开结果（RLS 限定本人）。 */
+export async function lessonCheckRunStatus(ctx: AuthedContext): Promise<LessonCheckRunStatus> {
+    const runId = uuid(ctx.params.runId, "runId");
+    const { data, error } = await ctx.principal.supabase
+        .from("lesson_check_runs")
+        .select("status, result")
+        .eq("id", runId)
+        .maybeSingle();
+    if (error) throw mapDbError(error);
+
+    const row = data as { status: string; result: unknown } | null;
+    if (!row) return { status: "unknown" };
+    switch (row.status) {
+        case "queued":
+            return { status: "queued" };
+        case "running":
+            return { status: "running" };
+        case "completed":
+            return { status: "completed", questions: readCheckQuestionResults(row.result) };
+        case "timeout":
+        case "resource_limit":
+        case "system_failure":
+            return {
+                status: row.status,
+                questions: readCheckQuestionResults(row.result),
+                reason: readCheckReason(row.result),
+            };
+        default:
+            return { status: "unknown" };
+    }
 }

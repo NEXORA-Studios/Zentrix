@@ -176,15 +176,14 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                     </h2>
                     <p className="text-sm text-muted-foreground">完成检测，确认已经掌握本章节内容。</p>
                 </div>
-                {check?.hasProgrammingQuestion ? (
-                    <Alert>
-                        <AlertDescription>此检测包含编程题，在线执行服务尚未接入。</AlertDescription>
-                    </Alert>
-                ) : check?.questions.length ? (
+                {check?.questions.length ? (
                     <Card className="max-w-4xl">
                         <CardHeader>
                             <CardTitle className="text-base">提交你的答案</CardTitle>
-                            <CardDescription>通过分数：{check.passingScore}%</CardDescription>
+                            <CardDescription>
+                                通过分数：{check.passingScore}%
+                                {check.hasProgrammingQuestion ? " · 含编程题，由隔离执行器判分" : ""}
+                            </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <LessonCheckForm offeringId={offeringId} lessonSlug={lessonSlug} check={check} />

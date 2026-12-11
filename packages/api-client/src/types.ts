@@ -223,6 +223,19 @@ export interface StudentLessonFile {
     url: string;
 }
 
+export type LessonCheckQuestionKind = "single_choice" | "multiple_choice" | "boolean" | "python";
+
+export interface LessonCheckQuestion {
+    id: string;
+    kind: LessonCheckQuestionKind;
+    promptMarkdown: string;
+    options: { id: string; label: string }[];
+    points: number;
+    position: number;
+}
+
+export type LessonCheckAnswers = Record<string, string | string[]>;
+
 export interface StudentLessonDetail {
     offeringId: string;
     offeringName: string;
@@ -241,14 +254,9 @@ export interface StudentLessonDetail {
         title: string;
         passingScore: number;
         hasProgrammingQuestion: boolean;
-        questions: {
-            id: string;
-            kind: "single_choice" | "multiple_choice" | "boolean";
-            promptMarkdown: string;
-            options: { id: string; label: string }[];
-            points: number;
-            position: number;
-        }[];
+        /** 编程题判定需要隔离执行器；为 false 时只能展示代码题但不能提交判分。 */
+        executionAvailable: boolean;
+        questions: LessonCheckQuestion[];
     };
 }
 
@@ -291,13 +299,40 @@ export interface StudentClassList {
 export interface LessonCheckRequest {
     offeringId: string;
     checkId: string;
-    answers: Record<string, string | string[]>;
+    answers: LessonCheckAnswers;
+    /** 含编程题时必须提供已完成的判分运行。 */
+    runId?: string | null;
 }
 
 export interface LessonCheckResult {
     score: number;
     passed: boolean;
 }
+
+/** 仅提交编程题答案（questionId → 代码），由执行器判分。 */
+export interface LessonCheckRunRequest {
+    offeringId: string;
+    checkId: string;
+    answers: Record<string, string>;
+}
+
+export type LessonCheckRunRequestResult = { status: "queued"; runId: string } | { status: "pending" | "unavailable" | "error" };
+
+export interface LessonCheckQuestionResult {
+    questionId: string;
+    /** 该题测试用例得分（0–100）。 */
+    score: number;
+    publicTests: { name: string; passed: boolean }[];
+}
+
+export type LessonCheckRunStatus =
+    | { status: "queued" | "running" | "unknown" }
+    | { status: "completed"; questions: LessonCheckQuestionResult[] }
+    | {
+          status: "timeout" | "resource_limit" | "system_failure";
+          questions: LessonCheckQuestionResult[];
+          reason?: string;
+      };
 
 /* ---------------------------------------------------------------- 教师 */
 
@@ -362,6 +397,8 @@ export interface TeacherLesson {
             points: number;
             position: number;
             correctAnswer: unknown;
+            /** 仅编程题使用；io/pytest 用例由执行器判分。 */
+            testConfig: unknown;
         }[];
     };
 }
@@ -566,6 +603,7 @@ export interface AdminVersionDetail {
                 points: number;
                 position: number;
                 correctAnswer: unknown;
+                testConfig: unknown;
             }[];
         };
     }[];
@@ -747,6 +785,11 @@ export interface SaveEnvironmentRequest {
     pythonVersion: string;
     imageDigest: string;
     dependencyLock: string;
+}
+
+export interface SetEnvironmentStatusRequest {
+    status: "active" | "unverified" | "retired";
+    reason: string;
 }
 
 export interface UpdateRuntimeSettingRequest {

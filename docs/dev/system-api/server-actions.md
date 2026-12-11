@@ -26,9 +26,11 @@
 
 ### `app/actions/lesson-check.ts`
 
-| Action                                | 入参                                           | 调用                                                                                    | 返回                                                                 |
-| ------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `submitCheckAction(_state, formData)` | offeringId, checkId, lessonPath, answers(JSON) | `requireStudent` → `rpc("submit_lesson_check", {p_check_id, p_offering_id, p_answers})` | `{result:{score,passed}}` 或 `{error:true}`；`revalidatePath` 课时页 |
+| Action                                                               | 入参                            | 调用                                                                                                      | 返回                                                                                     |
+| -------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `requestCheckRunAction(offeringId, checkId, answers)`                | 编程题答案（questionId → 代码） | `requireStudent` → `POST /v1/student/lesson-check/run`（API → service `server_request_lesson_check_run`） | `{status:"queued", runId}` 或 `unavailable`/`error`                                      |
+| `readCheckRunStatusAction(runId)`                                    | runId                           | `GET /v1/student/lesson-check/run/:runId`（RLS 仅本人）                                                   | `LessonCheckRunStatus`（queued/running/completed/timeout/resource_limit/system_failure） |
+| `submitCheckAction(offeringId, checkId, lessonSlug, answers, runId)` | 全部答案 + 可选 runId           | `requireStudent` → `POST /v1/student/lesson-check` → `rpc("submit_lesson_check", {..., p_run_id})`        | `{result:{score,passed}}` 或 `error:failed/unavailable`；`revalidatePath` 课时页         |
 
 ### `app/actions/notebook.ts`
 
@@ -111,10 +113,11 @@
 
 ### `app/actions/runtime.ts`
 
-| Action                                         | 入参                                                                              | RPC                            | revalidate |
-| ---------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------ | ---------- |
-| `saveEnvironmentAction(_state, formData)`      | environmentKey, displayName, category, pythonVersion, imageDigest, dependencyLock | `admin_upsert_environment`     | `/runtime` |
-| `updateRuntimeSettingAction(_state, formData)` | settingKey, settingValue(JSON), reason                                            | `admin_update_runtime_setting` | `/runtime` |
+| Action                                         | 入参                                                                              | RPC                            | revalidate              |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------ | ----------------------- |
+| `saveEnvironmentAction(_state, formData)`      | environmentKey, displayName, category, pythonVersion, imageDigest, dependencyLock | `admin_upsert_environment`     | `/runtime`              |
+| `setEnvironmentStatusAction(_state, formData)` | environmentKey, status(active/unverified/retired), reason                         | `admin_set_environment_status` | `/runtime`, `/settings` |
+| `updateRuntimeSettingAction(_state, formData)` | settingKey, settingValue(JSON), reason                                            | `admin_update_runtime_setting` | `/runtime`              |
 
 ## RSC 直查（非 Action）
 

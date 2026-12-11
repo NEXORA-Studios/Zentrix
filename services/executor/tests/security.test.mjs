@@ -5,8 +5,10 @@ import { buildSandboxArgs, isMissingContainerError, resourceLimits, runSandbox }
 import { buildProbeArgs, evaluateProbe, splitChecks } from "../src/attest.mjs";
 import {
     classifySandboxResult,
+    normalizeCheckQuestionResult,
     normalizePublicResult,
     normalizeRunResult,
+    runLessonCheck,
     runOne,
     runOneShot,
     runWorker,
@@ -719,4 +721,157 @@ test("one-shot and clean-test resource ceilings fit the candidate node budget", 
     assert.equal(resourceLimits.test.memoryBytes, 512 * 1024 ** 2);
     assert.equal(resourceLimits.test.cpuCores, 0.5);
     assert.equal(resourceLimits.test.maxOutputBytes, 1024 ** 2);
+});
+
+test("lesson-check runs execute each programming answer and store public scores", async () => {
+    const calls = [];
+    let sandboxCalls = 0;
+    const supabase = {
+        rpc: async (name, args) => {
+            calls.push([name, args]);
+            if (name === "executor_check_lease_active") return { data: true, error: null };
+            return { data: null, error: null };
+        },
+    };
+    const sandbox = async (args) => {
+        sandboxCalls += 1;
+        const payload = JSON.parse(args.input);
+        assert.equal(payload.kind, "test");
+        assert.equal(payload.snapshot.cells[0].cell_type, "code");
+        return {
+            code: 0,
+            signal: null,
+            timedOut: false,
+            aborted: false,
+            outputLimited: false,
+            oomKilled: false,
+            containerCleanupFailed: false,
+            stdout: JSON.stringify({
+                status: sandboxCalls === 1 ? "passed" : "failed",
+                score: sandboxCalls === 1 ? 100 : 50,
+                public_result: { public_tests: [{ name: "Test 1", passed: sandboxCalls === 1 }] },
+            }),
+            stderr: "",
+        };
+    };
+
+    await runLessonCheck(
+        { supabase, nodeKey: "worker-a", sandbox, pollIntervalMs: 60_000 },
+        {
+            check_run_id: "90000000-0000-0000-0000-000000000020",
+            environment_image_digest: `sha256:${"b".repeat(64)}`,
+            answers: { "q-1": "print(1)", "q-2": "print(2)" },
+            questions: [
+                {
+                    id: "q-1",
+                    points: 10,
+                    test_config: { mode: "io", tests: [{ input: "", expectedOutput: "1", visibility: "public", points: 1 }] },
+                },
+                {
+                    id: "q-2",
+                    points: 5,
+                    test_config: { mode: "io", tests: [{ input: "", expectedOutput: "2", visibility: "public", points: 1 }] },
+                },
+            ],
+        }
+    );
+
+    assert.equal(sandboxCalls, 2);
+    const finish = calls.find(([name]) => name === "executor_finish_check");
+    assert.equal(finish[1].p_status, "completed");
+    assert.deepEqual(finish[1].p_result, {
+        questions: {
+            "q-1": { score: 100, public_tests: [{ name: "Test 1", passed: true }] },
+            "q-2": { score: 50, public_tests: [{ name: "Test 1", passed: false }] },
+        },
+    });
+});
+
+test("lesson-check timeouts end the run with a zero python score", async () => {
+    const calls = [];
+    const supabase = {
+        rpc: async (name, args) => {
+            calls.push([name, args]);
+            if (name === "executor_check_lease_active") return { data: true, error: null };
+            return { data: null, error: null };
+        },
+    };
+    const sandbox = async () => ({
+        code: 137,
+        signal: "SIGKILL",
+        timedOut: true,
+        aborted: false,
+        outputLimited: false,
+        oomKilled: false,
+        containerCleanupFailed: false,
+        stdout: "",
+        stderr: "",
+    });
+
+    await runLessonCheck(
+        { supabase, nodeKey: "worker-a", sandbox, pollIntervalMs: 60_000 },
+        {
+            check_run_id: "90000000-0000-0000-0000-000000000021",
+            environment_image_digest: `sha256:${"b".repeat(64)}`,
+            answers: { "q-1": "print(1)" },
+            questions: [
+                {
+                    id: "q-1",
+                    points: 10,
+                    test_config: { mode: "io", tests: [{ input: "", expectedOutput: "1", visibility: "public", points: 1 }] },
+                },
+            ],
+        }
+    );
+
+    const finish = calls.find(([name]) => name === "executor_finish_check");
+    assert.equal(finish[1].p_status, "timeout");
+    assert.deepEqual(finish[1].p_result, { reason: "test_time_limit" });
+});
+
+test("lesson-check rejects a question without test configuration without running it", async () => {
+    const calls = [];
+    let sandboxCalls = 0;
+    const supabase = {
+        rpc: async (name, args) => {
+            calls.push([name, args]);
+            if (name === "executor_check_lease_active") return { data: true, error: null };
+            return { data: null, error: null };
+        },
+    };
+    const sandbox = async () => {
+        sandboxCalls += 1;
+        throw new Error("should not run");
+    };
+
+    await runLessonCheck(
+        { supabase, nodeKey: "worker-a", sandbox, pollIntervalMs: 60_000 },
+        {
+            check_run_id: "90000000-0000-0000-0000-000000000022",
+            environment_image_digest: `sha256:${"b".repeat(64)}`,
+            answers: { "q-1": "print(1)" },
+            questions: [{ id: "q-1", points: 10, test_config: null }],
+        }
+    );
+
+    assert.equal(sandboxCalls, 0);
+    const finish = calls.find(([name]) => name === "executor_finish_check");
+    assert.equal(finish[1].p_status, "system_failure");
+    assert.deepEqual(finish[1].p_result, { reason: "invalid_runner_result" });
+});
+
+test("normalized lesson-check results expose only scores and public test facts", () => {
+    const normalized = normalizeCheckQuestionResult({
+        status: "failed",
+        score: 40,
+        public_result: { public_tests: [{ name: "Test 1", passed: false }] },
+    });
+    assert.deepEqual(normalized, { score: 40, public_tests: [{ name: "Test 1", passed: false }] });
+    assert.throws(() =>
+        normalizeCheckQuestionResult({
+            status: "failed",
+            score: 40,
+            public_result: { public_tests: [{ name: "Test 1", passed: false, expectedOutput: "secret" }] },
+        })
+    );
 });

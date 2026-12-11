@@ -1,0 +1,248 @@
+import Link from "next/link";
+import { ArrowLeft, ChevronDown, ClipboardList, Info, NotebookPen } from "lucide-react";
+
+import type { TeacherCourseDetail } from "@zentrix/api-client/types";
+import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { Badge } from "@zentrix/ui/components/badge";
+import { buttonVariants } from "@zentrix/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
+import { cn } from "@zentrix/ui/lib/utils";
+import { CourseEditor } from "@/components/course-editor";
+import { CreateVersionForm, JsonBlock, ReadOnlyQuestions } from "@/components/course-forms";
+import { MarkdownContent } from "@/components/markdown-content";
+import { courseStatusLabel, formatDateTime } from "@/lib/format";
+
+export function TeacherCoursePage({ detail }: { detail: TeacherCourseDetail }) {
+    const versionStatus = courseStatusLabel(detail.version.status);
+    const editable = detail.version.status === "draft";
+    const canCreateVersion = detail.course.status === "published" && detail.version.status === "published";
+    const lessons = [...detail.lessons].sort((left, right) => left.position - right.position);
+    const tasks = [...detail.tasks].sort((left, right) => left.position - right.position);
+
+    return (
+        <div className="flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/portal/courses">
+                <ArrowLeft aria-hidden="true" data-icon="inline-start" />
+                返回我的课程
+            </Link>
+
+            <header className="flex flex-col gap-4 border-b pb-7">
+                <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span className="font-mono">{detail.course.slug}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>第 {detail.version.versionNumber} 版</span>
+                </p>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex min-w-0 flex-col gap-2">
+                        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{detail.course.title}</h1>
+                        <p className="text-sm font-medium">{detail.version.title}</p>
+                        {detail.course.summary ? (
+                            <p className="max-w-3xl text-sm leading-7 whitespace-pre-wrap text-muted-foreground">
+                                {detail.course.summary}
+                            </p>
+                        ) : null}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <Badge variant={versionStatus.tone}>版本{versionStatus.label}</Badge>
+                        {detail.course.status === "withdrawn" ? <Badge variant="destructive">课程已下架</Badge> : null}
+                    </div>
+                </div>
+            </header>
+
+            {!editable && !canCreateVersion ? (
+                <Alert>
+                    <Info aria-hidden="true" />
+                    <AlertTitle>当前版本不可编辑</AlertTitle>
+                    <AlertDescription>
+                        {detail.version.status === "in_review"
+                            ? "版本正在管理员审核中，审核结束后才能继续编辑。"
+                            : "此课程状态下不可编辑。发布后才能从已发布版本创建新版本。"}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+
+            {canCreateVersion ? (
+                <section aria-labelledby="new-version-title" className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-xl font-semibold" id="new-version-title">
+                            创建新版本
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            已发布内容保持在线，新版本从当前已发布版本复制，可继续修订。
+                        </p>
+                    </div>
+                    <div className="max-w-3xl">
+                        <CreateVersionForm courseId={detail.course.id} defaultTitle={`${detail.version.title}（修订）`} />
+                    </div>
+                </section>
+            ) : null}
+
+            {editable ? (
+                <CourseEditor detail={detail} />
+            ) : (
+                <div className="grid gap-10 xl:grid-cols-2">
+                    <section aria-labelledby="readonly-lessons-title" className="min-w-0">
+                        <div className="mb-4 flex items-end justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+                                    <ClipboardList aria-hidden="true" />
+                                </span>
+                                <div className="flex flex-col gap-1">
+                                    <h2 className="text-xl font-semibold" id="readonly-lessons-title">
+                                        章节
+                                    </h2>
+                                    <p className="text-sm text-muted-foreground">只读视图，展开可查看正文与检测。</p>
+                                </div>
+                            </div>
+                            <Badge variant="secondary">{lessons.length} 个</Badge>
+                        </div>
+                        {lessons.length ? (
+                            <ul className="flex flex-col">
+                                {lessons.map((lesson) => (
+                                    <li key={lesson.id}>
+                                        <Collapsible>
+                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
+                                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                                        {String(lesson.position).padStart(2, "0")}
+                                                    </span>
+                                                    <span className="font-medium">{lesson.title}</span>
+                                                    <Badge variant={lesson.required ? "outline" : "secondary"}>
+                                                        {lesson.required ? "必修" : "选修"}
+                                                    </Badge>
+                                                    {lesson.check ? (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {lesson.check.title} · {lesson.check.passingScore}% 通过
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">未配置检测</span>
+                                                    )}
+                                                </span>
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className="shrink-0 text-muted-foreground transition-transform"
+                                                />
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent>
+                                                <div className="flex flex-col gap-5 py-5">
+                                                    <p className="text-xs text-muted-foreground">
+                                                        开放时间：
+                                                        {formatDateTime(lesson.availableFrom) ?? "不限制"}
+                                                    </p>
+                                                    <MarkdownContent source={lesson.contentMarkdown} />
+                                                    <div className="flex flex-col gap-3 border-t pt-5">
+                                                        <h3 className="text-base font-semibold">
+                                                            {lesson.check?.title ?? "章节检测"}
+                                                        </h3>
+                                                        {lesson.check ? (
+                                                            <ReadOnlyQuestions questions={lesson.check.questions} />
+                                                        ) : (
+                                                            <p className="text-sm text-muted-foreground">未配置检测。</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </CollapsibleContent>
+                                        </Collapsible>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>没有章节</EmptyTitle>
+                                    <EmptyDescription>此版本还没有章节内容。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
+                    </section>
+
+                    <section aria-labelledby="readonly-tasks-title" className="min-w-0">
+                        <div className="mb-4 flex items-end justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+                                    <NotebookPen aria-hidden="true" />
+                                </span>
+                                <div className="flex flex-col gap-1">
+                                    <h2 className="text-xl font-semibold" id="readonly-tasks-title">
+                                        实训任务
+                                    </h2>
+                                    <p className="text-sm text-muted-foreground">只读视图，展开可查看测试与评分量规。</p>
+                                </div>
+                            </div>
+                            <Badge variant="secondary">{tasks.length} 个</Badge>
+                        </div>
+                        {tasks.length ? (
+                            <ul className="flex flex-col">
+                                {tasks.map((task) => (
+                                    <li key={task.id}>
+                                        <Collapsible>
+                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
+                                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                                        {String(task.position).padStart(2, "0")}
+                                                    </span>
+                                                    <span className="font-medium">{task.title}</span>
+                                                    <Badge variant={task.required ? "outline" : "secondary"}>
+                                                        {task.required ? "必修" : "选修"}
+                                                    </Badge>
+                                                    <span className="font-mono text-xs text-muted-foreground">
+                                                        {task.environmentKey ?? "未设置环境"}
+                                                    </span>
+                                                </span>
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className="shrink-0 text-muted-foreground transition-transform"
+                                                />
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent>
+                                                <div className="flex flex-col gap-5 py-5">
+                                                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                                                        <div className="flex flex-col gap-1">
+                                                            <dt className="text-muted-foreground">开放时间</dt>
+                                                            <dd>{formatDateTime(task.availableFrom) ?? "不限制"}</dd>
+                                                        </div>
+                                                        <div className="flex flex-col gap-1">
+                                                            <dt className="text-muted-foreground">截止时间</dt>
+                                                            <dd>{formatDateTime(task.dueAt) ?? "不限制"}</dd>
+                                                        </div>
+                                                        <div className="flex flex-col gap-1">
+                                                            <dt className="text-muted-foreground">权重</dt>
+                                                            <dd className="tabular-nums">
+                                                                自动 {task.autoTestWeight}% / 教师 {task.manualWeight}%
+                                                            </dd>
+                                                        </div>
+                                                        <div className="flex flex-col gap-1">
+                                                            <dt className="text-muted-foreground">通过分数</dt>
+                                                            <dd className="tabular-nums">{task.passingScore}%</dd>
+                                                        </div>
+                                                    </dl>
+                                                    {task.instructionsMarkdown ? (
+                                                        <div className="flex flex-col gap-2 border-t pt-5">
+                                                            <h3 className="text-base font-semibold">实训说明</h3>
+                                                            <MarkdownContent source={task.instructionsMarkdown} />
+                                                        </div>
+                                                    ) : null}
+                                                    <JsonBlock title="自动测试配置" value={task.testConfig} />
+                                                    <JsonBlock title="评分量规" value={task.gradingRubric} />
+                                                    <JsonBlock title="Notebook 模板" value={task.notebookTemplate} />
+                                                </div>
+                                            </CollapsibleContent>
+                                        </Collapsible>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>没有实训任务</EmptyTitle>
+                                    <EmptyDescription>此版本还没有 Notebook 实训。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
+                    </section>
+                </div>
+            )}
+        </div>
+    );
+}

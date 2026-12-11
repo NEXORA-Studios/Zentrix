@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@zentrix/api-client";
+import type { MutationState } from "@/app/actions/types";
 import { requireAdmin } from "@/lib/admin-session";
 
-export async function reviewCourseAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function reviewCourseAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {
     const versionId = String(formData.get("versionId") ?? "");
     const action = String(formData.get("action") ?? "");
     const reason = String(formData.get("reason") ?? "").trim();
@@ -22,12 +23,15 @@ export async function reviewCourseAction(_state: { status?: "saved" | "error" },
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/courses");
-    revalidatePath(`/courses/${versionId}`);
+    revalidatePath("/portal/courses");
+    revalidatePath(`/portal/courses/${versionId}`);
     return { status: "saved" as const };
 }
 
-export async function setCourseStatusAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function setCourseStatusAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
     const courseId = String(formData.get("courseId") ?? "");
     const status = String(formData.get("status") ?? "");
     const reason = String(formData.get("reason") ?? "").trim();
@@ -40,12 +44,15 @@ export async function setCourseStatusAction(_state: { status?: "saved" | "error"
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/courses");
-    revalidatePath(`/courses/${courseId}`);
+    revalidatePath("/portal/courses");
+    revalidatePath(`/portal/courses/${courseId}`);
     return { status: "saved" as const };
 }
 
-export async function setOfferingStatusAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function setOfferingStatusAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
     const offeringId = String(formData.get("offeringId") ?? "");
     const status = String(formData.get("status") ?? "disabled");
     const reason = String(formData.get("reason") ?? "").trim();
@@ -58,6 +65,6 @@ export async function setOfferingStatusAction(_state: { status?: "saved" | "erro
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/courses");
+    revalidatePath("/portal/courses");
     return { status: "saved" as const };
 }

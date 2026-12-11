@@ -1,38 +1,64 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError } from "@zentrix/api-client";
+import { ApiClientError, type LessonCheckRunRequestResult, type LessonCheckRunStatus } from "@zentrix/api-client";
 import { requireStudent } from "@/lib/student-session";
 
 export type CheckState = {
-    error?: boolean;
+    error?: "failed" | "unavailable";
     result?: { score: number; passed: boolean };
 };
 
-export async function submitCheckAction(_previousState: CheckState, formData: FormData): Promise<CheckState> {
-    const offeringId = String(formData.get("offeringId") ?? "");
-    const checkId = String(formData.get("checkId") ?? "");
-    const lessonPath = String(formData.get("lessonPath") ?? "");
-    let answers: unknown;
+export type { LessonCheckRunRequestResult, LessonCheckRunStatus };
 
-    try {
-        answers = JSON.parse(String(formData.get("answers") ?? "{}"));
-    } catch {
-        return { error: true };
-    }
-    if (typeof answers !== "object" || answers === null || Array.isArray(answers)) return { error: true };
+function isUnavailable(error: ApiClientError) {
+    return error.status === 0 || error.code === "unavailable" || error.status >= 500;
+}
 
+/** 提交检测：含编程题时必须携带已完成的判分运行 id。 */
+export async function submitCheckAction(
+    offeringId: string,
+    checkId: string,
+    lessonSlug: string,
+    answers: Record<string, string | string[]>,
+    runId: string | null
+): Promise<CheckState> {
     const { api } = await requireStudent();
     try {
-        const result = await api.student.submitLessonCheck({
-            offeringId,
-            checkId,
-            answers: answers as Record<string, string | string[]>,
-        });
-        revalidatePath(`/portal/courses/${offeringId}/lessons/${lessonPath}`);
+        const result = await api.student.submitLessonCheck({ offeringId, checkId, answers, runId });
+        revalidatePath(`/portal/courses/${offeringId}/lessons/${lessonSlug}`);
         return { result };
     } catch (error) {
-        if (error instanceof ApiClientError) return { error: true };
+        if (error instanceof ApiClientError) {
+            return { error: isUnavailable(error) ? "unavailable" : "failed" };
+        }
+        throw error;
+    }
+}
+
+/** 把编程题代码送入隔离执行器判分，返回运行 id 供轮询。 */
+export async function requestCheckRunAction(
+    offeringId: string,
+    checkId: string,
+    answers: Record<string, string>
+): Promise<LessonCheckRunRequestResult> {
+    const { api } = await requireStudent();
+    try {
+        return await api.student.requestLessonCheckRun({ offeringId, checkId, answers });
+    } catch (error) {
+        if (error instanceof ApiClientError) {
+            return { status: isUnavailable(error) ? "unavailable" : "error" };
+        }
+        throw error;
+    }
+}
+
+export async function readCheckRunStatusAction(runId: string): Promise<LessonCheckRunStatus> {
+    const { api } = await requireStudent();
+    try {
+        return await api.student.lessonCheckRunStatus(runId);
+    } catch (error) {
+        if (error instanceof ApiClientError) return { status: "unknown" };
         throw error;
     }
 }

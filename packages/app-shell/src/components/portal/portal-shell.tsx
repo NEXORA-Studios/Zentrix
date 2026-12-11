@@ -27,6 +27,8 @@ import {
 import { PortalUserMenu } from "./portal-user-menu";
 import { ThemeToggle } from "../theme/theme-toggle";
 
+export type PortalDetailLabel = { match: string; label: string };
+
 export type PortalShellProps = {
     children: ReactNode;
     roleLabel: string;
@@ -35,7 +37,14 @@ export type PortalShellProps = {
     logoSrc: string;
     homeHref?: string;
     signOutAction?: () => Promise<void>;
+    /** 子页面（如课时、编辑页）在面包屑最后一项显示的标签，按路径片段匹配。 */
+    detailLabels?: PortalDetailLabel[];
 };
+
+const DEFAULT_DETAIL_LABELS: PortalDetailLabel[] = [
+    { match: "/lessons/", label: "课时学习" },
+    { match: "/tasks/", label: "项目实训" },
+];
 
 export function PortalShell(props: PortalShellProps) {
     return (
@@ -45,7 +54,16 @@ export function PortalShell(props: PortalShellProps) {
     );
 }
 
-function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/portal", signOutAction }: PortalShellProps) {
+function PortalFrame({
+    children,
+    roleLabel,
+    menu,
+    user,
+    logoSrc,
+    homeHref = "/portal",
+    signOutAction,
+    detailLabels = DEFAULT_DETAIL_LABELS,
+}: PortalShellProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { setOpenMobile } = useSidebar();
@@ -57,7 +75,7 @@ function PortalFrame({ children, roleLabel, menu, user, logoSrc, homeHref = "/po
         .sort((left, right) => right.value.length - left.value.length)[0];
     const group = menu.find((item) => item.children?.some((child) => child.value === current?.value));
     const isDetailRoute = Boolean(current && current.value !== pathname);
-    const detailLabel = pathname.includes("/lessons/") ? "课时学习" : pathname.includes("/tasks/") ? "项目实训" : "课程目录";
+    const detailLabel = detailLabels.find((item) => pathname.includes(item.match))?.label ?? "课程目录";
     const crumbs: { label: string; href?: string }[] = [
         { label: roleLabel, href: homeHref },
         ...(group ? [{ label: group.label }] : []),

@@ -38,22 +38,39 @@
   └─ 渲染 HTML（含签名 URL）
 ```
 
-## 测验提交
+## 章节检测（含编程题）
 
 ```text
-浏览器 ──form──▶ submitCheckAction
+浏览器 ──点击提交──▶ requestCheckRunAction(offeringId, checkId, pythonAnswers)
   └─ requireStudent()
-  └─ rpc("submit_lesson_check",{p_check_id, p_offering_id, p_answers})
-     └─ is_active_user + can_run_offering + is_lesson_open
-     ├─ 含 python 题？ → raise 0A000（前端 error）
-     ├─ 评分：客观题比对 correct_answer
-     ├─ insert lesson_check_attempts
-     └─ passed → upsert learning_records.completed_at
-  └─ return {score, passed}
-  └─ revalidatePath(课时页) → RSC 重渲染
+  └─ api → rpc("server_request_lesson_check_run", {student, offering, check, idempotency, answers})
+     └─ 校验 membership / offering active / is_lesson_open
+     ├─ 答案必须与该检测的 python 题完全一致；每题必须有合法 test_config
+     ├─ 环境：private.lesson_check_environment_key(version)（首个实训环境，否则最新 active 环境）
+     ├─ 节点安全门槛 + 共享并发上限 + 每名学生最多 2 个进行中判分
+     └─ insert lesson_check_runs(queued) → runId
+
+浏览器 ──setInterval(1500ms)──▶ readCheckRunStatusAction(runId)
+  └─ select lesson_check_runs（RLS 仅本人）
+  └─ 终态 → {status, questions:[{questionId, score, public_tests}]}
+
+执行器 ──▶ executor_claim_next_check(nodeKey)
+  └─ 租约 25 分钟；node.active_tests +1（与自动测试共享 3 个并发子限额）
+执行器 ──▶ docker run（kind=test，每题一个沙箱）
+  └─ snapshot 只有一个 code 单元；test_config 来自 assessment_questions
+执行器 ──▶ executor_finish_check(nodeKey, runId, status, result)
+  └─ completed: {"questions":{<id>:{score, public_tests}}}；只保留公开用例
+
+浏览器 ──▶ submitCheckAction(offeringId, checkId, lessonSlug, answers, runId)
+  └─ requireStudent()
+  └─ rpc("submit_lesson_check",{p_check_id, p_offering_id, p_answers, p_run_id})
+     ├─ 含 python 题时：run 必须属于本人/本 offering/本 check，且代码与 run 入队时逐字一致
+     ├─ 客观题比对 correct_answer；编程题取 run 的 score，按 points 折算
+     ├─ insert lesson_check_attempts；passed → upsert learning_records.completed_at
+  └─ revalidatePath(课时页)
 ```
 
-> 编程题测验当前不可提交（`0A000`）；前端把 `0A000` 当普通 error。
+> 纯客观题检测仍可只传 3 个参数（`p_run_id` 默认 null）；含编程题但缺少已完成 run 会被 `22023` 拒绝。
 
 ## Notebook 保存（乐观锁）
 

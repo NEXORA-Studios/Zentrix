@@ -55,25 +55,36 @@ if (!Chrome) {
 
 // Profiles and corresponding URLs
 const Instances = [
-    // { Name: "site", Port: 3000 },
-    { Name: "student", Port: 8401 },
-    { Name: "teacher", Port: 8402 },
-    { Name: "admin", Port: 8403 },
+    {
+        Name: "student",
+        Urls: ["http://localhost:8401", "https://student.zentrix.xin"],
+    },
+    {
+        Name: "teacher",
+        Urls: ["http://localhost:8402", "https://teacher.zentrix.xin"],
+    },
+    {
+        Name: "admin",
+        Urls: ["http://localhost:8403", "https://admin.zentrix.xin"],
+    },
 ];
 
 // Create root directory if needed
 fs.mkdirSync(UserDataRoot, { recursive: true });
 
 for (const Instance of Instances) {
-    const { Name, Port } = Instance;
+    const { Name, Urls } = Instance;
     const UserDataDir = path.join(UserDataRoot, Name);
-    const Url = `http://localhost:${Port}`;
 
     fs.mkdirSync(UserDataDir, { recursive: true });
 
-    console.log(`Launching ${Name} -> ${Url}`);
+    console.log(`Launching ${Name}:`);
 
-    const args = [`--user-data-dir=${UserDataDir}`, "--no-first-run", "--no-default-browser-check", "--new-window", Url];
+    for (const Url of Urls) {
+        console.log(`  -> ${Url}`);
+    }
+
+    const args = [`--user-data-dir=${UserDataDir}`, "--no-first-run", "--no-default-browser-check", "--new-window", ...Urls];
 
     const child = spawn(Chrome, args, {
         detached: true,

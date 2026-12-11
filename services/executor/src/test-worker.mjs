@@ -99,6 +99,16 @@ export function normalizeRunResult(value) {
     return { outputs: normalized };
 }
 
+/** Lesson-check 编程题：每个题目的 runner 结果只保留分数与公开用例。 */
+export function normalizeCheckQuestionResult(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Runner check result must be an object");
+    if (value.status !== "passed" && value.status !== "failed") throw new Error("Runner returned an unknown status");
+    const score = Number(value.score);
+    if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error("Runner returned an invalid score");
+    const publicResult = normalizePublicResult(value.public_result);
+    return { score, public_tests: publicResult.public_tests };
+}
+
 export async function runOne(
     {
         supabase,
@@ -336,6 +346,159 @@ async function finishRun(supabase, nodeKey, runId, status, result) {
     return true;
 }
 
+const CHECK_BUDGET_MS = 10 * 60 * 1000;
+const CHECK_QUESTION_TIMEOUT_MS = 120_000;
+const MAX_CHECK_QUESTIONS = 5;
+
+async function finishCheck(supabase, nodeKey, checkRunId, status, result) {
+    const { error } = await supabase.rpc("executor_finish_check", {
+        p_node_key: nodeKey,
+        p_check_run_id: checkRunId,
+        p_status: status,
+        p_result: result,
+    });
+    if (error?.code === "55000") return false;
+    if (error) throw new Error(`Could not persist check result: ${error.message}`);
+    return true;
+}
+
+/**
+ * 一次 fail-closed 的判分运行：逐个编程题在 test 沙箱中执行，
+ * 只保留每题分数与公开用例。任一沙箱平台故障都会让整次运行失败，
+ * 学员可重试；超时/资源限制则按零分结案。
+ */
+export async function runLessonCheck(
+    {
+        supabase,
+        nodeKey,
+        signal,
+        heartbeat = async () => {},
+        heartbeatIntervalMs = 30_000,
+        sandbox = runSandbox,
+        pollIntervalMs = 1000,
+        budgetMs = CHECK_BUDGET_MS,
+    },
+    job
+) {
+    const imageDigest = job.environment_image_digest;
+    const checkRunId = job.check_run_id;
+    const questions = Array.isArray(job.questions) ? job.questions : [];
+    const answers = job.answers && typeof job.answers === "object" ? job.answers : {};
+
+    if (!imageDigest) {
+        await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "verified_image_unavailable" });
+        return;
+    }
+    if (questions.length < 1 || questions.length > MAX_CHECK_QUESTIONS) {
+        await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "invalid_runner_result" });
+        return;
+    }
+    if (signal?.aborted) {
+        await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "worker_shutdown" });
+        return;
+    }
+
+    const controller = new AbortController();
+    const onShutdown = () => controller.abort();
+    signal?.addEventListener("abort", onShutdown, { once: true });
+    let leaseRevoked = false;
+    let leaseTimer;
+    let heartbeatTimer;
+    let sendingHeartbeat = false;
+    const checkLease = async () => {
+        if (leaseRevoked) return;
+        try {
+            const { data, error } = await supabase.rpc("executor_check_lease_active", {
+                p_node_key: nodeKey,
+                p_check_run_id: checkRunId,
+            });
+            if (error || data !== true) {
+                leaseRevoked = true;
+                controller.abort();
+            }
+        } catch {
+            leaseRevoked = true;
+            controller.abort();
+        }
+    };
+
+    const startedAt = Date.now();
+    const results = {};
+    try {
+        await checkLease();
+        if (leaseRevoked) return;
+        leaseTimer = setInterval(() => {
+            void checkLease();
+        }, pollIntervalMs);
+        heartbeatTimer = setInterval(async () => {
+            if (sendingHeartbeat || leaseRevoked) return;
+            sendingHeartbeat = true;
+            try {
+                await heartbeat();
+            } catch {
+                leaseRevoked = true;
+                controller.abort();
+            } finally {
+                sendingHeartbeat = false;
+            }
+        }, heartbeatIntervalMs);
+
+        for (const question of questions) {
+            if (leaseRevoked) return;
+            if (signal?.aborted) {
+                await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "worker_shutdown" });
+                return;
+            }
+            const questionId = typeof question.id === "string" ? question.id : "";
+            const code = typeof answers[questionId] === "string" ? answers[questionId] : "";
+            const testConfig = question.test_config;
+            if (!questionId || !testConfig || typeof testConfig !== "object" || Buffer.byteLength(code) > 1024 * 1024) {
+                await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "invalid_runner_result" });
+                return;
+            }
+            const remaining = budgetMs - (Date.now() - startedAt);
+            if (remaining <= 0) {
+                await finishCheck(supabase, nodeKey, checkRunId, "timeout", { reason: "test_time_limit" });
+                return;
+            }
+            const result = await sandbox({
+                imageDigest,
+                kind: "test",
+                input: JSON.stringify({
+                    kind: "test",
+                    snapshot: { cells: [{ cell_type: "code", metadata: {}, source: code }] },
+                    test_config: testConfig,
+                }),
+                timeoutMs: Math.min(CHECK_QUESTION_TIMEOUT_MS, remaining),
+                signal: controller.signal,
+            });
+            if (leaseRevoked) return;
+
+            const outcome = classifySandboxResult(result);
+            if (outcome) {
+                await finishCheck(supabase, nodeKey, checkRunId, outcome.status, outcome.publicResult);
+                return;
+            }
+            try {
+                results[questionId] = normalizeCheckQuestionResult(JSON.parse(result.stdout));
+            } catch {
+                await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "invalid_runner_result" });
+                return;
+            }
+        }
+
+        await finishCheck(supabase, nodeKey, checkRunId, "completed", { questions: results });
+    } catch {
+        if (!leaseRevoked) {
+            await finishCheck(supabase, nodeKey, checkRunId, "system_failure", { reason: "sandbox_start_failed" });
+        }
+    } finally {
+        if (leaseTimer) clearInterval(leaseTimer);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        signal?.removeEventListener("abort", onShutdown);
+    }
+}
+
 export async function runWorker({
     config,
     preflight = runPreflight,
@@ -411,6 +574,20 @@ export async function runWorker({
             const job = Array.isArray(data) ? data[0] : data;
             if (job) {
                 dispatch(runOne(context, job));
+                continue;
+            }
+
+            const checkClaim = await supabase.rpc("executor_claim_next_check", { p_node_key: workerConfig.nodeKey });
+            if (checkClaim.error) {
+                if (checkClaim.error.code === "55000") {
+                    await pause(5_000);
+                    continue;
+                }
+                throw new Error(`Could not claim check work: ${checkClaim.error.message}`);
+            }
+            const check = Array.isArray(checkClaim.data) ? checkClaim.data[0] : checkClaim.data;
+            if (check) {
+                dispatch(runLessonCheck(context, check));
                 continue;
             }
 

@@ -2,9 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@zentrix/api-client";
+import type { MutationState } from "@/app/actions/types";
 import { requireAdmin } from "@/lib/admin-session";
 
-export async function saveEnvironmentAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function saveEnvironmentAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
     const environmentKey = String(formData.get("environmentKey") ?? "").trim();
     const displayName = String(formData.get("displayName") ?? "").trim();
     const category = String(formData.get("category") ?? "");
@@ -29,11 +33,40 @@ export async function saveEnvironmentAction(_state: { status?: "saved" | "error"
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/runtime");
+    revalidatePath("/portal/runtime");
     return { status: "saved" as const };
 }
 
-export async function updateRuntimeSettingAction(_state: { status?: "saved" | "error" }, formData: FormData) {
+export async function setEnvironmentStatusAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
+    const environmentKey = String(formData.get("environmentKey") ?? "").trim();
+    const status = String(formData.get("status") ?? "");
+    const reason = String(formData.get("reason") ?? "").trim();
+    if (!environmentKey || !["active", "unverified", "retired"].includes(status) || !reason) {
+        return { status: "error" as const };
+    }
+
+    const { api } = await requireAdmin();
+    try {
+        await api.admin.setEnvironmentStatus(environmentKey, {
+            status: status as "active" | "unverified" | "retired",
+            reason,
+        });
+    } catch (error) {
+        if (error instanceof ApiClientError) return { status: "error" as const };
+        throw error;
+    }
+    revalidatePath("/portal/runtime");
+    revalidatePath("/portal/settings");
+    return { status: "saved" as const };
+}
+
+export async function updateRuntimeSettingAction(
+    _state: { status?: "saved" | "error" },
+    formData: FormData
+): Promise<MutationState> {
     const key = String(formData.get("settingKey") ?? "").trim();
     const reason = String(formData.get("reason") ?? "").trim();
     let value: unknown;
@@ -51,6 +84,6 @@ export async function updateRuntimeSettingAction(_state: { status?: "saved" | "e
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/runtime");
+    revalidatePath("/portal/runtime");
     return { status: "saved" as const };
 }
