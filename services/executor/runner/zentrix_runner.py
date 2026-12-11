@@ -34,6 +34,8 @@ import tempfile
 import time
 import traceback
 
+from zentrix_hidden_pytest import HarnessError, evaluate_pytest_isolated, prepare_test_source
+
 MAX_TESTS = 100
 MAX_OUTPUT_BYTES = 64 * 1024
 TOTAL_BUDGET_SECONDS = 240.0
@@ -156,7 +158,7 @@ def evaluate_pytest(code: str, tests: list[dict]) -> list[bool]:
                 continue
             path = os.path.join(tests_dir, f"test_case_{index + 1}.py")
             with open(path, "w", encoding="utf-8") as handle:
-                handle.write(test_code)
+                handle.write("from solution import *\n\n" + prepare_test_source(test_code))
             returncode, _, _, timed_out = run_child(
                 [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", path],
                 cwd=workdir,
@@ -189,7 +191,12 @@ def handle_test(payload: dict) -> dict:
         points.append(float(value))
 
     code = notebook_code(snapshot)
-    outcomes = evaluate_io(code, tests) if mode == "io" else evaluate_pytest(code, tests)
+    if mode == "io":
+        outcomes = evaluate_io(code, tests)
+    elif any(test.get("visibility") == "hidden" for test in tests):
+        outcomes = evaluate_pytest_isolated(code, tests)
+    else:
+        outcomes = evaluate_pytest(code, tests)
 
     earned = sum(point for point, ok in zip(points, outcomes) if ok)
     total = sum(points)
@@ -250,8 +257,14 @@ def main() -> int:
         json.dump(fail("invalid job payload"), sys.stdout)
         return 1
 
+    hard_failure = False
     try:
         result = handle_test(payload) if kind == "test" else handle_run(payload)
+    except HarnessError as exc:
+        detail = re.sub(r"\s+", " ", f"{type(exc).__name__}: {exc}")[:200]
+        result = fail(detail) if kind == "test" else {"status": "failed", "outputs": []}
+        hard_failure = True
+        traceback.print_exc(file=sys.stderr)
     except Exception as exc:  # never surface a traceback to the caller
         detail = re.sub(r"\s+", " ", f"{type(exc).__name__}: {exc}")[:200]
         if kind == "test":
@@ -261,7 +274,9 @@ def main() -> int:
         traceback.print_exc(file=sys.stderr)
 
     json.dump(result, sys.stdout, ensure_ascii=False, separators=(",", ":"))
-    return 0 if kind == "test" else (0 if result.get("status") == "ok" else 1)
+    if kind == "test":
+        return 1 if hard_failure else 0
+    return 0 if result.get("status") == "ok" else 1
 
 
 if __name__ == "__main__":

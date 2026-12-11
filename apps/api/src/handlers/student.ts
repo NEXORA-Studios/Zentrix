@@ -497,13 +497,18 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
     if (!contentRow) throw errors.unavailable("Lesson content is not available");
 
     const check = checkData as { id: string; title: string; passing_score: number } | null;
-    const { data: questionData } = check
-        ? await supabase
+    // test_config carries hidden assertions and is not granted to authenticated.
+    // Read it with the service client only to decide whether the runner can grade
+    // this check; the DTO below never includes it.
+    const { data: questionData, error: questionError } = check
+        ? await ctx.principal
+              .admin()
               .from("assessment_questions")
               .select("id, kind, prompt_markdown, options, points, position, test_config")
               .eq("check_id", check.id)
               .order("position")
-        : { data: [] };
+        : { data: [], error: null };
+    if (questionError) throw mapDbError(questionError);
     const questions = asRows<{
         id: string;
         kind: string;

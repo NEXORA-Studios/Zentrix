@@ -14,6 +14,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN pip install --no-cache-dir pytest==8.3.4
 
 COPY zentrix_runner.py /usr/local/bin/zentrix-runner
+COPY zentrix_hidden_pytest.py /usr/local/bin/zentrix_hidden_pytest.py
 RUN chmod 0555 /usr/local/bin/zentrix-runner
 
 USER 65532:65532
