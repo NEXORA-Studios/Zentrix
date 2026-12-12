@@ -145,7 +145,8 @@ export type NotebookPersistResult =
     | { status: "saved"; revision: number; document: NotebookDocument; environmentKey: string }
     | { status: "conflict" | "unavailable" | "invalid" | "failed" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Demo fixtures use non-RFC version/variant nibbles; the database uuid type is the authority.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** 保存草稿：revision 乐观锁 + 按模板净化。全部使用用户身份客户端（RLS）。 */
 export async function persistNotebook({

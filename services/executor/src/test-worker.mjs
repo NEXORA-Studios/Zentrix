@@ -8,6 +8,17 @@ const maxPublicOutputBytes = 64 * 1024;
 const maxRunOutputChars = 30000;
 const maxRunCells = 100;
 
+/** The node can boot before DNS/Supabase is reachable; those failures must not stop the worker. */
+export function isTransientNetworkError(error) {
+    const message =
+        error instanceof Error
+            ? `${error.name}: ${error.message}`
+            : typeof error === "string"
+              ? error
+              : `${error?.message ?? error}`;
+    return /fetch failed|network|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|UND_ERR/i.test(message);
+}
+
 function readConfig() {
     const url = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -531,7 +542,22 @@ export async function runWorker({
         if (error) throw new Error(`Could not update executor heartbeat: ${error.message}`);
         lastHeartbeatAt = Date.now();
     };
-    await sendHeartbeat();
+    const heartbeatWithRetry = async () => {
+        for (;;) {
+            try {
+                await sendHeartbeat();
+                return;
+            } catch (error) {
+                if (!isTransientNetworkError(error) || signal?.aborted) throw error;
+                process.stderr.write(
+                    `Executor heartbeat failed transiently, retrying: ${error instanceof Error ? error.message : String(error)}\n`
+                );
+                await pause(5_000);
+                if (signal?.aborted) return;
+            }
+        }
+    };
+    await heartbeatWithRetry();
 
     const slots = Math.max(1, Math.min(8, Math.trunc(concurrency) || 1));
     const inFlight = new Set();
@@ -539,7 +565,7 @@ export async function runWorker({
         supabase,
         nodeKey: workerConfig.nodeKey,
         signal,
-        heartbeat: sendHeartbeat,
+        heartbeat: heartbeatWithRetry,
         ...(sandbox ? { sandbox } : {}),
     };
     const dispatch = (promise) => {
@@ -556,7 +582,7 @@ export async function runWorker({
 
     try {
         while (!signal?.aborted) {
-            if (Date.now() - lastHeartbeatAt >= 30_000) await sendHeartbeat();
+            if (Date.now() - lastHeartbeatAt >= 30_000) await heartbeatWithRetry();
 
             if (inFlight.size >= slots) {
                 await Promise.race(inFlight);
@@ -565,7 +591,7 @@ export async function runWorker({
 
             const { data, error } = await supabase.rpc("executor_claim_next_test", { p_node_key: workerConfig.nodeKey });
             if (error) {
-                if (error.code === "55000") {
+                if (error.code === "55000" || isTransientNetworkError(error)) {
                     await pause(5_000);
                     continue;
                 }
@@ -579,7 +605,7 @@ export async function runWorker({
 
             const checkClaim = await supabase.rpc("executor_claim_next_check", { p_node_key: workerConfig.nodeKey });
             if (checkClaim.error) {
-                if (checkClaim.error.code === "55000") {
+                if (checkClaim.error.code === "55000" || isTransientNetworkError(checkClaim.error)) {
                     await pause(5_000);
                     continue;
                 }
@@ -593,7 +619,7 @@ export async function runWorker({
 
             const runClaim = await supabase.rpc("executor_claim_next_run", { p_node_key: workerConfig.nodeKey });
             if (runClaim.error) {
-                if (runClaim.error.code === "55000") {
+                if (runClaim.error.code === "55000" || isTransientNetworkError(runClaim.error)) {
                     await pause(5_000);
                     continue;
                 }
