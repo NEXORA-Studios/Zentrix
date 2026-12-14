@@ -3,7 +3,8 @@
 import { useActionState, useId, useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCheck } from "lucide-react";
 
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
@@ -90,10 +91,10 @@ export function GradeSubmissionForm({
 
     if (criteria.length === 0) {
         return (
-            <Alert variant="destructive" role="alert">
+            <ToastAlert variant="destructive" role="alert">
                 <AlertTriangle aria-hidden="true" />
                 <AlertDescription>此实训的评分量规暂不可用，无法提交评分。请先修复任务的评分量规配置。</AlertDescription>
-            </Alert>
+            </ToastAlert>
         );
     }
 
@@ -215,16 +216,16 @@ export function GradeSubmissionForm({
                 </Field>
 
                 {state.status === "error" ? (
-                    <Alert role="alert" variant="destructive">
+                    <ToastAlert role="alert" variant="destructive">
                         <AlertTriangle aria-hidden="true" />
                         <AlertDescription>
                             评分未保存，请检查分数和说明：各维度得分不得超过满分，退回修改需填写原因。
                         </AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : state.status === "saved" ? (
-                    <Alert role="status">
+                    <ToastAlert role="status">
                         <AlertDescription>评分已记录。</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
 
                 <Button className="min-h-11 w-fit" disabled={pending || !complete} type="submit">

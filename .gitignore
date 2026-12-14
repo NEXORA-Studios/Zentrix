@@ -50,3 +50,6 @@ next-env.d.ts
 .pi/
 .unipi/
 PLAN.md
+
+# python
+**/__pycache__/

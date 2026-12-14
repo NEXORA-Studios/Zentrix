@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, BookOpenText, CircleAlert, FilePlus2, PenLine } from "lucide-react";
 
 import type { TeacherCourseSummary } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
@@ -46,18 +47,18 @@ export function TeacherCourses({
             </header>
 
             {error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <CircleAlert aria-hidden="true" />
                     <AlertTitle>课程数据暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {notice ? (
-                <Alert>
+                <ToastAlert>
                     <CircleAlert aria-hidden="true" />
                     <AlertDescription>{notice}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {courses.length ? (

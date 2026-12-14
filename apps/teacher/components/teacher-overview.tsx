@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, CircleAlert, ClipboardCheck, GraduationCap, LayoutDashboard, ServerCrash, UsersRound } from "lucide-react";
 
 import type { TeacherOverview } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Card, CardContent } from "@zentrix/ui/components/card";
@@ -63,19 +64,15 @@ export function TeacherOverview({
             </header>
 
             {error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <CircleAlert aria-hidden="true" />
                     <AlertTitle>教学数据暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {overview && classes.length === 0 ? (
-                <Alert>
-                    <GraduationCap aria-hidden="true" />
-                    <AlertTitle>还没有授课班级</AlertTitle>
-                    <AlertDescription>管理员完成班级与教师分配后，班级与学员进度会显示在这里。</AlertDescription>
-                </Alert>
+                <EmptySection title="还没有授课班级" description="管理员完成班级与教师分配后，班级与学员进度会显示在这里。" />
             ) : null}
 
             {metrics ? (

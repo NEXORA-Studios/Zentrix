@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { ApiClientError } from "@zentrix/api-client";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { ModeratorVersion } from "@/components/moderator-version";
 import { requireAdmin } from "@/lib/admin-session";
 
@@ -16,10 +17,10 @@ export default async function ModeratorVersionPage({ params }: { params: Promise
         if (cause instanceof ApiClientError && (cause.status === 404 || cause.code === "not_found")) notFound();
         return (
             <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTitle>课程版本暂时无法读取</AlertTitle>
                     <AlertDescription>版本内容读取失败，请稍后刷新重试。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             </div>
         );
     }

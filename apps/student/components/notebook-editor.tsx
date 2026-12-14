@@ -9,10 +9,11 @@ import type {
     NotebookCell,
     RunOutput,
     RunStatus as ApiRunStatus,
-    SaveNotebookResult,
     SubmitNotebookResult,
 } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { toast } from "@zentrix/ui/components/toast";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
@@ -86,9 +87,26 @@ export function NotebookEditor({
     const [document, setDocument] = useState(initialDocument);
     const [revision, setRevision] = useState(initialRevision);
     const [saveState, setSaveState] = useState<SaveState>("saved");
-    const [submitState, submitAction, submitting] = useActionState<SubmitNotebookResult, FormData>(
+    const [, submitAction, submitting] = useActionState<SubmitNotebookResult, FormData>(
         async (previous, data) => {
-            const result = await submitNotebookAction(previous, data);
+            const submission = submitNotebookAction(previous, data).then((result) => {
+                if (result.status === "error" || result.status === "unavailable") throw new Error(result.status);
+                return result;
+            });
+            toast.promise(submission, {
+                loading: "正在提交并启动自动判分…",
+                success: (result) => (result.status === "queued" ? "提交已进入自动测试队列。" : "此实训已有提交正在测试。"),
+                error: (error) =>
+                    error instanceof Error && error.message === "unavailable"
+                        ? "当前暂时无法提交实训，请稍后重试。"
+                        : "提交未完成，请检查截止时间并重试。",
+            });
+            let result: SubmitNotebookResult;
+            try {
+                result = await submission;
+            } catch (error) {
+                result = { status: error instanceof Error && error.message === "unavailable" ? "unavailable" : "error" };
+            }
             const workspace = await reloadNotebookAction(offeringId, taskSlug);
             if (
                 workspace &&
@@ -104,7 +122,6 @@ export function NotebookEditor({
         },
         { status: "error" }
     );
-    const [submitAttempted, setSubmitAttempted] = useState(false);
     const [runState, setRunState] = useState<RunState>("idle");
     const [runOutputs, setRunOutputs] = useState<RunOutput[]>([]);
     const [runReason, setRunReason] = useState<string>();
@@ -117,41 +134,68 @@ export function NotebookEditor({
     const savingRef = useRef(false);
     documentRef.current = document;
 
-    const save = useCallback(async () => {
-        if (savingRef.current) return false;
-        const snapshot = documentRef.current;
-        const serialized = JSON.stringify(snapshot);
-        if (serialized === savedRef.current) {
-            setSaveState("saved");
-            return true;
-        }
-
-        savingRef.current = true;
-        setSaveState("saving");
-        let savedSnapshot = false;
-        try {
-            const result: SaveNotebookResult = await saveNotebookAction(offeringId, taskId, snapshot, revisionRef.current);
-            if (result.status === "saved") {
-                revisionRef.current = result.revision;
-                savedRef.current = serialized;
-                setRevision(result.revision);
-                setSaveState(JSON.stringify(documentRef.current) === serialized ? "saved" : "dirty");
-                savedSnapshot = true;
+    const save = useCallback(
+        async (notify = false) => {
+            if (savingRef.current) return false;
+            const snapshot = documentRef.current;
+            const serialized = JSON.stringify(snapshot);
+            if (serialized === savedRef.current) {
+                setSaveState("saved");
                 return true;
             }
-            setSaveState(result.status === "conflict" ? "conflict" : "failed");
-            return false;
-        } catch {
-            setSaveState("failed");
-            return false;
-        } finally {
-            savingRef.current = false;
-            if (savedSnapshot && JSON.stringify(documentRef.current) !== savedRef.current) {
-                setSaveState("dirty");
-                queueMicrotask(() => void saveRef.current());
+
+            savingRef.current = true;
+            setSaveState("saving");
+            let savedSnapshot = false;
+            try {
+                const resultPromise = saveNotebookAction(offeringId, taskId, snapshot, revisionRef.current).then((result) => {
+                    if (result.status !== "saved") throw new Error(result.status);
+                    return result;
+                });
+                if (notify) {
+                    toast.promise(resultPromise, {
+                        loading: "正在保存草稿…",
+                        success: "草稿已保存",
+                        error: (error) =>
+                            error instanceof Error && error.message === "conflict"
+                                ? "草稿在其他标签页中发生变化，请重新载入已保存版本。"
+                                : "草稿保存失败，请检查网络后重试。",
+                    });
+                }
+                const result = await resultPromise;
+                if (result.status === "saved") {
+                    revisionRef.current = result.revision;
+                    savedRef.current = serialized;
+                    setRevision(result.revision);
+                    setSaveState(JSON.stringify(documentRef.current) === serialized ? "saved" : "dirty");
+                    savedSnapshot = true;
+                    return true;
+                }
+                setSaveState(result.status === "conflict" ? "conflict" : "failed");
+                return false;
+            } catch (error) {
+                const conflict = error instanceof Error && error.message === "conflict";
+                setSaveState(conflict ? "conflict" : "failed");
+                if (!notify) {
+                    toast.add({
+                        id: "notebook-save",
+                        title: conflict
+                            ? "草稿在其他标签页中发生变化，请重新载入已保存版本。"
+                            : "草稿保存失败，请检查网络后重试。",
+                        type: "error",
+                    });
+                }
+                return false;
+            } finally {
+                savingRef.current = false;
+                if (savedSnapshot && JSON.stringify(documentRef.current) !== savedRef.current) {
+                    setSaveState("dirty");
+                    queueMicrotask(() => void saveRef.current());
+                }
             }
-        }
-    }, [offeringId, taskId]);
+        },
+        [offeringId, taskId]
+    );
     saveRef.current = save;
 
     const serialized = JSON.stringify(document);
@@ -359,7 +403,7 @@ export function NotebookEditor({
                     <Button
                         className="min-h-11"
                         disabled={saveState === "saving" || saveState === "conflict" || startingRun || submitting}
-                        onClick={() => void save()}
+                        onClick={() => void save(true)}
                         type="button"
                         variant="outline">
                         <Save aria-hidden="true" data-icon="inline-start" />
@@ -380,7 +424,7 @@ export function NotebookEditor({
                         <Play aria-hidden="true" data-icon="inline-start" />
                         {startingRun ? "正在启动…" : "运行代码"}
                     </Button>
-                    <form action={submitAction} onSubmit={() => setSubmitAttempted(true)}>
+                    <form action={submitAction}>
                         <input name="offeringId" type="hidden" value={offeringId} />
                         <input name="taskId" type="hidden" value={taskId} />
                         <input name="taskSlug" type="hidden" value={taskSlug} />
@@ -409,50 +453,22 @@ export function NotebookEditor({
             </div>
 
             {!executionAvailable ? (
-                <Alert>
+                <ToastAlert id="notebook-execution">
                     <AlertDescription>执行服务尚未通过安全验证，目前不能运行或提交。草稿仍会保存在平台。</AlertDescription>
-                </Alert>
-            ) : null}
-            {saveState === "conflict" ? (
-                <Alert role="alert" variant="destructive">
-                    <AlertDescription>草稿在其他标签页中发生变化。请复制你的修改并重新载入已保存版本。</AlertDescription>
-                </Alert>
-            ) : null}
-            {saveState === "failed" ? (
-                <Alert role="alert" variant="destructive">
-                    <AlertDescription>草稿保存失败，请检查网络后重试。</AlertDescription>
-                </Alert>
-            ) : null}
-            {submitState.status === "queued" ? (
-                <Alert role="status">
-                    <AlertDescription>提交已进入自动测试队列。</AlertDescription>
-                </Alert>
-            ) : null}
-            {submitState.status === "pending" ? (
-                <Alert role="status">
-                    <AlertDescription>此实训已有提交正在测试。</AlertDescription>
-                </Alert>
-            ) : null}
-            {submitAttempted && submitState.status === "unavailable" ? (
-                <Alert role="status">
-                    <AlertDescription>当前暂时无法提交实训，请稍后重试。</AlertDescription>
-                </Alert>
-            ) : null}
-            {submitAttempted && submitState.status === "error" ? (
-                <Alert role="alert" variant="destructive">
-                    <AlertDescription>提交未完成，请确认截止时间并重试。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
             {runState !== "idle" ? (
-                <Alert
+                <ToastAlert
+                    id="notebook-run"
                     role="status"
                     aria-live="polite"
+                    type="info"
                     variant={runState === "system_failure" || runState === "failed" ? "destructive" : "default"}>
                     <AlertDescription>
                         {runLabel(runState)}
                         {runReason ? `：${runReason}` : ""}
                     </AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
             {runOutputs.length ? (
                 <div className="flex flex-col gap-3" aria-label="运行结果">

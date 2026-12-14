@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Info } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { AuthPasswordInput } from "./auth-password-input";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Button } from "@zentrix/ui/components/button";
@@ -20,7 +21,6 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
     const [mismatch, setMismatch] = useState(false);
     const [message, setMessage] = useState<string>();
     const [pending, setPending] = useState(false);
-    const noticeRef = useRef<HTMLDivElement>(null);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -34,7 +34,6 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
         if (!action) {
             // UI-only: never send or persist credentials without an injected action.
             setMessage("你的信息未提交，也未创建账号。请联系管理员开通。");
-            noticeRef.current?.focus();
             return;
         }
         setPending(true);
@@ -45,7 +44,6 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
             setMessage("注册暂时无法完成，请稍后重试。");
         } finally {
             setPending(false);
-            noticeRef.current?.focus();
         }
     }
 
@@ -109,11 +107,11 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
                     </Field>
                 </FieldGroup>
                 <FieldDescription id="password-hint">密码长度为 8–256 位。</FieldDescription>
-                <Alert ref={noticeRef} tabIndex={-1} role="status">
+                <ToastAlert role="status">
                     <Info aria-hidden="true" />
                     <AlertTitle>{message ? "注册提示" : action ? "账号注册" : "暂未开放自主注册"}</AlertTitle>
                     <AlertDescription>{message ?? notice}</AlertDescription>
-                </Alert>
+                </ToastAlert>
                 <Field>
                     <Button className="min-h-11" disabled={pending} type="submit">
                         {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}

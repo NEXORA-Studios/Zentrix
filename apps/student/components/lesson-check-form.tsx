@@ -8,7 +8,9 @@ import type {
     LessonCheckRunStatus,
     StudentLessonDetail,
 } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { toast } from "@zentrix/ui/components/toast";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
 import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
@@ -95,6 +97,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
         if (pending) return;
         if (!executionReady) {
             setState({ error: "unavailable" });
+            toast.add({ id: "lesson-check-submit", title: errorCopy.unavailable, type: "warning" });
             return;
         }
 
@@ -104,40 +107,40 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
         let runId: string | null = null;
 
         try {
-            if (needsExecution) {
-                const codeAnswers: Record<string, string> = {};
-                for (const question of programming) {
-                    codeAnswers[question.id] = String(answers[question.id] ?? "");
-                }
-                setPhase("queued");
-                const request = await requestCheckRunAction(offeringId, check.id, codeAnswers);
-                if (request.status === "unavailable") {
-                    setState({ error: "unavailable" });
-                    return;
-                }
-                if (request.status !== "queued") {
-                    setState({ error: "failed" });
-                    return;
-                }
-                runId = request.runId;
+            const operation = (async () => {
+                if (needsExecution) {
+                    const codeAnswers: Record<string, string> = {};
+                    for (const question of programming) {
+                        codeAnswers[question.id] = String(answers[question.id] ?? "");
+                    }
+                    setPhase("queued");
+                    const request = await requestCheckRunAction(offeringId, check.id, codeAnswers);
+                    if (request.status === "unavailable") throw new Error("unavailable");
+                    if (request.status !== "queued") throw new Error("failed");
+                    runId = request.runId;
 
-                const terminal = await pollRun(request.runId);
-                if (!terminal) {
-                    setState({ error: "unavailable" });
-                    return;
+                    const terminal = await pollRun(request.runId);
+                    if (!terminal) throw new Error("unavailable");
+                    if (terminal.status === "unknown" || terminal.status === "system_failure") throw new Error("unavailable");
+                    setRun(terminal);
+                    setPhase("grading");
                 }
-                if (terminal.status === "unknown" || terminal.status === "system_failure") {
-                    setState({ error: "unavailable" });
-                    return;
-                }
-                setRun(terminal);
-                setPhase("grading");
-            }
 
-            const result = await submitCheckAction(offeringId, check.id, lessonSlug, answers, runId);
+                const result = await submitCheckAction(offeringId, check.id, lessonSlug, answers, runId);
+                if (result.error) throw new Error(result.error);
+                if (!result.result) throw new Error("failed");
+                return result;
+            })();
+            toast.promise(operation, {
+                loading: needsExecution ? "正在排队并运行编程题…" : "正在提交章节检测…",
+                success: (value) => `章节检测完成 · ${value.result?.score ?? 0}%`,
+                error: (error) =>
+                    error instanceof Error && error.message === "unavailable" ? errorCopy.unavailable : errorCopy.failed,
+            });
+            const result = await operation;
             setState(result);
-        } catch {
-            setState({ error: "failed" });
+        } catch (error) {
+            setState({ error: error instanceof Error && error.message === "unavailable" ? "unavailable" : "failed" });
         } finally {
             setPending(false);
             setPhase("idle");
@@ -234,38 +237,28 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
                 </FieldSet>
 
                 {!executionReady ? (
-                    <Alert>
+                    <ToastAlert type="warning">
                         <AlertDescription>
                             本章节检测包含编程题，需要在隔离执行器上判分。当前执行服务未就绪（环境未启用、节点未通过安全校验，或题目使用了暂未开放的隐藏用例），暂时无法提交。
                         </AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
 
                 {run && (run.status === "timeout" || run.status === "resource_limit") ? (
-                    <Alert>
+                    <ToastAlert type="warning">
                         <AlertDescription>
                             编程题判分未全部完成（{run.status === "timeout" ? "超出时间限制" : "超出资源限制"}），相关题目按 0
                             分计入。
                         </AlertDescription>
-                    </Alert>
-                ) : null}
-
-                {state.error ? (
-                    <Alert role="alert" variant="destructive">
-                        <AlertDescription>{errorCopy[state.error]}</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
 
                 {state.result ? (
                     <div className="flex flex-col gap-3">
-                        <Alert aria-live="polite" role="status">
-                            <AlertDescription>
-                                <span className="font-semibold">本次得分：{state.result.score}%</span>
-                                <span className="ms-2">
-                                    {state.result.passed ? "检测通过" : "未通过，可以修改答案后重试。"}
-                                </span>
-                            </AlertDescription>
-                        </Alert>
+                        <p role="status" className="text-sm font-semibold">
+                            本次得分：{state.result.score}% ·{" "}
+                            {state.result.passed ? "检测通过" : "未通过，可以修改答案后重试。"}
+                        </p>
                         {questionResults.length ? (
                             <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                                 {questionResults.map((result) => {

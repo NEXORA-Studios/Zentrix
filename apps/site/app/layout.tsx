@@ -1,3 +1,4 @@
+import { Toaster } from "@zentrix/ui/components/toast";
 import { ThemeProvider } from "@zentrix/app-shell/theme-provider";
 import type { Metadata } from "next";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <SiteHeader />
                     <main id="main">{children}</main>
                     <SiteFooter />
+                    <Toaster />
                 </ThemeProvider>
             </body>
         </html>

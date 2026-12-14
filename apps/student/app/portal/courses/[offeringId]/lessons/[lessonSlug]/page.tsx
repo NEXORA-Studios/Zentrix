@@ -4,7 +4,8 @@ import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 
 import type { StudentLessonDetail } from "@zentrix/api-client/types";
 import { ApiClientError } from "@zentrix/api-client";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import {
     Attachment,
     AttachmentContent,
@@ -84,10 +85,10 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
             <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTitle>课程内容暂时无法读取</AlertTitle>
                     <AlertDescription>课程内容读取失败，请稍后刷新重试。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             </div>
         );
     }
@@ -130,9 +131,9 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                 </div>
             </header>
 
-            <Alert className="md:hidden">
-                <AlertDescription>完整图文学习、章节检测和 Notebook 操作请使用电脑继续。</AlertDescription>
-            </Alert>
+            <p className="rounded-lg border p-3 text-sm text-muted-foreground md:hidden">
+                完整图文学习、章节检测和 Notebook 操作请使用电脑继续。
+            </p>
 
             <article aria-labelledby="lesson-content-title" className="hidden max-w-4xl md:block">
                 <h2 className="sr-only" id="lesson-content-title">

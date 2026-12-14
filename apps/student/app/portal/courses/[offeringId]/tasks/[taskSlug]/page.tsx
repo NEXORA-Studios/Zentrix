@@ -4,7 +4,8 @@ import { ArrowLeft, Clock3, LockKeyhole } from "lucide-react";
 
 import type { StudentTaskDetail } from "@zentrix/api-client/types";
 import { ApiClientError } from "@zentrix/api-client";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
@@ -221,10 +222,10 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
             <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTitle>实训暂时无法读取</AlertTitle>
                     <AlertDescription>实训资料读取失败，请稍后刷新重试。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             </div>
         );
     }
@@ -263,9 +264,9 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                 </div>
             </header>
 
-            <Alert className="md:hidden">
-                <AlertDescription>Notebook 编辑、保存和运行请使用电脑继续。</AlertDescription>
-            </Alert>
+            <p className="rounded-lg border p-3 text-sm text-muted-foreground md:hidden">
+                Notebook 编辑、保存和运行请使用电脑继续。
+            </p>
 
             <section aria-labelledby="task-instructions-title" className="hidden max-w-5xl flex-col gap-3 md:flex">
                 <h2 className="text-lg font-semibold" id="task-instructions-title">
@@ -291,9 +292,9 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                     />
                 </div>
             ) : (
-                <Alert>
+                <ToastAlert>
                     <AlertDescription>Notebook 模板暂时无法读取。请稍后刷新重试。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             )}
 
             <Separator />

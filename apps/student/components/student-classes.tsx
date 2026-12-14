@@ -1,7 +1,8 @@
 import { AlertCircle, Clock3, UsersRound } from "lucide-react";
 
 import type { StudentClassList } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
@@ -42,11 +43,11 @@ export function StudentClasses({ classes, error }: { classes: StudentClassList["
             </header>
 
             {error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertCircle aria-hidden="true" />
                     <AlertTitle>班级信息暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : classes.length ? (
                 <>
                     <div aria-label="班级统计" className="grid grid-cols-2 divide-x rounded-xl border bg-card sm:max-w-md">

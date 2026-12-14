@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 
 import { AuthPasswordInput } from "./auth-password-input";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Spinner } from "@zentrix/ui/components/spinner";
@@ -28,7 +29,7 @@ export function ChangePasswordForm({
                 <Field data-invalid={state.errorCode === "invalid" || undefined}>
                     <FieldLabel htmlFor="new-password">新密码</FieldLabel>
                     <AuthPasswordInput
-                        aria-describedby={state.errorCode === "invalid" ? "password-error" : "password-hint"}
+                        aria-describedby="password-hint"
                         aria-invalid={state.errorCode === "invalid" || undefined}
                         autoComplete="new-password"
                         id="new-password"
@@ -41,7 +42,7 @@ export function ChangePasswordForm({
                 <Field data-invalid={state.errorCode === "mismatch" || undefined}>
                     <FieldLabel htmlFor="confirm-password">确认新密码</FieldLabel>
                     <AuthPasswordInput
-                        aria-describedby={state.errorCode === "mismatch" ? "password-error" : "password-hint"}
+                        aria-describedby="password-hint"
                         aria-invalid={state.errorCode === "mismatch" || undefined}
                         autoComplete="new-password"
                         id="confirm-password"
@@ -53,9 +54,9 @@ export function ChangePasswordForm({
                 </Field>
                 <FieldDescription id="password-hint">请设置至少 8 位的新密码。请勿使用容易猜到的密码。</FieldDescription>
                 {state.errorCode ? (
-                    <Alert id="password-error" role="alert" variant="destructive">
+                    <ToastAlert id="password-error" role="alert" variant="destructive">
                         <AlertDescription>{errorCopy[state.errorCode]}</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
                 <Field>
                     <Button className="min-h-11" disabled={pending} type="submit">

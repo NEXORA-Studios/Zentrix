@@ -2,7 +2,8 @@ import Link from "next/link";
 import { BookOpen, CheckCircle2, GraduationCap, LibraryBig } from "lucide-react";
 
 import type { StudentCourseSummary } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { cn } from "@zentrix/ui/lib/utils";
@@ -57,10 +58,10 @@ export function StudentCourses({ courses, error }: { courses: StudentCourseSumma
             ) : null}
 
             {error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTitle>课程信息暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : courses.length ? (
                 <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                     {courses.map((course) => (

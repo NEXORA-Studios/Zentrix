@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown, ClipboardList, History, Info, NotebookPen, Server } from "lucide-react";
 
 import type { AdminVersionDetail } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
@@ -300,9 +299,9 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                         {detail.version.status === "in_review" ? (
                             <ReviewCourseForm versionId={detail.version.id} />
                         ) : (
-                            <Alert>
-                                <AlertDescription>此版本当前状态为「{status.label}」，没有待处理的审核动作。</AlertDescription>
-                            </Alert>
+                            <p className="text-sm text-muted-foreground">
+                                此版本当前状态为「{status.label}」，没有待处理的审核动作。
+                            </p>
                         )}
                     </section>
 

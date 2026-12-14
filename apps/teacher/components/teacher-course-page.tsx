@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, ClipboardList, Info, NotebookPen } from "lucide-react";
+import { ArrowLeft, ChevronDown, ClipboardList, NotebookPen } from "lucide-react";
 
 import type { TeacherCourseDetail } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
@@ -51,15 +50,14 @@ export function TeacherCoursePage({ detail }: { detail: TeacherCourseDetail }) {
             </header>
 
             {!editable && !canCreateVersion ? (
-                <Alert>
-                    <Info aria-hidden="true" />
-                    <AlertTitle>当前版本不可编辑</AlertTitle>
-                    <AlertDescription>
+                <div className="flex flex-col gap-1 border-t pt-4">
+                    <h2 className="text-sm font-medium">当前版本不可编辑</h2>
+                    <p className="text-sm text-muted-foreground">
                         {detail.version.status === "in_review"
                             ? "版本正在管理员审核中，审核结束后才能继续编辑。"
                             : "此课程状态下不可编辑。发布后才能从已发布版本创建新版本。"}
-                    </AlertDescription>
-                </Alert>
+                    </p>
+                </div>
             ) : null}
 
             {canCreateVersion ? (

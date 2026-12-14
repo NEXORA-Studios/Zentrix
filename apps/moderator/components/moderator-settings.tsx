@@ -1,7 +1,6 @@
 import { Database, History, Settings2, ShieldAlert } from "lucide-react";
 
 import type { AdminSettings } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
@@ -27,16 +26,22 @@ export function ModeratorSettings({ data }: { data: AdminSettings }) {
             </header>
 
             <div className="grid gap-3 sm:grid-cols-2">
-                <Alert>
-                    <Database aria-hidden="true" />
-                    <AlertTitle>数据保留与备份</AlertTitle>
-                    <AlertDescription>默认业务数据保留两年；删除需记录原因并二次确认。</AlertDescription>
-                </Alert>
-                <Alert>
-                    <ShieldAlert aria-hidden="true" />
-                    <AlertTitle>灾备范围</AlertTitle>
-                    <AlertDescription>小范围试用使用手动备份与恢复验证，不构成公开上线灾备承诺。</AlertDescription>
-                </Alert>
+                <section className="flex items-start gap-3 rounded-lg border p-4">
+                    <Database aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-sm font-medium">数据保留与备份</h2>
+                        <p className="text-sm text-muted-foreground">默认业务数据保留两年；删除需记录原因并二次确认。</p>
+                    </div>
+                </section>
+                <section className="flex items-start gap-3 rounded-lg border p-4">
+                    <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-sm font-medium">灾备范围</h2>
+                        <p className="text-sm text-muted-foreground">
+                            小范围试用使用手动备份与恢复验证，不构成公开上线灾备承诺。
+                        </p>
+                    </div>
+                </section>
             </div>
 
             <section aria-labelledby="settings-title" className="min-w-0 border-t pt-8">

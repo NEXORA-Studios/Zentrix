@@ -1,5 +1,6 @@
 import { ApiClientError, type TeacherGradingList } from "@zentrix/api-client";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { TeacherGrading } from "@/components/teacher-grading";
 import { requireTeacher } from "@/lib/teacher-session";
 
@@ -20,10 +21,10 @@ export default async function TeacherGradingPage() {
     if (error) {
         return (
             <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTitle>提交列表暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             </div>
         );
     }

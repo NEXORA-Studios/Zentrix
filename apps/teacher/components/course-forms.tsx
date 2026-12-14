@@ -4,7 +4,8 @@ import { useActionState, useId, useMemo, useState } from "react";
 import { AlertTriangle, Save, Send } from "lucide-react";
 
 import type { TeacherLesson, TeacherTask } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
@@ -33,17 +34,17 @@ const SAVED = "已保存。";
 function FormNotice({ state }: { state: TeacherActionState }) {
     if (state.error) {
         return (
-            <Alert role="alert" variant="destructive">
+            <ToastAlert role="alert" variant="destructive">
                 <AlertTriangle aria-hidden="true" />
                 <AlertDescription>{SAVE_FAILED}</AlertDescription>
-            </Alert>
+            </ToastAlert>
         );
     }
     if (state.success) {
         return (
-            <Alert role="status">
+            <ToastAlert role="status">
                 <AlertDescription>{SAVED}</AlertDescription>
-            </Alert>
+            </ToastAlert>
         );
     }
     return null;

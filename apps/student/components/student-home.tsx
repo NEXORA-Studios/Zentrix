@@ -1,17 +1,9 @@
 import Link from "next/link";
-import {
-    ArrowRight,
-    BookOpenCheck,
-    CalendarClock,
-    CheckCircle2,
-    CircleAlert,
-    GraduationCap,
-    MessageSquareText,
-    Sparkles,
-} from "lucide-react";
+import { ArrowRight, BookOpenCheck, CalendarClock, CheckCircle2, CircleAlert, MessageSquareText, Sparkles } from "lucide-react";
 
 import type { StudentOverview } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Card, CardContent } from "@zentrix/ui/components/card";
@@ -89,19 +81,20 @@ export function StudentHome({
             </header>
 
             {error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <CircleAlert aria-hidden="true" />
                     <AlertTitle>学习数据暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {overview && courses.length === 0 ? (
-                <Alert>
-                    <GraduationCap aria-hidden="true" />
-                    <AlertTitle>课程正在等你</AlertTitle>
-                    <AlertDescription>管理员完成班级与课程安排后，学习内容会显示在这里。</AlertDescription>
-                </Alert>
+                <Empty className="min-h-48 rounded-lg border border-dashed">
+                    <EmptyHeader>
+                        <EmptyTitle>课程正在等你</EmptyTitle>
+                        <EmptyDescription>管理员完成班级与课程安排后，学习内容会显示在这里。</EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
             ) : null}
 
             {overview ? (

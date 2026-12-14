@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 
 import type { AdminClassList, AdminUserList } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/ui/components/button";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
@@ -74,15 +75,13 @@ export function ResetPasswordForm({ userId, displayName }: { userId: string; dis
                 </Button>
                 <StatusNotice status={state.status} />
                 {state.temporaryPassword ? (
-                    <Alert role="status">
-                        <AlertDescription>
-                            <span className="font-medium text-foreground">一次性临时密码（仅展示一次）</span>
-                            <CodeBlock className="mt-2" size="sm">
-                                <CodeBlockContent wrap>{state.temporaryPassword}</CodeBlockContent>
-                            </CodeBlock>
-                            请立即转交给用户，并要求首次登录后修改密码。
-                        </AlertDescription>
-                    </Alert>
+                    <section aria-label="一次性临时密码" className="flex flex-col gap-2 rounded-lg border p-3">
+                        <p className="text-sm font-medium">一次性临时密码（仅展示一次）</p>
+                        <CodeBlock size="sm">
+                            <CodeBlockContent wrap>{state.temporaryPassword}</CodeBlockContent>
+                        </CodeBlock>
+                        <p className="text-sm text-muted-foreground">请立即转交给用户，并要求首次登录后修改密码。</p>
+                    </section>
                 ) : null}
             </FieldGroup>
         </form>
@@ -420,10 +419,10 @@ export function CsvImportForm() {
             </div>
 
             {preview.error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTriangle aria-hidden="true" />
                     <AlertDescription>CSV 无法解析，请检查表头与编码（UTF-8）。</AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {rows?.length ? (
@@ -468,7 +467,7 @@ export function CsvImportForm() {
             ) : null}
 
             {importState.error ? (
-                <Alert role="alert" variant="destructive">
+                <ToastAlert role="alert" variant="destructive">
                     <AlertTriangle aria-hidden="true" />
                     <AlertDescription>
                         {importState.error === "has-errors"
@@ -477,7 +476,7 @@ export function CsvImportForm() {
                               ? "部分账号创建失败，请核对下方凭据列表。"
                               : "导入未完成，请检查 CSV 内容后重试。"}
                     </AlertDescription>
-                </Alert>
+                </ToastAlert>
             ) : null}
 
             {importState.credentials?.length ? (

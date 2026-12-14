@@ -4,7 +4,8 @@ import { useActionState, useId } from "react";
 import { AlertTriangle, CalendarClock, Save } from "lucide-react";
 
 import type { TeacherClassList } from "@zentrix/api-client/types";
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
 import { Spinner } from "@zentrix/ui/components/spinner";
@@ -112,14 +113,14 @@ export function OfferingRulesForm({ offering, classTimezone }: { offering: Offer
                 </p>
 
                 {state.status === "error" ? (
-                    <Alert role="alert" variant="destructive">
+                    <ToastAlert role="alert" variant="destructive">
                         <AlertTriangle aria-hidden="true" />
                         <AlertDescription>规则未保存，请检查时间设置后重试。</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : state.status === "saved" ? (
-                    <Alert role="status">
+                    <ToastAlert role="status">
                         <AlertDescription>安排规则已保存。</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
 
                 <Button className="min-h-11 w-fit" disabled={pending} type="submit">
@@ -202,14 +203,14 @@ export function CreateOfferingForm({
                 </Field>
 
                 {state.status === "error" ? (
-                    <Alert role="alert" variant="destructive">
+                    <ToastAlert role="alert" variant="destructive">
                         <AlertTriangle aria-hidden="true" />
                         <AlertDescription>课程安排未创建，请检查名称、版本与时区后重试。</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : state.status === "saved" ? (
-                    <Alert role="status">
+                    <ToastAlert role="status">
                         <AlertDescription>课程安排已创建。</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
 
                 <Button className="min-h-11 w-fit" disabled={pending || versions.length === 0} type="submit">

@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/ui/components/alert";
 import { AuthPasswordInput } from "./auth-password-input";
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
@@ -32,7 +33,6 @@ export function AuthLoginForm({ action, errors, registerHref, initialStatus }: A
                 <Field data-invalid={errorCode === "invalid" || undefined}>
                     <FieldLabel htmlFor="username">用户名</FieldLabel>
                     <Input
-                        aria-describedby={errorCode ? "login-error" : undefined}
                         aria-invalid={errorCode === "invalid" || undefined}
                         autoCapitalize="none"
                         autoComplete="username"
@@ -52,7 +52,6 @@ export function AuthLoginForm({ action, errors, registerHref, initialStatus }: A
                 <Field data-invalid={errorCode === "invalid" || undefined}>
                     <FieldLabel htmlFor="password">密码</FieldLabel>
                     <AuthPasswordInput
-                        aria-describedby={errorCode ? "login-error" : undefined}
                         aria-invalid={errorCode === "invalid" || undefined}
                         autoComplete="current-password"
                         id="password"
@@ -65,9 +64,9 @@ export function AuthLoginForm({ action, errors, registerHref, initialStatus }: A
                     />
                 </Field>
                 {errorCode ? (
-                    <Alert id="login-error" role="alert" variant="destructive">
+                    <ToastAlert id="login-error" role="alert" variant="destructive">
                         <AlertDescription>{errors[errorCode]}</AlertDescription>
-                    </Alert>
+                    </ToastAlert>
                 ) : null}
                 <Field>
                     <Button className="min-h-11" disabled={pending} type="submit">

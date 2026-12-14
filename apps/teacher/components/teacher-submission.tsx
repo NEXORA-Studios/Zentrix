@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, CircleAlert, Clock3, Cpu, MessageSquareText, ServerCrash } from "lucide-react";
+import { ArrowLeft, Clock3, Cpu, MessageSquareText, ServerCrash } from "lucide-react";
 
 import type { TeacherSubmissionDetail } from "@zentrix/api-client/types";
-import { Alert, AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
@@ -208,15 +207,14 @@ export function TeacherSubmission({ detail }: { detail: TeacherSubmissionDetail 
                                 submissionId={detail.submissionId}
                             />
                         ) : (
-                            <Alert>
-                                <CircleAlert aria-hidden="true" />
-                                <AlertTitle>暂不能评分</AlertTitle>
-                                <AlertDescription>
+                            <div className="flex flex-col gap-1 border-t pt-4">
+                                <h2 className="text-sm font-medium">暂不能评分</h2>
+                                <p className="text-sm text-muted-foreground">
                                     {detail.status === "system_failure"
                                         ? "此提交因平台故障未能完成自动测试，不计入成绩。"
                                         : "自动测试尚未产出分数，或提交仍在处理中。请等待测试完成后再评分。"}
-                                </AlertDescription>
-                            </Alert>
+                                </p>
+                            </div>
                         )}
                     </section>
 
