@@ -36,6 +36,7 @@ export type PortalShellProps = {
     user: { displayName: string; username: string; roleLabel: string };
     logoSrc: string;
     homeHref?: string;
+    accountHref: string;
     signOutAction?: () => Promise<void>;
     /** 子页面（如课时、编辑页）在面包屑最后一项显示的标签，按路径片段匹配。 */
     detailLabels?: PortalDetailLabel[];
@@ -61,6 +62,7 @@ function PortalFrame({
     user,
     logoSrc,
     homeHref = "/portal",
+    accountHref,
     signOutAction,
     detailLabels = DEFAULT_DETAIL_LABELS,
 }: PortalShellProps) {
@@ -80,7 +82,11 @@ function PortalFrame({
         { label: roleLabel, href: homeHref },
         ...(group ? [{ label: group.label }] : []),
         ...(current ? [{ label: current.label, href: isDetailRoute ? current.value : undefined }] : []),
-        ...(!current ? [{ label: "工作台" }] : isDetailRoute ? [{ label: detailLabel }] : []),
+        ...(!current
+            ? [{ label: pathname === accountHref ? "个人中心" : "工作台" }]
+            : isDetailRoute
+              ? [{ label: detailLabel }]
+              : []),
     ];
 
     return (
@@ -124,7 +130,7 @@ function PortalFrame({
                 </SidebarContent>
                 <SidebarFooter className="gap-4 p-5">
                     <Separator />
-                    <PortalUserMenu user={user} signOutAction={signOutAction} />
+                    <PortalUserMenu accountHref={accountHref} user={user} signOutAction={signOutAction} />
                 </SidebarFooter>
             </Sidebar>
             <div className="flex min-w-0 flex-1 flex-col">

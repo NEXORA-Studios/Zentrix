@@ -1,4 +1,4 @@
-import { BookOpenText, ClipboardCheck, GraduationCap, LayoutDashboard, Settings2 } from "lucide-react";
+import { BookOpenText, ClipboardCheck, GraduationCap, LayoutDashboard } from "lucide-react";
 import type { BranchedMenuItem } from "@zentrix/ui/components/BranchedMenu";
 
 export const portalMenu: BranchedMenuItem[] = [
@@ -10,9 +10,5 @@ export const portalMenu: BranchedMenuItem[] = [
             { value: "/portal/classes", label: "我的班级", icon: <GraduationCap aria-hidden="true" className="size-4" /> },
             { value: "/portal/grading", label: "待批改", icon: <ClipboardCheck aria-hidden="true" className="size-4" /> },
         ],
-    },
-    {
-        label: "账号",
-        children: [{ value: "/portal/settings", label: "个人设置", icon: <Settings2 aria-hidden="true" className="size-4" /> }],
     },
 ];

@@ -13,6 +13,7 @@ export default async function PortalLayout({ children }: { children: React.React
     return (
         <PortalShell
             roleLabel="学员端"
+            accountHref="/portal/profile"
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
             user={{ displayName: profile.display_name, username: profile.username, roleLabel: "学员" }}

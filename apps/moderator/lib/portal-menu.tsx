@@ -12,7 +12,9 @@ export const portalMenu: BranchedMenuItem[] = [
         ],
     },
     {
-        label: "设置",
-        children: [{ value: "/portal/settings", label: "系统设置", icon: <Settings2 aria-hidden="true" className="size-4" /> }],
+        label: "平台配置",
+        children: [
+            { value: "/portal/settings", label: "全平台设置", icon: <Settings2 aria-hidden="true" className="size-4" /> },
+        ],
     },
 ];

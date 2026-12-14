@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom";
 import { LogOut } from "lucide-react";
 
+import { Button } from "@zentrix/ui/components/button";
 import { DropdownMenuItem } from "@zentrix/ui/components/dropdown-menu";
 import { Spinner } from "@zentrix/ui/components/spinner";
 
@@ -24,7 +25,17 @@ function SignOutLabel() {
 export function SignOutMenuItem({ action }: { action: () => Promise<void> }) {
     return (
         <form action={action}>
-            <DropdownMenuItem className="min-h-11 text-destructive focus:text-destructive" render={<button type="submit" />}>
+            <DropdownMenuItem
+                className="w-full justify-start px-2.5 py-1 focus:bg-destructive/20 focus:text-destructive"
+                nativeButton
+                variant="destructive"
+                render={
+                    <Button
+                        className="w-full justify-start focus:bg-destructive/20 focus:text-destructive"
+                        type="submit"
+                        variant="destructive"
+                    />
+                }>
                 <SignOutLabel />
             </DropdownMenuItem>
         </form>

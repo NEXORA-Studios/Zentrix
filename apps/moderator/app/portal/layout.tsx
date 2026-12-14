@@ -16,6 +16,7 @@ export default async function PortalLayout({ children }: { children: React.React
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
             roleLabel="管理端"
+            accountHref="/portal/profile"
             signOutAction={signOutAction}
             user={{ displayName: profile.display_name, username: profile.username, roleLabel: "管理员" }}>
             {children}

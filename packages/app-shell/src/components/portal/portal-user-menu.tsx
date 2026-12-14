@@ -1,61 +1,95 @@
 "use client";
 
-import { ArrowDownLeft } from "lucide-react";
+import Link from "next/link";
+import { MoreVertical, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@zentrix/ui/components/avatar";
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@zentrix/ui/components/dropdown-menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@zentrix/ui/components/sidebar";
 
 import { SignOutMenuItem } from "./sign-out-menu-item";
 
 export type PortalUser = { displayName: string; username: string; roleLabel: string };
 
-export function PortalUserMenu({ user, signOutAction }: { user: PortalUser; signOutAction?: () => Promise<void> }) {
+export function PortalUserMenu({
+    user,
+    accountHref,
+    signOutAction,
+}: {
+    user: PortalUser;
+    accountHref: string;
+    signOutAction?: () => Promise<void>;
+}) {
+    const { isMobile } = useSidebar();
+
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger
-                aria-label={`${user.displayName}，${user.roleLabel}，打开账户菜单`}
-                className="group/user-menu flex min-h-12 w-full min-w-0 items-center gap-3 rounded-lg p-2 text-start transition-colors outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent">
-                <Avatar size="lg">
-                    <AvatarFallback>
-                        {Array.from(user.displayName || user.username)
-                            .slice(0, 2)
-                            .join("")
-                            .toUpperCase()}
-                    </AvatarFallback>
-                </Avatar>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-sm font-medium" title={user.displayName}>
-                        {user.displayName}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground" title={`@${user.username} · ${user.roleLabel}`}>
-                        @{user.username} · {user.roleLabel}
-                    </span>
-                </span>
-                <ArrowDownLeft
-                    aria-hidden="true"
-                    className="shrink-0 text-muted-foreground transition-transform group-data-popup-open/user-menu:-rotate-90"
-                />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64" side="top" sideOffset={8}>
-                <DropdownMenuLabel className="flex flex-col gap-1 px-2 py-2">
-                    <span className="truncate text-sm font-medium" title={user.displayName}>
-                        {user.displayName}
-                    </span>
-                    <span className="truncate text-xs font-normal text-muted-foreground">@{user.username}</span>
-                </DropdownMenuLabel>
-                {signOutAction ? (
-                    <>
-                        <DropdownMenuSeparator />
-                        <SignOutMenuItem action={signOutAction} />
-                    </>
-                ) : null}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        aria-label={`${user.displayName}，${user.roleLabel}，打开账户菜单`}
+                        render={
+                            <SidebarMenuButton
+                                className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+                                size="lg"
+                            />
+                        }>
+                        <Avatar className="rounded-lg" size="default">
+                            <AvatarFallback className="rounded-lg">
+                                {Array.from(user.displayName || user.username)
+                                    .slice(0, 2)
+                                    .join("")
+                                    .toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
+                        <span className="grid min-w-0 flex-1 text-start text-sm leading-tight">
+                            <span className="truncate font-medium" title={user.displayName}>
+                                {user.displayName}
+                            </span>
+                            <span
+                                className="truncate text-xs text-muted-foreground"
+                                title={`@${user.username} · ${user.roleLabel}`}>
+                                @{user.username} · {user.roleLabel}
+                            </span>
+                        </span>
+                        <MoreVertical aria-hidden="true" className="shrink-0" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="end"
+                        className="w-64 rounded-lg"
+                        side={isMobile ? "bottom" : "right"}
+                        sideOffset={4}>
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel className="flex flex-col gap-1 px-2 py-2">
+                                <span className="truncate text-sm font-medium" title={user.displayName}>
+                                    {user.displayName}
+                                </span>
+                                <span className="truncate text-xs font-normal text-muted-foreground">
+                                    @{user.username} · {user.roleLabel}
+                                </span>
+                            </DropdownMenuLabel>
+                            <DropdownMenuItem render={<Link href={accountHref} />}>
+                                <UserRound aria-hidden="true" data-icon="inline-start" />
+                                个人中心
+                            </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                        {signOutAction ? (
+                            <>
+                                <DropdownMenuSeparator />
+                                <SignOutMenuItem action={signOutAction} />
+                            </>
+                        ) : null}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarMenuItem>
+        </SidebarMenu>
     );
 }
