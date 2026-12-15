@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronDown, ClipboardList, FilePlus2, Layers, NotebookPen, ShieldCheck } from "lucide-react";
+import { ClipboardList, FilePlus2, Layers, NotebookPen, ShieldCheck } from "lucide-react";
 
 import type { TeacherCourseDetail } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Separator } from "@zentrix/ui/components/separator";
+import { CourseItemDialog } from "@/components/course-item-dialog";
 import { CourseInfoForm, LessonCheckForm, LessonForm, SubmitReviewForm, TaskForm } from "@/components/course-forms";
 
 function SectionHeader({
@@ -27,23 +27,14 @@ function SectionHeader({
             <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground">{icon}</span>
                 <div className="flex flex-col gap-1">
-                    <h2 className="text-xl font-semibold" id={id}>
+                    <h3 className="text-xl font-semibold" id={id}>
                         {title}
-                    </h2>
+                    </h3>
                     <p className="text-sm text-muted-foreground">{description}</p>
                 </div>
             </div>
             {badge}
         </div>
-    );
-}
-
-function DisclosureTrigger({ children }: { children: React.ReactNode }) {
-    return (
-        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
-            {children}
-            <ChevronDown aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform" />
-        </CollapsibleTrigger>
     );
 }
 
@@ -80,7 +71,7 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
             <section aria-labelledby="lessons-title">
                 <SectionHeader
                     badge={<Badge variant="secondary">{lessons.length} 个章节</Badge>}
-                    description="章节内容按排序展示，必修章节需要配置检测。"
+                    description="点击章节，在弹窗中编辑正文与章节检测。"
                     icon={<ClipboardList aria-hidden="true" />}
                     id="lessons-title"
                     title="章节"
@@ -89,8 +80,10 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                     <ul className="flex flex-col">
                         {lessons.map((lesson) => (
                             <li key={lesson.id}>
-                                <Collapsible>
-                                    <DisclosureTrigger>
+                                <CourseItemDialog
+                                    title={`编辑章节：${lesson.title}`}
+                                    description="正文与章节检测分别保存，必修章节需要配置检测。"
+                                    trigger={
                                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                                             <span className="text-xs text-muted-foreground tabular-nums">
                                                 {String(lesson.position).padStart(2, "0")}
@@ -103,22 +96,18 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                                                 {lesson.check ? `${lesson.check.questions.length} 题检测` : "未配置检测"}
                                             </Badge>
                                         </span>
-                                    </DisclosureTrigger>
-                                    <CollapsibleContent keepMounted>
-                                        <div className="flex flex-col gap-8 py-6">
-                                            <LessonForm
-                                                lesson={lesson}
-                                                nextPosition={nextLessonPosition}
-                                                versionId={versionId}
-                                            />
-                                            <Separator />
-                                            <div className="flex flex-col gap-4">
-                                                <h3 className="text-base font-semibold">章节检测</h3>
-                                                <LessonCheckForm lesson={lesson} versionId={versionId} />
-                                            </div>
-                                        </div>
-                                    </CollapsibleContent>
-                                </Collapsible>
+                                    }>
+                                    <div className="flex flex-col gap-8">
+                                        <LessonForm lesson={lesson} nextPosition={nextLessonPosition} versionId={versionId} />
+                                        <Separator />
+                                        <section aria-labelledby={`lesson-check-${lesson.id}`} className="flex flex-col gap-4">
+                                            <h3 className="text-base font-semibold" id={`lesson-check-${lesson.id}`}>
+                                                章节检测
+                                            </h3>
+                                            <LessonCheckForm lesson={lesson} versionId={versionId} />
+                                        </section>
+                                    </div>
+                                </CourseItemDialog>
                             </li>
                         ))}
                     </ul>
@@ -131,24 +120,24 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                     </Empty>
                 )}
 
-                <Collapsible className="mt-4 rounded-xl border border-dashed">
-                    <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-medium [&[data-panel-open]>svg]:rotate-180">
-                        <FilePlus2 aria-hidden="true" />
-                        新增章节
-                        <ChevronDown aria-hidden="true" className="text-muted-foreground transition-transform" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent keepMounted>
-                        <div className="border-t p-5">
-                            <LessonForm nextPosition={nextLessonPosition} versionId={versionId} />
-                        </div>
-                    </CollapsibleContent>
-                </Collapsible>
+                <CourseItemDialog
+                    title="新增章节"
+                    description="先保存章节，再从章节列表打开并配置检测。"
+                    variant="add"
+                    trigger={
+                        <>
+                            <FilePlus2 aria-hidden="true" />
+                            <span>新增章节</span>
+                        </>
+                    }>
+                    <LessonForm nextPosition={nextLessonPosition} versionId={versionId} />
+                </CourseItemDialog>
             </section>
 
             <section aria-labelledby="tasks-title">
                 <SectionHeader
                     badge={<Badge variant="secondary">{tasks.length} 个实训</Badge>}
-                    description="配置 Notebook 模板、自动测试与评分方式。"
+                    description="点击实训，在弹窗中配置 Notebook 模板、测试与评分方式。"
                     icon={<NotebookPen aria-hidden="true" />}
                     id="tasks-title"
                     title="实训任务"
@@ -157,8 +146,10 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                     <ul className="flex flex-col">
                         {tasks.map((task) => (
                             <li key={task.id}>
-                                <Collapsible>
-                                    <DisclosureTrigger>
+                                <CourseItemDialog
+                                    title={`编辑实训：${task.title}`}
+                                    description="配置实训说明、Notebook 模板、自动测试与评分量规。"
+                                    trigger={
                                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                                             <span className="text-xs text-muted-foreground tabular-nums">
                                                 {String(task.position).padStart(2, "0")}
@@ -171,13 +162,9 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                                                 {task.environmentKey ?? "未设置环境"}
                                             </span>
                                         </span>
-                                    </DisclosureTrigger>
-                                    <CollapsibleContent keepMounted>
-                                        <div className="py-6">
-                                            <TaskForm nextPosition={nextTaskPosition} task={task} versionId={versionId} />
-                                        </div>
-                                    </CollapsibleContent>
-                                </Collapsible>
+                                    }>
+                                    <TaskForm nextPosition={nextTaskPosition} task={task} versionId={versionId} />
+                                </CourseItemDialog>
                             </li>
                         ))}
                     </ul>
@@ -190,18 +177,18 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
                     </Empty>
                 )}
 
-                <Collapsible className="mt-4 rounded-xl border border-dashed">
-                    <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-medium [&[data-panel-open]>svg]:rotate-180">
-                        <FilePlus2 aria-hidden="true" />
-                        新增实训
-                        <ChevronDown aria-hidden="true" className="text-muted-foreground transition-transform" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent keepMounted>
-                        <div className="border-t p-5">
-                            <TaskForm nextPosition={nextTaskPosition} versionId={versionId} />
-                        </div>
-                    </CollapsibleContent>
-                </Collapsible>
+                <CourseItemDialog
+                    title="新增实训"
+                    description="配置实训说明、Notebook 模板、自动测试与评分量规。"
+                    variant="add"
+                    trigger={
+                        <>
+                            <FilePlus2 aria-hidden="true" />
+                            <span>新增实训</span>
+                        </>
+                    }>
+                    <TaskForm nextPosition={nextTaskPosition} versionId={versionId} />
+                </CourseItemDialog>
             </section>
 
             <section aria-labelledby="publish-title" className="border-t pt-8">

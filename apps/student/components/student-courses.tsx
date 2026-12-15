@@ -25,37 +25,41 @@ export function StudentCourses({ courses, error }: { courses: StudentCourseSumma
         <section
             aria-labelledby="courses-title"
             className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <header className="flex flex-col gap-2">
-                <p className="flex items-center gap-2 text-sm font-medium text-primary">
-                    <LibraryBig aria-hidden="true" />
-                    学习安排
-                </p>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="courses-title">
-                    我的课程
-                </h1>
-                <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                    按自己的节奏完成必修课时，课程进度会在这里持续更新。
-                </p>
-            </header>
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_28rem] xl:items-center xl:gap-8">
+                <header className="flex min-w-0 flex-col gap-2">
+                    <p className="flex items-center gap-2 text-sm font-medium text-primary">
+                        <LibraryBig aria-hidden="true" />
+                        学习安排
+                    </p>
+                    <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="courses-title">
+                        我的课程
+                    </h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                        按自己的节奏完成必修课时，课程进度会在这里持续更新。
+                    </p>
+                </header>
 
-            {courses.length ? (
-                <div aria-label="课程统计" className="grid grid-cols-2 divide-x rounded-xl border bg-card sm:max-w-md">
-                    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <BookOpen aria-hidden="true" className="text-primary" />
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xl font-semibold tabular-nums">{activeCourses}</span>
-                            <span className="text-xs text-muted-foreground">进行中的课程</span>
+                {courses.length ? (
+                    <div
+                        aria-label="课程统计"
+                        className="grid w-full grid-cols-2 divide-x rounded-xl border bg-card sm:max-w-md xl:justify-self-end">
+                        <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                            <BookOpen aria-hidden="true" className="text-primary" />
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xl font-semibold tabular-nums">{activeCourses}</span>
+                                <span className="text-xs text-muted-foreground">进行中的课程</span>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                            <CheckCircle2 aria-hidden="true" className="text-muted-foreground" />
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xl font-semibold tabular-nums">{completedCourses}</span>
+                                <span className="text-xs text-muted-foreground">已完成课程</span>
+                            </div>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <CheckCircle2 aria-hidden="true" className="text-muted-foreground" />
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xl font-semibold tabular-nums">{completedCourses}</span>
-                            <span className="text-xs text-muted-foreground">已完成课程</span>
-                        </div>
-                    </div>
-                </div>
-            ) : null}
+                ) : null}
+            </div>
 
             {error ? (
                 <ToastAlert role="alert" variant="destructive">

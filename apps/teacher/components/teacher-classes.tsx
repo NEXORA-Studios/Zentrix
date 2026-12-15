@@ -134,7 +134,7 @@ export function TeacherClasses({ data, error }: { data: TeacherClassList; error?
                                             {classItem.offerings.map((offering) => (
                                                 <li key={offering.id}>
                                                     <Collapsible>
-                                                        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
+                                                        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y px-4 py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
                                                             <span className="flex min-w-0 flex-col gap-0.5">
                                                                 <span className="truncate font-medium">{offering.name}</span>
                                                                 <span className="truncate text-xs text-muted-foreground">

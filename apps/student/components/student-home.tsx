@@ -69,16 +69,55 @@ export function StudentHome({
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <header className="flex flex-col gap-2">
-                <p className="flex items-center gap-2 text-sm font-medium text-primary">
-                    <Sparkles aria-hidden="true" />
-                    你的学习空间
-                </p>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">你好，{displayName}</h1>
-                <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                    一步一步完成课程与实践，新的进度正在累积。
-                </p>
-            </header>
+            <section className="grid gap-5 xl:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.5fr)] xl:items-center xl:gap-8">
+                <header className="flex flex-col gap-2">
+                    <p className="flex items-center gap-2 text-sm font-medium text-primary">
+                        <Sparkles aria-hidden="true" />
+                        你的学习空间
+                    </p>
+                    <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">你好，{displayName}</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                        一步一步完成课程与实践，新的进度正在累积。
+                    </p>
+                </header>
+
+                {overview ? (
+                    <section
+                        aria-label="学习概况"
+                        className="grid grid-cols-1 divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                        <div className="flex items-center gap-4 px-5 py-4 sm:px-4 sm:py-4">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                                <BookOpenCheck aria-hidden="true" />
+                            </span>
+                            <div className="flex flex-col gap-0.5">
+                                <p className="text-2xl font-semibold tabular-nums">{activeCourses.length}</p>
+                                <p className="text-sm text-muted-foreground">进行中的课程</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 px-5 py-4 sm:px-4 sm:py-4">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                                <CalendarClock aria-hidden="true" />
+                            </span>
+                            <div className="flex flex-col gap-0.5">
+                                <p className="text-2xl font-semibold tabular-nums">{pendingTasks.length}</p>
+                                <p className="text-sm text-muted-foreground">近期开放任务</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 px-5 py-4 sm:px-4 sm:py-4">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                                <CheckCircle2 aria-hidden="true" />
+                            </span>
+                            <div className="flex flex-col gap-0.5">
+                                <p className="text-2xl font-semibold tabular-nums">
+                                    {completedLessons}
+                                    <span className="text-base font-medium text-muted-foreground"> / {requiredLessons}</span>
+                                </p>
+                                <p className="text-sm text-muted-foreground">已完成必修课时</p>
+                            </div>
+                        </div>
+                    </section>
+                ) : null}
+            </section>
 
             {error ? (
                 <ToastAlert role="alert" variant="destructive">
@@ -95,43 +134,6 @@ export function StudentHome({
                         <EmptyDescription>管理员完成班级与课程安排后，学习内容会显示在这里。</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
-            ) : null}
-
-            {overview ? (
-                <section
-                    aria-label="学习概况"
-                    className="grid grid-cols-1 divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                    <div className="flex items-center gap-4 px-5 py-4 sm:px-6">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                            <BookOpenCheck aria-hidden="true" />
-                        </span>
-                        <div className="flex flex-col gap-0.5">
-                            <p className="text-2xl font-semibold tabular-nums">{activeCourses.length}</p>
-                            <p className="text-sm text-muted-foreground">进行中的课程</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4 px-5 py-4 sm:px-6">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                            <CalendarClock aria-hidden="true" />
-                        </span>
-                        <div className="flex flex-col gap-0.5">
-                            <p className="text-2xl font-semibold tabular-nums">{pendingTasks.length}</p>
-                            <p className="text-sm text-muted-foreground">近期开放任务</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4 px-5 py-4 sm:px-6">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                            <CheckCircle2 aria-hidden="true" />
-                        </span>
-                        <div className="flex flex-col gap-0.5">
-                            <p className="text-2xl font-semibold tabular-nums">
-                                {completedLessons}
-                                <span className="text-base font-medium text-muted-foreground"> / {requiredLessons}</span>
-                            </p>
-                            <p className="text-sm text-muted-foreground">已完成必修课时</p>
-                        </div>
-                    </div>
-                </section>
             ) : null}
 
             {overview && featuredCourse ? (

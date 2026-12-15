@@ -8,7 +8,6 @@ import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Separator } from "@zentrix/ui/components/separator";
@@ -31,11 +30,11 @@ function formatDate(value: string | null, timezone: string) {
 function submissionStatus(status: string) {
     switch (status) {
         case "queued":
-            return { label: "排队中", variant: "secondary" as const };
+            return { label: "等待评分", variant: "secondary" as const };
         case "running":
-            return { label: "执行中", variant: "secondary" as const };
+            return { label: "评分中", variant: "secondary" as const };
         case "completed":
-            return { label: "测试完成", variant: "secondary" as const };
+            return { label: "评分完成", variant: "secondary" as const };
         case "passed":
             return { label: "通过", variant: "default" as const };
         case "failed":
@@ -43,12 +42,20 @@ function submissionStatus(status: string) {
         case "timeout":
             return { label: "运行超时", variant: "destructive" as const };
         case "resource_limit":
-            return { label: "超出资源限制", variant: "destructive" as const };
+            return { label: "运行消耗过大", variant: "destructive" as const };
         case "system_failure":
-            return { label: "平台故障", variant: "destructive" as const };
+            return { label: "暂时无法评分", variant: "destructive" as const };
         default:
-            return { label: status, variant: "outline" as const };
+            return { label: "结果待更新", variant: "outline" as const };
     }
+}
+
+function publicTests(value: unknown): { name: string; passed: boolean }[] {
+    if (!value || typeof value !== "object" || !("public_tests" in value) || !Array.isArray(value.public_tests)) return [];
+    return value.public_tests.filter(
+        (test): test is { name: string; passed: boolean } =>
+            !!test && typeof test === "object" && typeof test.name === "string" && typeof test.passed === "boolean"
+    );
 }
 
 function TaskClosed({ task, offeringId, timezone }: { task: StudentTaskDetail["task"]; offeringId: string; timezone: string }) {
@@ -122,9 +129,9 @@ function TaskActivity({ detail }: { detail: StudentTaskDetail }) {
             <section aria-labelledby="tests-title" className="flex min-w-0 flex-col gap-4">
                 <div>
                     <h2 className="text-lg font-semibold" id="tests-title">
-                        自动测试
+                        评分结果
                     </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">测试结果会在执行完成后显示。</p>
+                    <p className="mt-1 text-sm text-muted-foreground">提交实训后，可在这里查看得分与测试反馈。</p>
                 </div>
                 {tests.length ? (
                     <ul className="flex flex-col divide-y divide-border border-y">
@@ -150,27 +157,44 @@ function TaskActivity({ detail }: { detail: StudentTaskDetail }) {
                 ) : (
                     <Empty className="min-h-36 rounded-lg border border-dashed">
                         <EmptyHeader>
-                            <EmptyTitle>等待测试结果</EmptyTitle>
-                            <EmptyDescription>自动测试结果会在执行完成后显示。</EmptyDescription>
+                            <EmptyTitle>等待评分结果</EmptyTitle>
+                            <EmptyDescription>评分完成后，得分和测试反馈会显示在这里。</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}
                 {tests
                     .filter((test) => test.publicResult && latestTestBySubmission.get(test.submissionId) === test.id)
-                    .map((test) => (
-                        <Collapsible className="rounded-lg border p-3" key={`${test.id}-public-result`}>
-                            <CollapsibleTrigger className="min-h-11 w-full text-start font-medium">
-                                公开测试反馈
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                                <div className="pt-3">
-                                    <CodeBlock size="sm">
-                                        <CodeBlockContent wrap>{JSON.stringify(test.publicResult, null, 2)}</CodeBlockContent>
-                                    </CodeBlock>
-                                </div>
-                            </CollapsibleContent>
-                        </Collapsible>
-                    ))}
+                    .map((test) => {
+                        const results = publicTests(test.publicResult);
+                        const status = submissionStatus(test.status);
+                        return (
+                            <Collapsible className="rounded-lg border p-3" key={`${test.id}-public-result`}>
+                                <CollapsibleTrigger className="min-h-11 w-full text-start font-medium">
+                                    公开测试反馈
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    {results.length ? (
+                                        <ul className="flex flex-col gap-2 pt-3 text-sm">
+                                            {results.map((result, index) => (
+                                                <li className="flex items-start justify-between gap-3" key={index}>
+                                                    <span className="min-w-0 wrap-anywhere">{result.name}</span>
+                                                    <Badge
+                                                        className="shrink-0"
+                                                        variant={result.passed ? "secondary" : "outline"}>
+                                                        {result.passed ? "通过" : "未通过"}
+                                                    </Badge>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="pt-3 text-sm text-muted-foreground">
+                                            {status.label}。暂无公开测试用例结果。
+                                        </p>
+                                    )}
+                                </CollapsibleContent>
+                            </Collapsible>
+                        );
+                    })}
             </section>
 
             <section aria-labelledby="teacher-feedback-title" className="flex min-w-0 flex-col gap-4">
@@ -293,7 +317,7 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                 </div>
             ) : (
                 <ToastAlert>
-                    <AlertDescription>Notebook 模板暂时无法读取。请稍后刷新重试。</AlertDescription>
+                    <AlertDescription>实训内容暂时无法读取，请稍后刷新重试。</AlertDescription>
                 </ToastAlert>
             )}
 

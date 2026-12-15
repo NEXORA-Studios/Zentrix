@@ -51,6 +51,7 @@ import type {
     SubmitNotebookResult,
     TeacherClassList,
     TeacherCourseDetail,
+    TeacherCourseVersionList,
     TeacherCourseList,
     TeacherGradingList,
     TeacherOverview,
@@ -178,7 +179,12 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
         courses: () => request<TeacherCourseList>("/v1/teacher/courses"),
         createCourse: (body: CreateCourseRequest) =>
             request<{ courseId: string }>("/v1/teacher/courses", { method: "POST", body }),
-        course: (courseId: string) => request<TeacherCourseDetail>(`/v1/teacher/courses/${encodeURIComponent(courseId)}`),
+        course: (courseId: string, versionId?: string) =>
+            request<TeacherCourseDetail>(
+                `/v1/teacher/courses/${encodeURIComponent(courseId)}${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}`
+            ),
+        courseVersions: (courseId: string) =>
+            request<TeacherCourseVersionList>(`/v1/teacher/courses/${encodeURIComponent(courseId)}/versions`),
         saveCourse: (courseId: string, body: SaveCourseRequest) =>
             request<{ status: "ok" }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}`, { method: "PATCH", body }),
         submitCourse: (courseId: string) =>
@@ -186,7 +192,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 method: "POST",
             }),
         createVersion: (courseId: string, body: SaveVersionRequest) =>
-            request<{ status: "ok" }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}/versions`, {
+            request<{ versionId: string }>(`/v1/teacher/courses/${encodeURIComponent(courseId)}/versions`, {
                 method: "POST",
                 body,
             }),

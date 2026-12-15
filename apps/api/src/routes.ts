@@ -58,6 +58,13 @@ export const routes: Route[] = [
     { method: "GET", path: "v1/teacher/courses/:courseId", kind: "user", role: "teacher", handler: teacher.course },
     { method: "PATCH", path: "v1/teacher/courses/:courseId", kind: "user", role: "teacher", handler: teacher.saveCourse },
     {
+        method: "GET",
+        path: "v1/teacher/courses/:courseId/versions",
+        kind: "user",
+        role: "teacher",
+        handler: teacher.courseVersions,
+    },
+    {
         method: "POST",
         path: "v1/teacher/courses/:courseId/versions",
         kind: "user",

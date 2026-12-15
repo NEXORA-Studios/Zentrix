@@ -5,7 +5,15 @@ import type { TeacherCourseSummary } from "@zentrix/api-client/types";
 import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
+import { Button, buttonVariants } from "@zentrix/ui/components/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@zentrix/ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { cn } from "@zentrix/ui/lib/utils";
 import { CreateCourseForm } from "@/components/create-course-form";
@@ -40,10 +48,23 @@ export function TeacherCourses({
                         维护章节、检测与 Notebook 实训，提交审核后由平台管理员发布。
                     </p>
                 </div>
-                <a className={cn(buttonVariants({ className: "min-h-11" }))} href="#create-course">
-                    <FilePlus2 aria-hidden="true" data-icon="inline-start" />
-                    创建课程
-                </a>
+                <Dialog>
+                    <DialogTrigger
+                        render={
+                            <Button className="min-h-11">
+                                <FilePlus2 aria-hidden="true" data-icon="inline-start" />
+                                创建课程
+                            </Button>
+                        }
+                    />
+                    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>创建课程</DialogTitle>
+                            <DialogDescription>课程标识用于路由与内容目录，创建后仍可修改。初始版本为草稿。</DialogDescription>
+                        </DialogHeader>
+                        <CreateCourseForm />
+                    </DialogContent>
+                </Dialog>
             </header>
 
             {error ? (
@@ -122,24 +143,10 @@ export function TeacherCourses({
                                 <BookOpenText aria-hidden="true" />
                             </span>
                             <EmptyTitle>还没有课程</EmptyTitle>
-                            <EmptyDescription>从下方创建第一门课程，然后编辑章节与实训内容。</EmptyDescription>
+                            <EmptyDescription>点击「创建课程」开始建设第一门课程。</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 )}
-            </section>
-
-            <section aria-labelledby="create-course-title" className="flex flex-col gap-5 border-t pt-7" id="create-course">
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold" id="create-course-title">
-                        创建课程
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        课程标识用于路由与内容目录，创建后仍可修改。初始版本为草稿。
-                    </p>
-                </div>
-                <div className="max-w-3xl">
-                    <CreateCourseForm />
-                </div>
             </section>
 
             <p className="text-sm text-muted-foreground">

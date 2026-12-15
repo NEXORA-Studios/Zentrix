@@ -73,9 +73,16 @@ export async function createCourseVersionAction(_state: TeacherActionState, form
     if (!courseId || !title || title.length > 180 || description.length > 10000) return { error: true };
 
     const { api } = await requireTeacher();
-    const result = await mutate(() => api.teacher.createVersion(courseId, { title, description }));
-    if (!result.error) revalidatePath(`/portal/courses/${courseId}`);
-    return result;
+    try {
+        const { versionId } = await api.teacher.createVersion(courseId, { title, description });
+        revalidatePath(`/portal/courses/${courseId}`, "page");
+        revalidatePath(`/portal/courses/${courseId}/${versionId}/edit`);
+        revalidatePath(`/portal/courses/${courseId}/${versionId}`);
+        redirect(`/portal/courses/${courseId}/${versionId}/edit`);
+    } catch (error) {
+        if (error instanceof ApiClientError) return { error: true };
+        throw error;
+    }
 }
 
 export async function saveCourseVersionAction(_state: TeacherActionState, formData: FormData): Promise<TeacherActionState> {

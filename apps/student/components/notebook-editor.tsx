@@ -45,22 +45,22 @@ function canEdit(cell: NotebookCell) {
 function runLabel(status: RunState) {
     switch (status) {
         case "queued":
-            return "代码正在排队";
+            return "正在等待运行";
         case "running":
             return "代码运行中";
         case "completed":
             return "运行完成";
         case "failed":
-            return "本次运行未全部成功";
+            return "代码运行失败，请检查代码";
         case "timeout":
+            return "代码运行时间过长，请检查代码后重试";
         case "resource_limit":
-            return "运行超出时间或资源限制";
+            return "代码运行消耗过大，请检查代码后重试";
         case "unavailable":
-            return "运行服务暂时不可用";
         case "system_failure":
-            return "运行服务暂时不可用";
+            return "暂时无法运行代码，请稍后重试";
         case "unknown":
-            return "无法读取运行状态";
+            return "暂时无法获取运行结果";
         default:
             return "";
     }
@@ -94,8 +94,9 @@ export function NotebookEditor({
                 return result;
             });
             toast.promise(submission, {
-                loading: "正在提交并启动自动判分…",
-                success: (result) => (result.status === "queued" ? "提交已进入自动测试队列。" : "此实训已有提交正在测试。"),
+                loading: "正在提交实训…",
+                success: (result) =>
+                    result.status === "queued" ? "实训已提交，请等待评分结果。" : "此实训正在评分，请耐心等待。",
                 error: (error) =>
                     error instanceof Error && error.message === "unavailable"
                         ? "当前暂时无法提交实训，请稍后重试。"
@@ -124,7 +125,6 @@ export function NotebookEditor({
     );
     const [runState, setRunState] = useState<RunState>("idle");
     const [runOutputs, setRunOutputs] = useState<RunOutput[]>([]);
-    const [runReason, setRunReason] = useState<string>();
     const [runId, setRunId] = useState<string>();
     const [startingRun, setStartingRun] = useState(false);
     const saveRef = useRef<() => Promise<boolean>>(async () => false);
@@ -238,9 +238,6 @@ export function NotebookEditor({
                 return;
             }
             if (result.status === "completed" || result.status === "failed") setRunOutputs(result.outputs);
-            if (result.status === "timeout" || result.status === "resource_limit" || result.status === "system_failure") {
-                setRunReason(result.reason);
-            }
             setRunState(result.status);
         };
         void poll();
@@ -315,7 +312,6 @@ export function NotebookEditor({
         const snapshot = documentRef.current;
         setStartingRun(true);
         setRunOutputs([]);
-        setRunReason(undefined);
         setRunState("queued");
         setRunId(undefined);
         try {
@@ -454,7 +450,9 @@ export function NotebookEditor({
 
             {!executionAvailable ? (
                 <ToastAlert id="notebook-execution">
-                    <AlertDescription>执行服务尚未通过安全验证，目前不能运行或提交。草稿仍会保存在平台。</AlertDescription>
+                    <AlertDescription>
+                        暂时无法运行代码或提交实训，你仍可编辑并保存草稿。请稍后重试或联系教师。
+                    </AlertDescription>
                 </ToastAlert>
             ) : null}
             {runState !== "idle" ? (
@@ -464,10 +462,7 @@ export function NotebookEditor({
                     aria-live="polite"
                     type="info"
                     variant={runState === "system_failure" || runState === "failed" ? "destructive" : "default"}>
-                    <AlertDescription>
-                        {runLabel(runState)}
-                        {runReason ? `：${runReason}` : ""}
-                    </AlertDescription>
+                    <AlertDescription>{runLabel(runState)}</AlertDescription>
                 </ToastAlert>
             ) : null}
             {runOutputs.length ? (

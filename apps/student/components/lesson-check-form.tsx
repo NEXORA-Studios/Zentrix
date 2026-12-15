@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import type {
     LessonCheckAnswers,
@@ -12,6 +13,7 @@ import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { toast } from "@zentrix/ui/components/toast";
 import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Button } from "@zentrix/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
 import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
@@ -33,14 +35,14 @@ const POLL_ATTEMPTS = 300;
 
 const phaseLabel: Record<Phase, string> = {
     idle: "",
-    queued: "正在排队等待执行器…",
-    running: "正在隔离执行器中判分…",
+    queued: "正在等待评分…",
+    running: "正在检查编程题答案…",
     grading: "正在汇总成绩…",
 };
 
 const errorCopy = {
     failed: "答案暂时无法提交，请检查代码与选项后重试。",
-    unavailable: "在线判分服务暂时不可用，请稍后重试或联系教师。",
+    unavailable: "暂时无法完成评分，请稍后重试或联系教师。",
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,12 +55,17 @@ function updateAnswer(current: LessonCheckAnswers, questionId: string, value: st
     return { ...current, [questionId]: value };
 }
 
+function isAnswered(answer: LessonCheckAnswers[string] | undefined) {
+    return Array.isArray(answer) ? answer.length > 0 : typeof answer === "string" && answer.trim().length > 0;
+}
+
 export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId: string; lessonSlug: string; check: Check }) {
     const [answers, setAnswers] = useState<LessonCheckAnswers>({});
     const [state, setState] = useState<CheckState>({});
     const [pending, setPending] = useState(false);
     const [phase, setPhase] = useState<Phase>("idle");
     const [run, setRun] = useState<LessonCheckRunStatus | null>(null);
+    const [activeQuestion, setActiveQuestion] = useState(0);
 
     const programming = check.questions.filter((question) => question.kind === "python");
     const needsExecution = programming.length > 0;
@@ -69,6 +76,8 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
     });
     const canSubmit = !pending && executionReady && !missingCode;
     const questionResults = run && "questions" in run ? run.questions : [];
+    const currentQuestion = check.questions[activeQuestion];
+    const answeredCount = check.questions.filter((question) => isAnswered(answers[question.id])).length;
 
     function toggleMultipleChoice(questionId: string, optionId: string) {
         setAnswers((current) => {
@@ -132,7 +141,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
                 return result;
             })();
             toast.promise(operation, {
-                loading: needsExecution ? "正在排队并运行编程题…" : "正在提交章节检测…",
+                loading: needsExecution ? "正在提交并检查编程题答案…" : "正在提交章节检测…",
                 success: (value) => `章节检测完成 · ${value.result?.score ?? 0}%`,
                 error: (error) =>
                     error instanceof Error && error.message === "unavailable" ? errorCopy.unavailable : errorCopy.failed,
@@ -148,107 +157,192 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
     }
 
     return (
-        <form aria-busy={pending} onSubmit={handleSubmit}>
+        <form aria-busy={pending} className="min-w-0" onSubmit={handleSubmit}>
             <FieldGroup>
-                <FieldSet>
+                <FieldSet className="min-w-0" disabled={pending}>
                     <FieldLegend className="sr-only">章节检测题目</FieldLegend>
-                    <FieldGroup className="gap-7">
-                        {check.questions.map((question, index) => {
-                            const questionId = `question-${question.id}`;
-                            return (
-                                <section aria-labelledby={questionId} className="flex flex-col gap-3" key={question.id}>
-                                    <div className="flex items-start justify-between gap-4 text-sm font-medium">
-                                        <div className="flex min-w-0 gap-2">
-                                            <span className="shrink-0 text-muted-foreground tabular-nums">{index + 1}.</span>
-                                            <div className="min-w-0" id={questionId}>
-                                                <MarkdownContent source={question.promptMarkdown} />
-                                            </div>
-                                        </div>
-                                        <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                                            {question.points} 分{question.kind === "multiple_choice" ? " · 多选" : ""}
-                                            {question.kind === "python" ? " · 编程" : ""}
+                    <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
+                        {currentQuestion ? (
+                            <Card aria-labelledby={`question-${currentQuestion.id}`} className="min-w-0 gap-0 py-0">
+                                <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
+                                    <CardTitle aria-live="polite">
+                                        第{" "}
+                                        <span className="font-semibold text-foreground tabular-nums">{activeQuestion + 1}</span>{" "}
+                                        题<span className="mx-2">/</span>共 {check.questions.length} 题
+                                    </CardTitle>
+                                    <CardDescription className="shrink-0">
+                                        {currentQuestion.points} 分{currentQuestion.kind === "multiple_choice" ? " · 多选" : ""}
+                                        {currentQuestion.kind === "python" ? " · 编程" : ""}
+                                    </CardDescription>
+                                </CardHeader>
+
+                                <CardContent className="py-6" key={currentQuestion.id}>
+                                    <div className="flex min-w-0 items-baseline gap-2 text-[0.9375rem] leading-7">
+                                        <span className="shrink-0 font-medium text-muted-foreground tabular-nums">
+                                            {activeQuestion + 1}.
                                         </span>
+                                        <div className="min-w-0 font-medium" id={`question-${currentQuestion.id}`}>
+                                            <MarkdownContent source={currentQuestion.promptMarkdown} />
+                                        </div>
                                     </div>
 
-                                    {question.kind === "python" ? (
-                                        <div className="flex flex-col gap-2 ps-6">
+                                    {currentQuestion.kind === "python" ? (
+                                        <div className="mt-5 flex flex-col gap-2 ps-6">
                                             <Textarea
-                                                aria-labelledby={questionId}
+                                                aria-labelledby={`question-${currentQuestion.id}`}
                                                 className="min-h-40 font-mono text-sm"
                                                 onChange={(event) =>
                                                     setAnswers((current) =>
-                                                        updateAnswer(current, question.id, event.target.value)
+                                                        updateAnswer(current, currentQuestion.id, event.target.value)
                                                     )
                                                 }
-                                                placeholder="# 在此编写你的代码，系统会用公开用例判分。"
+                                                placeholder="# 在此编写你的代码。"
                                                 spellCheck={false}
-                                                value={typeof answers[question.id] === "string" ? answers[question.id] : ""}
+                                                value={
+                                                    typeof answers[currentQuestion.id] === "string"
+                                                        ? answers[currentQuestion.id]
+                                                        : ""
+                                                }
                                             />
                                             <p className="text-xs text-muted-foreground">
-                                                由隔离执行器运行，仅公开用例的通过情况会返回。
+                                                提交后可查看得分和公开测试用例的通过情况。
                                             </p>
                                         </div>
-                                    ) : question.kind === "multiple_choice" ? (
-                                        <div aria-labelledby={questionId} className="flex flex-col gap-2 ps-6" role="group">
-                                            {objectiveOptions(question).map((option) => {
-                                                const selected = answers[question.id];
-                                                const id = `${question.id}-${option.id}`;
-                                                return (
-                                                    <FieldLabel
-                                                        className="min-h-11 rounded-md border px-3"
-                                                        htmlFor={id}
-                                                        key={option.id}>
-                                                        <Checkbox
-                                                            checked={Array.isArray(selected) && selected.includes(option.id)}
-                                                            id={id}
-                                                            onCheckedChange={() => toggleMultipleChoice(question.id, option.id)}
-                                                        />
-                                                        <span>{option.label}</span>
-                                                    </FieldLabel>
-                                                );
-                                            })}
+                                    ) : currentQuestion.kind === "multiple_choice" ? (
+                                        <div
+                                            aria-labelledby={`question-${currentQuestion.id}`}
+                                            className="mt-5 ps-6"
+                                            role="group">
+                                            <div className="flex flex-wrap gap-2">
+                                                {objectiveOptions(currentQuestion).map((option) => {
+                                                    const selected = answers[currentQuestion.id];
+                                                    const id = `${currentQuestion.id}-${option.id}`;
+                                                    return (
+                                                        <FieldLabel
+                                                            className="min-h-11 w-fit max-w-full rounded-md border px-3 py-2"
+                                                            htmlFor={id}
+                                                            key={option.id}>
+                                                            <Checkbox
+                                                                checked={
+                                                                    Array.isArray(selected) && selected.includes(option.id)
+                                                                }
+                                                                id={id}
+                                                                onCheckedChange={() =>
+                                                                    toggleMultipleChoice(currentQuestion.id, option.id)
+                                                                }
+                                                            />
+                                                            <span className="min-w-0 wrap-anywhere whitespace-normal">
+                                                                {option.label}
+                                                            </span>
+                                                        </FieldLabel>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
                                     ) : (
                                         <RadioGroup
-                                            aria-labelledby={questionId}
-                                            className="ps-6"
+                                            aria-labelledby={`question-${currentQuestion.id}`}
+                                            className="mt-5 flex flex-row flex-wrap gap-2 ps-6"
                                             onValueChange={(value) =>
-                                                setAnswers((current) => updateAnswer(current, question.id, value))
+                                                setAnswers((current) => updateAnswer(current, currentQuestion.id, value))
                                             }
-                                            value={typeof answers[question.id] === "string" ? answers[question.id] : ""}>
-                                            {objectiveOptions(question).map((option) => {
-                                                const id = `${question.id}-${option.id}`;
+                                            value={
+                                                typeof answers[currentQuestion.id] === "string"
+                                                    ? answers[currentQuestion.id]
+                                                    : ""
+                                            }>
+                                            {objectiveOptions(currentQuestion).map((option) => {
+                                                const id = `${currentQuestion.id}-${option.id}`;
                                                 return (
                                                     <FieldLabel
-                                                        className="min-h-11 rounded-md border px-3"
+                                                        className="min-h-11 w-fit max-w-full rounded-md border px-3 py-2"
                                                         htmlFor={id}
                                                         key={option.id}>
                                                         <RadioGroupItem id={id} value={option.id} />
-                                                        <span>{option.label}</span>
+                                                        <span className="min-w-0 wrap-anywhere whitespace-normal">
+                                                            {option.label}
+                                                        </span>
                                                     </FieldLabel>
                                                 );
                                             })}
                                         </RadioGroup>
                                     )}
-                                </section>
-                            );
-                        })}
-                    </FieldGroup>
+                                </CardContent>
+                                <CardFooter className="justify-between gap-3 border-t py-4">
+                                    <Button
+                                        className="min-h-11"
+                                        disabled={activeQuestion === 0}
+                                        onClick={() => setActiveQuestion((index) => Math.max(0, index - 1))}
+                                        type="button"
+                                        variant="outline">
+                                        <ArrowLeft aria-hidden="true" data-icon="inline-start" />
+                                        上一题
+                                    </Button>
+                                    <Button
+                                        className="min-h-11"
+                                        disabled={activeQuestion === check.questions.length - 1}
+                                        onClick={() =>
+                                            setActiveQuestion((index) => Math.min(check.questions.length - 1, index + 1))
+                                        }
+                                        type="button"
+                                        variant="outline">
+                                        下一题
+                                        <ArrowRight aria-hidden="true" data-icon="inline-end" />
+                                    </Button>
+                                </CardFooter>
+                            </Card>
+                        ) : null}
+
+                        <nav aria-label="答题卡">
+                            <Card className="min-w-0 gap-4 py-4">
+                                <CardHeader>
+                                    <CardTitle>答题卡</CardTitle>
+                                    <CardDescription>点击题号切换题目</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <ol className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
+                                        {check.questions.map((question, index) => {
+                                            const answer = answers[question.id];
+                                            const answered = isAnswered(answer);
+                                            const current = index === activeQuestion;
+                                            return (
+                                                <li key={question.id}>
+                                                    <Button
+                                                        aria-current={current ? "step" : undefined}
+                                                        aria-label={`第 ${index + 1} 题，${current ? "当前题目，" : ""}${answered ? "已作答" : "未作答"}`}
+                                                        className="size-11 min-h-11 min-w-11 p-0 tabular-nums"
+                                                        variant={current ? "default" : answered ? "secondary" : "outline"}
+                                                        onClick={() => setActiveQuestion(index)}
+                                                        type="button">
+                                                        {index + 1}
+                                                    </Button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                </CardContent>
+                                <CardFooter className="flex-col items-start gap-2">
+                                    <p aria-live="polite" className="text-sm font-medium tabular-nums">
+                                        已答 {answeredCount} / {check.questions.length} 题
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">实心为当前题，浅色为已答，空白为未答。</p>
+                                </CardFooter>
+                            </Card>
+                        </nav>
+                    </div>
                 </FieldSet>
 
                 {!executionReady ? (
                     <ToastAlert type="warning">
-                        <AlertDescription>
-                            本章节检测包含编程题，需要在隔离执行器上判分。当前执行服务未就绪（环境未启用、节点未通过安全校验，或题目使用了暂未开放的隐藏用例），暂时无法提交。
-                        </AlertDescription>
+                        <AlertDescription>本章节检测暂时无法提交，请稍后重试或联系教师。</AlertDescription>
                     </ToastAlert>
                 ) : null}
 
                 {run && (run.status === "timeout" || run.status === "resource_limit") ? (
                     <ToastAlert type="warning">
                         <AlertDescription>
-                            编程题判分未全部完成（{run.status === "timeout" ? "超出时间限制" : "超出资源限制"}），相关题目按 0
-                            分计入。
+                            部分编程题未能完成评分（{run.status === "timeout" ? "代码运行时间过长" : "代码运行消耗过大"}
+                            ），相关题目按 0 分计入。请检查代码后重新提交。
                         </AlertDescription>
                     </ToastAlert>
                 ) : null}
@@ -283,7 +377,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
                 <div className="flex flex-wrap items-center gap-3">
                     <Button className="min-h-11 w-fit" disabled={!canSubmit} type="submit">
                         {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
-                        {pending ? "正在提交…" : "提交答案"}
+                        {pending ? "正在提交…" : "提交全部答案"}
                     </Button>
                     {pending && phase !== "idle" ? (
                         <span aria-live="polite" className="text-sm text-muted-foreground">

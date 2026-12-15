@@ -12,7 +12,7 @@ export default async function StudentClassesPage() {
     } catch (cause) {
         error =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
-                ? "连接学习服务时遇到问题，请稍后刷新重试。"
+                ? "班级信息暂时无法加载，请稍后刷新重试。"
                 : "班级信息暂时无法读取，请稍后刷新重试。";
     }
 

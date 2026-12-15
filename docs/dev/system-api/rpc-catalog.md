@@ -162,6 +162,19 @@
 - **校验**：`is_active_teacher` + `can_edit_course`
 - **用途**：教师课程编辑页一次取全量草稿（含答案/测试源，因为教师需编辑）
 
+### `teacher_list_course_versions(p_course_id)`
+
+- **返回**：`table(id, version_number, status, title, description, created_at, published_at)`，按版本号倒序
+- **校验**：`is_active_teacher` + `can_edit_course`
+- **用途**：教师端版本选择器；仅返回该课程的版本，不改变当前版本或课程状态
+
+### `teacher_get_course_version_detail(p_course_id, p_version_id)`
+
+- **返回**：与 `teacher_get_course_detail` 相同的 JSON 结构，但读取指定版本的章节、检测、实训和版本说明
+- **校验**：`is_active_teacher` + `can_edit_course(p_course_id)`；版本必须属于该课程，不存在或跨课程传入均返回 `P0002`
+- **安全**：与现有教师详情一致，包含答案和隐藏测试，仅授予 `authenticated` 执行并在函数体中校验教师课程权限
+- **用途**：历史版本或当前草稿的只读预览；无写操作，不提供 Diff
+
 ### `teacher_list_assignable_versions()`
 
 - **返回**：`table(id, course_id, title, version_number, course_title)`

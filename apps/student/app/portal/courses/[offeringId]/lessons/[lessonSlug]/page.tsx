@@ -16,7 +16,7 @@ import {
 } from "@zentrix/ui/components/attachment";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { cn } from "@zentrix/ui/lib/utils";
 import { LessonCheckForm } from "@/components/lesson-check-form";
@@ -131,74 +131,83 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                 </div>
             </header>
 
-            <p className="rounded-lg border p-3 text-sm text-muted-foreground md:hidden">
-                完整图文学习、章节检测和 Notebook 操作请使用电脑继续。
-            </p>
+            <Tabs defaultValue="content" className="min-w-0 gap-6">
+                <TabsList aria-label="课时内容" variant="line" className="min-h-11">
+                    <TabsTrigger value="content" className="min-h-11 px-4">
+                        正文与资料
+                    </TabsTrigger>
+                    <TabsTrigger value="check" className="min-h-11 px-4">
+                        章节检测
+                    </TabsTrigger>
+                </TabsList>
 
-            <article aria-labelledby="lesson-content-title" className="hidden max-w-4xl md:block">
-                <h2 className="sr-only" id="lesson-content-title">
-                    课时正文
-                </h2>
-                <MarkdownContent source={lesson.contentMarkdown} />
-            </article>
+                <TabsContent value="content" keepMounted className="min-w-0 data-hidden:hidden">
+                    <div className="flex min-w-0 flex-col gap-8">
+                        <article aria-labelledby="lesson-content-title" className="max-w-4xl min-w-0">
+                            <h2 className="sr-only" id="lesson-content-title">
+                                课时正文
+                            </h2>
+                            <MarkdownContent source={lesson.contentMarkdown} />
+                        </article>
 
-            {lesson.files.length ? (
-                <section aria-labelledby="lesson-files-title" className="flex flex-col gap-4 border-t pt-6">
-                    <div className="flex flex-col gap-1">
-                        <h2 className="text-lg font-semibold" id="lesson-files-title">
-                            课程资料
-                        </h2>
-                        <p className="text-sm text-muted-foreground">本课提供的附件与参考资料。</p>
+                        {lesson.files.length ? (
+                            <section aria-labelledby="lesson-files-title" className="flex flex-col gap-4 border-t pt-6">
+                                <div className="flex flex-col gap-1">
+                                    <h2 className="text-lg font-semibold" id="lesson-files-title">
+                                        课程资料
+                                    </h2>
+                                    <p className="text-sm text-muted-foreground">本课提供的附件与参考资料。</p>
+                                </div>
+                                <div className="flex flex-wrap gap-3">
+                                    {lesson.files.map((file) => (
+                                        <Attachment className="min-h-14" key={`${file.name}-${file.url}`}>
+                                            <AttachmentMedia>
+                                                <Download aria-hidden="true" />
+                                            </AttachmentMedia>
+                                            <AttachmentContent>
+                                                <AttachmentTitle>{file.name}</AttachmentTitle>
+                                                <AttachmentDescription>课时附件</AttachmentDescription>
+                                            </AttachmentContent>
+                                            <AttachmentTrigger
+                                                aria-label={`下载资料：${file.name}`}
+                                                render={<a href={file.url} rel="noreferrer" target="_blank" />}
+                                            />
+                                        </Attachment>
+                                    ))}
+                                </div>
+                            </section>
+                        ) : null}
                     </div>
-                    <div className="flex flex-wrap gap-3">
-                        {lesson.files.map((file) => (
-                            <Attachment className="min-h-14" key={`${file.name}-${file.url}`}>
-                                <AttachmentMedia>
-                                    <Download aria-hidden="true" />
-                                </AttachmentMedia>
-                                <AttachmentContent>
-                                    <AttachmentTitle>{file.name}</AttachmentTitle>
-                                    <AttachmentDescription>课时附件</AttachmentDescription>
-                                </AttachmentContent>
-                                <AttachmentTrigger
-                                    aria-label={`下载资料：${file.name}`}
-                                    render={<a href={file.url} rel="noreferrer" target="_blank" />}
-                                />
-                            </Attachment>
-                        ))}
-                    </div>
-                </section>
-            ) : null}
+                </TabsContent>
 
-            <section aria-labelledby="lesson-check-title" className="hidden flex-col gap-5 border-t pt-6 md:flex">
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold" id="lesson-check-title">
-                        {check?.title || "章节检测"}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">完成检测，确认已经掌握本章节内容。</p>
-                </div>
-                {check?.questions.length ? (
-                    <Card className="max-w-4xl">
-                        <CardHeader>
-                            <CardTitle className="text-base">提交你的答案</CardTitle>
-                            <CardDescription>
-                                通过分数：{check.passingScore}%
-                                {check.hasProgrammingQuestion ? " · 含编程题，由隔离执行器判分" : ""}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <LessonCheckForm offeringId={offeringId} lessonSlug={lessonSlug} check={check} />
-                        </CardContent>
-                    </Card>
-                ) : (
-                    <Empty className="min-h-36 rounded-lg border border-dashed">
-                        <EmptyHeader>
-                            <EmptyTitle>本章节暂未配置检测</EmptyTitle>
-                            <EmptyDescription>可以先继续阅读课程内容。</EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-            </section>
+                <TabsContent value="check" keepMounted className="min-w-0 data-hidden:hidden">
+                    <section aria-labelledby="lesson-check-title" className="flex min-w-0 flex-col gap-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex flex-col gap-1">
+                                <h2 className="text-lg font-semibold" id="lesson-check-title">
+                                    {check?.title || "章节检测"}
+                                </h2>
+                                <p className="text-sm text-muted-foreground">完成检测，确认已经掌握本章节内容。</p>
+                            </div>
+                            {check?.questions.length ? (
+                                <p className="text-sm text-muted-foreground">
+                                    通过分数：{check.passingScore}%{check.hasProgrammingQuestion ? " · 含编程题" : ""}
+                                </p>
+                            ) : null}
+                        </div>
+                        {check?.questions.length ? (
+                            <LessonCheckForm key={check.id} offeringId={offeringId} lessonSlug={lessonSlug} check={check} />
+                        ) : (
+                            <Empty className="min-h-36 rounded-lg border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>本章节暂无检测</EmptyTitle>
+                                    <EmptyDescription>可以先继续阅读课程内容。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
+                    </section>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

@@ -63,12 +63,21 @@ Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元
 | `GET overview`                                                                                                                                        | `TeacherOverview`                                      |
 | `GET/POST courses`                                                                                                                                    | 列表 / `{courseId}`                                    |
 | `GET/PATCH courses/:courseId`                                                                                                                         | `TeacherCourseDetail` / `{status:"ok"}`                |
-| `POST courses/:courseId/versions`、`POST .../submit-review`                                                                                           | `{status:"ok"}`                                        |
+| `POST courses/:courseId/versions`                                                                                                                     | `{versionId}`                                          |
+| `GET courses/:courseId?versionId=:versionId`                                                                                                          | `TeacherCourseDetail`（指定版本的完整只读预览数据）    |
+| `GET courses/:courseId/versions`                                                                                                                      | `TeacherCourseVersionList`（按版本号倒序）             |
+| `POST courses/:courseId/submit-review`                                                                                                                | `{status:"ok"}`                                        |
 | `PATCH versions/:versionId`、`POST versions/:versionId/lessons`、`POST versions/:versionId/lessons/:lessonId/check`、`POST versions/:versionId/tasks` | `{status:"ok"}`                                        |
 | `GET classes`                                                                                                                                         | `TeacherClassList`（含学员进度、开课规则、可分配版本） |
 | `POST offerings`、`PUT offerings/:offeringId/rules`                                                                                                   | `{status:"ok"}`                                        |
 | `GET grading`                                                                                                                                         | `TeacherGradingList`                                   |
 | `GET/POST grading/:submissionId`                                                                                                                      | `TeacherSubmissionDetail` / `{status:"ok"}`（评分）    |
+
+课程详情不传 `versionId` 时保持原有行为，返回最新版本。传入 `versionId` 时必须属于该课程，否则返回 `404 not_found`；无效 UUID 返回 `400 invalid_request`。版本列表与指定版本详情均要求教师拥有该课程的编辑权限，包含检测答案、隐藏测试等教师专用内容，不对学员开放。`TeacherCourseVersionList.versions` 每项包含 `id`、`versionNumber`、`status`、`title`、`description`、`createdAt`、`publishedAt`。
+
+`POST courses/:courseId/versions` 返回新创建的草稿 `versionId`。教师端从创建新版本表单提交后跳转至 `/portal/courses/:courseId/:versionId/edit`。
+
+教师端课程路由：`/portal/courses/:courseId` 跳转到最新版本（草稿跳到 `/edit`，其他状态跳到只读预览）；`/portal/courses/:courseId/:versionId` 始终为只读预览；仅最新草稿可通过 `/portal/courses/:courseId/:versionId/edit` 编辑。版本预览不改变班级已安排的版本。
 
 ### 管理 `v1/admin/*`
 

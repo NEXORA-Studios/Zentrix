@@ -2,6 +2,7 @@ import type {
     TeacherClassList,
     TeacherCourseDetail,
     TeacherCourseList,
+    TeacherCourseVersionList,
     TeacherGradingList,
     TeacherLesson,
     TeacherOverview,
@@ -234,9 +235,41 @@ interface RawCourseDetail {
     tasks: RawTask[];
 }
 
+export async function courseVersions(ctx: AuthedContext): Promise<TeacherCourseVersionList> {
+    const courseId = uuid(ctx.params.courseId, "courseId");
+    const { data, error } = await ctx.principal.supabase.rpc("teacher_list_course_versions", { p_course_id: courseId });
+    if (error) throw mapDbError(error);
+    const versions = asRows<{
+        id: string;
+        version_number: number;
+        status: string;
+        title: string;
+        description: string;
+        created_at: string;
+        published_at: string | null;
+    }>(data);
+    return {
+        versions: versions.map((version) => ({
+            id: version.id,
+            versionNumber: version.version_number,
+            status: version.status,
+            title: version.title,
+            description: version.description,
+            createdAt: version.created_at,
+            publishedAt: version.published_at,
+        })),
+    };
+}
+
 export async function course(ctx: AuthedContext): Promise<TeacherCourseDetail> {
     const courseId = uuid(ctx.params.courseId, "courseId");
-    const { data, error } = await ctx.principal.supabase.rpc("teacher_get_course_detail", { p_course_id: courseId });
+    const versionId = ctx.url.searchParams.has("versionId") ? uuid(ctx.url.searchParams.get("versionId"), "versionId") : null;
+    const { data, error } = versionId
+        ? await ctx.principal.supabase.rpc("teacher_get_course_version_detail", {
+              p_course_id: courseId,
+              p_version_id: versionId,
+          })
+        : await ctx.principal.supabase.rpc("teacher_get_course_detail", { p_course_id: courseId });
     if (error) throw mapDbError(error);
     const detail = data as RawCourseDetail | null;
     if (!detail?.course) throw errors.notFound("Course not found");
@@ -725,13 +758,13 @@ export async function createVersion(ctx: AuthedContext) {
     const title = text(body.title, "title", { max: 180 });
     const description = optionalText(body.description, "description", { max: 10000 });
 
-    const { error } = await ctx.principal.supabase.rpc("teacher_create_course_version", {
+    const { data, error } = await ctx.principal.supabase.rpc("teacher_create_course_version", {
         p_course_id: courseId,
         p_title: title,
         p_description: description,
     });
     if (error) throw mapDbError(error);
-    return { status: "ok" as const };
+    return { versionId: uuid(data, "versionId") };
 }
 
 export async function saveVersion(ctx: AuthedContext) {

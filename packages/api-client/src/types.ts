@@ -423,6 +423,20 @@ export interface TeacherTask {
     minimumManualScore: number | null;
 }
 
+export interface TeacherCourseVersionSummary {
+    id: string;
+    versionNumber: number;
+    status: string;
+    title: string;
+    description: string;
+    createdAt: string;
+    publishedAt: string | null;
+}
+
+export interface TeacherCourseVersionList {
+    versions: TeacherCourseVersionSummary[];
+}
+
 export interface TeacherCourseDetail {
     course: { id: string; slug: string; title: string; summary: string; status: string };
     version: { id: string; versionNumber: number; status: string; title: string; description: string };
