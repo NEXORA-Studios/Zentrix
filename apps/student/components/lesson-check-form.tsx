@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import type {
-    LessonCheckAnswers,
-    LessonCheckQuestion,
-    LessonCheckRunStatus,
-    StudentLessonDetail,
-} from "@zentrix/api-client/types";
+import type { LessonCheckAnswers, LessonCheckRunStatus, StudentLessonDetail } from "@zentrix/api-client/types";
 import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { toast } from "@zentrix/ui/components/toast";
 import { AlertDescription } from "@zentrix/ui/components/alert";
@@ -26,6 +21,7 @@ import {
     type CheckState,
 } from "@/app/actions/lesson-check";
 import { MarkdownContent } from "./markdown-content";
+import { objectiveOptions, objectiveAnswer, isAnswered } from "@/lib/lesson-check-answers";
 
 type Check = NonNullable<StudentLessonDetail["check"]>;
 type Phase = "idle" | "queued" | "running" | "grading";
@@ -47,16 +43,8 @@ const errorCopy = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function objectiveOptions(question: LessonCheckQuestion) {
-    return question.options;
-}
-
-function updateAnswer(current: LessonCheckAnswers, questionId: string, value: string | string[]): LessonCheckAnswers {
+function updateAnswer(current: LessonCheckAnswers, questionId: string, value: LessonCheckAnswers[string]): LessonCheckAnswers {
     return { ...current, [questionId]: value };
-}
-
-function isAnswered(answer: LessonCheckAnswers[string] | undefined) {
-    return Array.isArray(answer) ? answer.length > 0 : typeof answer === "string" && answer.trim().length > 0;
 }
 
 export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId: string; lessonSlug: string; check: Check }) {
@@ -200,7 +188,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
                                                 spellCheck={false}
                                                 value={
                                                     typeof answers[currentQuestion.id] === "string"
-                                                        ? answers[currentQuestion.id]
+                                                        ? String(answers[currentQuestion.id])
                                                         : ""
                                                 }
                                             />
@@ -244,12 +232,20 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
                                             aria-labelledby={`question-${currentQuestion.id}`}
                                             className="mt-5 flex flex-row flex-wrap gap-2 ps-6"
                                             onValueChange={(value) =>
-                                                setAnswers((current) => updateAnswer(current, currentQuestion.id, value))
+                                                setAnswers((current) =>
+                                                    updateAnswer(
+                                                        current,
+                                                        currentQuestion.id,
+                                                        objectiveAnswer(currentQuestion.kind, value)
+                                                    )
+                                                )
                                             }
                                             value={
-                                                typeof answers[currentQuestion.id] === "string"
-                                                    ? answers[currentQuestion.id]
-                                                    : ""
+                                                typeof answers[currentQuestion.id] === "boolean"
+                                                    ? String(answers[currentQuestion.id])
+                                                    : typeof answers[currentQuestion.id] === "string"
+                                                      ? String(answers[currentQuestion.id])
+                                                      : ""
                                             }>
                                             {objectiveOptions(currentQuestion).map((option) => {
                                                 const id = `${currentQuestion.id}-${option.id}`;

@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError, type LessonCheckRunRequestResult, type LessonCheckRunStatus } from "@zentrix/api-client";
+import {
+    ApiClientError,
+    type LessonCheckAnswers,
+    type LessonCheckRunRequestResult,
+    type LessonCheckRunStatus,
+} from "@zentrix/api-client";
 import { requireStudent } from "@/lib/student-session";
 
 export type CheckState = {
@@ -20,7 +25,7 @@ export async function submitCheckAction(
     offeringId: string,
     checkId: string,
     lessonSlug: string,
-    answers: Record<string, string | string[]>,
+    answers: LessonCheckAnswers,
     runId: string | null
 ): Promise<CheckState> {
     const { api } = await requireStudent();

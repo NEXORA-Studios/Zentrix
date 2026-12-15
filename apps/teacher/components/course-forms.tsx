@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, Save, Send } from "lucide-react";
 
 import type { TeacherLesson, TeacherTask } from "@zentrix/api-client/types";
@@ -25,6 +25,12 @@ import {
     type TeacherActionState,
 } from "@/app/actions/courses";
 import { DateTimeField } from "@/components/datetime-field";
+import {
+    AssessmentQuestionsEditor,
+    NotebookTemplateEditor,
+    RubricEditor,
+    TestCasesEditor,
+} from "@/components/course-config-editors";
 import { MarkdownContent } from "@/components/markdown-content";
 import { COURSE_EDIT_TIMEZONE, questionKindLabel, stringify } from "@/lib/format";
 
@@ -32,19 +38,31 @@ const SAVE_FAILED = "保存失败，请检查输入后重试。";
 const SAVED = "已保存。";
 
 function FormNotice({ state }: { state: TeacherActionState }) {
+    const noticeRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (state.success) {
+            const form = noticeRef.current?.closest("form") ?? null;
+            window.dispatchEvent(new CustomEvent("course-item-dialog:saved", { detail: form }));
+        }
+    }, [state]);
+
     if (state.error) {
         return (
-            <ToastAlert role="alert" variant="destructive">
-                <AlertTriangle aria-hidden="true" />
-                <AlertDescription>{SAVE_FAILED}</AlertDescription>
-            </ToastAlert>
+            <div ref={noticeRef}>
+                <ToastAlert role="alert" variant="destructive">
+                    <AlertTriangle aria-hidden="true" />
+                    <AlertDescription>{SAVE_FAILED}</AlertDescription>
+                </ToastAlert>
+            </div>
         );
     }
     if (state.success) {
         return (
-            <ToastAlert role="status">
-                <AlertDescription>{SAVED}</AlertDescription>
-            </ToastAlert>
+            <div ref={noticeRef}>
+                <ToastAlert role="status">
+                    <AlertDescription>{SAVED}</AlertDescription>
+                </ToastAlert>
+            </div>
         );
     }
     return null;
@@ -297,38 +315,10 @@ export function LessonForm({
 
 type StoredQuestion = NonNullable<TeacherLesson["check"]>["questions"][number];
 
-function questionsForEditing(questions: StoredQuestion[]) {
-    return questions.map((question) => ({
-        kind: question.kind,
-        prompt: question.promptMarkdown,
-        options: question.options,
-        correctAnswer: question.correctAnswer,
-        points: question.points,
-        ...(question.kind === "python" && question.testConfig ? { testConfig: question.testConfig } : {}),
-    }));
-}
-
 export function LessonCheckForm({ versionId, lesson }: { versionId: string; lesson: TeacherLesson }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(saveLessonCheckAction, {});
-    const [questions, setQuestions] = useState(() => stringify(questionsForEditing(lesson.check?.questions ?? []), "[]"));
-
-    const parsed = useMemo(() => {
-        try {
-            const value: unknown = JSON.parse(questions || "[]");
-            if (!Array.isArray(value)) return { valid: false, count: 0, missingTestConfig: 0 };
-            const missingTestConfig = value.filter(
-                (question) =>
-                    Boolean(question) &&
-                    typeof question === "object" &&
-                    (question as { kind?: unknown }).kind === "python" &&
-                    typeof (question as { testConfig?: unknown }).testConfig !== "object"
-            ).length;
-            return { valid: true, count: value.length, missingTestConfig };
-        } catch {
-            return { valid: false, count: 0, missingTestConfig: 0 };
-        }
-    }, [questions]);
+    const [questionsValid, setQuestionsValid] = useState(false);
 
     return (
         <form action={action}>
@@ -361,31 +351,7 @@ export function LessonCheckForm({ versionId, lesson }: { versionId: string; less
                         />
                     </Field>
                 </div>
-                <Field data-invalid={!parsed.valid || parsed.count < 1 || parsed.missingTestConfig > 0 || undefined}>
-                    <FieldLabel htmlFor={`${fieldId}-questions`}>题目（JSON 数组）</FieldLabel>
-                    <Textarea
-                        aria-invalid={!parsed.valid || parsed.count < 1 || parsed.missingTestConfig > 0 || undefined}
-                        className="min-h-60 font-mono text-xs"
-                        id={`${fieldId}-questions`}
-                        name="questions"
-                        onChange={(event) => setQuestions(event.target.value)}
-                        spellCheck={false}
-                        value={questions}
-                    />
-                    <FieldDescription>
-                        {parsed.valid
-                            ? parsed.count > 0
-                                ? `已解析 ${parsed.count} 道题目。`
-                                : "至少需要一道题目才能保存检测。"
-                            : "JSON 格式不正确，无法保存。"}{" "}
-                        {parsed.missingTestConfig > 0
-                            ? `有 ${parsed.missingTestConfig} 道编程题缺少 testConfig，无法保存。`
-                            : ""}{" "}
-                        每道题包含 kind（single_choice / multiple_choice / boolean / python）、prompt、options、 correctAnswer
-                        与 points。python 题还必须提供 testConfig（mode 为 io 或 pytest，并包含 tests 数组），
-                        由隔离执行器判分。
-                    </FieldDescription>
-                </Field>
+                <AssessmentQuestionsEditor value={lesson.check?.questions ?? []} onValidityChange={setQuestionsValid} />
                 {lesson.check?.questions.length ? (
                     <div className="flex flex-col gap-2">
                         <p className="text-sm font-medium">当前题目</p>
@@ -408,11 +374,7 @@ export function LessonCheckForm({ versionId, lesson }: { versionId: string; less
                     </div>
                 ) : null}
                 <FormNotice state={state} />
-                <FormActions
-                    disabled={!parsed.valid || parsed.count < 1 || parsed.missingTestConfig > 0}
-                    label="保存检测"
-                    pending={pending}
-                />
+                <FormActions disabled={!questionsValid} label="保存检测" pending={pending} />
             </FieldGroup>
         </form>
     );
@@ -425,6 +387,9 @@ export function TaskForm({ versionId, task, nextPosition }: { versionId: string;
     const [state, action, pending] = useActionState(saveTaskAction, {});
     const [autoWeight, setAutoWeight] = useState(String(task?.autoTestWeight ?? 60));
     const [manualWeight, setManualWeight] = useState(String(task?.manualWeight ?? 40));
+    const [notebookValid, setNotebookValid] = useState(false);
+    const [testsValid, setTestsValid] = useState(false);
+    const [rubricValid, setRubricValid] = useState(false);
     const totalWeight = Number(autoWeight || 0) + Number(manualWeight || 0);
 
     return (
@@ -602,46 +567,29 @@ export function TaskForm({ versionId, task, nextPosition }: { versionId: string;
 
                 <FieldSet className="gap-5 border-t pt-6">
                     <FieldLegend variant="label">Notebook 与测试配置</FieldLegend>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-template`}>Notebook 模板（JSON）</FieldLabel>
-                        <Textarea
-                            className="min-h-40 font-mono text-xs"
-                            defaultValue={stringify(task?.notebookTemplate, "{}")}
-                            id={`${fieldId}-template`}
-                            name="template"
-                            spellCheck={false}
-                        />
-                        <FieldDescription>模板中不可编辑的单元会锁定给学员。</FieldDescription>
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-test-config`}>自动测试配置（JSON）</FieldLabel>
-                        <Textarea
-                            className="min-h-32 font-mono text-xs"
-                            defaultValue={stringify(task?.testConfig, "{}")}
-                            id={`${fieldId}-test-config`}
-                            name="testConfig"
-                            spellCheck={false}
-                        />
-                        <FieldDescription>隐藏用例不会展示给学员。</FieldDescription>
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-rubric`}>教师评分量规（JSON）</FieldLabel>
-                        <Textarea
-                            className="min-h-32 font-mono text-xs"
-                            defaultValue={stringify(task?.gradingRubric, "{}")}
-                            id={`${fieldId}-rubric`}
-                            name="gradingRubric"
-                            spellCheck={false}
-                        />
-                        <FieldDescription>
-                            形如 {"{ criteria: [{ id, label, max_score }] }"}，各项 max_score 合计须为
-                            100，评分页会按此量规逐项打分。
-                        </FieldDescription>
-                    </Field>
+                    <NotebookTemplateEditor
+                        name="template"
+                        value={task?.notebookTemplate}
+                        onValidityChange={setNotebookValid}
+                    />
+                    <TestCasesEditor
+                        description="每个用例需填写分值和模式对应的输入/输出或 pytest 断言；隐藏用例不会展示给学员。"
+                        label="自动测试用例"
+                        onValidityChange={setTestsValid}
+                        value={task?.testConfig ?? { mode: "pytest", tests: [{ visibility: "public", points: 100, code: "" }] }}
+                    />
+                    <RubricEditor
+                        value={task?.gradingRubric ?? { criteria: [{ id: "correctness", label: "正确性", max_score: 100 }] }}
+                        onValidityChange={setRubricValid}
+                    />
                 </FieldSet>
 
                 <FormNotice state={state} />
-                <FormActions label={task ? "保存实训" : "新增实训"} pending={pending} />
+                <FormActions
+                    disabled={totalWeight !== 100 || !notebookValid || !testsValid || !rubricValid}
+                    label={task ? "保存实训" : "新增实训"}
+                    pending={pending}
+                />
             </FieldGroup>
         </form>
     );
@@ -711,14 +659,22 @@ export function ReadOnlyQuestions({ questions }: { questions: StoredQuestion[] }
                         </span>
                     </div>
                     <ul className="mt-3 flex flex-col gap-1.5 text-sm">
-                        {question.options.map((option) => (
+                        {(question.kind === "boolean"
+                            ? [
+                                  { id: "true", label: question.options[0]?.label || "正确" },
+                                  { id: "false", label: question.options[1]?.label || "错误" },
+                              ]
+                            : question.options
+                        ).map((option) => (
                             <li className="flex items-center justify-between gap-2" key={option.id}>
                                 <span>
                                     <span className="font-mono text-xs text-muted-foreground">{option.id}</span> {option.label}
                                 </span>
                                 {Array.isArray(question.correctAnswer)
                                     ? question.correctAnswer.includes(option.id) && <Badge variant="default">答案</Badge>
-                                    : question.correctAnswer === option.id && <Badge variant="default">答案</Badge>}
+                                    : (question.kind === "boolean"
+                                          ? String(question.correctAnswer) === option.id
+                                          : question.correctAnswer === option.id) && <Badge variant="default">答案</Badge>}
                             </li>
                         ))}
                     </ul>

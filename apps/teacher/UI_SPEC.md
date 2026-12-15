@@ -115,9 +115,9 @@
         - `课程信息`：`CourseInfoForm`（课程名称 / 标识 / 简介）+ `CourseVersionInfoForm`（版本名称 / 版本说明）→ `saveCourseAction` / `saveCourseVersionAction`。
         - `章节`：每个章节一个可折叠项（标题 + 必修/选修 + 排序 + 开放时间）：
             - `LessonForm`：章节标题、标识、排序、开放时间、Markdown 内容、必修勾选、保存；`预览学员内容` 切换 Markdown 预览 → `saveLessonAction`。
-            - `LessonCheckForm`：检测名称、通过分数、题目（单选配置：题干、选项 JSON、正确答案 ID、分值）、保存 → `saveLessonCheckAction`。
+            - `LessonCheckForm`：检测名称、通过分数、可视化题目编辑器（单选、多选、判断、Python 编程题；动态选项、正确答案、IO / pytest 测试用例）→ `saveLessonCheckAction`。题目以 API 所需的 JSON 数组序列化提交。
             - 底部 `新增章节`（`LessonForm` 空表单）；空态「还没有章节。先新增章节，再为必修章节配置检测。」
-        - `实训任务`：每个任务一个可折叠项：`TaskForm` —— 实训名称、标识、排序、实训说明、运行环境版本、Notebook 模板（JSON）、自动测试（JSON，hidden 用例不对学员展示）、开放时间、截止时间、自动测试权重、教师评分权重、实训通过分数、教师评分量规（JSON，criteria 的 `max_score` 总计需为 100）、自动测试最低分（可选）、教师评分最低分（可选）、必修勾选、保存；`预览实训说明` → `saveTaskAction`。空态「还没有 Notebook 实训。」
+        - `实训任务`：每个任务一个可折叠项：`TaskForm` —— 实训名称、标识、排序、实训说明、运行环境版本、Notebook 单元可视化编辑（代码 / Markdown、编辑权限与排序）、自动测试用例编辑（IO / pytest、公开 / 隐藏、分值）、评分量规编辑（ID、名称与百分比分值合计 100）、开放时间、截止时间、自动测试权重、教师评分权重、实训通过分数、自动测试最低分（可选）、教师评分最低分（可选）、必修勾选、保存；`预览实训说明` → `saveTaskAction`。空态「还没有 Notebook 实训。」
         - `发布前检查`：三条 checklist（✓/×）—— `包含必修章节`、`每个必修章节都已配置检测`、`包含必修实训任务`；说明「提交后版本将锁定，等待管理员审核。」+ `SubmitReviewForm`「提交审核」→ `submitCourseAction`。
     6. **不可编辑时**：只读两栏 —— `章节`（标题 + 检测名）、`实训任务`（标题 + 运行环境 key）。
 
@@ -182,7 +182,7 @@
 | `components/grading-form.tsx`         | `GradeSubmissionForm`                                                                                                           | 教师评分 + 评语 + 决定 + 理由，实时计算最终得分                |
 | `components/theme-provider.tsx`       | `ThemeProvider`                                                                                                                 | next-themes 包装（含 `D` 快捷键切换）                          |
 
-表单通用约定：`useActionState` + 内联成功/失败提示（`已保存。` / `保存失败，请重试。` / `正在保存`），提交按钮 `min-h-11`，JSON 字段用等宽 `Textarea`。
+表单通用约定：`useActionState` + 内联成功/失败提示（`已保存。` / `保存失败，请重试。` / `正在保存`），提交按钮 `min-h-11`。结构化题目、Notebook、自动测试和评分量规使用可视化表单，提交前序列化为 API 所需配置对象。
 
 ---
 

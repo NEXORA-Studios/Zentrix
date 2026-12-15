@@ -234,7 +234,7 @@ export interface LessonCheckQuestion {
     position: number;
 }
 
-export type LessonCheckAnswers = Record<string, string | string[]>;
+export type LessonCheckAnswers = Record<string, string | string[] | boolean>;
 
 export interface StudentLessonDetail {
     offeringId: string;
