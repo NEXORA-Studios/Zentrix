@@ -21,6 +21,7 @@ import { Button, buttonVariants } from "@zentrix/ui/components/button";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import {
     createClassAction,
@@ -154,18 +155,24 @@ export function CreateClassForm() {
                     </Field>
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-class-timezone`}>班级时区</FieldLabel>
-                        <select
-                            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        <Select
                             defaultValue={TIMEZONES[0]}
-                            id={`${fieldId}-class-timezone`}
+                            items={TIMEZONES.map((zone) => ({ value: zone, label: zone }))}
                             name="timezone"
                             required>
-                            {TIMEZONES.map((zone) => (
-                                <option key={zone} value={zone}>
-                                    {zone}
-                                </option>
-                            ))}
-                        </select>
+                            <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-class-timezone`}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    {TIMEZONES.map((zone) => (
+                                        <SelectItem key={zone} value={zone}>
+                                            {zone}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </Field>
                 </div>
                 <StatusNotice status={state.status} />
@@ -270,21 +277,24 @@ function AssignMemberForm({
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-member`}>成员</FieldLabel>
-                        <select
-                            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30"
+                        <Select
                             disabled={options.length === 0}
-                            id={`${fieldId}-member`}
-                            onChange={(event) => setSelected(event.target.value)}
-                            value={selected}>
-                            <option disabled value="">
-                                {options.length ? placeholder : "暂无可选成员"}
-                            </option>
-                            {options.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                            items={options}
+                            onValueChange={(next) => setSelected(typeof next === "string" ? next : "")}
+                            value={selected === "" ? null : selected}>
+                            <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-member`}>
+                                <SelectValue placeholder={options.length ? placeholder : "暂无可选成员"} />
+                            </SelectTrigger>
+                            <SelectContent align="start" alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    {options.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
@@ -362,7 +372,7 @@ export function CsvImportForm() {
                     <div className="flex flex-wrap items-center gap-3">
                         <Input
                             accept=".csv,text/csv"
-                            className="peer sr-only"
+                            className="peer sr-only h-px w-px"
                             id={`${fieldId}-file`}
                             onChange={async (event) => {
                                 const file = event.target.files?.[0];

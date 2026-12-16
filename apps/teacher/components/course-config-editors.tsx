@@ -93,6 +93,10 @@ export function TestCasesEditor({
             <Field>
                 <FieldLabel htmlFor={`${fieldId}-mode`}>测试类型</FieldLabel>
                 <Select
+                    items={[
+                        { value: "io", label: "输入与预期输出（IO）" },
+                        { value: "pytest", label: "Python 断言（pytest）" },
+                    ]}
                     onValueChange={(next) => {
                         if (next === "io" || next === "pytest") updateMode(next);
                     }}

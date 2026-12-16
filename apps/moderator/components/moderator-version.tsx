@@ -1,30 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, ClipboardList, History, Info, NotebookPen, Server } from "lucide-react";
+import { ArrowLeft, ClipboardList, History, Info, NotebookPen, Server } from "lucide-react";
 
 import type { AdminVersionDetail } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Separator } from "@zentrix/ui/components/separator";
 import { cn } from "@zentrix/ui/lib/utils";
-import { CourseStatusForm, OfferingStatusForm, ReviewCourseForm } from "@/components/course-actions";
-import { MarkdownContent } from "@/components/markdown-content";
-import {
-    auditResultLabel,
-    formatAnswer,
-    formatDateTime,
-    offeringStatusLabel,
-    questionKindLabel,
-    stringify,
-    versionStatusLabel,
-} from "@/lib/format";
-
-function formatQuestionAnswer(value: unknown): string {
-    if (Array.isArray(value)) return value.map((item) => formatAnswer(item)).join("、");
-    return formatAnswer(value);
-}
+import { CourseStatusForm, ReviewCourseForm } from "@/components/course-actions";
+import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
+import { LessonReviewList, OfferingStatusList, TaskReviewList } from "@/components/moderator-course-content";
+import { auditResultLabel, formatDateTime, versionStatusLabel } from "@/lib/format";
 
 export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
     const status = versionStatusLabel(detail.version.status);
@@ -74,139 +60,12 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                                     <h2 className="text-xl font-semibold" id="lessons-title">
                                         章节内容
                                     </h2>
-                                    <p className="text-sm text-muted-foreground">展开可审阅正文与章节检测答案。</p>
+                                    <p className="text-sm text-muted-foreground">点击章节，在弹窗中审阅正文与检测答案。</p>
                                 </div>
                             </div>
                             <Badge variant="secondary">{lessons.length} 个</Badge>
                         </div>
-                        {lessons.length ? (
-                            <ul className="flex flex-col">
-                                {lessons.map((lesson) => (
-                                    <li key={lesson.id}>
-                                        <Collapsible>
-                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
-                                                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                                    <span className="text-xs text-muted-foreground tabular-nums">
-                                                        {String(lesson.position).padStart(2, "0")}
-                                                    </span>
-                                                    <span className="font-medium">{lesson.title}</span>
-                                                    <Badge variant={lesson.required ? "outline" : "secondary"}>
-                                                        {lesson.required ? "必修" : "选修"}
-                                                    </Badge>
-                                                    <span className="font-mono text-xs text-muted-foreground">
-                                                        {lesson.slug}
-                                                    </span>
-                                                </span>
-                                                <ChevronDown
-                                                    aria-hidden="true"
-                                                    className="shrink-0 text-muted-foreground transition-transform"
-                                                />
-                                            </CollapsibleTrigger>
-                                            <CollapsibleContent>
-                                                <div className="flex flex-col gap-6 py-5">
-                                                    <p className="text-xs text-muted-foreground">
-                                                        开放时间：{formatDateTime(lesson.availableFrom) ?? "不限制"}
-                                                    </p>
-                                                    {lesson.contentMarkdown ? (
-                                                        <MarkdownContent source={lesson.contentMarkdown} />
-                                                    ) : (
-                                                        <p className="text-sm text-muted-foreground">章节没有正文内容。</p>
-                                                    )}
-                                                    <div className="flex flex-col gap-3 border-t pt-5">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <h3 className="text-base font-semibold">
-                                                                {lesson.check?.title ?? "章节检测"}
-                                                            </h3>
-                                                            {lesson.check ? (
-                                                                <Badge variant="secondary">
-                                                                    通过分数 {lesson.check.passingScore}%
-                                                                </Badge>
-                                                            ) : null}
-                                                        </div>
-                                                        {lesson.check?.questions.length ? (
-                                                            <div className="flex flex-col gap-3">
-                                                                {lesson.check.questions.map((question, index) => (
-                                                                    <div className="rounded-lg border p-4" key={question.id}>
-                                                                        <div className="flex flex-wrap items-start justify-between gap-2">
-                                                                            <p className="text-sm font-medium">
-                                                                                <span className="text-muted-foreground tabular-nums">
-                                                                                    {index + 1}.
-                                                                                </span>{" "}
-                                                                                {question.promptMarkdown}
-                                                                            </p>
-                                                                            <span className="flex shrink-0 items-center gap-2">
-                                                                                <Badge variant="outline">
-                                                                                    {questionKindLabel(question.kind)}
-                                                                                </Badge>
-                                                                                <span className="text-xs text-muted-foreground tabular-nums">
-                                                                                    {question.points} 分
-                                                                                </span>
-                                                                            </span>
-                                                                        </div>
-                                                                        <ul className="mt-3 flex flex-col gap-1.5 text-sm">
-                                                                            {question.options.map((option) => {
-                                                                                const correct = Array.isArray(
-                                                                                    question.correctAnswer
-                                                                                )
-                                                                                    ? question.correctAnswer.includes(option.id)
-                                                                                    : question.correctAnswer === option.id;
-                                                                                return (
-                                                                                    <li
-                                                                                        className="flex items-center justify-between gap-2"
-                                                                                        key={option.id}>
-                                                                                        <span>
-                                                                                            <span className="font-mono text-xs text-muted-foreground">
-                                                                                                {option.id}
-                                                                                            </span>{" "}
-                                                                                            {option.label}
-                                                                                        </span>
-                                                                                        {correct ? <Badge>答案</Badge> : null}
-                                                                                    </li>
-                                                                                );
-                                                                            })}
-                                                                        </ul>
-                                                                        {question.kind !== "python" &&
-                                                                        !question.options.length ? (
-                                                                            <p className="mt-2 text-xs text-muted-foreground">
-                                                                                正确答案：
-                                                                                {formatQuestionAnswer(question.correctAnswer)}
-                                                                            </p>
-                                                                        ) : null}
-                                                                        {question.kind === "python" ? (
-                                                                            <div className="mt-3 flex flex-col gap-2">
-                                                                                <p className="text-xs font-medium">
-                                                                                    自动判分配置（仅管理员可见）
-                                                                                </p>
-                                                                                <CodeBlock size="sm">
-                                                                                    <CodeBlockContent wrap>
-                                                                                        {stringify(question.testConfig, "{}")}
-                                                                                    </CodeBlockContent>
-                                                                                </CodeBlock>
-                                                                            </div>
-                                                                        ) : null}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        ) : (
-                                                            <p className="text-sm text-muted-foreground">
-                                                                {lesson.check ? "检测没有题目。" : "未配置检测。"}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </CollapsibleContent>
-                                        </Collapsible>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <Empty className="min-h-40 rounded-xl border border-dashed">
-                                <EmptyHeader>
-                                    <EmptyTitle>没有章节</EmptyTitle>
-                                    <EmptyDescription>此版本还没有章节内容。</EmptyDescription>
-                                </EmptyHeader>
-                            </Empty>
-                        )}
+                        <LessonReviewList lessons={lessons} />
                     </section>
 
                     <section aria-labelledby="tasks-title" className="min-w-0">
@@ -219,69 +78,14 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                                     <h2 className="text-xl font-semibold" id="tasks-title">
                                         实训任务
                                     </h2>
-                                    <p className="text-sm text-muted-foreground">检查自动测试配置与评分量规。</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        点击实训，在弹窗中检查 Notebook、自动测试与评分量规。
+                                    </p>
                                 </div>
                             </div>
                             <Badge variant="secondary">{tasks.length} 个</Badge>
                         </div>
-                        {tasks.length ? (
-                            <ul className="flex flex-col">
-                                {tasks.map((task) => (
-                                    <li key={task.id}>
-                                        <Collapsible>
-                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
-                                                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                                    <span className="text-xs text-muted-foreground tabular-nums">
-                                                        {String(task.position).padStart(2, "0")}
-                                                    </span>
-                                                    <span className="font-medium">{task.title}</span>
-                                                    <Badge variant={task.required ? "outline" : "secondary"}>
-                                                        {task.required ? "必修" : "选修"}
-                                                    </Badge>
-                                                    <span className="font-mono text-xs text-muted-foreground">
-                                                        {task.environmentKey ?? "未设置环境"}
-                                                    </span>
-                                                </span>
-                                                <ChevronDown
-                                                    aria-hidden="true"
-                                                    className="shrink-0 text-muted-foreground transition-transform"
-                                                />
-                                            </CollapsibleTrigger>
-                                            <CollapsibleContent>
-                                                <div className="flex flex-col gap-4 py-5">
-                                                    <p className="text-xs text-muted-foreground">
-                                                        标识 <span className="font-mono">{task.slug}</span>
-                                                    </p>
-                                                    <div className="flex flex-col gap-2">
-                                                        <p className="text-sm font-medium">自动测试配置</p>
-                                                        <CodeBlock size="sm">
-                                                            <CodeBlockContent wrap>
-                                                                {stringify(task.testConfig, "{}")}
-                                                            </CodeBlockContent>
-                                                        </CodeBlock>
-                                                    </div>
-                                                    <div className="flex flex-col gap-2">
-                                                        <p className="text-sm font-medium">评分量规</p>
-                                                        <CodeBlock size="sm">
-                                                            <CodeBlockContent wrap>
-                                                                {stringify(task.gradingRubric, "{}")}
-                                                            </CodeBlockContent>
-                                                        </CodeBlock>
-                                                    </div>
-                                                </div>
-                                            </CollapsibleContent>
-                                        </Collapsible>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <Empty className="min-h-40 rounded-xl border border-dashed">
-                                <EmptyHeader>
-                                    <EmptyTitle>没有实训任务</EmptyTitle>
-                                    <EmptyDescription>此版本还没有 Notebook 实训。</EmptyDescription>
-                                </EmptyHeader>
-                            </Empty>
-                        )}
+                        <TaskReviewList tasks={tasks} />
                     </section>
                 </div>
 
@@ -297,7 +101,13 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                             </p>
                         </div>
                         {detail.version.status === "in_review" ? (
-                            <ReviewCourseForm versionId={detail.version.id} />
+                            <ModeratorItemDialog
+                                title={`审核课程版本：${detail.version.title}`}
+                                description="选择审核通过或退回修改，并填写审计原因。"
+                                trigger="打开审核表单"
+                                className={cn(buttonVariants({ className: "min-h-11 w-fit justify-center" }))}>
+                                <ReviewCourseForm versionId={detail.version.id} />
+                            </ModeratorItemDialog>
                         ) : (
                             <p className="text-sm text-muted-foreground">
                                 此版本当前状态为「{status.label}」，没有待处理的审核动作。
@@ -347,41 +157,10 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                                 班级安排
                             </h2>
                         </div>
-                        <p className="text-sm text-muted-foreground">班级已使用该版本；新版本不会改变现有安排。</p>
-                        {detail.offerings.length ? (
-                            <ul className="flex flex-col gap-3">
-                                {detail.offerings.map((offering) => (
-                                    <li className="rounded-lg border p-3" key={offering.id}>
-                                        <Collapsible>
-                                            <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between gap-2 text-start [&[data-panel-open]>svg]:rotate-180">
-                                                <span className="flex min-w-0 flex-col gap-0.5">
-                                                    <span className="truncate text-sm font-medium">{offering.name}</span>
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {offering.className} · {offering.timezone}
-                                                    </span>
-                                                </span>
-                                                <span className="flex shrink-0 items-center gap-2">
-                                                    <Badge variant={offeringStatusLabel(offering.status).tone}>
-                                                        {offeringStatusLabel(offering.status).label}
-                                                    </Badge>
-                                                    <ChevronDown
-                                                        aria-hidden="true"
-                                                        className="size-4 text-muted-foreground transition-transform"
-                                                    />
-                                                </span>
-                                            </CollapsibleTrigger>
-                                            <CollapsibleContent keepMounted>
-                                                <div className="pt-4">
-                                                    <OfferingStatusForm offeringId={offering.id} status={offering.status} />
-                                                </div>
-                                            </CollapsibleContent>
-                                        </Collapsible>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">此版本还没有被任何班级使用。</p>
-                        )}
+                        <p className="text-sm text-muted-foreground">
+                            班级已使用该版本；新版本不会改变现有安排。点击安排可查看状态操作。
+                        </p>
+                        <OfferingStatusList offerings={detail.offerings} />
                     </section>
 
                     <Separator />
@@ -395,7 +174,18 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
                                 下架会停止所有班级对新内容的访问，操作不可自动回滚。
                             </p>
                         </div>
-                        <CourseStatusForm courseId={detail.course.id} status={detail.course.status} />
+                        <ModeratorItemDialog
+                            title="课程级状态操作"
+                            description="下架会停止所有班级对新内容的访问，操作不可自动回滚。请填写操作原因。"
+                            trigger={detail.course.status === "withdrawn" ? "恢复课程" : "课程下架"}
+                            className={cn(
+                                buttonVariants({
+                                    variant: detail.course.status === "withdrawn" ? "outline" : "destructive",
+                                    className: "min-h-11 w-fit justify-center",
+                                })
+                            )}>
+                            <CourseStatusForm courseId={detail.course.id} status={detail.course.status} />
+                        </ModeratorItemDialog>
                     </section>
                 </div>
             </div>

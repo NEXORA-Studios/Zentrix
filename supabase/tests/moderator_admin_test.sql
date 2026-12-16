@@ -1,17 +1,19 @@
 begin;
-select plan(41);
+select plan(43);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
     ('00000000-0000-0000-0000-000000000301', 'authenticated', 'authenticated', 'admin@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb),
     ('00000000-0000-0000-0000-000000000302', 'authenticated', 'authenticated', 'teacher-admin-test@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb),
     ('00000000-0000-0000-0000-000000000303', 'authenticated', 'authenticated', 'student-admin-test@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb),
-    ('00000000-0000-0000-0000-000000000304', 'authenticated', 'authenticated', 'new-student@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb);
+    ('00000000-0000-0000-0000-000000000304', 'authenticated', 'authenticated', 'new-student@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb),
+    ('00000000-0000-0000-0000-000000000305', 'authenticated', 'authenticated', 'second-admin@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb);
 insert into public.profiles (user_id, username, display_name, role, must_change_password)
 values
     ('00000000-0000-0000-0000-000000000301', 'admin-test', 'Admin', 'admin', false),
     ('00000000-0000-0000-0000-000000000302', 'teacher-admin-test', 'Teacher', 'teacher', false),
-    ('00000000-0000-0000-0000-000000000303', 'student-admin-test', 'Student', 'student', false);
+    ('00000000-0000-0000-0000-000000000303', 'student-admin-test', 'Student', 'student', false),
+    ('00000000-0000-0000-0000-000000000305', 'second-admin', 'Second Admin', 'admin', false);
 insert into auth.sessions (id, user_id, created_at, updated_at)
 values ('90000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-000000000304', now(), now());
 insert into public.classes (id, name, timezone) values ('10000000-0000-0000-0000-000000000301', 'Admin Class', 'Asia/Shanghai');
@@ -156,6 +158,14 @@ select lives_ok(
     'admin can disable an account and revoke its sessions'
 );
 select is((select status::text from public.profiles where user_id = '00000000-0000-0000-0000-000000000303'), 'disabled', 'disabled account cannot pass profile status checks');
+select throws_ok(
+    $$select public.admin_set_user_status('00000000-0000-0000-0000-000000000305', 'disabled'::public.account_status, 'Peer administrator suspension')$$,
+    '42501', null, 'administrators can only reset each other passwords'
+);
+select lives_ok(
+    $$select public.admin_mark_password_reset('00000000-0000-0000-0000-000000000305', 'Peer administrator password rotation')$$,
+    'administrators can reset another administrator password'
+);
 
 create temporary table revoked_count(value integer);
 grant insert, select on pg_temp.revoked_count to authenticated;

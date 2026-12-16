@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
 import {
@@ -24,6 +24,14 @@ import {
 } from "@zentrix/ui/components/dialog";
 import { cn } from "@zentrix/ui/lib/utils";
 
+function formValues(form: HTMLFormElement) {
+    return JSON.stringify(
+        Array.from(new FormData(form).entries()).map(([key, value]) =>
+            value instanceof File ? [key, value.name, value.size, value.lastModified] : [key, value]
+        )
+    );
+}
+
 export function CourseItemDialog({
     title,
     description,
@@ -42,18 +50,13 @@ export function CourseItemDialog({
     const dialogContentRef = useRef<HTMLDivElement>(null);
     const savedValuesRef = useRef<string[] | null>(null);
 
-    const formValues = (form: HTMLFormElement) =>
-        JSON.stringify(
-            Array.from(new FormData(form).entries()).map(([key, value]) =>
-                value instanceof File ? [key, value.name, value.size, value.lastModified] : [key, value]
-            )
-        );
+    // 弹窗内容在下一帧才挂载，基线必须在内容真正挂载时采集，否则会误报未保存修改。
+    const captureBaseline = useCallback((node: HTMLDivElement | null) => {
+        dialogContentRef.current = node;
+        savedValuesRef.current = node ? Array.from(node.querySelectorAll("form"), formValues) : null;
+    }, []);
     const currentValues = () =>
         dialogContentRef.current ? Array.from(dialogContentRef.current.querySelectorAll("form"), formValues) : [];
-
-    useEffect(() => {
-        if (open) savedValuesRef.current = currentValues();
-    }, [open]);
 
     useEffect(() => {
         const markSaved = (event: Event) => {
@@ -102,7 +105,7 @@ export function CourseItemDialog({
                 </DialogTrigger>
                 <DialogContent
                     className="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
-                    ref={dialogContentRef}>
+                    ref={captureBaseline}>
                     <DialogHeader className="shrink-0 border-b p-4 pe-12">
                         <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
                         <DialogDescription>{description}</DialogDescription>

@@ -1,13 +1,13 @@
-import { Boxes, ChevronDown, Cpu, Gauge, MemoryStick, Server, ServerCrash, ShieldCheck, ShieldX } from "lucide-react";
+import { Boxes, Cpu, Gauge, MemoryStick, Server, ServerCrash, ShieldCheck, ShieldX } from "lucide-react";
 
 import type { AdminRuntime } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
 import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Progress } from "@zentrix/ui/components/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import { EnvironmentForm, EnvironmentStatusForm, RuntimeSettingForm } from "@/components/runtime-forms";
+import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import {
     environmentStatusLabel,
     formatBytesMiB,
@@ -93,8 +93,11 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                             const status = environmentStatusLabel(environment.status);
                             return (
                                 <li key={environment.environmentKey}>
-                                    <Collapsible>
-                                        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
+                                    <ModeratorItemDialog
+                                        title={`受管环境：${environment.displayName}`}
+                                        description="查看环境摘要、依赖并调整启用状态。"
+                                        className="border-y"
+                                        trigger={
                                             <span className="flex min-w-0 flex-wrap items-center gap-2">
                                                 <span className="font-mono text-sm font-medium">
                                                     {environment.environmentKey}
@@ -102,61 +105,53 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                                                 <span className="text-sm text-muted-foreground">{environment.displayName}</span>
                                                 <Badge variant={status.tone}>{status.label}</Badge>
                                             </span>
-                                            <ChevronDown
-                                                aria-hidden="true"
-                                                className="shrink-0 text-muted-foreground transition-transform"
-                                            />
-                                        </CollapsibleTrigger>
-                                        <CollapsibleContent>
-                                            <div className="flex flex-col gap-4 py-4">
-                                                <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <dt className="text-muted-foreground">类别</dt>
-                                                        <dd className="font-mono text-xs">{environment.category}</dd>
-                                                    </div>
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <dt className="text-muted-foreground">Python 版本</dt>
-                                                        <dd className="font-mono text-xs">
-                                                            {environment.pythonVersion || "—"}
-                                                        </dd>
-                                                    </div>
-                                                    <div className="flex flex-col gap-0.5 sm:col-span-2">
-                                                        <dt className="text-muted-foreground">镜像摘要</dt>
-                                                        <dd className="font-mono text-xs break-all">
-                                                            {environment.imageDigest || "—"}
-                                                        </dd>
-                                                    </div>
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <dt className="text-muted-foreground">登记时间</dt>
-                                                        <dd>{formatDateTime(environment.createdAt) ?? "—"}</dd>
-                                                    </div>
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <dt className="text-muted-foreground">停用时间</dt>
-                                                        <dd>{formatDateTime(environment.retiredAt) ?? "—"}</dd>
-                                                    </div>
-                                                </dl>
-                                                <div className="flex flex-col gap-2">
-                                                    <p className="text-sm font-medium">锁定依赖</p>
-                                                    <CodeBlock size="sm">
-                                                        <CodeBlockContent wrap>
-                                                            {stringify(environment.dependencyLock, "—")}
-                                                        </CodeBlockContent>
-                                                    </CodeBlock>
+                                        }>
+                                        <div className="flex flex-col gap-4">
+                                            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                                                <div className="flex flex-col gap-0.5">
+                                                    <dt className="text-muted-foreground">类别</dt>
+                                                    <dd className="font-mono text-xs">{environment.category}</dd>
                                                 </div>
-                                                <div className="flex flex-col gap-3 border-t pt-4">
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <p className="text-sm font-medium">环境状态</p>
-                                                        <Badge variant={status.tone}>{status.label}</Badge>
-                                                    </div>
-                                                    <EnvironmentStatusForm
-                                                        displayName={environment.displayName}
-                                                        environmentKey={environment.environmentKey}
-                                                        status={environment.status}
-                                                    />
+                                                <div className="flex flex-col gap-0.5">
+                                                    <dt className="text-muted-foreground">Python 版本</dt>
+                                                    <dd className="font-mono text-xs">{environment.pythonVersion || "—"}</dd>
                                                 </div>
-                                            </div>
-                                        </CollapsibleContent>
-                                    </Collapsible>
+                                                <div className="flex flex-col gap-0.5 sm:col-span-2">
+                                                    <dt className="text-muted-foreground">镜像摘要</dt>
+                                                    <dd className="font-mono text-xs break-all">
+                                                        {environment.imageDigest || "—"}
+                                                    </dd>
+                                                </div>
+                                                <div className="flex flex-col gap-0.5">
+                                                    <dt className="text-muted-foreground">登记时间</dt>
+                                                    <dd>{formatDateTime(environment.createdAt) ?? "—"}</dd>
+                                                </div>
+                                                <div className="flex flex-col gap-0.5">
+                                                    <dt className="text-muted-foreground">停用时间</dt>
+                                                    <dd>{formatDateTime(environment.retiredAt) ?? "—"}</dd>
+                                                </div>
+                                            </dl>
+                                            <section aria-label="锁定依赖" className="flex flex-col gap-2">
+                                                <h3 className="text-sm font-semibold">锁定依赖</h3>
+                                                <CodeBlock size="sm">
+                                                    <CodeBlockContent wrap>
+                                                        {stringify(environment.dependencyLock, "—")}
+                                                    </CodeBlockContent>
+                                                </CodeBlock>
+                                            </section>
+                                            <section aria-label="环境状态操作" className="flex flex-col gap-3 border-t pt-4">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <h3 className="text-sm font-semibold">环境状态</h3>
+                                                    <Badge variant={status.tone}>{status.label}</Badge>
+                                                </div>
+                                                <EnvironmentStatusForm
+                                                    displayName={environment.displayName}
+                                                    environmentKey={environment.environmentKey}
+                                                    status={environment.status}
+                                                />
+                                            </section>
+                                        </div>
+                                    </ModeratorItemDialog>
                                 </li>
                             );
                         })}
@@ -170,18 +165,18 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                     </Empty>
                 )}
 
-                <Collapsible className="mt-4 rounded-xl border border-dashed">
-                    <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-medium [&[data-panel-open]>svg]:rotate-180">
-                        <Boxes aria-hidden="true" />
-                        登记新环境
-                        <ChevronDown aria-hidden="true" className="text-muted-foreground transition-transform" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent keepMounted>
-                        <div className="border-t p-5">
-                            <EnvironmentForm />
-                        </div>
-                    </CollapsibleContent>
-                </Collapsible>
+                <ModeratorItemDialog
+                    title="登记新环境"
+                    description="登记完成后会以未验证状态保存。"
+                    trigger={
+                        <>
+                            <Boxes aria-hidden="true" />
+                            <span>登记新环境</span>
+                        </>
+                    }
+                    className="mt-4 justify-center rounded-xl border border-dashed font-medium">
+                    <EnvironmentForm />
+                </ModeratorItemDialog>
             </section>
 
             <section aria-labelledby="nodes-title" className="min-w-0 border-t pt-8">

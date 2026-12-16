@@ -7,6 +7,7 @@ import type { AdminRuntime, AdminSettings } from "@zentrix/api-client/types";
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { StatusNotice } from "@/components/form-status";
@@ -47,15 +48,24 @@ export function EnvironmentForm() {
                     </Field>
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-category`}>类别</FieldLabel>
-                        <select
-                            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        <Select
                             defaultValue="python_basic"
-                            id={`${fieldId}-category`}
+                            items={[
+                                { value: "python_basic", label: "python_basic" },
+                                { value: "data_analysis", label: "data_analysis" },
+                            ]}
                             name="category"
                             required>
-                            <option value="python_basic">python_basic</option>
-                            <option value="data_analysis">data_analysis</option>
-                        </select>
+                            <SelectTrigger className="min-h-11 w-full font-mono" id={`${fieldId}-category`}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value="python_basic">python_basic</SelectItem>
+                                    <SelectItem value="data_analysis">data_analysis</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-python`}>Python 版本</FieldLabel>
@@ -172,25 +182,29 @@ export function RuntimeSettingForm({ settings }: { settings: AdminRuntime["setti
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-setting`}>配置项</FieldLabel>
-                        <select
-                            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-                            id={`${fieldId}-setting`}
+                        <Select
+                            items={settings.map((setting) => ({ value: setting.key, label: setting.key }))}
                             name="settingKey"
-                            onChange={(event) => {
-                                setKey(event.target.value);
-                                const next = settings.find((setting) => setting.key === event.target.value);
-                                setValue(stringify(next?.value ?? {}, "{}"));
+                            onValueChange={(next) => {
+                                if (typeof next !== "string") return;
+                                setKey(next);
+                                const setting = settings.find((item) => item.key === next);
+                                setValue(stringify(setting?.value ?? {}, "{}"));
                             }}
-                            value={key}>
-                            <option disabled value="">
-                                选择配置项
-                            </option>
-                            {settings.map((setting) => (
-                                <option key={setting.key} value={setting.key}>
-                                    {setting.key}
-                                </option>
-                            ))}
-                        </select>
+                            value={key === "" ? null : key}>
+                            <SelectTrigger className="min-h-11 w-full font-mono" id={`${fieldId}-setting`}>
+                                <SelectValue placeholder="选择配置项" />
+                            </SelectTrigger>
+                            <SelectContent align="start" alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    {settings.map((setting) => (
+                                        <SelectItem key={setting.key} value={setting.key}>
+                                            {setting.key}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                         {selected?.description ? <FieldDescription>{selected.description}</FieldDescription> : null}
                     </Field>
                     <Field>

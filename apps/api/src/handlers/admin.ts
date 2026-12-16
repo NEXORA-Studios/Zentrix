@@ -315,7 +315,9 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
             .order("position"),
         admin
             .from("tasks")
-            .select("id, slug, title, position, required, environment_key, test_config, grading_rubric")
+            .select(
+                "id, slug, title, position, required, environment_key, notebook_template, test_config, grading_rubric, available_from, due_at"
+            )
             .eq("course_version_id", versionId)
             .order("position"),
         admin
@@ -427,8 +429,11 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
             position: number;
             required: boolean;
             environment_key: string | null;
+            notebook_template: unknown;
             test_config: unknown;
             grading_rubric: unknown;
+            available_from: string | null;
+            due_at: string | null;
         }>(taskResult.data).map((task) => ({
             id: task.id,
             title: task.title,
@@ -436,8 +441,11 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
             position: task.position,
             required: task.required,
             environmentKey: task.environment_key,
+            notebookTemplate: task.notebook_template,
             testConfig: task.test_config,
             gradingRubric: task.grading_rubric,
+            availableFrom: task.available_from,
+            dueAt: task.due_at,
         })),
         offerings: asRows<{ id: string; name: string; status: string; timezone: string; classes: unknown }>(
             offeringResult.data
@@ -612,6 +620,16 @@ export async function setUserStatus(ctx: AuthedContext) {
     const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
     if (body.status !== "active" && body.status !== "disabled") throw errors.invalid("status must be active or disabled");
     const reason = text(body.reason, "reason", { max: 2000 });
+
+    const { data: target, error: targetError } = await ctx.principal
+        .admin()
+        .from("profiles")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle<{ role: string }>();
+    if (targetError) throw mapDbError(targetError);
+    if (!target) throw errors.notFound("Account not found");
+    if (target.role === "admin") throw errors.forbidden("Administrators can only reset each other's passwords");
 
     const { supabase } = ctx.principal;
     const { error } = await supabase.rpc("admin_set_user_status", {

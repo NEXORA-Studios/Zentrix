@@ -628,8 +628,11 @@ export interface AdminVersionDetail {
         position: number;
         required: boolean;
         environmentKey: string | null;
+        notebookTemplate: unknown;
         testConfig: unknown;
         gradingRubric: unknown;
+        availableFrom: string | null;
+        dueAt: string | null;
     }[];
     offerings: { id: string; name: string; className: string; timezone: string; status: string }[];
     events: AuditEvent[];

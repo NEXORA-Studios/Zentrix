@@ -5,12 +5,19 @@ import { ModeratorUsers } from "@/components/moderator-users";
 import { requireAdmin } from "@/lib/admin-session";
 
 export default async function ModeratorUsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-    const [{ q }, { api }] = await Promise.all([searchParams, requireAdmin()]);
+    const [{ q }, { api, profile }] = await Promise.all([searchParams, requireAdmin()]);
     const query = (q ?? "").trim().slice(0, 80);
 
     try {
         const [users, classes] = await Promise.all([api.admin.users(query || undefined), api.admin.classes()]);
-        return <ModeratorUsers classes={classes.classes} query={query || undefined} users={users} />;
+        return (
+            <ModeratorUsers
+                classes={classes.classes}
+                currentUserId={profile.user_id}
+                query={query || undefined}
+                users={users}
+            />
+        );
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")

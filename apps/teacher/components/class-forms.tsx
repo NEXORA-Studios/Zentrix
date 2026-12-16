@@ -8,6 +8,7 @@ import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Button } from "@zentrix/ui/components/button";
 import { createOfferingAction, saveOfferingRulesAction } from "@/app/actions/teaching";
@@ -166,37 +167,48 @@ export function CreateOfferingForm({
                     </Field>
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-timezone`}>班级时区</FieldLabel>
-                        <select
-                            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        <Select
                             defaultValue={defaultTimezone || TIMEZONES[0]}
-                            id={`${fieldId}-timezone`}
+                            items={TIMEZONES.map((zone) => ({ value: zone, label: zone }))}
                             name="timezone"
                             required>
-                            {TIMEZONES.map((zone) => (
-                                <option key={zone} value={zone}>
-                                    {zone}
-                                </option>
-                            ))}
-                        </select>
+                            <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-timezone`}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    {TIMEZONES.map((zone) => (
+                                        <SelectItem key={zone} value={zone}>
+                                            {zone}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </Field>
                 </div>
                 <Field>
                     <FieldLabel htmlFor={`${fieldId}-version`}>已发布课程版本</FieldLabel>
-                    <select
-                        className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-                        defaultValue=""
-                        id={`${fieldId}-version`}
+                    <Select
+                        items={versions.map((version) => ({
+                            value: version.id,
+                            label: `${version.courseTitle} · ${version.title}（v${version.versionNumber}）`,
+                        }))}
                         name="versionId"
                         required>
-                        <option disabled value="">
-                            选择要安排给班级的课程版本
-                        </option>
-                        {versions.map((version) => (
-                            <option key={version.id} value={version.id}>
-                                {version.courseTitle} · {version.title}（v{version.versionNumber}）
-                            </option>
-                        ))}
-                    </select>
+                        <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-version`}>
+                            <SelectValue placeholder="选择要安排给班级的课程版本" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {versions.map((version) => (
+                                    <SelectItem key={version.id} value={version.id}>
+                                        {version.courseTitle} · {version.title}（v{version.versionNumber}）
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                     {versions.length === 0 ? (
                         <FieldDescription>暂无已发布版本。课程通过管理员审核发布后，才能安排给班级。</FieldDescription>
                     ) : null}

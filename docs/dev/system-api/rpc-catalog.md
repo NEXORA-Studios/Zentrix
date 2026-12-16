@@ -207,7 +207,7 @@
 | `admin_create_class(p_name, p_timezone)`                                | —    | uuid    | name 1–120、timezone 合法；审计 `class_created`                                                                                                  |
 | `admin_set_class_teacher(p_class_id, p_teacher_id, p_assign, p_reason)` | —    | void    | reason 必填；assign 时校验 teacher active；审计 `class_teacher_assigned/removed`                                                                 |
 | `admin_set_class_member(p_class_id, p_student_id, p_assign, p_reason)`  | —    | void    | reason 必填；assign 时校验 student active；审计 `class_student_assigned/removed`                                                                 |
-| `admin_set_user_status(p_user_id, p_status, p_reason)`                  | —    | integer | **不能禁用自己**；reason 必填；更新 profile + **删 auth.sessions**；审计 `account_disabled/enabled`                                              |
+| `admin_set_user_status(p_user_id, p_status, p_reason)`                  | —    | integer | **不能禁用自己**；**不能修改其他管理员状态**（管理员之间只能重置密码）；reason 必填；保留至少一名启用管理员；更新 profile + **删 auth.sessions**；审计 `account_disabled/enabled` |
 | `admin_mark_password_reset(p_user_id, p_reason)`                        | —    | integer | reason 必填；置 `must_change_password=true`；审计 `password_reset`（**不重设密码本身**，密码由 Server Action 用 `auth.admin.updateUserById` 设） |
 | `admin_revoke_user_sessions(p_user_id)`                                 | —    | integer | **不能撤销自己**；删 auth.sessions；返回删除数                                                                                                   |
 
