@@ -14,6 +14,9 @@ export const metadata: Metadata = {
     },
     description: "编程教学平台：备课、上课、批改和学情在同一个地方。学员在浏览器里写代码，老师看到可以直接用的反馈和真实进度。",
     applicationName: "ZENTRIX",
+    icons: {
+        icon: [{ url: "/images/zentrix-logo.png", type: "image/png", sizes: "512x512" }],
+    },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

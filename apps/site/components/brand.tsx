@@ -17,7 +17,7 @@ export function Brand({ name, nameZh, separator, className }: BrandProps) {
                 "flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
                 className
             )}>
-            <Image src="/logo.png" alt="" width={28} height={28} className="size-7 rounded-md" />
+            <Image src="/images/zentrix-logo.png" alt="" width={28} height={28} className="size-7 rounded-md" />
             <span className="text-sm font-semibold tracking-tight">{name}</span>
             {nameZh ? (
                 <>
