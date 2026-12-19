@@ -15,20 +15,40 @@ import { classStatusLabel } from "@/lib/format";
 export function TeacherClasses({ data, error }: { data: TeacherClassList; error?: string }) {
     const classes = data.classes;
     const learners = classes.reduce((total, item) => total + item.memberCount, 0);
-    const learnerLabel = (learner: { name: string; studentId: string }) =>
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(learner.name) ? `学员 ${learner.studentId.slice(0, 6)}` : learner.name;
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <header className="flex flex-col gap-2">
-                <p className="flex items-center gap-2 text-sm font-medium text-primary">
-                    <GraduationCap aria-hidden="true" />
-                    班级教学
-                </p>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">我的班级</h1>
-                <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                    查看授课班级的学习进度，并为班级安排课程版本与开放时间。
-                </p>
+            <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+                <div className="flex min-w-0 flex-col gap-2">
+                    <p className="flex items-center gap-2 text-sm font-medium text-primary">
+                        <GraduationCap aria-hidden="true" />
+                        班级教学
+                    </p>
+                    <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">我的班级</h1>
+                    <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                        查看授课班级的学习进度，并为班级安排课程版本与开放时间。
+                    </p>
+                </div>
+                {classes.length ? (
+                    <div
+                        aria-label="班级统计"
+                        className="grid w-full shrink-0 grid-cols-2 divide-x rounded-xl border bg-card sm:max-w-md xl:w-96">
+                        <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                            <GraduationCap aria-hidden="true" className="text-primary" />
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xl font-semibold tabular-nums">{classes.length}</span>
+                                <span className="text-xs text-muted-foreground">授课班级</span>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                            <UsersRound aria-hidden="true" className="text-muted-foreground" />
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xl font-semibold tabular-nums">{learners}</span>
+                                <span className="text-xs text-muted-foreground">在册学员</span>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
             </header>
 
             {error ? (
@@ -36,25 +56,6 @@ export function TeacherClasses({ data, error }: { data: TeacherClassList; error?
                     <AlertTitle>班级数据暂时无法读取</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </ToastAlert>
-            ) : null}
-
-            {classes.length ? (
-                <div aria-label="班级统计" className="grid grid-cols-2 divide-x rounded-xl border bg-card sm:max-w-md">
-                    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <GraduationCap aria-hidden="true" className="text-primary" />
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xl font-semibold tabular-nums">{classes.length}</span>
-                            <span className="text-xs text-muted-foreground">授课班级</span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <UsersRound aria-hidden="true" className="text-muted-foreground" />
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xl font-semibold tabular-nums">{learners}</span>
-                            <span className="text-xs text-muted-foreground">在册学员</span>
-                        </div>
-                    </div>
-                </div>
             ) : null}
 
             {classes.length === 0 && !error ? (
@@ -99,14 +100,14 @@ export function TeacherClasses({ data, error }: { data: TeacherClassList; error?
                                             {classItem.learners.map((learner) => (
                                                 <li className="flex flex-col gap-2 py-3" key={learner.studentId}>
                                                     <div className="flex items-center justify-between gap-3 text-sm">
-                                                        <span className="truncate font-medium">{learnerLabel(learner)}</span>
+                                                        <span className="truncate font-medium">{learner.name}</span>
                                                         <span className="shrink-0 text-muted-foreground tabular-nums">
                                                             {learner.done}/{learner.total}（{learner.percent}%）
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-3">
                                                         <Progress
-                                                            aria-label={`${learnerLabel(learner)}必修完成率 ${learner.percent}%`}
+                                                            aria-label={`${learner.name}必修完成率 ${learner.percent}%`}
                                                             className="flex-1"
                                                             value={learner.percent}
                                                         />

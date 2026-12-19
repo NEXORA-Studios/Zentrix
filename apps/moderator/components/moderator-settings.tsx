@@ -2,11 +2,10 @@ import { Database, History, Settings2, ShieldAlert } from "lucide-react";
 
 import type { AdminSettings } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
-import { RuntimeSettingForm } from "@/components/runtime-forms";
-import { auditResultLabel, formatDateTime, stringify } from "@/lib/format";
+import { RuntimeSettingsPanel } from "@/components/moderator-runtime-settings";
+import { auditResultLabel, formatDateTime } from "@/lib/format";
 
 export function ModeratorSettings({ data }: { data: AdminSettings }) {
     const settings = data.settings;
@@ -49,44 +48,11 @@ export function ModeratorSettings({ data }: { data: AdminSettings }) {
                     <h2 className="text-lg font-semibold" id="settings-title">
                         运行配置
                     </h2>
-                    <p className="text-sm text-muted-foreground">当前生效的平台参数，修改需填写原因。</p>
+                    <p className="text-sm text-muted-foreground">
+                        查看当前生效的平台参数；编辑或新增配置会要求填写原因并记录审计。
+                    </p>
                 </div>
-                {settings.length ? (
-                    <ul className="flex flex-col">
-                        {settings.map((setting) => (
-                            <li className="flex flex-col gap-3 border-y py-4" key={setting.key}>
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                    <div className="flex min-w-0 flex-col gap-1">
-                                        <p className="font-mono text-sm font-medium">{setting.key}</p>
-                                        {setting.description ? (
-                                            <p className="text-sm text-muted-foreground">{setting.description}</p>
-                                        ) : null}
-                                    </div>
-                                    <p className="shrink-0 text-xs text-muted-foreground">
-                                        {setting.updatedBy ? `操作者 ${setting.updatedBy.slice(0, 8)}… · ` : ""}
-                                        {formatDateTime(setting.updatedAt) ?? "—"}
-                                    </p>
-                                </div>
-                                <CodeBlock size="sm">
-                                    <CodeBlockContent wrap>{stringify(setting.value, "null")}</CodeBlockContent>
-                                </CodeBlock>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <Empty className="min-h-36 rounded-xl border border-dashed">
-                        <EmptyHeader>
-                            <EmptyTitle>尚无管理员自定义运行配置</EmptyTitle>
-                            <EmptyDescription>平台默认值生效中，可用下方表单新增或修改配置。</EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-
-                {settings.length ? (
-                    <div className="mt-6 max-w-3xl">
-                        <RuntimeSettingForm settings={settings} />
-                    </div>
-                ) : null}
+                <RuntimeSettingsPanel settings={settings} />
             </section>
 
             <section aria-labelledby="audit-title" className="min-w-0 border-t pt-8">

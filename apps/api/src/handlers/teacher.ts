@@ -496,7 +496,7 @@ export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
                     );
                     return {
                         studentId: membership.student_id,
-                        name: studentNames.get(membership.student_id) ?? membership.student_id,
+                        name: studentNames.get(membership.student_id) ?? "—",
                         done,
                         total: requiredTotal,
                         percent: keys.length ? Math.round((done / keys.length) * 100) : 0,
@@ -622,7 +622,7 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
 
     const offering = one(row.class_course_offerings);
     const [profileResult, taskResult, runsResult, gradesResult, workspaceResult] = await Promise.all([
-        supabase.from("profiles").select("user_id, username, display_name").eq("user_id", row.student_id).maybeSingle(),
+        supabase.from("profiles").select("user_id, display_name").eq("user_id", row.student_id).maybeSingle(),
         supabase.rpc("teacher_get_submission_task", { p_submission_id: row.id }).maybeSingle(),
         supabase
             .from("test_runs")
@@ -655,7 +655,7 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
     } | null;
     if (!task || !offering) throw errors.notFound("Submission context not found");
 
-    const profile = profileResult.data as { display_name?: string; username?: string } | null;
+    const profile = profileResult.data as { display_name?: string } | null;
     const workspace = workspaceResult.data as { document: unknown } | null;
 
     return {
@@ -666,7 +666,7 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
         offeringId: row.offering_id,
         offeringName: offering.name,
         timezone: offering.timezone,
-        studentName: profile?.display_name ?? profile?.username ?? "—",
+        studentName: profile?.display_name ?? "—",
         task: {
             id: task.id,
             title: task.title,

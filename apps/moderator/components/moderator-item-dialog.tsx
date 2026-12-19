@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
+import { Button } from "@zentrix/ui/components/button";
+
 import {
     AlertDialog,
     AlertDialogAction,
@@ -39,12 +41,18 @@ export function ModeratorItemDialog({
     trigger,
     children,
     className,
+    contentClassName,
+    triggerVariant = "row",
+    closeOnSave = false,
 }: {
     title: string;
     description: string;
     trigger: ReactNode;
     children: ReactNode;
     className?: string;
+    contentClassName?: string;
+    triggerVariant?: "row" | "button";
+    closeOnSave?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -66,10 +74,11 @@ export function ModeratorItemDialog({
             const saved = [...savedFormsRef.current];
             saved[index] = formValues(form);
             savedFormsRef.current = saved;
+            if (closeOnSave) setOpen(false);
         };
         window.addEventListener(MODERATOR_FORM_SAVED_EVENT, markSaved);
         return () => window.removeEventListener(MODERATOR_FORM_SAVED_EVENT, markSaved);
-    }, []);
+    }, [closeOnSave]);
 
     const handleOpenChange = (nextOpen: boolean, details: { cancel: () => void }) => {
         if (
@@ -94,15 +103,23 @@ export function ModeratorItemDialog({
         <>
             <Dialog open={open} onOpenChange={handleOpenChange}>
                 <DialogTrigger
+                    aria-label={triggerVariant === "button" ? title : undefined}
+                    render={triggerVariant === "button" ? <Button type="button" variant="outline" /> : undefined}
                     className={cn(
-                        "flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-start transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                        triggerVariant === "row" &&
+                            "flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-start transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                         className
                     )}>
                     {trigger}
-                    <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                    {triggerVariant === "row" ? (
+                        <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                    ) : null}
                 </DialogTrigger>
                 <DialogContent
-                    className="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
+                    className={cn(
+                        "flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl",
+                        contentClassName
+                    )}
                     ref={captureBaseline}>
                     <DialogHeader className="shrink-0 border-b p-4 pe-12">
                         <DialogTitle className="wrap-anywhere">{title}</DialogTitle>

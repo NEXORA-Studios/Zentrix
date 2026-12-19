@@ -85,5 +85,6 @@ export async function updateRuntimeSettingAction(
         throw error;
     }
     revalidatePath("/portal/runtime");
+    revalidatePath("/portal/settings");
     return { status: "saved" as const };
 }

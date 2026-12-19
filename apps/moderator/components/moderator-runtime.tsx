@@ -6,7 +6,8 @@ import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Progress } from "@zentrix/ui/components/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
-import { EnvironmentForm, EnvironmentStatusForm, RuntimeSettingForm } from "@/components/runtime-forms";
+import { EnvironmentForm, EnvironmentStatusForm } from "@/components/runtime-forms";
+import { RuntimeSettingsPanel } from "@/components/moderator-runtime-settings";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import {
     environmentStatusLabel,
@@ -317,9 +318,7 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                     </h2>
                     <p className="text-sm text-muted-foreground">修改配置需要填写原因，操作会记录到审计日志。</p>
                 </div>
-                <div className="max-w-3xl">
-                    <RuntimeSettingForm settings={data.settings} />
-                </div>
+                <RuntimeSettingsPanel settings={data.settings} />
             </section>
         </div>
     );

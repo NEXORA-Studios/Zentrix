@@ -1,9 +1,8 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
-import { Boxes, Save, ShieldCheck, ShieldOff } from "lucide-react";
+import { useActionState, useId } from "react";
+import { Boxes, ShieldCheck, ShieldOff } from "lucide-react";
 
-import type { AdminRuntime, AdminSettings } from "@zentrix/api-client/types";
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
@@ -11,8 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@zentrix/ui/components/spinner";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import { StatusNotice } from "@/components/form-status";
-import { saveEnvironmentAction, setEnvironmentStatusAction, updateRuntimeSettingAction } from "@/app/actions/runtime";
-import { stringify } from "@/lib/format";
+import { saveEnvironmentAction, setEnvironmentStatusAction } from "@/app/actions/runtime";
 
 export function EnvironmentForm() {
     const fieldId = useId();
@@ -164,81 +162,6 @@ export function EnvironmentStatusForm({
                 </div>
                 <FieldDescription>只有 active 环境才会被执行闸门接受；停用后新的运行与自动测试请求会被拒绝。</FieldDescription>
                 <StatusNotice status={state.status} />
-            </FieldGroup>
-        </form>
-    );
-}
-
-export function RuntimeSettingForm({ settings }: { settings: AdminRuntime["settings"] | AdminSettings["settings"] }) {
-    const fieldId = useId();
-    const [state, action, pending] = useActionState(updateRuntimeSettingAction, {});
-    const [key, setKey] = useState(settings[0]?.key ?? "");
-    const [value, setValue] = useState(() => stringify(settings[0]?.value ?? {}, "{}"));
-    const selected = settings.find((setting) => setting.key === key);
-
-    return (
-        <form action={action}>
-            <FieldGroup className="gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-setting`}>配置项</FieldLabel>
-                        <Select
-                            items={settings.map((setting) => ({ value: setting.key, label: setting.key }))}
-                            name="settingKey"
-                            onValueChange={(next) => {
-                                if (typeof next !== "string") return;
-                                setKey(next);
-                                const setting = settings.find((item) => item.key === next);
-                                setValue(stringify(setting?.value ?? {}, "{}"));
-                            }}
-                            value={key === "" ? null : key}>
-                            <SelectTrigger className="min-h-11 w-full font-mono" id={`${fieldId}-setting`}>
-                                <SelectValue placeholder="选择配置项" />
-                            </SelectTrigger>
-                            <SelectContent align="start" alignItemWithTrigger={false}>
-                                <SelectGroup>
-                                    {settings.map((setting) => (
-                                        <SelectItem key={setting.key} value={setting.key}>
-                                            {setting.key}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        {selected?.description ? <FieldDescription>{selected.description}</FieldDescription> : null}
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
-                        <Input
-                            className="min-h-11"
-                            id={`${fieldId}-reason`}
-                            maxLength={2000}
-                            name="reason"
-                            placeholder="记录变更原因"
-                            required
-                        />
-                    </Field>
-                </div>
-                <Field>
-                    <FieldLabel htmlFor={`${fieldId}-value`}>配置值（JSON）</FieldLabel>
-                    <Textarea
-                        className="min-h-28 font-mono text-xs"
-                        id={`${fieldId}-value`}
-                        name="settingValue"
-                        onChange={(event) => setValue(event.target.value)}
-                        spellCheck={false}
-                        value={value}
-                    />
-                </Field>
-                <StatusNotice status={state.status} />
-                <Button className="min-h-11 w-fit" disabled={pending || !key} type="submit">
-                    {pending ? (
-                        <Spinner aria-hidden="true" data-icon="inline-start" />
-                    ) : (
-                        <Save aria-hidden="true" data-icon="inline-start" />
-                    )}
-                    {pending ? "正在更新…" : "更新配置"}
-                </Button>
             </FieldGroup>
         </form>
     );

@@ -71,6 +71,7 @@ export function OfferingRulesForm({ offering, classTimezone }: { offering: Offer
                                         id={`${fieldId}-lesson-${lesson.lessonId}`}
                                         label="本章节开放时间"
                                         name={`lesson:${lesson.lessonId}`}
+                                        showHint={false}
                                         timeZone={timeZone}
                                     />
                                 </div>
@@ -92,6 +93,7 @@ export function OfferingRulesForm({ offering, classTimezone }: { offering: Offer
                                             id={`${fieldId}-task-open-${task.taskId}`}
                                             label="开放时间"
                                             name={`task-open:${task.taskId}`}
+                                            showHint={false}
                                             timeZone={timeZone}
                                         />
                                         <DateTimeField
@@ -99,6 +101,7 @@ export function OfferingRulesForm({ offering, classTimezone }: { offering: Offer
                                             id={`${fieldId}-task-due-${task.taskId}`}
                                             label="截止时间"
                                             name={`task-due:${task.taskId}`}
+                                            showHint={false}
                                             timeZone={timeZone}
                                         />
                                     </div>

@@ -17,6 +17,7 @@ export function DateTimeField({
     defaultValue,
     timeZone,
     hint,
+    showHint = true,
 }: {
     id: string;
     name: string;
@@ -24,6 +25,7 @@ export function DateTimeField({
     defaultValue: string | null;
     timeZone: string;
     hint?: string;
+    showHint?: boolean;
 }) {
     const [value, setValue] = useState(() => toDateTimeLocal(defaultValue, timeZone));
 
@@ -38,7 +40,7 @@ export function DateTimeField({
                 value={value}
             />
             <input name={name} type="hidden" value={fromDateTimeLocal(value, timeZone) ?? ""} />
-            <FieldDescription>{hint ?? `按 ${timeZone} 时间填写，留空表示不限制。`}</FieldDescription>
+            {showHint ? <FieldDescription>{hint ?? `按 ${timeZone} 时间填写，留空表示不限制。`}</FieldDescription> : null}
         </Field>
     );
 }
