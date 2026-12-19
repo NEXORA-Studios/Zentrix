@@ -245,7 +245,10 @@
 - **返回**：`uuid`（submission id）
 - **校验**：同上联表 + document ≤10 MiB
 - **特殊（pytest 暂停）**：若 task 的 `test_config` 经 `task_requires_hidden_isolation` 为 true（pytest + hidden 用例）→ `raise 'pytest tasks are paused' using errcode='55000'`（`20261129163559`）
-- **副作用**：插 `submission_snapshots`（queued）+ 自动建首条 `test_runs`（queued, attempt=1）
+- **幂等**：同 `(student_id, task_id, idempotency_key)` 已存在时直接返回其 submission id，不重置状态
+- **覆盖（`20261219190000`）**：同一学生同一任务若已有**未批改**（无 `grade_feedback`）且已终态（`completed`/`system_failure`）的提交，则原地覆盖该行：替换 `document_snapshot`、复位 `status='queued'`、刷新 `created_at`，并删除旧稿件的 `test_runs`；submission id 不变，教师批改链接保持有效。同一学生同一任务的多个历史未批改副本会一并清理。已存在 `grade_feedback` 的提交是不可变历史，再次提交会新建快照
+- **并发**：按 `(student_id, task_id)` 取事务级 advisory lock；提交进行中（`queued`/`running`）时插入触发部分唯一索引 `23505`
+- **副作用**：插 `submission_snapshots`（queued）或覆盖未批改快照；`test_runs` 由 worker claim 时创建
 - **API**：`POST /v1/student/notebook/submit` → service 客户端 `rpc(...)`；`23505`（唯一冲突）→ `pending`
 
 ### `server_request_lesson_check_run(p_student_id, p_offering_id, p_check_id, p_idempotency_key, p_answers)`

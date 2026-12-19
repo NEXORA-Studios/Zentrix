@@ -96,7 +96,9 @@ function TaskActivity({ detail }: { detail: StudentTaskDetail }) {
                     <h2 className="text-lg font-semibold" id="submissions-title">
                         提交记录
                     </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">查看已提交实训的处理进度。</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        查看已提交实训的处理进度。教师批改前的重复提交会覆盖上一条记录。
+                    </p>
                 </div>
                 {detail.submissions.length ? (
                     <ul className="flex flex-col divide-y divide-border border-y">

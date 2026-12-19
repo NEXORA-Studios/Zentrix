@@ -138,6 +138,7 @@
 - `status submission_status` default `queued`、`created_at`
 - unique `(student_id, task_id, idempotency_key)`
 - **部分唯一索引** `submission_snapshots_one_pending_per_task` on `(student_id, task_id) where status in ('queued','running')` —— 同一学生同一任务只能有一个进行中的提交
+- **批改前只保留一版**（`20261219190000`）：`server_submit_notebook_snapshot` 会原地覆盖同一 `(student_id, offering_id, task_id)` 下最新一条未批改（无 `grade_feedback`）且已终态的提交（换文档、复位 `queued`、删旧 `test_runs`，id 不变）；已批改的提交是不可变历史，再次提交新建快照
 
 #### `test_runs`
 - PK `id uuid`、`submission_id` → `submission_snapshots`

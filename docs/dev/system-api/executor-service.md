@@ -103,7 +103,7 @@ runWorker()
 - `executor_claim_next_test` / `executor_claim_next_run` 在 `running_job_count >= job_limit` 时返回空（不抛错）。
 - 自动测试另有上限 3（含在总数内）。
 - **学员 run**：同一学生最多 2 个进行中 `execution_runs`（RPC 内校验）。
-- **提交**：同一学生同一任务最多 1 个 queued/running `submission_snapshots`（部分唯一索引）。
+- **提交**：同一学生同一任务最多 1 个 queued/running `submission_snapshots`（部分唯一索引）。未批改的上一版提交在再次提交时被原地覆盖（同 id），已批改的提交保留为历史并新建快照。
 
 ## 已暂停：隐藏 pytest
 

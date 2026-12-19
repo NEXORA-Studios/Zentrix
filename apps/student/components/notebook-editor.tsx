@@ -96,7 +96,7 @@ export function NotebookEditor({
             toast.promise(submission, {
                 loading: "正在提交实训…",
                 success: (result) =>
-                    result.status === "queued" ? "实训已提交，请等待评分结果。" : "此实训正在评分，请耐心等待。",
+                    result.status === "queued" ? "已提交最新一版实训，请等待评分结果。" : "此实训正在评分，请耐心等待。",
                 error: (error) =>
                     error instanceof Error && error.message === "unavailable"
                         ? "当前暂时无法提交实训，请稍后重试。"
@@ -447,6 +447,10 @@ export function NotebookEditor({
                     </form>
                 </div>
             </div>
+
+            <p className="text-sm text-muted-foreground">
+                教师批改前可随时重新提交，最新一次提交会覆盖之前的未批改记录，教师只需批改最新一版；教师批改后再次提交会生成新的提交。
+            </p>
 
             {!executionAvailable ? (
                 <ToastAlert id="notebook-execution">

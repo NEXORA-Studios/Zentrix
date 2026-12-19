@@ -146,8 +146,8 @@
         p_student_id, p_offering_id, p_task_id,
         p_idempotency_key:randomUUID(), p_document_snapshot})
      └─ pytest + hidden？ → raise 55000 'pytest tasks are paused' → 'unavailable'
-     └─ insert submission_snapshots(queued)
-     └─ insert test_runs(queued, attempt=1)
+     └─ 已有未批改且已终态的提交？ → 原地覆盖（换文档、复位 queued、删旧 test_runs，id 不变）
+     └─ 否则 insert submission_snapshots(queued)
      └─ return submission_id
   └─ return {status:'queued'}；revalidatePath(任务页)
 
