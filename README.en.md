@@ -94,7 +94,7 @@ pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint
 pnpm format         # prettier
 
-supabase test db    # pgTAP: RLS, test queue, run queue, pytest gate (185 assertions)
+supabase test db    # pgTAP: RLS, test queue, run queue, pytest gate, submission overwrite (249 assertions)
 supabase db push    # push migrations to the linked project
 ```
 

@@ -94,7 +94,7 @@ pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint
 pnpm format         # prettier
 
-supabase test db    # pgTAP：RLS、队列、运行队列、pytest 闸门（185 项）
+supabase test db    # pgTAP：RLS、队列、运行队列、pytest 闸门、提交覆盖（249 项）
 supabase db push    # 推送迁移到已连接项目
 ```
 

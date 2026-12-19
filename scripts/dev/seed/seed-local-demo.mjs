@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const require = createRequire(resolve(root, "apps/api/package.json"));
 const moderatorRequire = createRequire(resolve(root, "apps/moderator/package.json"));
 const { createClient } = require("@supabase/supabase-js");
@@ -51,9 +51,9 @@ const csvUsers = readFileSync(resolve(root, "supabase/seed-data/example-users.cs
 const credentialPath = resolve(root, "temp/local-demo-credentials.json");
 const accounts = existsSync(credentialPath)
     ? JSON.parse(readFileSync(credentialPath, "utf8")).accounts
-    : [{ username: "admin-local", displayName: "Local Administrator", role: "admin" }, ...csvUsers].map((user) => ({
+    : [{ username: "admin", displayName: "Local Administrator", role: "admin" }, ...csvUsers].map((user) => ({
           ...user,
-          password: randomBytes(18).toString("base64url"),
+          password: `${randomBytes(15).toString("base64url")}!Aa1`,
       }));
 writeFileSync(credentialPath, JSON.stringify({ endpoint: status.API_URL, accounts }, null, 2) + "\n", { mode: 0o600 });
 const adminAccount = accounts.find((user) => user.role === "admin");
