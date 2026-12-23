@@ -27,6 +27,7 @@ import {
     text,
     uuid,
 } from "../http";
+import { generateTemporaryPassword } from "../passwords";
 import type { AuthedContext } from "../router";
 import { resolveExecutionJobLimit } from "../runtime-limits";
 
@@ -651,7 +652,7 @@ export async function resetPassword(ctx: AuthedContext) {
     const reason = text(body.reason, "reason", { max: 2000 });
     if (userId === ctx.principal.profile.user_id) throw errors.invalid("Cannot reset your own password here");
 
-    const temporaryPassword = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const temporaryPassword = generateTemporaryPassword();
     const { supabase } = ctx.principal;
     const { error: resetError } = await supabase.rpc("admin_mark_password_reset", { p_user_id: userId, p_reason: reason });
     if (resetError) throw mapDbError(resetError);
@@ -816,6 +817,14 @@ export async function updateRuntimeSetting(ctx: AuthedContext) {
     const reason = text(body.reason, "reason", { max: 2000 });
     if (body.value === null || body.value === undefined) throw errors.invalid("value is required");
     const value = body.value;
+    const { data: existing, error: lookupError } = await ctx.principal
+        .admin()
+        .from("runtime_settings")
+        .select("setting_key")
+        .eq("setting_key", key)
+        .maybeSingle();
+    if (lookupError) throw mapDbError(lookupError);
+    if (!existing) throw errors.notFound("Runtime setting not found");
 
     const { error } = await ctx.principal.supabase.rpc("admin_update_runtime_setting", {
         p_setting_key: key,

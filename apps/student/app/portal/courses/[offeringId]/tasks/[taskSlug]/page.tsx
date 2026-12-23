@@ -10,7 +10,6 @@ import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Separator } from "@zentrix/ui/components/separator";
 import { cn } from "@zentrix/ui/lib/utils";
 import { MarkdownContent } from "@/components/markdown-content";
 import { NotebookEditor } from "@/components/notebook-editor";
@@ -97,7 +96,7 @@ function TaskActivity({ detail }: { detail: StudentTaskDetail }) {
                         提交记录
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        查看已提交实训的处理进度。教师批改前的重复提交会覆盖上一条记录。
+                        查看已提交实训的处理进度。未批改的重复提交会覆盖旧记录。
                     </p>
                 </div>
                 {detail.submissions.length ? (
@@ -294,17 +293,6 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                 Notebook 编辑、保存和运行请使用电脑继续。
             </p>
 
-            <section aria-labelledby="task-instructions-title" className="hidden max-w-5xl flex-col gap-3 md:flex">
-                <h2 className="text-lg font-semibold" id="task-instructions-title">
-                    实训说明
-                </h2>
-                {detail.task.instructionsMarkdown ? (
-                    <MarkdownContent source={detail.task.instructionsMarkdown} />
-                ) : (
-                    <p className="text-sm text-muted-foreground">教师尚未添加实训说明。</p>
-                )}
-            </section>
-
             {detail.workspace ? (
                 <div className="hidden md:block">
                     <NotebookEditor
@@ -315,6 +303,14 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                         initialRevision={detail.workspace.revision}
                         executionAvailable={detail.executionAvailable}
                         hasPendingSubmission={detail.hasPendingSubmission}
+                        instructionsContent={
+                            detail.task.instructionsMarkdown ? (
+                                <MarkdownContent source={detail.task.instructionsMarkdown} />
+                            ) : (
+                                <p className="text-sm text-muted-foreground">教师尚未添加实训说明。</p>
+                            )
+                        }
+                        taskActivityContent={<TaskActivity detail={detail} />}
                     />
                 </div>
             ) : (
@@ -322,9 +318,6 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                     <AlertDescription>实训内容暂时无法读取，请稍后刷新重试。</AlertDescription>
                 </ToastAlert>
             )}
-
-            <Separator />
-            <TaskActivity detail={detail} />
         </div>
     );
 }

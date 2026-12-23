@@ -1,20 +1,21 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { Boxes, ShieldCheck, ShieldOff } from "lucide-react";
 
 import { Button } from "@zentrix/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
+import { CodeCell } from "@zentrix/ui/components/nteract/cell/CodeCell";
 import { Spinner } from "@zentrix/ui/components/spinner";
-import { Textarea } from "@zentrix/ui/components/textarea";
 import { StatusNotice } from "@/components/form-status";
 import { saveEnvironmentAction, setEnvironmentStatusAction } from "@/app/actions/runtime";
 
 export function EnvironmentForm() {
     const fieldId = useId();
     const [state, action, pending] = useActionState(saveEnvironmentAction, {});
+    const [dependencyLock, setDependencyLock] = useState("");
 
     return (
         <form action={action}>
@@ -90,13 +91,15 @@ export function EnvironmentForm() {
                     </Field>
                     <Field className="sm:col-span-2">
                         <FieldLabel htmlFor={`${fieldId}-lock`}>锁定依赖（JSON 或文本）</FieldLabel>
-                        <Textarea
-                            className="min-h-28 font-mono text-xs"
+                        <CodeCell
+                            aria-label="锁定依赖 JSON 或文本"
+                            cellType="code"
                             id={`${fieldId}-lock`}
-                            maxLength={20000}
-                            name="dependencyLock"
-                            spellCheck={false}
+                            language="json"
+                            onValueChange={(value) => setDependencyLock(value.slice(0, 20000))}
+                            value={dependencyLock}
                         />
+                        <input name="dependencyLock" type="hidden" value={dependencyLock} />
                         <FieldDescription>登记后环境状态为「未验证」，需由执行节点校验后才能启用。</FieldDescription>
                     </Field>
                 </div>

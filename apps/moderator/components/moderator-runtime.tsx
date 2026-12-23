@@ -2,7 +2,8 @@ import { Boxes, Cpu, Gauge, MemoryStick, Server, ServerCrash, ShieldCheck, Shiel
 
 import type { AdminRuntime } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Progress } from "@zentrix/ui/components/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
@@ -13,10 +14,10 @@ import {
     environmentStatusLabel,
     formatBytesMiB,
     formatDateTime,
+    formatStoredJson,
     nodeStatusLabel,
     percent,
     queueStatusLabel,
-    stringify,
 } from "@/lib/format";
 
 export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
@@ -134,11 +135,16 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                                             </dl>
                                             <section aria-label="锁定依赖" className="flex flex-col gap-2">
                                                 <h3 className="text-sm font-semibold">锁定依赖</h3>
-                                                <CodeBlock size="sm">
-                                                    <CodeBlockContent wrap>
-                                                        {stringify(environment.dependencyLock, "—")}
-                                                    </CodeBlockContent>
-                                                </CodeBlock>
+                                                <CellContainer
+                                                    cellType="output"
+                                                    id={`runtime-lock-${environment.environmentKey}`}>
+                                                    <CodeMirrorEditor
+                                                        className="min-h-0"
+                                                        language="json"
+                                                        readOnly
+                                                        value={formatStoredJson(environment.dependencyLock)}
+                                                    />
+                                                </CellContainer>
                                             </section>
                                             <section aria-label="环境状态操作" className="flex flex-col gap-3 border-t pt-4">
                                                 <div className="flex flex-wrap items-center justify-between gap-2">

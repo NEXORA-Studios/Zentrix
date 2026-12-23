@@ -176,6 +176,20 @@ export function stringify(value: unknown, fallback = ""): string {
     }
 }
 
+export function formatStoredJson(value: unknown, fallback = "—"): string {
+    if (value === null || value === undefined || value === "") return fallback;
+    if (typeof value === "string") {
+        const text = value.trim();
+        if (!text) return fallback;
+        try {
+            return JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+            return value;
+        }
+    }
+    return stringify(value, fallback);
+}
+
 export function formatBytesMiB(used: number | null, capacity: number | null): string {
     if (used === null && capacity === null) return "—";
     const usedLabel = used === null ? "—" : `${Math.round(used)} MiB`;

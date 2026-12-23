@@ -18,7 +18,8 @@ import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/ui/components/button";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
@@ -78,9 +79,9 @@ export function ResetPasswordForm({ userId, displayName }: { userId: string; dis
                 {state.temporaryPassword ? (
                     <section aria-label="一次性临时密码" className="flex flex-col gap-2 rounded-lg border p-3">
                         <p className="text-sm font-medium">一次性临时密码（仅展示一次）</p>
-                        <CodeBlock size="sm">
-                            <CodeBlockContent wrap>{state.temporaryPassword}</CodeBlockContent>
-                        </CodeBlock>
+                        <CellContainer cellType="output" id="temporary-password">
+                            <CodeMirrorEditor className="min-h-0" language="plain" readOnly value={state.temporaryPassword} />
+                        </CellContainer>
                         <p className="text-sm text-muted-foreground">请立即转交给用户，并要求首次登录后修改密码。</p>
                     </section>
                 ) : null}
@@ -503,9 +504,9 @@ export function CsvImportForm() {
                             下载凭据 CSV
                         </Button>
                     </div>
-                    <CodeBlock size="sm">
-                        <CodeBlockContent wrap>{credentialsCsv}</CodeBlockContent>
-                    </CodeBlock>
+                    <CellContainer cellType="output" id="credentials-csv">
+                        <CodeMirrorEditor className="min-h-0" language="plain" readOnly value={credentialsCsv} />
+                    </CellContainer>
                 </div>
             ) : null}
         </div>

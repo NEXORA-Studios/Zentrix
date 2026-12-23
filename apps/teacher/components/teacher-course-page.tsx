@@ -14,11 +14,9 @@ import {
 } from "@zentrix/ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { cn } from "@zentrix/ui/lib/utils";
-import { CourseItemDialog } from "@/components/course-item-dialog";
 import { CourseVersionSwitcher } from "@/components/course-version-switcher";
 import { CourseEditor } from "@/components/course-editor";
-import { CreateVersionForm, JsonBlock, ReadOnlyQuestions } from "@/components/course-forms";
-import { MarkdownContent } from "@/components/markdown-content";
+import { CreateVersionForm } from "@/components/course-forms";
 import { courseStatusLabel, formatDateTime } from "@/lib/format";
 
 export function TeacherCoursePage({
@@ -125,15 +123,19 @@ export function TeacherCoursePage({
                             </p>
                         ) : null}
                     </div>
-                    <div className="flex w-full min-w-0 flex-col gap-4 sm:ms-auto sm:w-[34rem] sm:max-w-full sm:items-end">
-                        <CourseVersionSwitcher
-                            courseId={detail.course.id}
-                            currentVersionId={detail.version.id}
-                            versions={versions}
-                        />
+                    <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:ms-auto sm:w-auto sm:justify-end">
+                        <div className="w-full min-w-0 sm:w-[24rem]">
+                            <CourseVersionSwitcher
+                                courseId={detail.course.id}
+                                currentVersionId={detail.version.id}
+                                versions={versions}
+                            />
+                        </div>
                         {latestVersion?.status === "draft" ? (
                             <Link
-                                className={cn(buttonVariants({ variant: "outline", className: "min-h-11" }))}
+                                className={cn(
+                                    buttonVariants({ variant: "outline", className: "min-h-11 shrink-0 whitespace-nowrap" })
+                                )}
                                 href={editable ? versionHref : `${versionHref}/edit`}>
                                 {editable ? "预览当前草稿" : "编辑当前草稿"}
                             </Link>
@@ -166,45 +168,28 @@ export function TeacherCoursePage({
                                 <ul className="flex flex-col">
                                     {lessons.map((lesson) => (
                                         <li key={lesson.id}>
-                                            <CourseItemDialog
-                                                title={`预览章节：${lesson.title}`}
-                                                description={`第 ${detail.version.versionNumber} 版 · 只读预览，章节正文与检测不可修改。`}
-                                                trigger={
-                                                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                                        <span className="text-xs text-muted-foreground tabular-nums">
-                                                            {String(lesson.position).padStart(2, "0")}
-                                                        </span>
-                                                        <span className="font-medium">{lesson.title}</span>
-                                                        <Badge variant={lesson.required ? "outline" : "secondary"}>
-                                                            {lesson.required ? "必修" : "选修"}
-                                                        </Badge>
-                                                        {lesson.check ? (
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {lesson.check.title} · {lesson.check.passingScore}% 通过
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-xs text-muted-foreground">未配置检测</span>
-                                                        )}
+                                            <Link
+                                                aria-label={`预览章节：${lesson.title}`}
+                                                className="flex min-h-12 w-full flex-wrap items-center gap-2 border-y px-4 py-3 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                                                href={`${versionHref}/lessons/${lesson.slug}`}>
+                                                <span className="text-xs text-muted-foreground tabular-nums">
+                                                    {String(lesson.position).padStart(2, "0")}
+                                                </span>
+                                                <span className="font-medium">{lesson.title}</span>
+                                                <Badge variant={lesson.required ? "outline" : "secondary"}>
+                                                    {lesson.required ? "必修" : "选修"}
+                                                </Badge>
+                                                {lesson.check ? (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {lesson.check.title} · {lesson.check.passingScore}% 通过
                                                     </span>
-                                                }>
-                                                <div className="flex flex-col gap-5">
-                                                    <p className="text-xs text-muted-foreground">
-                                                        开放时间：
-                                                        {formatDateTime(lesson.availableFrom) ?? "不限制"}
-                                                    </p>
-                                                    <MarkdownContent source={lesson.contentMarkdown} />
-                                                    <div className="flex flex-col gap-3 border-t pt-5">
-                                                        <h3 className="text-base font-semibold">
-                                                            {lesson.check?.title ?? "章节检测"}
-                                                        </h3>
-                                                        {lesson.check ? (
-                                                            <ReadOnlyQuestions questions={lesson.check.questions} />
-                                                        ) : (
-                                                            <p className="text-sm text-muted-foreground">未配置检测。</p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </CourseItemDialog>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">未配置检测</span>
+                                                )}
+                                                <span aria-hidden="true" className="ms-auto text-sm text-muted-foreground">
+                                                    预览章节 →
+                                                </span>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>
@@ -228,7 +213,9 @@ export function TeacherCoursePage({
                                         <h3 className="text-xl font-semibold" id="readonly-tasks-title">
                                             实训任务
                                         </h3>
-                                        <p className="text-sm text-muted-foreground">只读视图，点击实训在弹窗中查看配置。</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            只读视图，打开实训专属页面查看说明、测试与模板。
+                                        </p>
                                     </div>
                                 </div>
                                 <Badge variant="secondary">{tasks.length} 个</Badge>
@@ -237,55 +224,24 @@ export function TeacherCoursePage({
                                 <ul className="flex flex-col">
                                     {tasks.map((task) => (
                                         <li key={task.id}>
-                                            <CourseItemDialog
-                                                title={`预览实训：${task.title}`}
-                                                description={`第 ${detail.version.versionNumber} 版 · 只读预览，实训说明与配置不可修改。`}
-                                                trigger={
-                                                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                                        <span className="text-xs text-muted-foreground tabular-nums">
-                                                            {String(task.position).padStart(2, "0")}
-                                                        </span>
-                                                        <span className="font-medium">{task.title}</span>
-                                                        <Badge variant={task.required ? "outline" : "secondary"}>
-                                                            {task.required ? "必修" : "选修"}
-                                                        </Badge>
-                                                        <span className="font-mono text-xs text-muted-foreground">
-                                                            {task.environmentKey ?? "未设置环境"}
-                                                        </span>
-                                                    </span>
-                                                }>
-                                                <div className="flex flex-col gap-5">
-                                                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                                                        <div className="flex flex-col gap-1">
-                                                            <dt className="text-muted-foreground">开放时间</dt>
-                                                            <dd>{formatDateTime(task.availableFrom) ?? "不限制"}</dd>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1">
-                                                            <dt className="text-muted-foreground">截止时间</dt>
-                                                            <dd>{formatDateTime(task.dueAt) ?? "不限制"}</dd>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1">
-                                                            <dt className="text-muted-foreground">权重</dt>
-                                                            <dd className="tabular-nums">
-                                                                自动 {task.autoTestWeight}% / 教师 {task.manualWeight}%
-                                                            </dd>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1">
-                                                            <dt className="text-muted-foreground">通过分数</dt>
-                                                            <dd className="tabular-nums">{task.passingScore}%</dd>
-                                                        </div>
-                                                    </dl>
-                                                    {task.instructionsMarkdown ? (
-                                                        <div className="flex flex-col gap-2 border-t pt-5">
-                                                            <h3 className="text-base font-semibold">实训说明</h3>
-                                                            <MarkdownContent source={task.instructionsMarkdown} />
-                                                        </div>
-                                                    ) : null}
-                                                    <JsonBlock title="自动测试配置" value={task.testConfig} />
-                                                    <JsonBlock title="评分量规" value={task.gradingRubric} />
-                                                    <JsonBlock title="Notebook 模板" value={task.notebookTemplate} />
-                                                </div>
-                                            </CourseItemDialog>
+                                            <Link
+                                                aria-label={`预览实训：${task.title}`}
+                                                className="flex min-h-12 w-full flex-wrap items-center gap-2 border-y px-4 py-3 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                                                href={`${versionHref}/tasks/${task.slug}`}>
+                                                <span className="text-xs text-muted-foreground tabular-nums">
+                                                    {String(task.position).padStart(2, "0")}
+                                                </span>
+                                                <span className="font-medium">{task.title}</span>
+                                                <Badge variant={task.required ? "outline" : "secondary"}>
+                                                    {task.required ? "必修" : "选修"}
+                                                </Badge>
+                                                <span className="font-mono text-xs text-muted-foreground">
+                                                    {task.environmentKey ?? "未设置环境"}
+                                                </span>
+                                                <span aria-hidden="true" className="ms-auto text-sm text-muted-foreground">
+                                                    预览实训 →
+                                                </span>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>

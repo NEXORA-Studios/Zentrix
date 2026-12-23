@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, Play, RefreshCw, Save } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, Check, Play, RefreshCw, Save, Trash2 } from "lucide-react";
 
 import type {
     NotebookDocument,
@@ -16,11 +17,12 @@ import { toast } from "@zentrix/ui/components/toast";
 import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
-import { Field, FieldLabel } from "@zentrix/ui/components/field";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { ExecutionCount } from "@zentrix/ui/components/nteract/cell/ExecutionCount";
+import { PlayButton } from "@zentrix/ui/components/nteract/cell/PlayButton";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Spinner } from "@zentrix/ui/components/spinner";
-import { Textarea } from "@zentrix/ui/components/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
 import { MarkdownContent } from "@/components/markdown-content";
 import { readRunStatusAction, requestRunAction } from "@/app/actions/run";
 import { saveNotebookAction } from "@/app/actions/notebook";
@@ -40,6 +42,144 @@ function canEdit(cell: NotebookCell) {
         metadata.zentrix && typeof metadata.zentrix === "object" ? (metadata.zentrix as Record<string, unknown>) : {};
     const tags = Array.isArray(metadata.tags) ? metadata.tags : [];
     return zentrix.editable === true || tags.includes("zentrix:answer");
+}
+
+function NotebookCellActions({
+    index,
+    count,
+    editable,
+    disabled,
+    onMove,
+    onRemove,
+}: {
+    index: number;
+    count: number;
+    editable: boolean;
+    disabled: boolean;
+    onMove: (offset: -1 | 1) => void;
+    onRemove: () => void;
+}) {
+    if (!editable) return null;
+
+    return (
+        <div className="flex flex-col items-center gap-0.5">
+            <Button
+                aria-label={`将单元 ${index + 1} 上移`}
+                className="size-11 lg:size-7"
+                disabled={disabled || index === 0}
+                onClick={() => onMove(-1)}
+                size="icon"
+                title="上移单元"
+                type="button"
+                variant="ghost">
+                <ArrowUp aria-hidden="true" />
+            </Button>
+            <Button
+                aria-label={`将单元 ${index + 1} 下移`}
+                className="size-11 lg:size-7"
+                disabled={disabled || index === count - 1}
+                onClick={() => onMove(1)}
+                size="icon"
+                title="下移单元"
+                type="button"
+                variant="ghost">
+                <ArrowDown aria-hidden="true" />
+            </Button>
+            <Button
+                aria-label={`删除单元 ${index + 1}`}
+                className="size-11 lg:size-7"
+                disabled={disabled || count <= 1}
+                onClick={onRemove}
+                size="icon"
+                title="删除单元"
+                type="button"
+                variant="ghost">
+                <Trash2 aria-hidden="true" />
+            </Button>
+        </div>
+    );
+}
+
+function NotebookMarkdownCell({
+    id,
+    source,
+    editable,
+    disabled,
+    onChange,
+}: {
+    id: string;
+    source: string;
+    editable: boolean;
+    disabled: boolean;
+    onChange: (source: string) => void;
+}) {
+    const [editing, setEditing] = useState(editable && !source.trim());
+
+    if (!editable || !editing) {
+        return (
+            <div
+                className="min-h-0 cursor-text px-0 py-1"
+                onDoubleClick={() => editable && setEditing(true)}
+                role={editable ? "button" : undefined}
+                tabIndex={editable ? 0 : undefined}
+                onKeyDown={(event) => {
+                    if (editable && (event.key === "Enter" || event.key === " ")) setEditing(true);
+                }}>
+                {source.trim() ? (
+                    <MarkdownContent source={source} />
+                ) : (
+                    <p className="text-sm text-muted-foreground">双击编辑 Markdown 内容。</p>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div>
+            <CodeMirrorEditor
+                aria-label={`编辑 Markdown 单元 ${id}`}
+                className="px-0 py-1"
+                language="markdown"
+                lineWrapping
+                onValueChange={onChange}
+                readOnly={disabled}
+                value={source}
+            />
+            <div className="flex justify-end pt-1">
+                <Button onClick={() => setEditing(false)} size="sm" type="button" variant="ghost">
+                    完成编辑
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+function NotebookCodeCell({
+    id,
+    source,
+    editable,
+    disabled,
+    onChange,
+}: {
+    id: string;
+    source: string;
+    editable: boolean;
+    disabled: boolean;
+    onChange: (source: string) => void;
+}) {
+    return (
+        <div>
+            <CodeMirrorEditor
+                aria-label={`编辑 Python 单元 ${id}`}
+                className="px-0 py-1"
+                language="python"
+                lineWrapping
+                onValueChange={onChange}
+                readOnly={!editable || disabled}
+                value={source}
+            />
+        </div>
+    );
 }
 
 function runLabel(status: RunState) {
@@ -74,6 +214,8 @@ export function NotebookEditor({
     initialRevision,
     executionAvailable,
     hasPendingSubmission,
+    instructionsContent,
+    taskActivityContent,
 }: {
     offeringId: string;
     taskId: string;
@@ -82,6 +224,8 @@ export function NotebookEditor({
     initialRevision: number;
     executionAvailable: boolean;
     hasPendingSubmission: boolean;
+    instructionsContent: ReactNode;
+    taskActivityContent: ReactNode;
 }) {
     const router = useRouter();
     const [document, setDocument] = useState(initialDocument);
@@ -125,6 +269,8 @@ export function NotebookEditor({
     );
     const [runState, setRunState] = useState<RunState>("idle");
     const [runOutputs, setRunOutputs] = useState<RunOutput[]>([]);
+    const [focusedCellId, setFocusedCellId] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState("instructions");
     const [runId, setRunId] = useState<string>();
     const [startingRun, setStartingRun] = useState(false);
     const saveRef = useRef<() => Promise<boolean>>(async () => false);
@@ -237,7 +383,16 @@ export function NotebookEditor({
                 setRunState("system_failure");
                 return;
             }
-            if (result.status === "completed" || result.status === "failed") setRunOutputs(result.outputs);
+            if (result.status === "completed" || result.status === "failed") {
+                setRunOutputs(result.outputs);
+                setNotebookCells(
+                    documentRef.current.cells.map((cell, cellIndex) =>
+                        cell.cell_type === "code" && result.outputs.some((output) => output.index === cellIndex)
+                            ? { ...cell, execution_count: (cell.execution_count ?? 0) + 1 }
+                            : cell
+                    )
+                );
+            }
             setRunState(result.status);
         };
         void poll();
@@ -307,7 +462,7 @@ export function NotebookEditor({
         }
     }
 
-    async function runNotebook() {
+    async function runNotebook(cellIndex: number | null = null) {
         if (savingRef.current || submitting || saveState !== "saved") return;
         const snapshot = documentRef.current;
         setStartingRun(true);
@@ -320,7 +475,7 @@ export function NotebookEditor({
             formData.set("taskId", taskId);
             formData.set("revision", String(revisionRef.current));
             formData.set("document", JSON.stringify(snapshot));
-            formData.set("cellIndex", "");
+            formData.set("cellIndex", cellIndex === null ? "" : String(cellIndex));
             const result = await requestRunAction({ status: "error" }, formData);
             if (result.status === "queued" && result.runId) {
                 setRunId(result.runId);
@@ -353,227 +508,256 @@ export function NotebookEditor({
                   : "保存失败";
 
     return (
-        <section aria-labelledby="notebook-title" className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-lg font-semibold" id="notebook-title">
-                        Notebook 工作区
+        <Tabs className="min-w-0 gap-6" onValueChange={(value) => setActiveTab(String(value))} value={activeTab}>
+            <TabsList aria-label="实训内容" className="min-h-11 w-full" variant="line">
+                <TabsTrigger className="min-h-11 px-4" value="instructions">
+                    实训说明
+                </TabsTrigger>
+                <TabsTrigger className="min-h-11 px-4" value="notebook">
+                    Notebook
+                </TabsTrigger>
+                <TabsTrigger className="min-h-11 px-4" value="results">
+                    结果
+                </TabsTrigger>
+            </TabsList>
+
+            <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="instructions">
+                <section aria-labelledby="task-instructions-title" className="flex max-w-5xl flex-col gap-3">
+                    <h2 className="text-lg font-semibold" id="task-instructions-title">
+                        实训说明
                     </h2>
-                    <Badge
-                        role="status"
-                        aria-live="polite"
-                        variant={saveState === "failed" || saveState === "conflict" ? "destructive" : "secondary"}>
-                        {saveState === "saving" ? (
-                            <Spinner aria-hidden="true" data-icon="inline-start" />
-                        ) : saveState === "saved" ? (
-                            <Check aria-hidden="true" data-icon="inline-start" />
-                        ) : (
-                            <AlertCircle aria-hidden="true" data-icon="inline-start" />
-                        )}
-                        {saveLabel}
-                    </Badge>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                        className="min-h-11"
-                        disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
-                        onClick={() => addCell("code")}
-                        type="button"
-                        variant="outline">
-                        新增 Python 单元
-                    </Button>
-                    <Button
-                        className="min-h-11"
-                        disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
-                        onClick={() => addCell("markdown")}
-                        type="button"
-                        variant="outline">
-                        新增文本单元
-                    </Button>
-                    {saveState === "conflict" ? (
-                        <Button className="min-h-11" onClick={() => void reloadDraft()} type="button" variant="destructive">
-                            <RefreshCw aria-hidden="true" data-icon="inline-start" />
-                            重新载入已保存版本
-                        </Button>
-                    ) : null}
-                    <Button
-                        className="min-h-11"
-                        disabled={saveState === "saving" || saveState === "conflict" || startingRun || submitting}
-                        onClick={() => void save(true)}
-                        type="button"
-                        variant="outline">
-                        <Save aria-hidden="true" data-icon="inline-start" />
-                        保存草稿
-                    </Button>
-                    <Button
-                        className="min-h-11"
-                        disabled={
-                            !executionAvailable ||
-                            startingRun ||
-                            submitting ||
-                            saveState !== "saved" ||
-                            runState === "queued" ||
-                            runState === "running"
-                        }
-                        onClick={() => void runNotebook()}
-                        type="button">
-                        <Play aria-hidden="true" data-icon="inline-start" />
-                        {startingRun ? "正在启动…" : "运行代码"}
-                    </Button>
-                    <form action={submitAction}>
-                        <input name="offeringId" type="hidden" value={offeringId} />
-                        <input name="taskId" type="hidden" value={taskId} />
-                        <input name="taskSlug" type="hidden" value={taskSlug} />
-                        <input name="revision" type="hidden" value={revision} />
-                        <input name="document" type="hidden" value={serialized} />
-                        <Button
-                            className="min-h-11"
-                            disabled={
-                                !executionAvailable ||
-                                submitting ||
-                                startingRun ||
-                                hasPendingSubmission ||
-                                saveState !== "saved"
-                            }
-                            type="submit"
-                            variant="secondary">
-                            {submitting ? (
-                                <Spinner aria-hidden="true" data-icon="inline-start" />
-                            ) : (
-                                <Save aria-hidden="true" data-icon="inline-start" />
-                            )}
-                            {submitting ? "正在提交…" : "提交实训"}
-                        </Button>
-                    </form>
-                </div>
-            </div>
+                    {instructionsContent}
+                </section>
+            </TabsContent>
 
-            <p className="text-sm text-muted-foreground">
-                教师批改前可随时重新提交，最新一次提交会覆盖之前的未批改记录，教师只需批改最新一版；教师批改后再次提交会生成新的提交。
-            </p>
-
-            {!executionAvailable ? (
-                <ToastAlert id="notebook-execution">
-                    <AlertDescription>
-                        暂时无法运行代码或提交实训，你仍可编辑并保存草稿。请稍后重试或联系教师。
-                    </AlertDescription>
-                </ToastAlert>
-            ) : null}
-            {runState !== "idle" ? (
-                <ToastAlert
-                    id="notebook-run"
-                    role="status"
-                    aria-live="polite"
-                    type="info"
-                    variant={runState === "system_failure" || runState === "failed" ? "destructive" : "default"}>
-                    <AlertDescription>{runLabel(runState)}</AlertDescription>
-                </ToastAlert>
-            ) : null}
-            {runOutputs.length ? (
-                <div className="flex flex-col gap-3" aria-label="运行结果">
-                    {runOutputs.map((output) => (
-                        <div className="flex flex-col gap-2" key={output.index}>
-                            <p className="text-sm font-medium">
-                                单元 {output.index + 1} 输出{output.failed ? " · 执行失败" : ""}
-                            </p>
-                            <CodeBlock>
-                                <CodeBlockContent wrap>
-                                    {[output.stdout, output.stderr].filter(Boolean).join("\n") || "（没有输出）"}
-                                </CodeBlockContent>
-                            </CodeBlock>
-                        </div>
-                    ))}
-                </div>
-            ) : null}
-
-            <div className="flex flex-col gap-4">
-                {document.cells.map((cell, index) => {
-                    const editable = canEdit(cell);
-                    const source = sourceText(cell.source);
-                    return (
-                        <Card key={cell.id}>
-                            <CardHeader>
-                                <CardTitle className="flex flex-wrap items-center justify-between gap-3">
-                                    <span>
-                                        {cell.cell_type === "code" ? `Python 单元 ${index + 1}` : `Markdown 单元 ${index + 1}`}
-                                    </span>
-                                    {editable ? (
-                                        <div className="flex items-center gap-1">
-                                            {index > 0 ? (
-                                                <Button
-                                                    aria-label={`将单元 ${index + 1} 上移`}
-                                                    className="min-h-10"
-                                                    disabled={saveState === "conflict" || startingRun || submitting}
-                                                    onClick={() => moveCell(index, -1)}
-                                                    size="sm"
-                                                    type="button"
-                                                    variant="ghost">
-                                                    上移
-                                                </Button>
-                                            ) : null}
-                                            {index < document.cells.length - 1 ? (
-                                                <Button
-                                                    aria-label={`将单元 ${index + 1} 下移`}
-                                                    className="min-h-10"
-                                                    disabled={saveState === "conflict" || startingRun || submitting}
-                                                    onClick={() => moveCell(index, 1)}
-                                                    size="sm"
-                                                    type="button"
-                                                    variant="ghost">
-                                                    下移
-                                                </Button>
-                                            ) : null}
-                                            <Button
-                                                aria-label={`删除单元 ${index + 1}`}
-                                                className="min-h-10"
-                                                disabled={
-                                                    document.cells.length <= 1 ||
-                                                    saveState === "conflict" ||
-                                                    startingRun ||
-                                                    submitting
-                                                }
-                                                onClick={() => removeCell(index)}
-                                                size="sm"
-                                                type="button"
-                                                variant="ghost">
-                                                删除
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <Badge variant="outline">模板内容</Badge>
-                                    )}
-                                </CardTitle>
-                                <CardDescription>
-                                    {editable ? "可编辑内容会自动保存为草稿。" : "此单元由课程模板提供，不能修改。"}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                {editable ? (
-                                    <Field>
-                                        <FieldLabel
-                                            className="sr-only"
-                                            htmlFor={`notebook-cell-${cell.id}`}>{`编辑${cell.cell_type === "code" ? "Python" : "Markdown"}单元 ${index + 1}`}</FieldLabel>
-                                        <Textarea
-                                            className="min-h-40 w-full resize-y font-mono"
-                                            disabled={startingRun || submitting}
-                                            id={`notebook-cell-${cell.id}`}
-                                            onChange={(event) => updateCell(index, event.target.value)}
-                                            spellCheck={cell.cell_type === "markdown"}
-                                            value={source}
-                                        />
-                                    </Field>
-                                ) : cell.cell_type === "markdown" ? (
-                                    <MarkdownContent source={source} />
+            <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="notebook">
+                <section aria-labelledby="notebook-title" className="flex flex-col gap-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h2 className="text-lg font-semibold" id="notebook-title">
+                                Notebook 工作区
+                            </h2>
+                            <Badge
+                                role="status"
+                                aria-live="polite"
+                                variant={saveState === "failed" || saveState === "conflict" ? "destructive" : "secondary"}>
+                                {saveState === "saving" ? (
+                                    <Spinner aria-hidden="true" data-icon="inline-start" />
+                                ) : saveState === "saved" ? (
+                                    <Check aria-hidden="true" data-icon="inline-start" />
                                 ) : (
-                                    <CodeBlock>
-                                        <CodeBlockContent wrap>{source}</CodeBlockContent>
-                                    </CodeBlock>
+                                    <AlertCircle aria-hidden="true" data-icon="inline-start" />
                                 )}
-                            </CardContent>
-                        </Card>
-                    );
-                })}
-            </div>
-        </section>
+                                {saveLabel}
+                            </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                className="min-h-11 whitespace-nowrap"
+                                disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
+                                onClick={() => addCell("code")}
+                                type="button"
+                                variant="outline">
+                                新增 Python 单元
+                            </Button>
+                            <Button
+                                className="min-h-11 whitespace-nowrap"
+                                disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
+                                onClick={() => addCell("markdown")}
+                                type="button"
+                                variant="outline">
+                                新增文本单元
+                            </Button>
+                            {saveState === "conflict" ? (
+                                <Button
+                                    className="min-h-11 whitespace-nowrap"
+                                    onClick={() => void reloadDraft()}
+                                    type="button"
+                                    variant="destructive">
+                                    <RefreshCw aria-hidden="true" data-icon="inline-start" />
+                                    重新载入已保存版本
+                                </Button>
+                            ) : null}
+                            <Button
+                                className="min-h-11 whitespace-nowrap"
+                                disabled={saveState === "saving" || saveState === "conflict" || startingRun || submitting}
+                                onClick={() => void save(true)}
+                                type="button"
+                                variant="outline">
+                                <Save aria-hidden="true" data-icon="inline-start" />
+                                保存草稿
+                            </Button>
+                            <Button
+                                className="min-h-11 whitespace-nowrap"
+                                disabled={
+                                    !executionAvailable ||
+                                    startingRun ||
+                                    submitting ||
+                                    saveState !== "saved" ||
+                                    runState === "queued" ||
+                                    runState === "running"
+                                }
+                                onClick={() => void runNotebook()}
+                                type="button">
+                                <Play aria-hidden="true" data-icon="inline-start" />
+                                {startingRun ? "正在启动…" : "运行代码"}
+                            </Button>
+                            <form action={submitAction} onSubmit={() => setActiveTab("results")}>
+                                <input name="offeringId" type="hidden" value={offeringId} />
+                                <input name="taskId" type="hidden" value={taskId} />
+                                <input name="taskSlug" type="hidden" value={taskSlug} />
+                                <input name="revision" type="hidden" value={revision} />
+                                <input name="document" type="hidden" value={serialized} />
+                                <Button
+                                    className="min-h-11 whitespace-nowrap"
+                                    disabled={
+                                        !executionAvailable ||
+                                        submitting ||
+                                        startingRun ||
+                                        hasPendingSubmission ||
+                                        saveState !== "saved"
+                                    }
+                                    type="submit"
+                                    variant="secondary">
+                                    {submitting ? (
+                                        <Spinner aria-hidden="true" data-icon="inline-start" />
+                                    ) : (
+                                        <Save aria-hidden="true" data-icon="inline-start" />
+                                    )}
+                                    {submitting ? "正在提交…" : "提交实训"}
+                                </Button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground">
+                        教师批改前可随时重新提交，最新一次提交会覆盖之前的未批改记录，教师只需批改最新一版；教师批改后再次提交会生成新的提交。
+                    </p>
+
+                    {!executionAvailable ? (
+                        <ToastAlert id="notebook-execution">
+                            <AlertDescription>
+                                暂时无法运行代码或提交实训，你仍可编辑并保存草稿。请稍后重试或联系教师。
+                            </AlertDescription>
+                        </ToastAlert>
+                    ) : null}
+                    {runState !== "idle" ? (
+                        <ToastAlert
+                            id="notebook-run"
+                            role="status"
+                            aria-live="polite"
+                            type="info"
+                            variant={runState === "system_failure" || runState === "failed" ? "destructive" : "default"}>
+                            <AlertDescription>{runLabel(runState)}</AlertDescription>
+                        </ToastAlert>
+                    ) : null}
+                    <div className="flex flex-col">
+                        {document.cells.map((cell, index) => {
+                            const editable = canEdit(cell);
+                            const source = sourceText(cell.source);
+                            const disabled = startingRun || submitting;
+                            const active = focusedCellId === cell.id;
+                            const output =
+                                cell.cell_type === "code" ? runOutputs.find((item) => item.index === index) : undefined;
+                            const outputText = output ? [output.stdout, output.stderr].filter(Boolean).join("\n") : "";
+                            const hasOutput = output !== undefined;
+
+                            return (
+                                <CellContainer
+                                    cellType={cell.cell_type}
+                                    codeContent={
+                                        <div className="flex min-w-0 flex-col gap-1">
+                                            <div className="flex min-h-7 items-center gap-2 text-xs text-muted-foreground">
+                                                <span className="font-medium">
+                                                    {cell.cell_type === "code" ? "Python" : "Markdown"}
+                                                </span>
+                                                {!editable ? <Badge variant="outline">模板内容</Badge> : null}
+                                            </div>
+                                            {cell.cell_type === "code" ? (
+                                                <NotebookCodeCell
+                                                    disabled={disabled}
+                                                    editable={editable}
+                                                    id={cell.id}
+                                                    onChange={(nextSource) => updateCell(index, nextSource)}
+                                                    source={source}
+                                                />
+                                            ) : (
+                                                <NotebookMarkdownCell
+                                                    disabled={disabled}
+                                                    editable={editable}
+                                                    id={cell.id}
+                                                    onChange={(nextSource) => updateCell(index, nextSource)}
+                                                    source={source}
+                                                />
+                                            )}
+                                        </div>
+                                    }
+                                    gutterContent={
+                                        cell.cell_type === "code" ? (
+                                            <div className="flex shrink-0 flex-nowrap items-center gap-1 whitespace-nowrap">
+                                                <PlayButton
+                                                    executionState={
+                                                        runState === "queued" || runState === "running" ? runState : "idle"
+                                                    }
+                                                    cellType="code"
+                                                    isFocused={active}
+                                                    onExecute={() => void runNotebook(index)}
+                                                    onInterrupt={() => undefined}
+                                                    gutterMode
+                                                    className={
+                                                        !executionAvailable || disabled || saveState !== "saved"
+                                                            ? "pointer-events-none opacity-50"
+                                                            : ""
+                                                    }
+                                                />
+                                                <ExecutionCount
+                                                    className="shrink-0 whitespace-nowrap"
+                                                    count={cell.execution_count ?? null}
+                                                />
+                                            </div>
+                                        ) : undefined
+                                    }
+                                    id={cell.id}
+                                    isFocused={active}
+                                    key={cell.id}
+                                    onFocus={() => setFocusedCellId(cell.id)}
+                                    outputContent={
+                                        hasOutput ? (
+                                            <div aria-label={`单元 ${index + 1} 输出`} className="min-w-0" role="region">
+                                                <CodeMirrorEditor
+                                                    className="min-h-0"
+                                                    language="plain"
+                                                    readOnly
+                                                    value={
+                                                        outputText ||
+                                                        (output?.failed ? "执行失败，但没有返回输出。" : "（没有输出）")
+                                                    }
+                                                />
+                                            </div>
+                                        ) : undefined
+                                    }
+                                    rightGutterContent={
+                                        editable ? (
+                                            <NotebookCellActions
+                                                count={document.cells.length}
+                                                disabled={saveState === "conflict" || disabled}
+                                                editable={editable}
+                                                index={index}
+                                                onMove={(offset) => moveCell(index, offset)}
+                                                onRemove={() => removeCell(index)}
+                                            />
+                                        ) : undefined
+                                    }
+                                />
+                            );
+                        })}
+                    </div>
+                </section>
+            </TabsContent>
+
+            <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="results">
+                <div className="flex min-w-0 flex-col gap-8">{taskActivityContent}</div>
+            </TabsContent>
+        </Tabs>
     );
 }

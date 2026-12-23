@@ -1,6 +1,7 @@
 "use client";
 
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Badge } from "@zentrix/ui/components/badge";
 import { MarkdownContent } from "@/components/markdown-content";
@@ -120,11 +121,14 @@ export function LessonReviewList({ lessons }: { lessons: AdminVersionDetail["les
                                                 {question.kind === "python" ? (
                                                     <div className="mt-4 flex flex-col gap-2">
                                                         <p className="text-sm font-medium">自动判分用例</p>
-                                                        <CodeBlock size="sm">
-                                                            <CodeBlockContent wrap>
-                                                                {stringify(question.testConfig, "{}")}
-                                                            </CodeBlockContent>
-                                                        </CodeBlock>
+                                                        <CellContainer cellType="output" id={`question-test-${question.id}`}>
+                                                            <CodeMirrorEditor
+                                                                className="min-h-0"
+                                                                language="json"
+                                                                readOnly
+                                                                value={stringify(question.testConfig, "{}")}
+                                                            />
+                                                        </CellContainer>
                                                     </div>
                                                 ) : null}
                                             </section>
@@ -200,25 +204,40 @@ export function TaskReviewList({ tasks }: { tasks: AdminVersionDetail["tasks"] }
                                 <h3 className="text-sm font-semibold" id={`task-notebook-${task.id}`}>
                                     Notebook 模板
                                 </h3>
-                                <CodeBlock size="sm">
-                                    <CodeBlockContent wrap>{stringify(task.notebookTemplate, "{}")}</CodeBlockContent>
-                                </CodeBlock>
+                                <CellContainer cellType="output" id={`task-template-${task.id}`}>
+                                    <CodeMirrorEditor
+                                        className="min-h-0"
+                                        language="json"
+                                        readOnly
+                                        value={stringify(task.notebookTemplate, "{}")}
+                                    />
+                                </CellContainer>
                             </section>
                             <section aria-labelledby={`task-tests-${task.id}`} className="flex flex-col gap-2">
                                 <h3 className="text-sm font-semibold" id={`task-tests-${task.id}`}>
                                     自动测试配置
                                 </h3>
-                                <CodeBlock size="sm">
-                                    <CodeBlockContent wrap>{stringify(task.testConfig, "{}")}</CodeBlockContent>
-                                </CodeBlock>
+                                <CellContainer cellType="output" id={`task-tests-${task.id}`}>
+                                    <CodeMirrorEditor
+                                        className="min-h-0"
+                                        language="json"
+                                        readOnly
+                                        value={stringify(task.testConfig, "{}")}
+                                    />
+                                </CellContainer>
                             </section>
                             <section aria-labelledby={`task-rubric-${task.id}`} className="flex flex-col gap-2">
                                 <h3 className="text-sm font-semibold" id={`task-rubric-${task.id}`}>
                                     评分量规
                                 </h3>
-                                <CodeBlock size="sm">
-                                    <CodeBlockContent wrap>{stringify(task.gradingRubric, "{}")}</CodeBlockContent>
-                                </CodeBlock>
+                                <CellContainer cellType="output" id={`task-rubric-${task.id}`}>
+                                    <CodeMirrorEditor
+                                        className="min-h-0"
+                                        language="json"
+                                        readOnly
+                                        value={stringify(task.gradingRubric, "{}")}
+                                    />
+                                </CellContainer>
                             </section>
                         </div>
                     </ModeratorItemDialog>

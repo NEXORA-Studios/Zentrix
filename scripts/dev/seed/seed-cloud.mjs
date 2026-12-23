@@ -35,7 +35,7 @@ if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url ?? "") || !publishableKey ||
     throw new Error(`${cloudEnvPath} is incomplete`);
 }
 const MODEL_ENVIRONMENT_KEY = null; // resolved from public.tasks after seed.sql
-const RUNNER_IMAGE_DIGEST = "sha256:5f75946ed109611ffbd11e68e7bb13a4de95d7ac310d5ece70848705760eb179";
+const RUNNER_IMAGE_DIGEST = "sha256:3dbbaad98b8cfe045959c3826853a96da6321de90b9494d664e83b92f7838b7a";
 
 const authOptions = { auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false } };
 const admin = createClient(url, serviceRoleKey, authOptions);

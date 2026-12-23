@@ -48,16 +48,13 @@ export function ModeratorSettings({ data }: { data: AdminSettings }) {
                     <h2 className="text-lg font-semibold" id="settings-title">
                         运行配置
                     </h2>
-                    <p className="text-sm text-muted-foreground">
-                        查看当前生效的平台参数；编辑或新增配置会要求填写原因并记录审计。
-                    </p>
+                    <p className="text-sm text-muted-foreground">查看当前生效的平台参数；编辑配置会要求填写原因并记录审计。</p>
                 </div>
                 <RuntimeSettingsPanel settings={settings} />
             </section>
 
             <section aria-labelledby="audit-title" className="min-w-0 border-t pt-8">
                 <div className="mb-4 flex items-center gap-2">
-                    <History aria-hidden="true" className="size-4 text-muted-foreground" />
                     <div className="flex flex-col gap-0.5">
                         <h2 className="text-lg font-semibold" id="audit-title">
                             审计事件

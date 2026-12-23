@@ -6,10 +6,12 @@ import { ArrowDown, ArrowUp, FilePlus2, Trash2 } from "lucide-react";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
+import { TeacherCodeCell } from "@/components/teacher-code-cell";
 import { Field, FieldDescription, FieldLabel, FieldSet, FieldLegend } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
 import { Textarea } from "@zentrix/ui/components/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
 import type { TeacherLesson } from "@zentrix/api-client/types";
 import {
     makeKey,
@@ -185,12 +187,12 @@ export function TestCasesEditor({
                         ) : (
                             <Field>
                                 <FieldLabel htmlFor={`${fieldId}-${test.key}-code`}>pytest 断言代码</FieldLabel>
-                                <Textarea
-                                    className="min-h-32 font-mono text-sm"
-                                    id={`${fieldId}-${test.key}-code`}
-                                    maxLength={100000}
-                                    onChange={(event) => updateTest(test.key, { code: event.target.value })}
-                                    spellCheck={false}
+                                <TeacherCodeCell
+                                    aria-label={`pytest 断言代码 ${index + 1}`}
+                                    cellType="code"
+                                    id={test.key}
+                                    language="python"
+                                    onValueChange={(code) => updateTest(test.key, { code })}
                                     value={test.code}
                                 />
                                 <FieldDescription>直接填写针对学员代码运行的 Python 断言。</FieldDescription>
@@ -436,11 +438,12 @@ export function NotebookTemplateEditor({
                         <FieldLabel htmlFor={`${fieldId}-${cell.key}-source`}>
                             {cell.cellType === "code" ? "Python 代码" : "Markdown 内容"}
                         </FieldLabel>
-                        <Textarea
-                            className="min-h-32 font-mono text-sm"
-                            id={`${fieldId}-${cell.key}-source`}
-                            onChange={(event) => updateCell(cell.key, { source: event.target.value })}
-                            spellCheck={false}
+                        <TeacherCodeCell
+                            aria-label={`${cell.cellType === "code" ? "Python" : "Markdown"} 单元内容`}
+                            cellType={cell.cellType}
+                            id={cell.id}
+                            language={cell.cellType === "code" ? "python" : "markdown"}
+                            onValueChange={(source) => updateCell(cell.key, { source })}
                             value={cell.source}
                         />
                     </Field>
@@ -485,6 +488,7 @@ export function AssessmentQuestionsEditor({
 }) {
     const fieldId = useId();
     const [questions, setQuestions] = useState(() => toQuestionDrafts(value));
+    const [activeQuestionKey, setActiveQuestionKey] = useState(() => toQuestionDrafts(value)[0]?.key ?? "empty");
     const error = validateQuestions(questions);
     useEffect(() => onValidityChange?.(error === null), [error, onValidityChange]);
 
@@ -533,193 +537,229 @@ export function AssessmentQuestionsEditor({
                 <FieldLegend variant="label">检测题目</FieldLegend>
                 <Badge variant="secondary">{questions.length} / 100 道</Badge>
             </div>
-            <FieldDescription>支持单选、多选、判断和 Python 编程题。题目按列表顺序展示。</FieldDescription>
-            {questions.map((question, index) => (
-                <FieldSet className="flex flex-col gap-5 rounded-lg border p-4" key={question.key}>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <FieldLegend variant="label">第 {index + 1} 题</FieldLegend>
-                        <Button
-                            aria-label={`删除第 ${index + 1} 题`}
-                            className="min-h-10 min-w-10"
-                            onClick={() => setQuestions((current) => current.filter((item) => item.key !== question.key))}
-                            size="icon"
-                            type="button"
-                            variant="destructive">
-                            <Trash2 aria-hidden="true" />
-                        </Button>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-${question.key}-kind`}>题型</FieldLabel>
-                            <Select
-                                onValueChange={(next) => {
-                                    if (["single_choice", "multiple_choice", "boolean", "python"].includes(next ?? ""))
-                                        selectKind(question, next as AssessmentKind);
-                                }}
-                                value={question.kind}>
-                                <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-${question.key}-kind`}>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value="single_choice">单选题</SelectItem>
-                                        <SelectItem value="multiple_choice">多选题</SelectItem>
-                                        <SelectItem value="boolean">判断题</SelectItem>
-                                        <SelectItem value="python">Python 编程题</SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-${question.key}-points`}>分值</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                id={`${fieldId}-${question.key}-points`}
-                                min={0.01}
-                                onChange={(event) => updateQuestion(question.key, { points: event.target.value })}
-                                step="any"
-                                type="number"
-                                value={question.points}
-                            />
-                        </Field>
-                    </div>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-${question.key}-prompt`}>题干（支持 Markdown）</FieldLabel>
-                        <Textarea
-                            className="min-h-24"
-                            id={`${fieldId}-${question.key}-prompt`}
-                            maxLength={10000}
-                            onChange={(event) => updateQuestion(question.key, { prompt: event.target.value })}
-                            value={question.prompt}
-                        />
-                    </Field>
-                    {question.kind === "python" ? (
-                        <TestCasesEditor
-                            label="自动判分用例"
-                            description="编程题需配置 1–100 个 IO 或 pytest 用例。"
-                            name={null}
-                            value={serializeTests(question.mode, question.tests)}
-                            onDraftChange={(mode, tests) => updateQuestion(question.key, { mode, tests })}
-                        />
-                    ) : question.kind === "boolean" ? (
-                        <FieldSet className="gap-4">
-                            <FieldLegend variant="label">选项文字</FieldLegend>
-                            {question.options.map((option, index) => (
-                                <Field key={option.key}>
-                                    <FieldLabel htmlFor={`${fieldId}-${question.key}-boolean-option-${index}`}>
-                                        {index === 0 ? "正确选项" : "错误选项"}
-                                    </FieldLabel>
+            <FieldDescription>支持单选、多选、判断和 Python 编程题。题目按列表顺序展示，可按题号切换。</FieldDescription>
+            <Tabs
+                className="min-w-0 gap-4"
+                onValueChange={(next) => setActiveQuestionKey(String(next))}
+                value={questions.some((question) => question.key === activeQuestionKey) ? activeQuestionKey : "empty"}>
+                <TabsList aria-label="检测题目序号" className="min-h-11 max-w-full flex-wrap" variant="line">
+                    {questions.map((question, index) => (
+                        <TabsTrigger className="min-h-11 px-3" key={question.key} value={question.key}>
+                            第 {index + 1} 题
+                        </TabsTrigger>
+                    ))}
+                    {!questions.length ? (
+                        <TabsTrigger className="min-h-11 px-3" value="empty">
+                            暂无题目
+                        </TabsTrigger>
+                    ) : null}
+                </TabsList>
+                {questions.map((question, index) => (
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted key={question.key} value={question.key}>
+                        <FieldSet className="flex flex-col gap-5 rounded-lg border p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <FieldLegend variant="label">第 {index + 1} 题</FieldLegend>
+                                <Button
+                                    aria-label={`删除第 ${index + 1} 题`}
+                                    className="min-h-10 min-w-10"
+                                    onClick={() => {
+                                        const next = questions.filter((item) => item.key !== question.key);
+                                        setQuestions(next);
+                                        if (activeQuestionKey === question.key) setActiveQuestionKey(next[0]?.key ?? "empty");
+                                    }}
+                                    size="icon"
+                                    type="button"
+                                    variant="destructive">
+                                    <Trash2 aria-hidden="true" />
+                                </Button>
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-${question.key}-kind`}>题型</FieldLabel>
+                                    <Select
+                                        onValueChange={(next) => {
+                                            if (["single_choice", "multiple_choice", "boolean", "python"].includes(next ?? ""))
+                                                selectKind(question, next as AssessmentKind);
+                                        }}
+                                        value={question.kind}>
+                                        <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-${question.key}-kind`}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="single_choice">单选题</SelectItem>
+                                                <SelectItem value="multiple_choice">多选题</SelectItem>
+                                                <SelectItem value="boolean">判断题</SelectItem>
+                                                <SelectItem value="python">Python 编程题</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-${question.key}-points`}>分值</FieldLabel>
                                     <Input
                                         className="min-h-11"
-                                        id={`${fieldId}-${question.key}-boolean-option-${index}`}
-                                        maxLength={500}
-                                        onChange={(event) =>
-                                            updateQuestion(question.key, {
-                                                options: question.options.map((item, itemIndex) =>
-                                                    itemIndex === index ? { ...item, label: event.target.value } : item
-                                                ),
-                                            })
-                                        }
-                                        value={option.label}
+                                        id={`${fieldId}-${question.key}-points`}
+                                        min={0.01}
+                                        onChange={(event) => updateQuestion(question.key, { points: event.target.value })}
+                                        step="any"
+                                        type="number"
+                                        value={question.points}
                                     />
                                 </Field>
-                            ))}
+                            </div>
                             <Field>
-                                <FieldLabel htmlFor={`${fieldId}-${question.key}-boolean`}>正确答案</FieldLabel>
-                                <Select
-                                    value={String(question.booleanAnswer)}
-                                    onValueChange={(next) => updateQuestion(question.key, { booleanAnswer: next === "true" })}>
-                                    <SelectTrigger
-                                        className="min-h-11 w-full sm:max-w-sm"
-                                        id={`${fieldId}-${question.key}-boolean`}>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value="true">正确</SelectItem>
-                                            <SelectItem value="false">错误</SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                                <FieldDescription>学员端会显示上面设置的两种选项文字。</FieldDescription>
+                                <FieldLabel htmlFor={`${fieldId}-${question.key}-prompt`}>题干（支持 Markdown）</FieldLabel>
+                                <Textarea
+                                    className="min-h-24"
+                                    id={`${fieldId}-${question.key}-prompt`}
+                                    maxLength={10000}
+                                    onChange={(event) => updateQuestion(question.key, { prompt: event.target.value })}
+                                    value={question.prompt}
+                                />
                             </Field>
-                        </FieldSet>
-                    ) : (
-                        <div className="flex flex-col gap-4">
-                            {question.options.map((option) => (
-                                <FieldSet
-                                    className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]"
-                                    key={option.key}>
+                            {question.kind === "python" ? (
+                                <TestCasesEditor
+                                    label="自动判分用例"
+                                    description="编程题需配置 1–100 个 IO 或 pytest 用例。"
+                                    name={null}
+                                    value={serializeTests(question.mode, question.tests)}
+                                    onDraftChange={(mode, tests) => updateQuestion(question.key, { mode, tests })}
+                                />
+                            ) : question.kind === "boolean" ? (
+                                <FieldSet className="gap-4">
+                                    <FieldLegend variant="label">选项文字</FieldLegend>
+                                    {question.options.map((option, index) => (
+                                        <Field key={option.key}>
+                                            <FieldLabel htmlFor={`${fieldId}-${question.key}-boolean-option-${index}`}>
+                                                {index === 0 ? "正确选项" : "错误选项"}
+                                            </FieldLabel>
+                                            <Input
+                                                className="min-h-11"
+                                                id={`${fieldId}-${question.key}-boolean-option-${index}`}
+                                                maxLength={500}
+                                                onChange={(event) =>
+                                                    updateQuestion(question.key, {
+                                                        options: question.options.map((item, itemIndex) =>
+                                                            itemIndex === index ? { ...item, label: event.target.value } : item
+                                                        ),
+                                                    })
+                                                }
+                                                value={option.label}
+                                            />
+                                        </Field>
+                                    ))}
                                     <Field>
-                                        <FieldLabel htmlFor={`${fieldId}-${option.key}-id`}>选项 ID</FieldLabel>
-                                        <Input
-                                            autoCapitalize="none"
-                                            className="min-h-11 font-mono"
-                                            id={`${fieldId}-${option.key}-id`}
-                                            maxLength={60}
-                                            onChange={(event) => updateOption(question, option.key, { id: event.target.value })}
-                                            value={option.id}
-                                        />
+                                        <FieldLabel htmlFor={`${fieldId}-${question.key}-boolean`}>正确答案</FieldLabel>
+                                        <Select
+                                            value={String(question.booleanAnswer)}
+                                            onValueChange={(next) =>
+                                                updateQuestion(question.key, { booleanAnswer: next === "true" })
+                                            }>
+                                            <SelectTrigger
+                                                className="min-h-11 w-full sm:max-w-sm"
+                                                id={`${fieldId}-${question.key}-boolean`}>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value="true">正确</SelectItem>
+                                                    <SelectItem value="false">错误</SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        <FieldDescription>学员端会显示上面设置的两种选项文字。</FieldDescription>
                                     </Field>
-                                    <Field>
-                                        <FieldLabel htmlFor={`${fieldId}-${option.key}-label`}>选项内容</FieldLabel>
-                                        <Input
-                                            className="min-h-11"
-                                            id={`${fieldId}-${option.key}-label`}
-                                            onChange={(event) =>
-                                                updateOption(question, option.key, { label: event.target.value })
-                                            }
-                                            value={option.label}
-                                        />
-                                    </Field>
-                                    <Field orientation="horizontal">
-                                        <Checkbox
-                                            checked={question.answer.includes(option.id)}
-                                            id={`${fieldId}-${option.key}-correct`}
-                                            onCheckedChange={(checked) =>
-                                                updateQuestion(question.key, {
-                                                    answer:
-                                                        question.kind === "multiple_choice"
-                                                            ? checked
-                                                                ? [...question.answer, option.id]
-                                                                : question.answer.filter((id) => id !== option.id)
-                                                            : checked
-                                                              ? [option.id]
-                                                              : [],
-                                                })
-                                            }
-                                        />
-                                        <FieldLabel htmlFor={`${fieldId}-${option.key}-correct`}>正确答案</FieldLabel>
-                                    </Field>
-                                    <Button
-                                        aria-label={`删除选项 ${option.id}`}
-                                        className="min-h-11 min-w-11 justify-self-end"
-                                        disabled={question.options.length <= 2}
-                                        onClick={() => removeOption(question, option)}
-                                        size="icon"
-                                        type="button"
-                                        variant="destructive">
-                                        <Trash2 aria-hidden="true" />
-                                    </Button>
                                 </FieldSet>
-                            ))}
-                            <Button
-                                className="min-h-11 w-fit"
-                                disabled={question.options.length >= 12}
-                                onClick={() => addOption(question)}
-                                type="button"
-                                variant="outline">
-                                <FilePlus2 aria-hidden="true" data-icon="inline-start" />
-                                添加选项
-                            </Button>
-                        </div>
-                    )}
-                </FieldSet>
-            ))}
+                            ) : (
+                                <div className="flex flex-col gap-4">
+                                    {question.options.map((option) => (
+                                        <FieldSet
+                                            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]"
+                                            key={option.key}>
+                                            <Field>
+                                                <FieldLabel htmlFor={`${fieldId}-${option.key}-id`}>选项 ID</FieldLabel>
+                                                <Input
+                                                    autoCapitalize="none"
+                                                    className="min-h-11 font-mono"
+                                                    id={`${fieldId}-${option.key}-id`}
+                                                    maxLength={60}
+                                                    onChange={(event) =>
+                                                        updateOption(question, option.key, { id: event.target.value })
+                                                    }
+                                                    value={option.id}
+                                                />
+                                            </Field>
+                                            <Field>
+                                                <FieldLabel htmlFor={`${fieldId}-${option.key}-label`}>选项内容</FieldLabel>
+                                                <Input
+                                                    className="min-h-11"
+                                                    id={`${fieldId}-${option.key}-label`}
+                                                    onChange={(event) =>
+                                                        updateOption(question, option.key, { label: event.target.value })
+                                                    }
+                                                    value={option.label}
+                                                />
+                                            </Field>
+                                            <Field orientation="horizontal">
+                                                <Checkbox
+                                                    checked={question.answer.includes(option.id)}
+                                                    id={`${fieldId}-${option.key}-correct`}
+                                                    onCheckedChange={(checked) =>
+                                                        updateQuestion(question.key, {
+                                                            answer:
+                                                                question.kind === "multiple_choice"
+                                                                    ? checked
+                                                                        ? [...question.answer, option.id]
+                                                                        : question.answer.filter((id) => id !== option.id)
+                                                                    : checked
+                                                                      ? [option.id]
+                                                                      : [],
+                                                        })
+                                                    }
+                                                />
+                                                <FieldLabel htmlFor={`${fieldId}-${option.key}-correct`}>正确答案</FieldLabel>
+                                            </Field>
+                                            <Button
+                                                aria-label={`删除选项 ${option.id}`}
+                                                className="min-h-11 min-w-11 justify-self-end"
+                                                disabled={question.options.length <= 2}
+                                                onClick={() => removeOption(question, option)}
+                                                size="icon"
+                                                type="button"
+                                                variant="destructive">
+                                                <Trash2 aria-hidden="true" />
+                                            </Button>
+                                        </FieldSet>
+                                    ))}
+                                    <Button
+                                        className="min-h-11 w-fit"
+                                        disabled={question.options.length >= 12}
+                                        onClick={() => addOption(question)}
+                                        type="button"
+                                        variant="outline">
+                                        <FilePlus2 aria-hidden="true" data-icon="inline-start" />
+                                        添加选项
+                                    </Button>
+                                </div>
+                            )}
+                        </FieldSet>
+                    </TabsContent>
+                ))}
+                {!questions.length ? (
+                    <TabsContent className="text-sm text-muted-foreground" value="empty">
+                        添加题目后可在此编辑。
+                    </TabsContent>
+                ) : null}
+            </Tabs>
             <Button
                 className="min-h-11 w-fit"
                 disabled={questions.length >= 100}
-                onClick={() => setQuestions((current) => [...current, newQuestion()])}
+                onClick={() => {
+                    const next = newQuestion();
+                    setQuestions((current) => [...current, next]);
+                    setActiveQuestionKey(next.key);
+                }}
                 type="button"
                 variant="outline">
                 <FilePlus2 aria-hidden="true" data-icon="inline-start" />

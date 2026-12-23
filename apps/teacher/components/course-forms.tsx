@@ -9,11 +9,12 @@ import { AlertDescription } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
 import { Button } from "@zentrix/ui/components/button";
 import { Checkbox } from "@zentrix/ui/components/checkbox";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { TeacherCodeCell } from "@/components/teacher-code-cell";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
 import { Input } from "@zentrix/ui/components/input";
 import { Spinner } from "@zentrix/ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
 import { Textarea } from "@zentrix/ui/components/textarea";
 import {
     createCourseVersionAction,
@@ -173,7 +174,6 @@ export function CourseInfoForm({
 export function CreateVersionForm({ courseId, defaultTitle }: { courseId: string; defaultTitle: string }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(createCourseVersionAction, {});
-
     return (
         <form action={action}>
             <FieldGroup className="gap-5">
@@ -215,97 +215,105 @@ export function LessonForm({
     versionId,
     lesson,
     nextPosition,
+    section = "all",
 }: {
     versionId: string;
     lesson?: TeacherLesson;
     nextPosition: number;
+    section?: "all" | "details" | "content";
 }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(saveLessonAction, {});
     const [content, setContent] = useState(lesson?.contentMarkdown ?? "");
-
     return (
         <form action={action}>
             <FieldGroup className="gap-5">
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="lessonId" type="hidden" value={lesson?.id ?? ""} />
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    <Field className="sm:col-span-2">
-                        <FieldLabel htmlFor={`${fieldId}-title`}>章节标题</FieldLabel>
-                        <Input
-                            className="min-h-11"
-                            defaultValue={lesson?.title ?? ""}
-                            id={`${fieldId}-title`}
-                            maxLength={180}
-                            name="title"
-                            required
-                        />
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-slug`}>章节标识</FieldLabel>
-                        <Input
-                            autoCapitalize="none"
-                            className="min-h-11 font-mono"
-                            defaultValue={lesson?.slug ?? ""}
-                            id={`${fieldId}-slug`}
-                            maxLength={100}
-                            name="slug"
-                            pattern="[a-z0-9\-]{2,100}"
-                            required
-                            spellCheck={false}
-                        />
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-position`}>排序</FieldLabel>
-                        <Input
-                            className="min-h-11"
-                            defaultValue={lesson?.position ?? nextPosition}
-                            id={`${fieldId}-position`}
-                            min={0}
-                            name="position"
-                            required
-                            type="number"
-                        />
-                    </Field>
-                </div>
-                <Field orientation="horizontal">
-                    <Checkbox defaultChecked={lesson?.required ?? true} id={`${fieldId}-required`} name="required" />
-                    <FieldLabel htmlFor={`${fieldId}-required`}>必修章节（学员须按顺序完成并通过检测）</FieldLabel>
-                </Field>
-                <DateTimeField
-                    defaultValue={lesson?.availableFrom ?? null}
-                    id={`${fieldId}-available-from`}
-                    label="开放时间"
-                    name="availableFrom"
-                    timeZone={COURSE_EDIT_TIMEZONE}
-                />
-                <Field>
-                    <FieldLabel htmlFor={`${fieldId}-content`}>Markdown 内容</FieldLabel>
-                    <Textarea
-                        className="min-h-52 font-mono text-sm"
-                        id={`${fieldId}-content`}
-                        maxLength={250000}
-                        name="content"
-                        onChange={(event) => setContent(event.target.value)}
-                        required
-                        value={content}
-                    />
-                </Field>
-                <Collapsible className="rounded-lg border">
-                    <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-start text-sm font-medium">
-                        预览学员内容
-                        <Badge variant="secondary">{content.trim() ? "Markdown" : "空白"}</Badge>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <div className="border-t px-3 py-4">
-                            {content.trim() ? (
-                                <MarkdownContent source={content} />
-                            ) : (
-                                <p className="text-sm text-muted-foreground">还没有内容。</p>
-                            )}
+                {section !== "content" ? (
+                    <FieldGroup className="gap-5">
+                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                            <Field className="sm:col-span-2">
+                                <FieldLabel htmlFor={`${fieldId}-title`}>章节标题</FieldLabel>
+                                <Input
+                                    className="min-h-11"
+                                    defaultValue={lesson?.title ?? ""}
+                                    id={`${fieldId}-title`}
+                                    maxLength={180}
+                                    name="title"
+                                    required
+                                />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-slug`}>章节标识</FieldLabel>
+                                <Input
+                                    autoCapitalize="none"
+                                    className="min-h-11 font-mono"
+                                    defaultValue={lesson?.slug ?? ""}
+                                    id={`${fieldId}-slug`}
+                                    maxLength={100}
+                                    name="slug"
+                                    pattern="[a-z0-9\-]{2,100}"
+                                    required
+                                    spellCheck={false}
+                                />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-position`}>排序</FieldLabel>
+                                <Input
+                                    className="min-h-11"
+                                    defaultValue={lesson?.position ?? nextPosition}
+                                    id={`${fieldId}-position`}
+                                    min={0}
+                                    name="position"
+                                    required
+                                    type="number"
+                                />
+                            </Field>
                         </div>
-                    </CollapsibleContent>
-                </Collapsible>
+                        <Field orientation="horizontal">
+                            <Checkbox defaultChecked={lesson?.required ?? true} id={`${fieldId}-required`} name="required" />
+                            <FieldLabel htmlFor={`${fieldId}-required`}>必修章节（学员须按顺序完成并通过检测）</FieldLabel>
+                        </Field>
+                        <DateTimeField
+                            defaultValue={lesson?.availableFrom ?? null}
+                            id={`${fieldId}-available-from`}
+                            label="开放时间"
+                            name="availableFrom"
+                            timeZone={COURSE_EDIT_TIMEZONE}
+                        />
+                    </FieldGroup>
+                ) : null}
+                {section !== "details" ? (
+                    <FieldGroup className="gap-5">
+                        <Field>
+                            <FieldLabel htmlFor={`${fieldId}-content`}>Markdown 内容</FieldLabel>
+                            <TeacherCodeCell
+                                aria-label="章节 Markdown 内容"
+                                cellType="markdown"
+                                id={`${fieldId}-content`}
+                                language="markdown"
+                                onValueChange={(next) => setContent(next.slice(0, 250000))}
+                                value={content}
+                            />
+                            <input name="content" type="hidden" value={content} />
+                            <Collapsible className="rounded-lg border">
+                                <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-start text-sm font-medium">
+                                    预览学员内容 <Badge variant="secondary">{content.trim() ? "Markdown" : "空白"}</Badge>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <div className="border-t px-3 py-4">
+                                        {content.trim() ? (
+                                            <MarkdownContent source={content} />
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">还没有内容。</p>
+                                        )}
+                                    </div>
+                                </CollapsibleContent>
+                            </Collapsible>
+                        </Field>
+                    </FieldGroup>
+                ) : null}
                 <FormNotice state={state} />
                 <FormActions label={lesson ? "保存章节" : "新增章节"} pending={pending} />
             </FieldGroup>
@@ -313,45 +321,60 @@ export function LessonForm({
     );
 }
 
+/* ------------------------------------------------------------ 章节检测 */
+
 type StoredQuestion = NonNullable<TeacherLesson["check"]>["questions"][number];
 
 export function LessonCheckForm({ versionId, lesson }: { versionId: string; lesson: TeacherLesson }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(saveLessonCheckAction, {});
     const [questionsValid, setQuestionsValid] = useState(false);
-
     return (
         <form action={action}>
+            <input name="versionId" type="hidden" value={versionId} />
+            <input name="lessonId" type="hidden" value={lesson.id} />
             <FieldGroup className="gap-5">
-                <input name="versionId" type="hidden" value={versionId} />
-                <input name="lessonId" type="hidden" value={lesson.id} />
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-check-title`}>检测名称</FieldLabel>
-                        <Input
-                            className="min-h-11"
-                            defaultValue={lesson.check?.title ?? `${lesson.title} · 章节检测`}
-                            id={`${fieldId}-check-title`}
-                            maxLength={180}
-                            name="title"
-                            required
-                        />
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-passing-score`}>通过分数（%）</FieldLabel>
-                        <Input
-                            className="min-h-11"
-                            defaultValue={lesson.check?.passingScore ?? 60}
-                            id={`${fieldId}-passing-score`}
-                            max={100}
-                            min={0}
-                            name="passingScore"
-                            required
-                            type="number"
-                        />
-                    </Field>
-                </div>
-                <AssessmentQuestionsEditor value={lesson.check?.questions ?? []} onValidityChange={setQuestionsValid} />
+                <Tabs className="min-w-0 gap-5" defaultValue="details">
+                    <TabsList aria-label={`章节 ${lesson.title} 检测设置`} className="min-h-11 w-full" variant="line">
+                        <TabsTrigger className="min-h-11 px-4" value="details">
+                            检测设置
+                        </TabsTrigger>
+                        <TabsTrigger className="min-h-11 px-4" value="questions">
+                            题目
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="details">
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-check-title`}>检测名称</FieldLabel>
+                                <Input
+                                    className="min-h-11"
+                                    defaultValue={lesson.check?.title ?? `${lesson.title} · 章节检测`}
+                                    id={`${fieldId}-check-title`}
+                                    maxLength={180}
+                                    name="title"
+                                    required
+                                />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-passing-score`}>通过分数（%）</FieldLabel>
+                                <Input
+                                    className="min-h-11"
+                                    defaultValue={lesson.check?.passingScore ?? 60}
+                                    id={`${fieldId}-passing-score`}
+                                    max={100}
+                                    min={0}
+                                    name="passingScore"
+                                    required
+                                    type="number"
+                                />
+                            </Field>
+                        </div>
+                    </TabsContent>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="questions">
+                        <AssessmentQuestionsEditor value={lesson.check?.questions ?? []} onValidityChange={setQuestionsValid} />
+                    </TabsContent>
+                </Tabs>
                 {lesson.check?.questions.length ? (
                     <div className="flex flex-col gap-2">
                         <p className="text-sm font-medium">当前题目</p>
@@ -390,6 +413,7 @@ export function TaskForm({ versionId, task, nextPosition }: { versionId: string;
     const [notebookValid, setNotebookValid] = useState(false);
     const [testsValid, setTestsValid] = useState(false);
     const [rubricValid, setRubricValid] = useState(false);
+    const [instructions, setInstructions] = useState(task?.instructionsMarkdown ?? "");
     const totalWeight = Number(autoWeight || 0) + Number(manualWeight || 0);
 
     return (
@@ -397,193 +421,206 @@ export function TaskForm({ versionId, task, nextPosition }: { versionId: string;
             <FieldGroup className="gap-6">
                 <input name="versionId" type="hidden" value={versionId} />
                 <input name="taskId" type="hidden" value={task?.id ?? ""} />
-
-                <FieldSet className="gap-5">
-                    <FieldLegend variant="label">基本信息</FieldLegend>
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        <Field className="sm:col-span-2">
-                            <FieldLabel htmlFor={`${fieldId}-title`}>实训名称</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                defaultValue={task?.title ?? ""}
-                                id={`${fieldId}-title`}
-                                maxLength={180}
-                                name="title"
-                                required
+                <Tabs className="min-w-0 gap-5" defaultValue="basic">
+                    <TabsList aria-label="实训配置" className="min-h-11 w-full max-w-full flex-wrap" variant="line">
+                        <TabsTrigger className="min-h-11 px-4" value="basic">
+                            基本信息
+                        </TabsTrigger>
+                        <TabsTrigger className="min-h-11 px-4" value="schedule">
+                            时间与评分
+                        </TabsTrigger>
+                        <TabsTrigger className="min-h-11 px-4" value="tests">
+                            自动测试
+                        </TabsTrigger>
+                        <TabsTrigger className="min-h-11 px-4" value="rubric">
+                            评分量规
+                        </TabsTrigger>
+                        <TabsTrigger className="min-h-11 px-4" value="notebook">
+                            Notebook 模板
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="basic">
+                        <FieldSet className="gap-5">
+                            <FieldLegend variant="label">基本信息</FieldLegend>
+                            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                                <Field className="sm:col-span-2">
+                                    <FieldLabel htmlFor={`${fieldId}-title`}>实训名称</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        defaultValue={task?.title ?? ""}
+                                        id={`${fieldId}-title`}
+                                        maxLength={180}
+                                        name="title"
+                                        required
+                                    />
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-slug`}>实训标识</FieldLabel>
+                                    <Input
+                                        autoCapitalize="none"
+                                        className="min-h-11 font-mono"
+                                        defaultValue={task?.slug ?? ""}
+                                        id={`${fieldId}-slug`}
+                                        maxLength={100}
+                                        name="slug"
+                                        pattern="[a-z0-9\-]{2,100}"
+                                        required
+                                        spellCheck={false}
+                                    />
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-position`}>排序</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        defaultValue={task?.position ?? nextPosition}
+                                        id={`${fieldId}-position`}
+                                        min={0}
+                                        name="position"
+                                        required
+                                        type="number"
+                                    />
+                                </Field>
+                            </div>
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-environment`}>运行环境标识</FieldLabel>
+                                <Input
+                                    autoCapitalize="none"
+                                    className="min-h-11 font-mono"
+                                    defaultValue={task?.environmentKey ?? "python-basic-3.12"}
+                                    id={`${fieldId}-environment`}
+                                    maxLength={100}
+                                    name="environmentKey"
+                                    required
+                                    spellCheck={false}
+                                />
+                                <FieldDescription>需与平台管理员登记的受管环境标识一致。</FieldDescription>
+                            </Field>
+                            <Field orientation="horizontal">
+                                <Checkbox defaultChecked={task?.required ?? true} id={`${fieldId}-required`} name="required" />
+                                <FieldLabel htmlFor={`${fieldId}-required`}>必修实训</FieldLabel>
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`${fieldId}-instructions`}>实训说明（Markdown）</FieldLabel>
+                                <TeacherCodeCell
+                                    aria-label="实训说明 Markdown"
+                                    cellType="markdown"
+                                    id={`${fieldId}-instructions`}
+                                    language="markdown"
+                                    onValueChange={(value) => setInstructions(value.slice(0, 100000))}
+                                    value={instructions}
+                                />
+                                <input name="instructions" type="hidden" value={instructions} />
+                            </Field>
+                        </FieldSet>
+                    </TabsContent>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="schedule">
+                        <FieldSet className="gap-5">
+                            <FieldLegend variant="label">时间与评分规则</FieldLegend>
+                            <div className="grid gap-5 sm:grid-cols-2">
+                                <DateTimeField
+                                    defaultValue={task?.availableFrom ?? null}
+                                    id={`${fieldId}-available-from`}
+                                    label="开放时间"
+                                    name="availableFrom"
+                                    timeZone={COURSE_EDIT_TIMEZONE}
+                                />
+                                <DateTimeField
+                                    defaultValue={task?.dueAt ?? null}
+                                    id={`${fieldId}-due-at`}
+                                    label="截止时间"
+                                    name="dueAt"
+                                    timeZone={COURSE_EDIT_TIMEZONE}
+                                />
+                            </div>
+                            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                                <Field data-invalid={totalWeight !== 100 || undefined}>
+                                    <FieldLabel htmlFor={`${fieldId}-auto-weight`}>自动测试权重（%）</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        id={`${fieldId}-auto-weight`}
+                                        max={100}
+                                        min={0}
+                                        name="autoTestWeight"
+                                        onChange={(event) => setAutoWeight(event.target.value)}
+                                        required
+                                        type="number"
+                                        value={autoWeight}
+                                    />
+                                </Field>
+                                <Field data-invalid={totalWeight !== 100 || undefined}>
+                                    <FieldLabel htmlFor={`${fieldId}-manual-weight`}>教师评分权重（%）</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        id={`${fieldId}-manual-weight`}
+                                        max={100}
+                                        min={0}
+                                        name="manualWeight"
+                                        onChange={(event) => setManualWeight(event.target.value)}
+                                        required
+                                        type="number"
+                                        value={manualWeight}
+                                    />
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-passing-score`}>实训通过分数</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        defaultValue={task?.passingScore ?? 60}
+                                        id={`${fieldId}-passing-score`}
+                                        max={100}
+                                        min={0}
+                                        name="passingScore"
+                                        required
+                                        type="number"
+                                    />
+                                </Field>
+                                <Field data-invalid={totalWeight !== 100 || undefined}>
+                                    <FieldLabel htmlFor={`${fieldId}-weight-total`}>权重合计</FieldLabel>
+                                    <p
+                                        className="flex min-h-11 items-center text-sm font-medium tabular-nums"
+                                        id={`${fieldId}-weight-total`}>
+                                        {totalWeight}%
+                                        {totalWeight !== 100 ? (
+                                            <span className="ms-2 text-destructive">必须为 100%</span>
+                                        ) : null}
+                                    </p>
+                                </Field>
+                                <Field>
+                                    <FieldLabel htmlFor={`${fieldId}-min-auto`}>自动测试最低分（可选）</FieldLabel>
+                                    <Input
+                                        className="min-h-11"
+                                        defaultValue={task?.minimumAutoScore ?? ""}
+                                        id={`${fieldId}-min-auto`}
+                                        max={100}
+                                        min={0}
+                                        name="minimumAutoScore"
+                                        type="number"
+                                    />
+                                </Field>
+                            </div>
+                        </FieldSet>
+                    </TabsContent>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="tests">
+                        <FieldSet className="gap-5">
+                            <TestCasesEditor
+                                label="自动测试"
+                                description="IO 模式比较输入与标准输出；pytest 模式运行断言代码。隐藏用例不会向学员公开。"
+                                value={task?.testConfig}
+                                onValidityChange={setTestsValid}
                             />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-slug`}>实训标识</FieldLabel>
-                            <Input
-                                autoCapitalize="none"
-                                className="min-h-11 font-mono"
-                                defaultValue={task?.slug ?? ""}
-                                id={`${fieldId}-slug`}
-                                maxLength={100}
-                                name="slug"
-                                pattern="[a-z0-9\-]{2,100}"
-                                required
-                                spellCheck={false}
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-position`}>排序</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                defaultValue={task?.position ?? nextPosition}
-                                id={`${fieldId}-position`}
-                                min={0}
-                                name="position"
-                                required
-                                type="number"
-                            />
-                        </Field>
-                    </div>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-environment`}>运行环境标识</FieldLabel>
-                        <Input
-                            autoCapitalize="none"
-                            className="min-h-11 font-mono"
-                            defaultValue={task?.environmentKey ?? "python-basic-3.12"}
-                            id={`${fieldId}-environment`}
-                            maxLength={100}
-                            name="environmentKey"
-                            required
-                            spellCheck={false}
-                        />
-                        <FieldDescription>需与平台管理员登记的受管环境标识一致。</FieldDescription>
-                    </Field>
-                    <Field orientation="horizontal">
-                        <Checkbox defaultChecked={task?.required ?? true} id={`${fieldId}-required`} name="required" />
-                        <FieldLabel htmlFor={`${fieldId}-required`}>必修实训</FieldLabel>
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`${fieldId}-instructions`}>实训说明（Markdown）</FieldLabel>
-                        <Textarea
-                            className="min-h-40 font-mono text-sm"
-                            defaultValue={task?.instructionsMarkdown ?? ""}
-                            id={`${fieldId}-instructions`}
-                            maxLength={100000}
-                            name="instructions"
-                        />
-                    </Field>
-                </FieldSet>
-
-                <FieldSet className="gap-5 border-t pt-6">
-                    <FieldLegend variant="label">时间与评分规则</FieldLegend>
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <DateTimeField
-                            defaultValue={task?.availableFrom ?? null}
-                            id={`${fieldId}-available-from`}
-                            label="开放时间"
-                            name="availableFrom"
-                            timeZone={COURSE_EDIT_TIMEZONE}
-                        />
-                        <DateTimeField
-                            defaultValue={task?.dueAt ?? null}
-                            id={`${fieldId}-due-at`}
-                            label="截止时间"
-                            name="dueAt"
-                            timeZone={COURSE_EDIT_TIMEZONE}
-                        />
-                    </div>
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        <Field data-invalid={totalWeight !== 100 || undefined}>
-                            <FieldLabel htmlFor={`${fieldId}-auto-weight`}>自动测试权重（%）</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                id={`${fieldId}-auto-weight`}
-                                max={100}
-                                min={0}
-                                name="autoTestWeight"
-                                onChange={(event) => setAutoWeight(event.target.value)}
-                                required
-                                type="number"
-                                value={autoWeight}
-                            />
-                        </Field>
-                        <Field data-invalid={totalWeight !== 100 || undefined}>
-                            <FieldLabel htmlFor={`${fieldId}-manual-weight`}>教师评分权重（%）</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                id={`${fieldId}-manual-weight`}
-                                max={100}
-                                min={0}
-                                name="manualWeight"
-                                onChange={(event) => setManualWeight(event.target.value)}
-                                required
-                                type="number"
-                                value={manualWeight}
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-passing-score`}>实训通过分数</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                defaultValue={task?.passingScore ?? 60}
-                                id={`${fieldId}-passing-score`}
-                                max={100}
-                                min={0}
-                                name="passingScore"
-                                required
-                                type="number"
-                            />
-                        </Field>
-                        <Field data-invalid={totalWeight !== 100 || undefined}>
-                            <FieldLabel htmlFor={`${fieldId}-weight-total`}>权重合计</FieldLabel>
-                            <p
-                                className="flex min-h-11 items-center text-sm font-medium tabular-nums"
-                                id={`${fieldId}-weight-total`}>
-                                {totalWeight}%
-                                {totalWeight !== 100 ? <span className="ms-2 text-destructive">必须为 100%</span> : null}
-                            </p>
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-min-auto`}>自动测试最低分（可选）</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                defaultValue={task?.minimumAutoScore ?? ""}
-                                id={`${fieldId}-min-auto`}
-                                max={100}
-                                min={0}
-                                name="minimumAutoScore"
-                                type="number"
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor={`${fieldId}-min-manual`}>教师评分最低分（可选）</FieldLabel>
-                            <Input
-                                className="min-h-11"
-                                defaultValue={task?.minimumManualScore ?? ""}
-                                id={`${fieldId}-min-manual`}
-                                max={100}
-                                min={0}
-                                name="minimumManualScore"
-                                type="number"
-                            />
-                        </Field>
-                    </div>
-                </FieldSet>
-
-                <FieldSet className="gap-5 border-t pt-6">
-                    <FieldLegend variant="label">Notebook 与测试配置</FieldLegend>
-                    <NotebookTemplateEditor
-                        name="template"
-                        value={task?.notebookTemplate}
-                        onValidityChange={setNotebookValid}
-                    />
-                    <TestCasesEditor
-                        description="每个用例需填写分值和模式对应的输入/输出或 pytest 断言；隐藏用例不会展示给学员。"
-                        label="自动测试用例"
-                        onValidityChange={setTestsValid}
-                        value={task?.testConfig ?? { mode: "pytest", tests: [{ visibility: "public", points: 100, code: "" }] }}
-                    />
-                    <RubricEditor
-                        value={task?.gradingRubric ?? { criteria: [{ id: "correctness", label: "正确性", max_score: 100 }] }}
-                        onValidityChange={setRubricValid}
-                    />
-                </FieldSet>
-
+                        </FieldSet>
+                    </TabsContent>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="rubric">
+                        <FieldSet className="gap-5">
+                            <RubricEditor value={task?.gradingRubric} onValidityChange={setRubricValid} />
+                        </FieldSet>
+                    </TabsContent>
+                    <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="notebook">
+                        <FieldSet className="gap-5">
+                            <NotebookTemplateEditor value={task?.notebookTemplate} onValidityChange={setNotebookValid} />
+                        </FieldSet>
+                    </TabsContent>
+                </Tabs>
                 <FormNotice state={state} />
                 <FormActions
                     disabled={totalWeight !== 100 || !notebookValid || !testsValid || !rubricValid}
@@ -606,13 +643,11 @@ export function SubmitReviewForm({
 }) {
     const [state, action, pending] = useActionState(submitCourseAction, {});
     const ready = validation.hasRequiredLesson && validation.hasAllChecks && validation.hasRequiredTask;
-
     const checks = [
         { ok: validation.hasRequiredLesson, label: "包含必修章节" },
         { ok: validation.hasAllChecks, label: "每个必修章节都已配置检测" },
         { ok: validation.hasRequiredTask, label: "包含必修实训任务" },
     ];
-
     return (
         <form action={action}>
             <FieldGroup className="gap-5">
@@ -689,9 +724,7 @@ export function JsonBlock({ title, value }: { title: string; value: unknown }) {
     return (
         <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{title}</p>
-            <CodeBlock size="sm">
-                <CodeBlockContent wrap>{stringify(value, "{}")}</CodeBlockContent>
-            </CodeBlock>
+            <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs leading-5">{stringify(value)}</pre>
         </div>
     );
 }

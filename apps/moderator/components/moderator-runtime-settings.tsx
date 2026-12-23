@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { Pencil, Plus, Save } from "lucide-react";
+import { Pencil, Save } from "lucide-react";
 
 import type { AdminRuntime, AdminSettings } from "@zentrix/api-client/types";
 import { Button } from "@zentrix/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeCell } from "@zentrix/ui/components/nteract/cell/CodeCell";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { DialogClose, DialogFooter } from "@zentrix/ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
@@ -46,17 +48,17 @@ function parseSettingValue(key: string, currentValue: unknown, input: string): {
     }
 }
 
-function RuntimeSettingForm({ setting }: { setting: RuntimeSetting | null }) {
+function RuntimeSettingForm({ setting }: { setting: RuntimeSetting }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(updateRuntimeSettingAction, {});
-    const [key, setKey] = useState(setting?.key ?? "");
+    const key = setting.key;
     const isLimit = key === CONCURRENT_JOB_LIMIT;
     const [input, setInput] = useState(() =>
-        setting?.key === CONCURRENT_JOB_LIMIT ? String(limitValue(setting.value) ?? "") : stringify(setting?.value ?? {}, "{}")
+        key === CONCURRENT_JOB_LIMIT ? String(limitValue(setting.value) ?? "") : stringify(setting.value, "{}")
     );
     const [reason, setReason] = useState("");
     const [valueTouched, setValueTouched] = useState(false);
-    const { json, error } = parseSettingValue(key, setting?.value, input);
+    const { json, error } = parseSettingValue(key, setting.value, input);
     const showError = valueTouched && Boolean(error);
     const valueId = `${fieldId}-value`;
     const helpId = `${fieldId}-help`;
@@ -69,31 +71,8 @@ function RuntimeSettingForm({ setting }: { setting: RuntimeSetting | null }) {
             <FieldGroup>
                 <Field>
                     <FieldLabel htmlFor={`${fieldId}-setting`}>配置项</FieldLabel>
-                    {setting ? (
-                        <Input className="min-h-11 font-mono" id={`${fieldId}-setting`} readOnly value={setting.key} />
-                    ) : (
-                        <Input
-                            autoCapitalize="none"
-                            className="min-h-11 font-mono"
-                            id={`${fieldId}-setting`}
-                            maxLength={100}
-                            minLength={2}
-                            onChange={(event) => {
-                                const nextKey = event.target.value;
-                                const wasLimit = key === CONCURRENT_JOB_LIMIT;
-                                const isNextLimit = nextKey === CONCURRENT_JOB_LIMIT;
-                                setKey(nextKey);
-                                if (wasLimit !== isNextLimit) setInput(isNextLimit ? "8" : "{}");
-                            }}
-                            pattern="[a-z0-9._-]{2,100}"
-                            placeholder="例如：execution.concurrent_job_limit"
-                            required
-                            spellCheck={false}
-                            value={key}
-                        />
-                    )}
-                    {setting?.description ? <FieldDescription>{setting.description}</FieldDescription> : null}
-                    {!setting ? <FieldDescription>使用小写字母、数字、点、下划线或连字符。</FieldDescription> : null}
+                    <Input className="min-h-11 font-mono" id={`${fieldId}-setting`} readOnly value={key} />
+                    {setting.description ? <FieldDescription>{setting.description}</FieldDescription> : null}
                 </Field>
                 <Field data-invalid={showError || undefined}>
                     <FieldLabel htmlFor={valueId}>{isLimit ? "并发任务上限" : "配置值（JSON）"}</FieldLabel>
@@ -115,19 +94,20 @@ function RuntimeSettingForm({ setting }: { setting: RuntimeSetting | null }) {
                             value={input}
                         />
                     ) : (
-                        <Textarea
-                            aria-describedby={showError ? `${helpId} ${errorId}` : helpId}
-                            aria-invalid={showError || undefined}
-                            className="field-sizing-fixed min-h-48 resize-y font-mono text-sm"
-                            id={valueId}
-                            maxLength={32768}
-                            name="valueDraft"
-                            onBlur={() => setValueTouched(true)}
-                            onChange={(event) => setInput(event.target.value)}
-                            required
-                            spellCheck={false}
-                            value={input}
-                        />
+                        <>
+                            <CodeCell
+                                aria-describedby={showError ? `${helpId} ${errorId}` : helpId}
+                                aria-label="配置值 JSON"
+                                cellType="code"
+                                id={valueId}
+                                language="json"
+                                onBlur={() => setValueTouched(true)}
+                                onValueChange={(value) => setInput(value.slice(0, 32768))}
+                                readOnly={pending}
+                                value={input}
+                            />
+                            <input name="valueDraft" type="hidden" value={input} />
+                        </>
                     )}
                     <FieldDescription id={helpId}>
                         {isLimit
@@ -144,7 +124,7 @@ function RuntimeSettingForm({ setting }: { setting: RuntimeSetting | null }) {
                         maxLength={2000}
                         name="reason"
                         onChange={(event) => setReason(event.target.value)}
-                        placeholder={setting ? `说明修改「${setting.key}」的原因` : "说明新增配置的原因"}
+                        placeholder={`说明修改「${setting.key}」的原因`}
                         required
                         rows={3}
                         value={reason}
@@ -160,38 +140,16 @@ function RuntimeSettingForm({ setting }: { setting: RuntimeSetting | null }) {
                     ) : (
                         <Save aria-hidden="true" data-icon="inline-start" />
                     )}
-                    {pending ? "正在保存…" : setting ? "保存配置" : "新增配置"}
+                    {pending ? "正在保存…" : "保存配置"}
                 </Button>
             </DialogFooter>
         </form>
     );
 }
 
-function CreateRuntimeSettingDialog() {
-    return (
-        <ModeratorItemDialog
-            closeOnSave
-            contentClassName="sm:max-w-lg"
-            description="配置会立即写入平台运行设置并记录操作原因。请确认键名和值正确。"
-            title="新增运行配置"
-            trigger={
-                <>
-                    <Plus aria-hidden="true" data-icon="inline-start" />
-                    新增配置
-                </>
-            }
-            triggerVariant="button">
-            <RuntimeSettingForm setting={null} />
-        </ModeratorItemDialog>
-    );
-}
-
 export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] }) {
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-                <CreateRuntimeSettingDialog />
-            </div>
             {settings.length ? (
                 <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
                     {settings.map((setting) => {
@@ -237,11 +195,14 @@ export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] 
                                                 </dd>
                                             </dl>
                                         ) : (
-                                            <CodeBlock size="sm">
-                                                <CodeBlockContent className="max-h-48 overflow-y-auto" wrap>
-                                                    {stringify(setting.value, "null")}
-                                                </CodeBlockContent>
-                                            </CodeBlock>
+                                            <CellContainer cellType="output" id={`runtime-setting-${setting.key}`}>
+                                                <CodeMirrorEditor
+                                                    className="max-h-48 min-h-0 overflow-y-auto"
+                                                    language="json"
+                                                    readOnly
+                                                    value={stringify(setting.value, "null")}
+                                                />
+                                            </CellContainer>
                                         )}
                                     </CardContent>
                                     <CardFooter>
@@ -260,8 +221,8 @@ export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] 
             ) : (
                 <Empty className="min-h-36 rounded-xl border border-dashed">
                     <EmptyHeader>
-                        <EmptyTitle>尚无自定义运行配置</EmptyTitle>
-                        <EmptyDescription>当前使用平台默认参数。可添加一项配置并填写操作原因。</EmptyDescription>
+                        <EmptyTitle>尚无运行配置</EmptyTitle>
+                        <EmptyDescription>当前没有可修改的运行配置。</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             )}

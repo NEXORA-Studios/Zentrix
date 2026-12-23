@@ -13,7 +13,7 @@ import { Checkbox } from "@zentrix/ui/components/checkbox";
 import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
 import { Spinner } from "@zentrix/ui/components/spinner";
-import { Textarea } from "@zentrix/ui/components/textarea";
+import { CodeCell } from "@zentrix/ui/components/nteract/cell/CodeCell";
 import {
     readCheckRunStatusAction,
     requestCheckRunAction,
@@ -176,16 +176,15 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
 
                                     {currentQuestion.kind === "python" ? (
                                         <div className="mt-5 flex flex-col gap-2 ps-6">
-                                            <Textarea
+                                            <CodeCell
                                                 aria-labelledby={`question-${currentQuestion.id}`}
-                                                className="min-h-40 font-mono text-sm"
-                                                onChange={(event) =>
-                                                    setAnswers((current) =>
-                                                        updateAnswer(current, currentQuestion.id, event.target.value)
-                                                    )
+                                                cellType="code"
+                                                id={`answer-${currentQuestion.id}`}
+                                                language="python"
+                                                onValueChange={(code) =>
+                                                    setAnswers((current) => updateAnswer(current, currentQuestion.id, code))
                                                 }
                                                 placeholder="# 在此编写你的代码。"
-                                                spellCheck={false}
                                                 value={
                                                     typeof answers[currentQuestion.id] === "string"
                                                         ? String(answers[currentQuestion.id])

@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { parse } from "csv-parse/sync";
 import type { CsvImportResult, CsvPreviewResult } from "@zentrix/api-client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errors } from "./http";
+import { generateTemporaryPassword } from "./passwords";
 
 export type ImportRow = CsvPreviewResult["rows"][number];
 
@@ -70,7 +70,7 @@ export async function importAccounts({
 
     const credentials: CsvImportResult["credentials"] = [];
     for (const row of rows) {
-        const temporaryPassword = randomBytes(24).toString("base64url");
+        const temporaryPassword = generateTemporaryPassword();
         const { data, error } = await admin.auth.admin.createUser({
             email: `${row.username}@app.zentrix`,
             password: temporaryPassword,

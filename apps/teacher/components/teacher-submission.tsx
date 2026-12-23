@@ -5,7 +5,8 @@ import type { TeacherSubmissionDetail } from "@zentrix/api-client/types";
 import { Badge } from "@zentrix/ui/components/badge";
 import { buttonVariants } from "@zentrix/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Separator } from "@zentrix/ui/components/separator";
 import { cn } from "@zentrix/ui/lib/utils";
@@ -104,11 +105,14 @@ export function TeacherSubmission({ detail }: { detail: TeacherSubmissionDetail 
                                             </CardHeader>
                                             <CardContent className="py-1">
                                                 {cell.cellType === "code" ? (
-                                                    <CodeBlock className="rounded-none border-0" size="sm">
-                                                        <CodeBlockContent wrap>
-                                                            {cell.source || "# 空白代码单元"}
-                                                        </CodeBlockContent>
-                                                    </CodeBlock>
+                                                    <CellContainer cellType="code" id={cell.id}>
+                                                        <CodeMirrorEditor
+                                                            className="min-h-0"
+                                                            language="python"
+                                                            readOnly
+                                                            value={cell.source || "# 空白代码单元"}
+                                                        />
+                                                    </CellContainer>
                                                 ) : (
                                                     <div className="px-4 py-3">
                                                         {cell.source.trim() ? (
@@ -166,11 +170,14 @@ export function TeacherSubmission({ detail }: { detail: TeacherSubmissionDetail 
                                             {run.publicResult ? (
                                                 <div className="flex flex-col gap-2">
                                                     <p className="text-sm font-medium">公开测试反馈</p>
-                                                    <CodeBlock size="sm">
-                                                        <CodeBlockContent wrap>
-                                                            {JSON.stringify(run.publicResult, null, 2)}
-                                                        </CodeBlockContent>
-                                                    </CodeBlock>
+                                                    <CellContainer cellType="output" id={`public-result-${run.id}`}>
+                                                        <CodeMirrorEditor
+                                                            className="min-h-0"
+                                                            language="json"
+                                                            readOnly
+                                                            value={JSON.stringify(run.publicResult, null, 2)}
+                                                        />
+                                                    </CellContainer>
                                                 </div>
                                             ) : null}
                                         </div>

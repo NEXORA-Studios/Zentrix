@@ -1,9 +1,9 @@
-import { isValidElement, type ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { CodeBlock, CodeBlockContent } from "@zentrix/ui/components/code-block";
+import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
 import { Table, TableCell, TableHead } from "@zentrix/ui/components/table";
 
 const components: Components = {
@@ -22,13 +22,18 @@ const components: Components = {
             {children}
         </a>
     ),
-    pre: ({ children }) => (
-        <CodeBlock className="mb-4" size="sm">
-            <CodeBlockContent>
-                {isValidElement<{ children?: ReactNode }>(children) ? children.props.children : children}
-            </CodeBlockContent>
-        </CodeBlock>
-    ),
+    pre: ({ children }) => {
+        const code = Array.isArray(children) ? children[0] : children;
+        const source = typeof code === "object" && code !== null && "props" in code ? String(code.props.children ?? "") : "";
+        const className =
+            typeof code === "object" && code !== null && "props" in code ? String(code.props.className ?? "") : "";
+        const language = /language-(\\w+)/.exec(className)?.[1] ?? "python";
+        return (
+            <CellContainer cellType="code" id={`markdown-code-${source.length}`}>
+                <CodeMirrorEditor className="min-h-0" language={language as "python"} readOnly value={source} />
+            </CellContainer>
+        );
+    },
     code: ({ children, className }) =>
         className ? (
             <code className="font-mono text-[0.9em]">{children}</code>
