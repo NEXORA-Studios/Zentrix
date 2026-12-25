@@ -54,7 +54,7 @@ API 可选变量（订阅/支付 Provider，默认 `manual` = 管理员人工确
 | `ZENTRIX_PAYMENT_PROVIDER`  | 可选，默认 `manual`；后续接入自建 Provider（如 `afdian`）时改这里    |
 | `ZENTRIX_AUTH_REDIRECT_URL` | 可选，注册验证邮件的回跳地址，建议主站 `https://<domain>/auth/login` |
 
-Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Install `pnpm install`；Build `pnpm --filter @zentrix/app-<app> build`；Node 24.x。
+Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Node 26.x（与根 `engines.node` 一致）。Install / Build 命令写在各自 `vercel.json`（`pnpm install --frozen-lockfile` / `pnpm --filter @zentrix/app-<app> build`），若项目上有旧的 Override 需先清掉，控制台 Override 优先于 `vercel.json`。
 
 以下初始化变量仅手动执行 `scripts/setup/console/bootstrap-admin.mjs` 时需要（同时临时提供 Supabase 变量，或写入根目录 `.env.local`），不需要配置到 Vercel：
 
