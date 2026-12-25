@@ -26,9 +26,9 @@ export const entryPoints = {
 } satisfies Record<EntryKey, string>;
 
 /**
- * Where the "免费注册试用" button lands: the hosted signup flow.
- * Set NEXT_PUBLIC_SIGNUP_URL once the hosted app has a signup route; until then it falls back to the teacher app.
+ * Where the "免费注册试用" button lands: the site unified signup page by default.
+ * Set NEXT_PUBLIC_SIGNUP_URL to override with another hosted signup flow.
  */
-export const signupUrl = process.env.NEXT_PUBLIC_SIGNUP_URL?.trim() || entryPoints.teacher;
+export const signupUrl = process.env.NEXT_PUBLIC_SIGNUP_URL?.trim() || "/auth/register?mode=open";
 
 export const contactEmails = ["1913532130@qq.com", "jim.lin@nexora-studios.tech"] as const;

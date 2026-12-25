@@ -430,6 +430,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@zentrix/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@zentrix/app-shell':
         specifier: workspace:*
         version: link:../../packages/app-shell

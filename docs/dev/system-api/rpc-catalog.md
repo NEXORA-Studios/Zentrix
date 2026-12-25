@@ -44,10 +44,17 @@
 
 ### `get_my_profile()`
 
-- **返回**：`table(user_id, username, display_name, role, status, must_change_password)`
+- **返回**：`table(user_id, username, display_name, role, roles public.app_role[], status, must_change_password)`（20261221090000 起 `roles` 为多角色集合）
 - **校验**：`has_live_auth_session()`
 - **用途**：登录后取当前用户档案；三端 `*-session.ts` 与 `loginAction` 都调它。
 - **注意**：不校验角色——角色匹配由 Server Action 做（`role !== "student"` → signOut + wrongRole）。
+
+### `get_my_entitlement()`（`20261220120000`）
+
+- **返回**：`table(plan_code, plan_name, status, billing_cycle, source, current_period_end, cancel_at_period_end, seat_limit, features, read_only, subscription_id)`
+- **校验**：依赖 `auth.uid()`；优先级为组织订阅 > `subscription_members` 中的席位订阅 > 自有账号订阅；无订阅记录时返回 legacy 标准授权（可写、不限期）。
+- **到期惰性判定**：`trial/active` 且 `current_period_end <= now()` → `read_only=true`；`paused/expired/cancelled` → `read_only=true`。
+- **用途**：用户侧授权查询；`apps/api` 也可用 service_role 直接读取 `subscriptions`。
 
 ### `get_lesson_content(p_offering_id, p_lesson_id)`
 
@@ -201,15 +208,15 @@
 
 ### 账号与班级
 
-| 函数                                                                    | 参数 | 返回    | 要点                                                                                                                                             |
-| ----------------------------------------------------------------------- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `admin_create_profile(p_user_id, p_username, p_display_name, p_role)`   | —    | void    | role ∈ student/teacher（**不能建 admin**）；username `^[a-z0-9._-]{3,40}$`；display_name 1–80；校验 auth.users 存在                              |
-| `admin_create_class(p_name, p_timezone)`                                | —    | uuid    | name 1–120、timezone 合法；审计 `class_created`                                                                                                  |
-| `admin_set_class_teacher(p_class_id, p_teacher_id, p_assign, p_reason)` | —    | void    | reason 必填；assign 时校验 teacher active；审计 `class_teacher_assigned/removed`                                                                 |
-| `admin_set_class_member(p_class_id, p_student_id, p_assign, p_reason)`  | —    | void    | reason 必填；assign 时校验 student active；审计 `class_student_assigned/removed`                                                                 |
+| 函数                                                                    | 参数 | 返回    | 要点                                                                                                                                                                              |
+| ----------------------------------------------------------------------- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin_create_profile(p_user_id, p_username, p_display_name, p_role)`   | —    | void    | role ∈ student/teacher（**不能建 admin**）；username `^[a-z0-9._-]{3,40}$`；display_name 1–80；校验 auth.users 存在                                                               |
+| `admin_create_class(p_name, p_timezone)`                                | —    | uuid    | name 1–120、timezone 合法；审计 `class_created`                                                                                                                                   |
+| `admin_set_class_teacher(p_class_id, p_teacher_id, p_assign, p_reason)` | —    | void    | reason 必填；assign 时校验 teacher active；审计 `class_teacher_assigned/removed`                                                                                                  |
+| `admin_set_class_member(p_class_id, p_student_id, p_assign, p_reason)`  | —    | void    | reason 必填；assign 时校验 student active；审计 `class_student_assigned/removed`                                                                                                  |
 | `admin_set_user_status(p_user_id, p_status, p_reason)`                  | —    | integer | **不能禁用自己**；**不能修改其他管理员状态**（管理员之间只能重置密码）；reason 必填；保留至少一名启用管理员；更新 profile + **删 auth.sessions**；审计 `account_disabled/enabled` |
-| `admin_mark_password_reset(p_user_id, p_reason)`                        | —    | integer | reason 必填；置 `must_change_password=true`；审计 `password_reset`（**不重设密码本身**，密码由 Server Action 用 `auth.admin.updateUserById` 设） |
-| `admin_revoke_user_sessions(p_user_id)`                                 | —    | integer | **不能撤销自己**；删 auth.sessions；返回删除数                                                                                                   |
+| `admin_mark_password_reset(p_user_id, p_reason)`                        | —    | integer | reason 必填；置 `must_change_password=true`；审计 `password_reset`（**不重设密码本身**，密码由 Server Action 用 `auth.admin.updateUserById` 设）                                  |
+| `admin_revoke_user_sessions(p_user_id)`                                 | —    | integer | **不能撤销自己**；删 auth.sessions；返回删除数                                                                                                                                    |
 
 ### 课程审核与治理
 
@@ -339,3 +346,87 @@
 | `admin_*`（create/set/review/upsert/update）                      | —                                  | —                | ✅               | —                  |
 | `server_request_notebook_run` / `server_submit_notebook_snapshot` | ✅（经 `apps/api` service 客户端） | —                | —                | —                  |
 | `executor_*`（test/run/check 队列）                               | —                                  | —                | —                | ✅（service_role） |
+
+## M1 注册 / 多角色 / 试用（`20261221090000`）
+
+### `private.has_role(p_user_id, p_role)` / `private.user_is_trial(p_user_id)`
+
+- 前者查 `user_roles`；RLS 辅助函数（`is_active_admin` / `is_active_teacher` / `has_class_role` 等）及学生/教师/服务端函数全部改为按角色集合判定。
+- 后者判断账号是否占用有效 `trial` 订阅（经 `subscription_members`），用于试用执行配额。
+
+### `teacher_create_registration_key(p_class_id, p_code, p_max_uses=50, p_expires_at=null)`（authenticated）
+
+- 校验当前用户是该班授课教师（`private.has_class_role(..., 'teacher')`）；校验 code 为 6–16 位大写字母数字、max_uses 1–500、有效期在未来；写 `registration_keys` 并审计 `registration_key_created`；返回 key id。
+
+### `teacher_revoke_registration_key(p_key_id)`（authenticated）
+
+- 校验班级教师权限；幂等设置 `revoked_at` 并审计 `registration_key_revoked`。
+
+### `teacher_list_registration_keys()`（authenticated）
+
+- 返回 `table(id, class_id, class_name, code, max_uses, used_count, expires_at, revoked_at, created_at)`；仅列当前教师授课班级的 Key。
+
+### `server_complete_registration(p_user_id, p_username, p_display_name, p_email, p_primary_role, p_key_code=null)`（service_role）
+
+- 由 `POST /v1/auth/register`（统一账户即时创建；开放账户邮箱确认关闭时即时创建）或 `POST /v1/auth/login`（开放账户邮箱确认后首次登录，使用 `pending_registrations` 暂存数据）调用；校验用户名/邮箱唯一；只写入 `profiles(role_activated=false)` 与 `role_activations`，**不写入 `user_roles`、不激活角色、不消费 Key、不发试用**。
+- **模式约束**：`p_primary_role='student'` 必须 `p_email IS NULL`（统一账户，profiles.email 留空，Auth 用 `username@app.zentrix`）；`p_primary_role='teacher'` 必须提供真实邮箱（开放账户，不能是 `@app.zentrix`）。
+- **教师**：仅写 `role_activations(teacher)`。
+- **学员**：`p_key_code` 必需且需通过 `for update` 校验（不存在/已撤销/过期/次数用尽抛 `22023`）；定位班级教师的有效（优先）或最近订阅并检查活跃席位（满员抛 `55000`）；写 `role_activations(student, key_code, class_id)`。
+- 写审计 `account_registered`；返回 `jsonb{profile_id, role, activation_required:true, class_id}`。
+
+### `server_activate_role(p_user_id, p_role)`（service_role）
+
+- 由 `POST /v1/roles/activate` 调用；锁定 `role_activations(user_id, role)` 并幂等处理。
+- **学员**：重新校验 Key 与席位；写 `class_memberships`、`subscription_members`、递增 `used_count`；更新 `profiles.role_activated=true`、`user_roles`、`role_activations.activated_at`；审计 `role_activated`。
+- **教师**：校验真实邮箱与 `trial_grants` 唯一性；写 `trial_grants`、7 天 `trial` 订阅与 owner `subscription_members`；更新 `profiles.role_activated=true`、`user_roles`、`role_activations.activated_at`；审计 `role_activated`。
+
+### `server_consume_registration_attempt(p_ip, p_limit=5, p_window_seconds=3600)`（service_role）
+
+- 滑动窗口计数 `registration_rate_limits`；超过阈值返回 `false`（API 映射 429 `rate_limited`）。
+
+### 试用执行配额（修改 `server_request_notebook_run` / `server_request_lesson_check_run` / `executor_claim_next_run`）
+
+- 试用账号：跨 `execution_runs` 与 `lesson_check_runs` 同时最多 1 个 queued/running 作业、近 24 小时最多 10 次；超出抛 `55000`（API 映射为 `unavailable`）。
+- Notebook 单次运行：试用账号 `execution_runs.max_runtime_seconds = 15`（默认 60）；`executor_claim_next_run` 返回该列，executor 用其裁剪 `sandbox timeoutMs`。
+
+## 席位 / 组织补齐（`20261224170000`）
+
+### `private.release_user_seats(p_user_id)`
+
+- 停用账号时释放其 `subscription_members`（`removed_at = now()`）与 `organization_members` 席位。
+
+### `admin_set_class_member`（更新）
+
+- 管理员把学员加入班级时，如班级教师有账号订阅，校验 `plans.seat_limit` 并占用 `subscription_members` 席位（超限抛 `55000`）。
+- 移除班级成员时，若学员不再属于该教师任教的任何活跃班级，释放该教师订阅下的席位。
+
+### `admin_set_user_status`（更新）
+
+- 停用账号时调用 `private.release_user_seats` 释放个人订阅与组织席位。
+
+### `admin_set_organization_member(p_org_id, p_user_id, p_assign, p_reason)`（authenticated）
+
+- 加入前校验组织 `seat_limit`；写入/恢复 `organization_members.removed_at`。
+- 组织有有效订阅时，暂停成员的个人 `trial/active` 订阅（`status=paused`、`pause_reason=org`、记录 `paused_remaining_days`）；移除成员且无其他有效组织订阅时，恢复 `pause_reason=org` 的个人订阅并顺延剩余天数。
+
+### `server_sync_organization_pause(p_org_id)`（service_role）
+
+- 组织订阅授予/续期/到期/取消后同步：有 live 组织订阅时暂停成员个人订阅；否则恢复暂停原因为 `org` 的成员个人订阅（排除仍有其他有效组织订阅的账号）。
+
+### `get_my_entitlement()`（更新）
+
+- 不再只查 live 订阅：按 组织 > 席位订阅 > 自有账号订阅 选择；`expired/cancelled/paused` 与无任何订阅均返回 `read_only=true`。
+
+## M3 组织工作台（`20261224190000`）
+
+### `organization_manager_create_request(p_organization_id, p_kind, p_requested_seat_limit, p_invoice_title, p_tax_id, p_contact_email, p_note)`（authenticated）
+
+- 校验调用者是该组织的活跃 `is_manager` 成员，否则 `42501`；`kind=seat_purchase` 需要 `requested_seat_limit` 1–100000；`kind=invoice` 需要 `invoice_title` 与合法 `contact_email`。写 `organization_requests` 返回 id。
+
+### `admin_resolve_organization_request(p_request_id, p_approve, p_note)`（authenticated）
+
+- 管理员审批待处理申请：更新 `status`、`resolution_note`、`handled_by`、`handled_at`；`p_approve=true` 且类型为 `seat_purchase` 时同步更新 `organizations.seat_limit`。已处理的申请再次审批抛 `P0002`；审计 `organization_request_resolved`。
+
+### `admin_set_organization_manager(p_org_id, p_user_id, p_is_manager, p_note)`（authenticated）
+
+- 管理员设置/取消组织成员的管理员标记；成员不存在或已移除抛 `P0002`；审计 `organization_manager_updated`。

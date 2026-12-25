@@ -17,9 +17,18 @@ type AuthLoginFormProps = {
     errors: Record<NonNullable<AuthLoginState["errorCode"]>, string>;
     registerHref: string;
     initialStatus?: string;
+    hiddenFields?: { name: string; value: string }[];
+    mode?: "unified" | "open";
 };
 
-export function AuthLoginForm({ action, errors, registerHref, initialStatus }: AuthLoginFormProps) {
+export function AuthLoginForm({
+    action,
+    errors,
+    registerHref,
+    initialStatus,
+    hiddenFields,
+    mode = "unified",
+}: AuthLoginFormProps) {
     const [state, formAction, pending] = useActionState(action, {});
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -30,22 +39,26 @@ export function AuthLoginForm({ action, errors, registerHref, initialStatus }: A
     return (
         <form action={formAction} aria-busy={pending} aria-labelledby="auth-title">
             <FieldGroup>
+                {hiddenFields?.map((field) => (
+                    <input key={field.name} name={field.name} type="hidden" value={field.value} />
+                ))}
                 <Field data-invalid={errorCode === "invalid" || undefined}>
-                    <FieldLabel htmlFor="username">用户名</FieldLabel>
+                    <FieldLabel htmlFor="username">{mode === "open" ? "邮箱" : "用户名"}</FieldLabel>
                     <Input
                         aria-invalid={errorCode === "invalid" || undefined}
                         autoCapitalize="none"
-                        autoComplete="username"
+                        autoComplete={mode === "open" ? "email" : "username"}
                         className="min-h-11"
                         id="username"
-                        maxLength={40}
-                        minLength={3}
+                        maxLength={mode === "open" ? 254 : 40}
+                        minLength={mode === "open" ? undefined : 3}
                         name="username"
                         onChange={(event) => setUsername(event.target.value)}
-                        pattern="[a-zA-Z0-9._\-]{3,40}"
-                        placeholder="请输入用户名"
+                        pattern={mode === "open" ? undefined : "[a-zA-Z0-9._\\-]{3,40}"}
+                        placeholder={mode === "open" ? "请输入注册邮箱" : "请输入用户名"}
                         required
                         spellCheck={false}
+                        type={mode === "open" ? "email" : "text"}
                         value={username}
                     />
                 </Field>

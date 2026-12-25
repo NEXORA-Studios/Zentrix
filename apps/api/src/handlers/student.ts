@@ -21,6 +21,7 @@ import type {
     SubmitNotebookResult,
 } from "@zentrix/api-client/types";
 import { isExecutionAvailable } from "../execution-gate";
+import { assertWritable } from "../entitlements";
 import { asRows, errors, mapDbError, num, one, optionalNum, record, uuid } from "../http";
 import { normalizeNotebook, persistNotebook } from "../notebook";
 import type { AuthedContext } from "../router";
@@ -751,6 +752,7 @@ export async function classes(ctx: AuthedContext): Promise<StudentClassList> {
 /* ---------------------------------------------------------------- 写接口 */
 
 export async function saveNotebook(ctx: AuthedContext): Promise<SaveNotebookResult> {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; taskId?: unknown; document?: unknown; expectedRevision?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
     const taskId = uuid(body.taskId, "taskId");
@@ -770,6 +772,7 @@ export async function saveNotebook(ctx: AuthedContext): Promise<SaveNotebookResu
 }
 
 export async function requestRun(ctx: AuthedContext): Promise<RunRequestResult> {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{
         offeringId?: unknown;
         taskId?: unknown;
@@ -842,6 +845,7 @@ export async function runStatus(ctx: AuthedContext): Promise<RunStatus> {
 }
 
 export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebookResult> {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{
         offeringId?: unknown;
         taskId?: unknown;
@@ -888,6 +892,7 @@ export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebook
 }
 
 export async function submitLessonCheck(ctx: AuthedContext): Promise<LessonCheckResult> {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown; runId?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
     const checkId = uuid(body.checkId, "checkId");
@@ -955,6 +960,7 @@ function readCheckReason(value: unknown): string | undefined {
 
 /** 入队编程题判分；执行环境与节点校验在数据库事务内完成。 */
 export async function requestLessonCheckRun(ctx: AuthedContext): Promise<LessonCheckRunRequestResult> {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
     const checkId = uuid(body.checkId, "checkId");

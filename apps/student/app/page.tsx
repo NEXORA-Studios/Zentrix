@@ -1,8 +1,14 @@
 import { redirect } from "next/navigation";
+import { siteLoginUrl } from "@zentrix/api-client/server";
 
 import { createRequestApi } from "@/lib/api";
 
 export default async function Page() {
-    const profile = await createRequestApi().profile();
-    redirect(profile ? "/portal" : "/auth/login");
+    let profile = null;
+    try {
+        profile = await createRequestApi().profile();
+    } catch {
+        redirect(siteLoginUrl("student", "unavailable"));
+    }
+    redirect(profile ? "/portal" : siteLoginUrl("student"));
 }

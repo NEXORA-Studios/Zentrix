@@ -14,12 +14,27 @@ import { Input } from "@zentrix/ui/components/input";
 type AuthRegisterFormProps = {
     loginHref: string;
     notice: string;
-    action?: (data: FormData) => Promise<{ message: string }>;
+    action?: (data: FormData) => Promise<{ message?: string; status?: "ok" | "error" }>;
+    showEmail?: boolean;
+    showDisplayName?: boolean;
+    showRegistrationKey?: boolean;
+    defaultRegistrationKey?: string;
+    hiddenFields?: { name: string; value: string }[];
 };
 
-export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterFormProps) {
+export function AuthRegisterForm({
+    loginHref,
+    notice,
+    action,
+    showEmail = false,
+    showDisplayName = false,
+    showRegistrationKey = false,
+    defaultRegistrationKey,
+    hiddenFields,
+}: AuthRegisterFormProps) {
     const [mismatch, setMismatch] = useState(false);
     const [message, setMessage] = useState<string>();
+    const [resultStatus, setResultStatus] = useState<"ok" | "error" | undefined>();
     const [pending, setPending] = useState(false);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,14 +48,17 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
         setMismatch(false);
         if (!action) {
             // UI-only: never send or persist credentials without an injected action.
+            setResultStatus("error");
             setMessage("你的信息未提交，也未创建账号。请联系管理员开通。");
             return;
         }
         setPending(true);
         try {
             const result = await action(data);
-            setMessage(result.message);
+            setResultStatus(result.status === "error" ? "error" : "ok");
+            setMessage(result.message ?? "注册暂时无法完成，请稍后重试。");
         } catch {
+            setResultStatus("error");
             setMessage("注册暂时无法完成，请稍后重试。");
         } finally {
             setPending(false);
@@ -50,6 +68,23 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
     return (
         <form aria-busy={pending} aria-labelledby="auth-title" onSubmit={handleSubmit}>
             <FieldGroup>
+                {hiddenFields?.map((field) => (
+                    <input key={field.name} name={field.name} type="hidden" value={field.value} />
+                ))}
+                {showDisplayName ? (
+                    <Field>
+                        <FieldLabel htmlFor="displayName">姓名</FieldLabel>
+                        <Input
+                            autoComplete="name"
+                            className="min-h-11"
+                            id="displayName"
+                            maxLength={80}
+                            name="displayName"
+                            placeholder="用于课堂与批改显示的名字"
+                            required
+                        />
+                    </Field>
+                ) : null}
                 <Field>
                     <FieldLabel htmlFor="username">用户名</FieldLabel>
                     <Input
@@ -68,6 +103,41 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
                     />
                     <FieldDescription id="username-hint">3–40 位英文字母、数字、点、下划线或短横线。</FieldDescription>
                 </Field>
+                {showEmail ? (
+                    <Field>
+                        <FieldLabel htmlFor="email">邮箱</FieldLabel>
+                        <Input
+                            autoComplete="email"
+                            className="min-h-11"
+                            id="email"
+                            maxLength={254}
+                            name="email"
+                            placeholder="用于验证与找回账号"
+                            required
+                            type="email"
+                        />
+                    </Field>
+                ) : null}
+                {showRegistrationKey ? (
+                    <Field>
+                        <FieldLabel htmlFor="registrationKey">注册 Key</FieldLabel>
+                        <Input
+                            autoCapitalize="characters"
+                            className="min-h-11 font-mono"
+                            defaultValue={defaultRegistrationKey}
+                            id="registrationKey"
+                            maxLength={16}
+                            name="registrationKey"
+                            pattern="[A-Za-z0-9]{6,16}"
+                            placeholder="老师发给你的 8 位注册 Key"
+                            required
+                            spellCheck={false}
+                        />
+                        <FieldDescription id="registration-key-hint">
+                            用老师生成的注册 Key 注册后，会自动加入对应班级。
+                        </FieldDescription>
+                    </Field>
+                ) : null}
                 <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor="password">密码</FieldLabel>
@@ -107,7 +177,9 @@ export function AuthRegisterForm({ loginHref, notice, action }: AuthRegisterForm
                     </Field>
                 </FieldGroup>
                 <FieldDescription id="password-hint">密码长度为 8–256 位。</FieldDescription>
-                <ToastAlert role="status">
+                <ToastAlert
+                    role={resultStatus === "error" ? "alert" : "status"}
+                    variant={resultStatus === "error" ? "destructive" : undefined}>
                     <Info aria-hidden="true" />
                     <AlertTitle>{message ? "注册提示" : action ? "账号注册" : "暂未开放自主注册"}</AlertTitle>
                     <AlertDescription>{message ?? notice}</AlertDescription>

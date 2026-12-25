@@ -6,7 +6,7 @@
 教师评分与审核、平台治理。三个业务端共用一个自托管 Supabase，代码执行跑在独立的
 rootless 沙箱节点上；官网单独部署。
 
-- **官网** `apps/site` — 宣传页与三端入口，纯宣传页，不含业务逻辑（端口 3000）
+- **官网/主站** `apps/site` — 宣传页、三端入口与统一认证（登录/注册/改密，端口 3000）
 - **学员端** `apps/student` — 班级课程、章节检测、Notebook 编辑、一次性运行、提交与反馈
 - **教师端** `apps/teacher` — 课程草稿/版本、班级安排、进度、批改与审核
 - **管理端** `apps/moderator` — 账号与班级、课程审核、运行环境与执行节点、审计
@@ -41,7 +41,7 @@ rootless 沙箱节点上；官网单独部署。
 
 | 路径                                           | 内容                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/site`                                    | 官网与三端入口（端口 3000），纯宣传页，不含业务逻辑              |
+| `apps/site`                                    | 官网、三端入口与统一认证（登录/注册/改密，端口 3000）            |
 | `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                     |
 | `apps/api`                                     | API 层（端口 8400）：唯一持有 service-role 的入口                |
 | `packages/ui`                                  | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
@@ -78,7 +78,7 @@ Supabase CLI 仍可用于迁移相关操作。`pnpm dev` 会等待 SSH 转发健
 | 应用      | 变量                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------- |
 | site      | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`       |
-| 隧道      | 可选：`ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                  |
+| 隧道      | 可选：`ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                   |
 | 三端      | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
 | moderator | 另有 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）               |
 

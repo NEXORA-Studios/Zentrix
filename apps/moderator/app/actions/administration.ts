@@ -134,3 +134,26 @@ export async function resetPasswordAction(
     revalidatePath("/portal/users");
     return { status: "saved" as const, temporaryPassword };
 }
+
+export async function setUserRolesAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {
+    const userId = String(formData.get("userId") ?? "");
+    const reason = String(formData.get("reason") ?? "").trim();
+    const roles = formData
+        .getAll("roles")
+        .map((value) => String(value))
+        .filter((value) => ["student", "teacher", "admin"].includes(value));
+    if (!userId || !reason || !roles.length) return { status: "error" as const };
+
+    const { api } = await requireAdmin();
+    try {
+        await api.admin.updateUserRoles(userId, {
+            roles: roles as ("student" | "teacher" | "admin")[],
+            reason,
+        });
+    } catch (error) {
+        if (error instanceof ApiClientError) return { status: "error" as const };
+        throw error;
+    }
+    revalidatePath("/portal/users");
+    return { status: "saved" as const };
+}

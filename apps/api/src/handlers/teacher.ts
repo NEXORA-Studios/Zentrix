@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type {
     TeacherClassList,
     TeacherCourseDetail,
@@ -6,6 +7,8 @@ import type {
     TeacherGradingList,
     TeacherLesson,
     TeacherOverview,
+    TeacherRegistrationKey,
+    TeacherRegistrationKeyList,
     TeacherSubmissionDetail,
     TeacherTask,
 } from "@zentrix/api-client/types";
@@ -26,6 +29,7 @@ import {
     uuid,
 } from "../http";
 import { optionalUuid } from "../http";
+import { assertWritable } from "../entitlements";
 import type { AuthedContext } from "../router";
 
 interface SubmissionRow {
@@ -710,6 +714,7 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
 /* ---------------------------------------------------------------- 写接口 */
 
 export async function createCourse(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ slug?: unknown; title?: unknown; summary?: unknown }>();
     const slug = requireSlug(body.slug, "slug");
     const title = text(body.title, "title", { max: 180 });
@@ -726,6 +731,7 @@ export async function createCourse(ctx: AuthedContext) {
 }
 
 export async function saveCourse(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const body = await ctx.body<{
         title?: unknown;
@@ -753,6 +759,7 @@ export async function saveCourse(ctx: AuthedContext) {
 }
 
 export async function createVersion(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const body = await ctx.body<{ title?: unknown; description?: unknown }>();
     const title = text(body.title, "title", { max: 180 });
@@ -768,6 +775,7 @@ export async function createVersion(ctx: AuthedContext) {
 }
 
 export async function saveVersion(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<{ title?: unknown; description?: unknown }>();
     const title = text(body.title, "title", { max: 180 });
@@ -783,6 +791,7 @@ export async function saveVersion(ctx: AuthedContext) {
 }
 
 export async function saveLesson(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<{
         lessonId?: unknown;
@@ -816,6 +825,7 @@ export async function saveLesson(ctx: AuthedContext) {
 }
 
 export async function saveLessonCheck(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const lessonId = uuid(ctx.params.lessonId, "lessonId");
     const body = await ctx.body<{ title?: unknown; passingScore?: unknown; questions?: unknown }>();
@@ -835,6 +845,7 @@ export async function saveLessonCheck(ctx: AuthedContext) {
 }
 
 export async function saveTask(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<Record<string, unknown>>();
 
@@ -882,6 +893,7 @@ export async function saveTask(ctx: AuthedContext) {
 }
 
 export async function submitCourse(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const { error } = await ctx.principal.supabase.rpc("teacher_submit_course_for_review", { p_course_id: courseId });
     if (error) throw mapDbError(error);
@@ -889,6 +901,7 @@ export async function submitCourse(ctx: AuthedContext) {
 }
 
 export async function createOffering(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ classId?: unknown; versionId?: unknown; name?: unknown; timezone?: unknown }>();
     const classId = uuid(body.classId, "classId");
     const versionId = uuid(body.versionId, "versionId");
@@ -906,6 +919,7 @@ export async function createOffering(ctx: AuthedContext) {
 }
 
 export async function saveOfferingRules(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const offeringId = uuid(ctx.params.offeringId, "offeringId");
     const body = await ctx.body<{ lessonRules?: unknown; taskRules?: unknown }>();
     const lessonRules = list(body.lessonRules, "lessonRules", { max: 500 });
@@ -921,6 +935,7 @@ export async function saveOfferingRules(ctx: AuthedContext) {
 }
 
 export async function grade(ctx: AuthedContext) {
+    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const submissionId = uuid(ctx.params.submissionId, "submissionId");
     const body = await ctx.body<{
         rubric?: unknown;
@@ -948,6 +963,86 @@ export async function grade(ctx: AuthedContext) {
         p_feedback: feedback,
         p_decision: decision,
         p_reason: reason,
+    });
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const };
+}
+
+/* ---------------------------------------------------------------- 注册 Key */
+
+interface RegistrationKeyRow {
+    id: string;
+    class_id: string;
+    class_name: string;
+    code: string;
+    max_uses: number;
+    used_count: number;
+    expires_at: string | null;
+    revoked_at: string | null;
+    created_at: string;
+}
+
+const KEY_ALPHABET = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))
+    .filter((letter) => letter !== "I" && letter !== "O")
+    .concat(["2", "3", "4", "5", "6", "7", "8", "9"])
+    .join("");
+
+function generateRegistrationCode(): string {
+    let code = "";
+    for (let index = 0; index < 8; index += 1) {
+        code += KEY_ALPHABET[randomInt(0, KEY_ALPHABET.length)];
+    }
+    return code;
+}
+
+function mapRegistrationKey(row: RegistrationKeyRow): TeacherRegistrationKey {
+    return {
+        id: row.id,
+        classId: row.class_id,
+        className: row.class_name,
+        code: row.code,
+        maxUses: row.max_uses,
+        usedCount: row.used_count,
+        expiresAt: row.expires_at,
+        revokedAt: row.revoked_at,
+        createdAt: row.created_at,
+    };
+}
+
+export async function registrationKeys(ctx: AuthedContext): Promise<TeacherRegistrationKeyList> {
+    const { data, error } = await ctx.principal.supabase.rpc("teacher_list_registration_keys");
+    if (error) throw mapDbError(error);
+    return { keys: asRows<RegistrationKeyRow>(data).map(mapRegistrationKey) };
+}
+
+export async function createRegistrationKey(ctx: AuthedContext) {
+    const body = await ctx.body<{ classId?: unknown; maxUses?: unknown; expiresAt?: unknown }>();
+    const classId = uuid(body.classId, "classId");
+    const maxUses =
+        body.maxUses === undefined || body.maxUses === null
+            ? 50
+            : num(body.maxUses, "maxUses", { min: 1, max: 500, integer: true });
+    const expiresAt = isoOrNull(body.expiresAt, "expiresAt");
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        const code = generateRegistrationCode();
+        const { data, error } = await ctx.principal.supabase.rpc("teacher_create_registration_key", {
+            p_class_id: classId,
+            p_code: code,
+            p_max_uses: maxUses,
+            p_expires_at: expiresAt,
+        });
+        if (!error) return { keyId: String(data), code };
+        if ((error as { code?: string }).code === "23505") continue;
+        throw mapDbError(error);
+    }
+    throw errors.internal("Could not allocate a registration key code");
+}
+
+export async function revokeRegistrationKey(ctx: AuthedContext) {
+    const keyId = uuid(ctx.params.keyId, "keyId");
+    const { error } = await ctx.principal.supabase.rpc("teacher_revoke_registration_key", {
+        p_key_id: keyId,
     });
     if (error) throw mapDbError(error);
     return { status: "ok" as const };

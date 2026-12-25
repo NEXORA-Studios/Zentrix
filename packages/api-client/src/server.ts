@@ -1,3 +1,5 @@
+declare const process: { env: Record<string, string | undefined> };
+
 import { ApiClientError, createApiClient } from "./client";
 import type { ApiClient } from "./client";
 import type { AppKey, Profile, Session } from "./types";
@@ -105,4 +107,32 @@ export function createServerApi({ baseUrl, store, fetchImpl }: ServerApiOptions)
             return current;
         },
     };
+}
+
+/** 主站（统一认证入口）基础地址；子站用它在未登录时跳转。 */
+export function siteBaseUrl(): string {
+    const raw = process.env.ZENTRIX_SITE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+    return raw.replace(/\/+$/, "");
+}
+
+/** 主站统一登录地址；portal 对应三个子站，status 用于提示错误。 */
+export function siteLoginUrl(portal?: AppKey, status?: string): string {
+    const params = new URLSearchParams();
+    if (portal) params.set("portal", portal);
+    if (status) params.set("status", status);
+    const query = params.toString();
+    return `${siteBaseUrl()}/auth/login${query ? `?${query}` : ""}`;
+}
+
+/** 子站注册统一在主站；学员注册可带注册 Key。 */
+export function siteRegisterUrl(portal: AppKey, registrationKey?: string, mode?: "unified" | "open"): string {
+    const params = new URLSearchParams({ portal });
+    if (registrationKey) params.set("key", registrationKey);
+    if (mode) params.set("mode", mode);
+    return `${siteBaseUrl()}/auth/register?${params.toString()}`;
+}
+
+/** 子站修改密码统一在主站。 */
+export function siteChangePasswordUrl(portal: AppKey): string {
+    return `${siteBaseUrl()}/auth/change-password?portal=${encodeURIComponent(portal)}`;
 }

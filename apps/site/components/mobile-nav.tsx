@@ -51,6 +51,9 @@ export function MobileNav() {
                     ))}
                 </nav>
                 <SheetFooter>
+                    <ButtonLink href="/auth/login" variant="outline" className="w-full">
+                        登录
+                    </ButtonLink>
                     <ButtonLink href={signupUrl} className="w-full">
                         免费注册试用
                     </ButtonLink>

@@ -1,5 +1,5 @@
 import { ThemeToggle } from "@zentrix/app-shell/theme-toggle";
-import { entryPoints, signupUrl } from "@/lib/entry-points";
+import { signupUrl } from "@/lib/entry-points";
 import { Brand } from "./brand";
 import { ButtonLink } from "./button-link";
 import { MobileNav } from "./mobile-nav";
@@ -24,7 +24,7 @@ export function SiteHeader() {
                 </nav>
                 <div className="ms-auto flex items-center gap-2">
                     <ThemeToggle />
-                    <ButtonLink href={entryPoints.teacher} variant="ghost" size="sm" className="hidden sm:inline-flex">
+                    <ButtonLink href="/auth/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
                         登录
                     </ButtonLink>
                     <ButtonLink href={signupUrl} className="hidden sm:inline-flex">

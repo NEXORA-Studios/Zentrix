@@ -25,6 +25,7 @@ interface ProfileRow {
     username: string;
     display_name: string;
     role: string;
+    roles?: string[] | null;
     status: string;
     must_change_password: boolean;
 }
@@ -48,11 +49,14 @@ export async function authenticate(request: Request, options: AuthenticateOption
     if (row.must_change_password && !options.allowPasswordChange) throw errors.passwordChangeRequired();
 
     let adminClient: SupabaseClient | null = null;
+    const primaryRole = row.role as Role;
+    const roles = Array.isArray(row.roles) ? (row.roles as Role[]) : [primaryRole];
     const profile: Profile = {
         user_id: row.user_id,
         username: row.username,
         display_name: row.display_name,
-        role: row.role as Role,
+        role: primaryRole,
+        roles,
         status: "active",
         must_change_password: Boolean(row.must_change_password),
     };
@@ -70,6 +74,7 @@ export async function authenticate(request: Request, options: AuthenticateOption
 
 export async function authenticateRole(request: Request, role: Role, options: AuthenticateOptions = {}): Promise<Principal> {
     const principal = await authenticate(request, options);
-    if (principal.profile.role !== role) throw errors.wrongRole();
+    const roles = principal.profile.roles?.length ? principal.profile.roles : [principal.profile.role];
+    if (!roles.includes(role)) throw errors.wrongRole();
     return principal;
 }

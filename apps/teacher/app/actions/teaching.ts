@@ -86,3 +86,60 @@ export async function gradeSubmissionAction(_state: TeacherMutationState, formDa
     }
     return result;
 }
+
+export type RegistrationKeyState = { status?: "saved" | "error"; code?: string; message?: string };
+
+function parseExpiry(value: string): string | null | "invalid" {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) return "invalid";
+    const date = new Date(`${trimmed}:00+08:00`);
+    if (Number.isNaN(date.getTime())) return "invalid";
+    return date.toISOString();
+}
+
+export async function createRegistrationKeyAction(
+    _state: RegistrationKeyState,
+    formData: FormData
+): Promise<RegistrationKeyState> {
+    const classId = String(formData.get("classId") ?? "");
+    const maxUses = Number(formData.get("maxUses") ?? 50);
+    const expiresAt = parseExpiry(String(formData.get("expiresAt") ?? ""));
+    if (!classId || !Number.isSafeInteger(maxUses) || maxUses < 1 || maxUses > 500 || expiresAt === "invalid") {
+        return { status: "error", message: "请检查班级、可用次数和有效期。" };
+    }
+
+    const { api } = await requireTeacher();
+    try {
+        const result = await api.teacher.createRegistrationKey({ classId, maxUses, expiresAt });
+        revalidatePath("/portal/classes");
+        return { status: "saved", code: result.code, message: `已生成注册 Key：${result.code}` };
+    } catch (error) {
+        if (error instanceof ApiClientError) {
+            return {
+                status: "error",
+                message:
+                    error.code === "forbidden" ? "只有该班级的授课教师可以生成注册 Key。" : "注册 Key 生成失败，请稍后重试。",
+            };
+        }
+        throw error;
+    }
+}
+
+export async function revokeRegistrationKeyAction(
+    _state: RegistrationKeyState,
+    formData: FormData
+): Promise<RegistrationKeyState> {
+    const keyId = String(formData.get("keyId") ?? "");
+    if (!keyId) return { status: "error", message: "缺少注册 Key。" };
+
+    const { api } = await requireTeacher();
+    try {
+        await api.teacher.revokeRegistrationKey(keyId);
+        revalidatePath("/portal/classes");
+        return { status: "saved", message: "注册 Key 已撤销。" };
+    } catch (error) {
+        if (error instanceof ApiClientError) return { status: "error", message: "撤销失败，请稍后重试。" };
+        throw error;
+    }
+}

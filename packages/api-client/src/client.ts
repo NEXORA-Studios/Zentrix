@@ -1,9 +1,13 @@
 import type {
+    ActivateRoleRequest,
+    ActivateRoleResult,
     AdminClassList,
     AdminCourseList,
+    AdminOrganizations,
     AdminOverview,
     AdminRuntime,
     AdminSettings,
+    AdminSubscriptions,
     AdminUserList,
     AdminVersionDetail,
     AppKey,
@@ -11,10 +15,17 @@ import type {
     CreateClassRequest,
     CreateCourseRequest,
     CreateOfferingRequest,
+    CreateOrgRequestInput,
+    CreateRegistrationKeyRequest,
+    CreateRegistrationKeyResult,
+    CreateSubscriptionOrderRequest,
+    CreateSubscriptionOrderResult,
     CsvImportResult,
     CsvPreviewResult,
+    EntitlementResult,
     ErrorCode,
     GradeSubmissionRequest,
+    GrantSubscriptionRequest,
     LessonCheckRequest,
     LessonCheckResult,
     LessonCheckRunRequest,
@@ -22,8 +33,17 @@ import type {
     LessonCheckRunStatus,
     LoginRequest,
     LoginResult,
+    MyOrdersResult,
+    OrganizationWorkbench,
+    Plan,
     Profile,
+    RegisterRequest,
+    RegisterResult,
+    ResolveOrganizationRequestInput,
     ReviewCourseRequest,
+    RolesOverview,
+    SetOrganizationManagerRequest,
+    SetOrganizationMemberRequest,
     RunRequest,
     RunRequestResult,
     RunStatus,
@@ -55,8 +75,12 @@ import type {
     TeacherCourseList,
     TeacherGradingList,
     TeacherOverview,
+    TeacherRegistrationKeyList,
     TeacherSubmissionDetail,
     UpdateRuntimeSettingRequest,
+    UpdateSubscriptionRequest,
+    UpdateUserRolesRequest,
+    UpsertOrganizationRequest,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -139,6 +163,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
 
     const auth = {
         login: (body: LoginRequest) => request<LoginResult>("/v1/auth/login", { method: "POST", body, token: null }),
+        register: (body: RegisterRequest) =>
+            request<RegisterResult>("/v1/auth/register", { method: "POST", body, token: null }),
+        resendConfirmation: (body: { email: string }) =>
+            request<{ status: "ok"; message: string }>("/v1/auth/resend-confirmation", {
+                method: "POST",
+                body,
+                token: null,
+            }),
         refresh: (refreshToken: string) =>
             request<{ session: Session }>("/v1/auth/refresh", { method: "POST", body: { refreshToken }, token: null }),
         logout: () => request<void>("/v1/auth/logout", { method: "POST" }),
@@ -232,6 +264,13 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 method: "POST",
                 body,
             }),
+        registrationKeys: () => request<TeacherRegistrationKeyList>("/v1/teacher/registration-keys"),
+        createRegistrationKey: (body: CreateRegistrationKeyRequest) =>
+            request<CreateRegistrationKeyResult>("/v1/teacher/registration-keys", { method: "POST", body }),
+        revokeRegistrationKey: (keyId: string) =>
+            request<{ status: "ok" }>(`/v1/teacher/registration-keys/${encodeURIComponent(keyId)}/revoke`, {
+                method: "POST",
+            }),
     };
 
     const admin = {
@@ -287,9 +326,72 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 body,
             }),
         settings: () => request<AdminSettings>("/v1/admin/settings"),
+        subscriptions: () => request<AdminSubscriptions>("/v1/admin/subscriptions"),
+        grantSubscription: (body: GrantSubscriptionRequest) =>
+            request<{ status: "ok"; subscriptionId: string }>("/v1/admin/subscriptions", { method: "POST", body }),
+        updateSubscription: (subscriptionId: string, body: UpdateSubscriptionRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+                method: "PATCH",
+                body,
+            }),
+        confirmOrder: (orderId: string, body: { reason: string }) =>
+            request<{ status: "ok" }>(`/v1/admin/orders/${encodeURIComponent(orderId)}/confirm`, {
+                method: "POST",
+                body,
+            }),
+        cancelOrder: (orderId: string, body: { reason: string }) =>
+            request<{ status: "ok" }>(`/v1/admin/orders/${encodeURIComponent(orderId)}/cancel`, {
+                method: "POST",
+                body,
+            }),
+        updateUserRoles: (userId: string, body: UpdateUserRolesRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/users/${encodeURIComponent(userId)}/roles`, {
+                method: "PATCH",
+                body,
+            }),
+        organizations: () => request<AdminOrganizations>("/v1/admin/organizations"),
+        saveOrganization: (body: UpsertOrganizationRequest) =>
+            request<{ status: "ok"; organizationId: string }>("/v1/admin/organizations", { method: "POST", body }),
+        setOrganizationMember: (organizationId: string, body: SetOrganizationMemberRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/organizations/${encodeURIComponent(organizationId)}/members`, {
+                method: "PUT",
+                body,
+            }),
+        setOrganizationManager: (organizationId: string, body: SetOrganizationManagerRequest) =>
+            request<{ status: "ok" }>(`/v1/admin/organizations/${encodeURIComponent(organizationId)}/managers`, {
+                method: "PUT",
+                body,
+            }),
+        resolveOrganizationRequest: (requestId: string, body: ResolveOrganizationRequestInput) =>
+            request<{ status: "ok" }>(`/v1/admin/organizations/requests/${encodeURIComponent(requestId)}/resolve`, {
+                method: "POST",
+                body,
+            }),
     };
 
-    return { request, auth, student, teacher, admin };
+    const roles = {
+        me: () => request<RolesOverview>("/v1/roles/me"),
+        activate: (body: ActivateRoleRequest) => request<ActivateRoleResult>("/v1/roles/activate", { method: "POST", body }),
+    };
+
+    const organization = {
+        workbench: () => request<OrganizationWorkbench>("/v1/organization/workbench"),
+        createRequest: (body: CreateOrgRequestInput) =>
+            request<{ status: "ok"; requestId: string }>("/v1/organization/workbench/requests", {
+                method: "POST",
+                body,
+            }),
+    };
+
+    const subscriptions = {
+        plans: () => request<{ plans: Plan[] }>("/v1/subscriptions/plans"),
+        me: () => request<EntitlementResult>("/v1/entitlements/me"),
+        orders: () => request<MyOrdersResult>("/v1/subscriptions/orders"),
+        createOrder: (body: CreateSubscriptionOrderRequest) =>
+            request<CreateSubscriptionOrderResult>("/v1/subscriptions/orders", { method: "POST", body }),
+    };
+
+    return { request, auth, roles, organization, student, teacher, admin, subscriptions };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

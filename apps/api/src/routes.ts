@@ -1,16 +1,39 @@
 import * as admin from "./handlers/admin";
 import * as auth from "./handlers/auth";
 import * as student from "./handlers/student";
+import * as organizations from "./handlers/organizations";
+import * as roles from "./handlers/roles";
+import * as subscriptions from "./handlers/subscriptions";
 import * as teacher from "./handlers/teacher";
 import type { Route } from "./router";
 
 export const routes: Route[] = [
     /* ------------------------------------------------------------ 身份 */
     { method: "POST", path: "v1/auth/login", kind: "public", handler: auth.login },
+    { method: "POST", path: "v1/auth/register", kind: "public", handler: auth.register },
+    { method: "POST", path: "v1/auth/resend-confirmation", kind: "public", handler: auth.resendConfirmation },
     { method: "POST", path: "v1/auth/refresh", kind: "public", handler: auth.refresh },
     { method: "POST", path: "v1/auth/logout", kind: "public", handler: auth.logout },
     { method: "GET", path: "v1/auth/me", kind: "public", handler: auth.me },
     { method: "POST", path: "v1/auth/password", kind: "public", handler: auth.changePassword },
+
+    /* ------------------------------------------------------------ 订阅 */
+    { method: "GET", path: "v1/subscriptions/plans", kind: "public", handler: subscriptions.plans },
+    { method: "GET", path: "v1/roles/me", kind: "public", handler: roles.rolesMe },
+    { method: "POST", path: "v1/roles/activate", kind: "public", handler: roles.activateRole },
+    { method: "GET", path: "v1/entitlements/me", kind: "public", handler: subscriptions.entitlementsMe },
+    { method: "GET", path: "v1/subscriptions/orders", kind: "public", handler: subscriptions.myOrders },
+    { method: "POST", path: "v1/subscriptions/orders", kind: "public", handler: subscriptions.createOrder },
+    { method: "POST", path: "v1/payments/webhook/:provider", kind: "public", handler: subscriptions.paymentWebhook },
+
+    /* ------------------------------------------------------------ 组织工作台 */
+    { method: "GET", path: "v1/organization/workbench", kind: "public", handler: organizations.workbench },
+    {
+        method: "POST",
+        path: "v1/organization/workbench/requests",
+        kind: "public",
+        handler: organizations.createWorkbenchRequest,
+    },
 
     /* ------------------------------------------------------------ 学员 */
     { method: "GET", path: "v1/student/overview", kind: "user", role: "student", handler: student.overview },
@@ -106,11 +129,56 @@ export const routes: Route[] = [
     { method: "GET", path: "v1/teacher/grading", kind: "user", role: "teacher", handler: teacher.grading },
     { method: "GET", path: "v1/teacher/grading/:submissionId", kind: "user", role: "teacher", handler: teacher.submission },
     { method: "POST", path: "v1/teacher/grading/:submissionId", kind: "user", role: "teacher", handler: teacher.grade },
+    {
+        method: "GET",
+        path: "v1/teacher/registration-keys",
+        kind: "user",
+        role: "teacher",
+        handler: teacher.registrationKeys,
+    },
+    {
+        method: "POST",
+        path: "v1/teacher/registration-keys",
+        kind: "user",
+        role: "teacher",
+        handler: teacher.createRegistrationKey,
+    },
+    {
+        method: "POST",
+        path: "v1/teacher/registration-keys/:keyId/revoke",
+        kind: "user",
+        role: "teacher",
+        handler: teacher.revokeRegistrationKey,
+    },
 
     /* ------------------------------------------------------------ 管理 */
     { method: "GET", path: "v1/admin/overview", kind: "user", role: "admin", handler: admin.overview },
     { method: "GET", path: "v1/admin/users", kind: "user", role: "admin", handler: admin.users },
     { method: "PATCH", path: "v1/admin/users/:userId/status", kind: "user", role: "admin", handler: admin.setUserStatus },
+    { method: "PATCH", path: "v1/admin/users/:userId/roles", kind: "user", role: "admin", handler: admin.setUserRoles },
+    { method: "GET", path: "v1/admin/organizations", kind: "user", role: "admin", handler: organizations.organizations },
+    { method: "POST", path: "v1/admin/organizations", kind: "user", role: "admin", handler: organizations.saveOrganization },
+    {
+        method: "PUT",
+        path: "v1/admin/organizations/:organizationId/members",
+        kind: "user",
+        role: "admin",
+        handler: organizations.setOrganizationMember,
+    },
+    {
+        method: "PUT",
+        path: "v1/admin/organizations/:organizationId/managers",
+        kind: "user",
+        role: "admin",
+        handler: organizations.setOrganizationManager,
+    },
+    {
+        method: "POST",
+        path: "v1/admin/organizations/requests/:requestId/resolve",
+        kind: "user",
+        role: "admin",
+        handler: organizations.resolveOrganizationRequest,
+    },
     {
         method: "POST",
         path: "v1/admin/users/:userId/password-reset",
@@ -151,4 +219,27 @@ export const routes: Route[] = [
     },
     { method: "PUT", path: "v1/admin/runtime/settings", kind: "user", role: "admin", handler: admin.updateRuntimeSetting },
     { method: "GET", path: "v1/admin/settings", kind: "user", role: "admin", handler: admin.settings },
+    { method: "GET", path: "v1/admin/subscriptions", kind: "user", role: "admin", handler: subscriptions.adminSubscriptions },
+    { method: "POST", path: "v1/admin/subscriptions", kind: "user", role: "admin", handler: subscriptions.grantSubscription },
+    {
+        method: "PATCH",
+        path: "v1/admin/subscriptions/:subscriptionId",
+        kind: "user",
+        role: "admin",
+        handler: subscriptions.updateSubscription,
+    },
+    {
+        method: "POST",
+        path: "v1/admin/orders/:orderId/confirm",
+        kind: "user",
+        role: "admin",
+        handler: subscriptions.confirmOrder,
+    },
+    {
+        method: "POST",
+        path: "v1/admin/orders/:orderId/cancel",
+        kind: "user",
+        role: "admin",
+        handler: subscriptions.cancelOrder,
+    },
 ];

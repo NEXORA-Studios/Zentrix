@@ -6,7 +6,14 @@ import { requireStudent } from "@/lib/student-session";
 export const metadata: Metadata = { title: "个人中心 · 泽拓计划" };
 
 export default async function StudentProfilePage() {
-    const { profile } = await requireStudent();
+    const { api, profile } = await requireStudent();
 
-    return <StudentProfile displayName={profile.display_name} username={profile.username} />;
+    let entitlement = null;
+    try {
+        entitlement = (await api.subscriptions.me()).entitlement;
+    } catch {
+        entitlement = null;
+    }
+
+    return <StudentProfile displayName={profile.display_name} entitlement={entitlement} username={profile.username} />;
 }

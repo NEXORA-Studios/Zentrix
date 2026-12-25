@@ -301,7 +301,7 @@ export async function runOneShot(
             imageDigest,
             kind: "run",
             input: JSON.stringify({ kind: "run", snapshot: job.document, cell_index: job.cell_index ?? null }),
-            timeoutMs: resourceLimits.run.timeoutMs,
+            timeoutMs: Math.min(resourceLimits.run.timeoutMs, Math.max(1, Number(job.max_runtime_seconds) || 60) * 1000),
             signal: controller.signal,
         });
     } catch {

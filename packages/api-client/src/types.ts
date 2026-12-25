@@ -41,8 +41,25 @@ export interface Profile {
     username: string;
     display_name: string;
     role: Role;
+    roles: Role[];
     status: AccountStatus;
     must_change_password: boolean;
+}
+
+export interface RegisterRequest {
+    mode: AccountMode;
+    username: string;
+    displayName: string;
+    password: string;
+    /** 仅开放账户需要；统一账户不填，由后台维护 @app.zentrix。 */
+    email?: string | null;
+    /** 仅统一账户需要（注册 Key）；开放账户不能填写。 */
+    registrationKey?: string | null;
+}
+
+export interface RegisterResult {
+    status: "verification_sent" | "active";
+    message: string;
 }
 
 export interface Session {
@@ -52,10 +69,16 @@ export interface Session {
     expiresAt: number;
 }
 
+export type AccountMode = "unified" | "open";
+
 export interface LoginRequest {
+    /** 统一账户填用户名；开放账户填注册邮箱。 */
     username: string;
     password: string;
-    app: AppKey;
+    /** 省略时不校验角色，由主站登录后按账号角色选择子站。 */
+    app?: AppKey;
+    /** unified=统一账户（@app.zentrix 合成邮箱）；open=开放账户（真实邮箱）。 */
+    mode?: AccountMode;
 }
 
 export interface LoginResult {
@@ -542,6 +565,7 @@ export interface AdminUserList {
         username: string;
         displayName: string;
         role: Role;
+        roles: Role[];
         status: AccountStatus;
         createdAt: string;
     }[];
@@ -671,6 +695,274 @@ export interface AdminRuntime {
 export interface AdminSettings {
     settings: { key: string; value: unknown; description: string | null; updatedBy: string | null; updatedAt: string }[];
     events: AuditEvent[];
+}
+
+/* ---------------------------------------------------------------- 订阅 */
+
+export type SubscriptionStatus = "trial" | "active" | "paused" | "expired" | "cancelled";
+export type BillingCycle = "monthly" | "yearly" | "manual";
+export type SubscriptionSource = "manual" | "provider" | "legacy" | "trial";
+
+export interface Plan {
+    code: string;
+    name: string;
+    tier: "standard" | "pro";
+    priceMonthlyCents: number | null;
+    priceYearlyCents: number | null;
+    currency: string;
+    seatLimit: number | null;
+    features: string[];
+    isPublic: boolean;
+}
+
+export interface Entitlement {
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatus;
+    billingCycle: BillingCycle;
+    source: SubscriptionSource;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    seatLimit: number | null;
+    seatsUsed: number;
+    daysRemaining: number | null;
+    features: string[];
+    readOnly: boolean;
+    subscriptionId: string | null;
+    pauseReason: "manual" | "org" | null;
+}
+
+export interface EntitlementResult {
+    entitlement: Entitlement;
+}
+
+export interface PaymentOrder {
+    id: string;
+    userId: string;
+    username?: string;
+    planCode: string;
+    planName?: string;
+    billingCycle: BillingCycle;
+    provider: string;
+    externalOrderId: string | null;
+    amountCents: number;
+    currency: string;
+    status: "pending" | "paid" | "cancelled";
+    createdAt: string;
+    paidAt: string | null;
+    instructions?: string | null;
+    checkoutUrl?: string | null;
+}
+
+export interface CreateSubscriptionOrderRequest {
+    planCode: string;
+    billingCycle: "monthly" | "yearly";
+}
+
+export interface CreateSubscriptionOrderResult {
+    order: PaymentOrder;
+    instructions: string | null;
+    checkoutUrl: string | null;
+}
+
+export interface MyOrdersResult {
+    orders: PaymentOrder[];
+}
+
+export interface AdminSubscriptionRow {
+    id: string;
+    ownerType: "account" | "organization";
+    ownerId: string;
+    ownerName: string | null;
+    ownerUsername: string | null;
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatus;
+    storedStatus: SubscriptionStatus;
+    billingCycle: BillingCycle;
+    source: SubscriptionSource;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    pausedRemainingDays: number | null;
+    readOnly: boolean;
+    createdAt: string;
+}
+
+export interface AdminSubscriptions {
+    plans: Plan[];
+    users: { userId: string; username: string; displayName: string; role: Role; status: AccountStatus }[];
+    subscriptions: AdminSubscriptionRow[];
+    orders: PaymentOrder[];
+}
+
+export interface GrantSubscriptionRequest {
+    userId?: string;
+    organizationId?: string;
+    planCode: string;
+    billingCycle: BillingCycle;
+    currentPeriodEnd?: string | null;
+    reason: string;
+}
+
+export interface UpdateSubscriptionRequest {
+    action: "cancel" | "resume" | "pause" | "expire";
+    reason: string;
+}
+
+export interface TeacherRegistrationKey {
+    id: string;
+    classId: string;
+    className: string;
+    code: string;
+    maxUses: number;
+    usedCount: number;
+    expiresAt: string | null;
+    revokedAt: string | null;
+    createdAt: string;
+}
+
+export interface TeacherRegistrationKeyList {
+    keys: TeacherRegistrationKey[];
+}
+
+export interface CreateRegistrationKeyRequest {
+    classId: string;
+    maxUses: number;
+    expiresAt?: string | null;
+}
+
+export interface CreateRegistrationKeyResult {
+    keyId: string;
+    code: string;
+}
+
+export interface UpdateUserRolesRequest {
+    roles: Role[];
+    reason: string;
+}
+
+export interface AdminOrganizationRow {
+    id: string;
+    name: string;
+    seatLimit: number | null;
+    billingContact: string;
+    createdAt: string;
+    seatsUsed: number;
+    subscription: {
+        planCode: string;
+        planName: string;
+        status: SubscriptionStatus;
+        storedStatus: SubscriptionStatus;
+        billingCycle: BillingCycle;
+        currentPeriodEnd: string | null;
+        readOnly: boolean;
+    } | null;
+    members: { userId: string; username: string; displayName: string; role: Role; status: AccountStatus; isManager: boolean }[];
+}
+
+export interface AdminOrganizations {
+    organizations: AdminOrganizationRow[];
+    plans: Plan[];
+    users: { userId: string; username: string; displayName: string; role: Role; status: AccountStatus }[];
+    requests: OrgRequestView[];
+}
+
+export interface UpsertOrganizationRequest {
+    organizationId?: string | null;
+    name: string;
+    seatLimit: number | null;
+    billingContact: string;
+    reason: string;
+}
+
+export interface SetOrganizationMemberRequest {
+    userId: string;
+    assign: boolean;
+    reason: string;
+}
+
+export interface SetOrganizationManagerRequest {
+    userId: string;
+    isManager: boolean;
+    reason: string;
+}
+
+export type OrganizationRequestKind = "seat_purchase" | "invoice";
+export type OrganizationRequestStatus = "pending" | "approved" | "rejected";
+
+export interface OrgRequestView {
+    id: string;
+    organizationId: string;
+    kind: OrganizationRequestKind;
+    requestedSeatLimit: number | null;
+    invoiceTitle: string | null;
+    taxId: string | null;
+    contactEmail: string | null;
+    note: string;
+    status: OrganizationRequestStatus;
+    resolutionNote: string | null;
+    requestedByName: string | null;
+    handledAt: string | null;
+    createdAt: string;
+}
+
+export interface CreateOrgRequestInput {
+    organizationId: string;
+    kind: OrganizationRequestKind;
+    requestedSeatLimit: number | null;
+    invoiceTitle: string | null;
+    taxId: string | null;
+    contactEmail: string | null;
+    note: string;
+}
+
+export interface ResolveOrganizationRequestInput {
+    approve: boolean;
+    note: string | null;
+}
+
+export interface OrganizationWorkbench {
+    organization: {
+        id: string;
+        name: string;
+        seatLimit: number | null;
+        billingContact: string;
+        seatsUsed: number;
+        planCode: string | null;
+        planName: string | null;
+        status: SubscriptionStatus | null;
+        currentPeriodEnd: string | null;
+        readOnly: boolean;
+    } | null;
+    isManager: boolean;
+    members: {
+        userId: string;
+        username: string;
+        displayName: string;
+        role: Role;
+        status: AccountStatus;
+        isManager: boolean;
+    }[];
+    requests: OrgRequestView[];
+}
+
+export interface PendingRoleActivation {
+    role: "student" | "teacher";
+    detail: string;
+}
+
+export interface RolesOverview {
+    activeRoles: Role[];
+    pendingRoles: PendingRoleActivation[];
+}
+
+export interface ActivateRoleRequest {
+    role: "student" | "teacher";
+}
+
+export interface ActivateRoleResult {
+    status: "activated";
+    role: Role;
 }
 
 /* ------------------------------------------------------------ 写操作入参 */

@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+
+import { ApiClientError } from "@zentrix/api-client";
+import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { ModeratorSubscriptions } from "@/components/moderator-subscriptions";
+import { requireAdmin } from "@/lib/admin-session";
+
+export const metadata: Metadata = { title: "订阅与账单 · 泽拓计划" };
+
+export default async function ModeratorSubscriptionsPage() {
+    const { api } = await requireAdmin();
+
+    try {
+        const data = await api.admin.subscriptions();
+        return <ModeratorSubscriptions data={data} />;
+    } catch (cause) {
+        const message =
+            cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
+                ? "连接管理服务时遇到问题，请稍后刷新重试。"
+                : "订阅与订单暂时无法读取，请稍后刷新重试。";
+        return (
+            <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+                <ToastAlert role="alert" variant="destructive">
+                    <AlertTitle>订阅与订单暂时无法读取</AlertTitle>
+                    <AlertDescription>{message}</AlertDescription>
+                </ToastAlert>
+            </div>
+        );
+    }
+}

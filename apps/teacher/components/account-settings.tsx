@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 
 import { SignOutForm } from "@zentrix/app-shell";
@@ -12,12 +12,14 @@ export function AccountSettings({
     roleLabel,
     signOutAction,
     description,
+    children,
 }: {
     displayName: string;
     username: string;
     roleLabel: string;
     signOutAction: () => Promise<void>;
     description: string;
+    children?: ReactNode;
 }) {
     const details = [
         { label: "姓名", value: displayName },
@@ -59,6 +61,8 @@ export function AccountSettings({
                         </dl>
                     </CardContent>
                 </Card>
+
+                {children}
 
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-5 py-4">
                     <div className="flex items-start gap-3">

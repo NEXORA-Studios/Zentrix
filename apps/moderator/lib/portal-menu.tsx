@@ -1,4 +1,4 @@
-import { BookOpenCheck, LayoutDashboard, Server, Settings2, UsersRound } from "lucide-react";
+import { BookOpenCheck, Building2, CreditCard, LayoutDashboard, Server, Settings2, UsersRound } from "lucide-react";
 import type { BranchedMenuItem } from "@zentrix/ui/components/BranchedMenu";
 
 export const portalMenu: BranchedMenuItem[] = [
@@ -7,6 +7,8 @@ export const portalMenu: BranchedMenuItem[] = [
         children: [
             { value: "/portal", label: "平台概览", icon: <LayoutDashboard aria-hidden="true" className="size-4" /> },
             { value: "/portal/users", label: "用户与班级", icon: <UsersRound aria-hidden="true" className="size-4" /> },
+            { value: "/portal/subscriptions", label: "订阅与账单", icon: <CreditCard aria-hidden="true" className="size-4" /> },
+            { value: "/portal/organizations", label: "组织管理", icon: <Building2 aria-hidden="true" className="size-4" /> },
             { value: "/portal/courses", label: "课程审核", icon: <BookOpenCheck aria-hidden="true" className="size-4" /> },
             { value: "/portal/runtime", label: "运行管理", icon: <Server aria-hidden="true" className="size-4" /> },
         ],

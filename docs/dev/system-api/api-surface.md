@@ -12,7 +12,7 @@
 ```
 
 - **鉴权**：Bearer JWT（Supabase access token）透传。`apps/api` 用 anon key + 该 token 查 `get_my_profile`
-  校验角色；Postgres 侧 RLS / `SECURITY DEFINER` 函数仍是最终授权门。
+  校验角色（`profile.roles` 为多角色集合，含 `role` 主角色）；Postgres 侧 RLS / `SECURITY DEFINER` 函数仍是最终授权门。
 - **会话**：三个 web 应用把 access/refresh token 放在 httpOnly cookie（`zentrix.session`，见 `packages/api-client/src/server.ts`），
   过期自动经 `/v1/auth/refresh` 换新。web 端**不再持有任何 Supabase key**。
 - **特权**：`SUPABASE_SERVICE_ROLE_KEY` 只存在于 `apps/api` 与 `services/executor`。`apps/api` 只在
@@ -28,13 +28,29 @@
 
 ### 身份 `v1/auth/*`
 
-| 方法与路径               | 鉴权                 | 说明                                                                                                  |
-| ------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------- |
-| `POST /v1/auth/login`    | public               | `{username, password, app}` → `{session, profile}`；失败 401 `invalid_credentials` / 403 `wrong_role` |
-| `POST /v1/auth/refresh`  | public               | `{refreshToken}` → `{session}`                                                                        |
-| `POST /v1/auth/logout`   | public               | 撤销当前 token（service_role）                                                                        |
-| `GET /v1/auth/me`        | public（解析 token） | `{profile}`；供 cookie 会话校验                                                                       |
-| `POST /v1/auth/password` | public（解析 token） | `{password}`；改密 + 清除 `must_change_password` + 审计                                               |
+| 方法与路径                                    | 鉴权                 | 说明                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/auth/login`                         | public               | `{username, password, app}` → `{session, profile}`；失败 401 `invalid_credentials` / 403 `wrong_role`（按 `profile.roles` 判定）                                                                                                                                                                                                  |
+| `POST /v1/auth/register`                      | public               | 两种模式：`mode=unified` → `{mode, username, displayName, password, registrationKey}`（无邮箱，Auth 自动使用 `username@app.zentrix`）；`mode=open` → `{mode, username, displayName, email, password}`（无 Key，邮箱验证）。注册只创建账号，不激活任何角色；返回 `{status: verification_sent\|active, message}`；5 次/小时/IP 限流 |
+| `GET /v1/roles/me`、`POST /v1/roles/activate` | public（解析 token） | `{activeRoles, pendingRoles}` / `{role: student\|teacher}` → `{status:"activated", role}`；激活学员时校验 Key/席位并入班，激活教师时发放 7 天试用                                                                                                                                                                                 |
+| `POST /v1/auth/refresh`                       | public               | `{refreshToken}` → `{session}`                                                                                                                                                                                                                                                                                                    |
+| `POST /v1/auth/logout`                        | public               | 撤销当前 token（service_role）                                                                                                                                                                                                                                                                                                    |
+| `GET /v1/auth/me`                             | public（解析 token） | `{profile}`；供 cookie 会话校验                                                                                                                                                                                                                                                                                                   |
+| `POST /v1/auth/password`                      | public（解析 token） | `{password}`；改密 + 清除 `must_change_password` + 审计                                                                                                                                                                                                                                                                           |
+
+### 订阅与授权 `v1/subscriptions/*` / `v1/entitlements/*`
+
+| 方法与路径                            | 鉴权                 | 说明                                                                                                                                                                   |
+| ------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/subscriptions/plans`         | public               | `{plans: Plan[]}`（仅 is_public）                                                                                                                                      |
+| `GET /v1/entitlements/me`             | public（解析 token） | `{entitlement: Entitlement}`；含 `readOnly`、套餐、到期日                                                                                                              |
+| `GET /v1/subscriptions/orders`        | public（解析 token） | `{orders: PaymentOrder[]}`（本人最近 50 条）                                                                                                                           |
+| `POST /v1/subscriptions/orders`       | public（解析 token） | `{planCode, billingCycle: monthly\|yearly}` → `{order, instructions, checkoutUrl}`；经 `PaymentProvider` 适配器（默认 `manual`，可用 `ZENTRIX_PAYMENT_PROVIDER` 指定） |
+| `POST /v1/payments/webhook/:provider` | public               | Provider 回调入口：验签 → 解析 → 幂等推进订单与订阅；manual 拒绝所有回调                                                                                               |
+
+**只读闸门**：学员保存/运行/提交/章节检测提交与运行，以及教师建课/保存版本/课时/任务/开课/评分等写接口，在调用 RPC 前统一 `assertWritable`；订阅到期、取消、暂停或无订阅时返回 `403 forbidden`。`Entitlement` 额外返回 `seatsUsed` / `daysRemaining` / `pauseReason`。Web 端在教师/学员门户顶部显示只读/即将到期提示。
+
+**套餐功能门**：非主角色为 `admin` 的账号访问 `/v1/admin/*` 需要授权包含 `admin_console`；课程审核/发布接口需要 `course_review`；系统设置/审计读取需要 `audit_log`。平台主角色管理员不受此限。
 
 ### 学员 `v1/student/*`
 
@@ -58,20 +74,21 @@ Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元
 
 ### 教师 `v1/teacher/*`
 
-| 方法路径                                                                                                                                              | 返回类型                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `GET overview`                                                                                                                                        | `TeacherOverview`                                      |
-| `GET/POST courses`                                                                                                                                    | 列表 / `{courseId}`                                    |
-| `GET/PATCH courses/:courseId`                                                                                                                         | `TeacherCourseDetail` / `{status:"ok"}`                |
-| `POST courses/:courseId/versions`                                                                                                                     | `{versionId}`                                          |
-| `GET courses/:courseId?versionId=:versionId`                                                                                                          | `TeacherCourseDetail`（指定版本的完整只读预览数据）    |
-| `GET courses/:courseId/versions`                                                                                                                      | `TeacherCourseVersionList`（按版本号倒序）             |
-| `POST courses/:courseId/submit-review`                                                                                                                | `{status:"ok"}`                                        |
-| `PATCH versions/:versionId`、`POST versions/:versionId/lessons`、`POST versions/:versionId/lessons/:lessonId/check`、`POST versions/:versionId/tasks` | `{status:"ok"}`                                        |
-| `GET classes`                                                                                                                                         | `TeacherClassList`（含学员进度、开课规则、可分配版本） |
-| `POST offerings`、`PUT offerings/:offeringId/rules`                                                                                                   | `{status:"ok"}`                                        |
-| `GET grading`                                                                                                                                         | `TeacherGradingList`                                   |
-| `GET/POST grading/:submissionId`                                                                                                                      | `TeacherSubmissionDetail` / `{status:"ok"}`（评分）    |
+| 方法路径                                                                                                                                              | 返回类型                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `GET overview`                                                                                                                                        | `TeacherOverview`                                                |
+| `GET/POST courses`                                                                                                                                    | 列表 / `{courseId}`                                              |
+| `GET/PATCH courses/:courseId`                                                                                                                         | `TeacherCourseDetail` / `{status:"ok"}`                          |
+| `POST courses/:courseId/versions`                                                                                                                     | `{versionId}`                                                    |
+| `GET courses/:courseId?versionId=:versionId`                                                                                                          | `TeacherCourseDetail`（指定版本的完整只读预览数据）              |
+| `GET courses/:courseId/versions`                                                                                                                      | `TeacherCourseVersionList`（按版本号倒序）                       |
+| `POST courses/:courseId/submit-review`                                                                                                                | `{status:"ok"}`                                                  |
+| `PATCH versions/:versionId`、`POST versions/:versionId/lessons`、`POST versions/:versionId/lessons/:lessonId/check`、`POST versions/:versionId/tasks` | `{status:"ok"}`                                                  |
+| `GET classes`                                                                                                                                         | `TeacherClassList`（含学员进度、开课规则、可分配版本）           |
+| `POST offerings`、`PUT offerings/:offeringId/rules`                                                                                                   | `{status:"ok"}`                                                  |
+| `GET grading`                                                                                                                                         | `TeacherGradingList`                                             |
+| `GET/POST grading/:submissionId`                                                                                                                      | `TeacherSubmissionDetail` / `{status:"ok"}`（评分）              |
+| `GET/POST registration-keys`、`POST registration-keys/:keyId/revoke`                                                                                  | `TeacherRegistrationKeyList` / `{keyId, code}` / `{status:"ok"}` |
 
 课程详情不传 `versionId` 时保持原有行为，返回最新版本。传入 `versionId` 时必须属于该课程，否则返回 `404 not_found`；无效 UUID 返回 `400 invalid_request`。版本列表与指定版本详情均要求教师拥有该课程的编辑权限，包含检测答案、隐藏测试等教师专用内容，不对学员开放。`TeacherCourseVersionList.versions` 每项包含 `id`、`versionNumber`、`status`、`title`、`description`、`createdAt`、`publishedAt`。
 
@@ -81,18 +98,21 @@ Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元
 
 ### 管理 `v1/admin/*`
 
-| 方法路径                                                                                                          | 返回类型                                         |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `GET overview`                                                                                                    | `AdminOverview`                                  |
-| `GET users?q=`                                                                                                    | `AdminUserList`                                  |
-| `PATCH users/:userId/status`、`POST users/:userId/password-reset`                                                 | `{status:"ok"}` / `{temporaryPassword}`          |
-| `GET/POST classes`、`PUT classes/:classId/memberships`                                                            | `AdminClassList` / `{status:"ok"}`               |
-| `POST accounts/csv/preview                                                                                        | import`                                          | `CsvPreviewResult` / `CsvImportResult` |
-| `GET courses`、`GET courses/versions/:versionId`                                                                  | `AdminCourseList` / `AdminVersionDetail`         |
-| `POST courses/versions/:versionId/review`、`PATCH courses/:courseId/status`、`PATCH offerings/:offeringId/status` | `{status:"ok"}`                                  |
-| `GET runtime`                                                                                                     | `AdminRuntime`（环境/节点/队列/配置 + 并发上限） |
-| `POST runtime/environments`、`PATCH runtime/environments/:environmentKey/status`、`PUT runtime/settings`          | `{status:"ok"}`                                  |
-| `GET settings`                                                                                                    | `AdminSettings`（运行配置 + 审计）               |
+| 方法路径                                                                                                          | 返回类型                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET overview`                                                                                                    | `AdminOverview`                                                                                               |
+| `GET users?q=`                                                                                                    | `AdminUserList`                                                                                               |
+| `PATCH users/:userId/status`、`POST users/:userId/password-reset`                                                 | `{status:"ok"}` / `{temporaryPassword}`                                                                       |
+| `PATCH users/:userId/roles`（`{roles, reason}`）                                                                  | `{status:"ok"}`（多角色集合，保护最后一名启用管理员）                                                         |
+| `GET/POST classes`、`PUT classes/:classId/memberships`                                                            | `AdminClassList` / `{status:"ok"}`                                                                            |
+| `POST accounts/csv/preview                                                                                        | import`                                                                                                       | `CsvPreviewResult` / `CsvImportResult` |
+| `GET courses`、`GET courses/versions/:versionId`                                                                  | `AdminCourseList` / `AdminVersionDetail`                                                                      |
+| `POST courses/versions/:versionId/review`、`PATCH courses/:courseId/status`、`PATCH offerings/:offeringId/status` | `{status:"ok"}`                                                                                               |
+| `GET runtime`                                                                                                     | `AdminRuntime`（环境/节点/队列/配置 + 并发上限）                                                              |
+| `POST runtime/environments`、`PATCH runtime/environments/:environmentKey/status`、`PUT runtime/settings`          | `{status:"ok"}`                                                                                               |
+| `GET settings`                                                                                                    | `AdminSettings`（运行配置 + 审计）                                                                            |
+| `GET/POST subscriptions`、`PATCH subscriptions/:subscriptionId`                                                   | `AdminSubscriptions` / `{status:"ok", subscriptionId}` / `{status:"ok"}`（人工授予/续期/取消/暂停/恢复/到期） |
+| `POST orders/:orderId/confirm`、`POST orders/:orderId/cancel`                                                     | `{status:"ok"}`（人工确认收款 → 开通/续期；取消待确认订单）                                                   |
 
 ## 客户端
 

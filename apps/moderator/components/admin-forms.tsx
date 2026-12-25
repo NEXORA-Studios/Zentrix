@@ -31,6 +31,7 @@ import {
     resetPasswordAction,
     setAccountStatusAction,
     setMembershipAction,
+    setUserRolesAction,
 } from "@/app/actions/administration";
 import { StatusNotice } from "@/components/form-status";
 import type { MutationState } from "@/app/actions/types";
@@ -45,6 +46,57 @@ const TIMEZONES = [
     "America/Los_Angeles",
     "Europe/London",
 ];
+
+export function UserRolesForm({ userId, displayName, roles }: { userId: string; displayName: string; roles: string[] }) {
+    const fieldId = useId();
+    const [state, action, pending] = useActionState(setUserRolesAction, {});
+    const options: { value: string; label: string }[] = [
+        { value: "student", label: "学员" },
+        { value: "teacher", label: "教师" },
+        { value: "admin", label: "管理员" },
+    ];
+
+    return (
+        <form action={action}>
+            <FieldGroup className="gap-3">
+                <input name="userId" type="hidden" value={userId} />
+                <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium">角色（可同时拥有多个）</p>
+                    <div className="flex flex-wrap gap-4">
+                        {options.map((option) => (
+                            <label className="flex items-center gap-2 text-sm" key={option.value}>
+                                <input
+                                    defaultChecked={roles.includes(option.value)}
+                                    name="roles"
+                                    type="checkbox"
+                                    value={option.value}
+                                />
+                                {option.label}
+                            </label>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">至少选择一个角色；角色决定能进入哪些端，不改变订阅授权。</p>
+                </div>
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-roles-reason`}>操作原因</FieldLabel>
+                    <Input
+                        className="min-h-11"
+                        id={`${fieldId}-roles-reason`}
+                        maxLength={2000}
+                        name="reason"
+                        placeholder={`说明修改 ${displayName} 角色的原因`}
+                        required
+                    />
+                </Field>
+                <Button className="min-h-11 w-fit" disabled={pending} type="submit" variant="outline">
+                    {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
+                    {pending ? "正在保存…" : "保存角色"}
+                </Button>
+                <StatusNotice status={state.status} />
+            </FieldGroup>
+        </form>
+    );
+}
 
 /* ------------------------------------------------------- 账号：重置密码 */
 

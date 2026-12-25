@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { ApiClientError } from "@zentrix/api-client";
+import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/api-client/server";
 import { createRequestApi } from "@/lib/api";
 
 export type LoginState = { errorCode?: "invalid" | "unavailable" | "wrongRole" };
@@ -27,7 +28,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         return { errorCode: "invalid" };
     }
 
-    if (profile.must_change_password) redirect("/change-password");
+    if (profile.must_change_password) redirect(siteChangePasswordUrl("moderator"));
     redirect("/portal");
 }
 
@@ -36,7 +37,7 @@ export async function signOutAction() {
     try {
         await session.logout();
     } finally {
-        redirect("/auth/login");
+        redirect(siteLoginUrl("moderator"));
     }
 }
 

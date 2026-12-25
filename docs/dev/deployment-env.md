@@ -4,8 +4,8 @@
 
 ## 1. Web 应用（Vercel，各自独立项目）
 
-三个业务端（student / teacher / moderator）都连**同一个** Supabase 实例，所以这三个值完全相同。
-site（官网）不连数据库，只需要可选的三个入口地址。
+三个业务端（student / teacher / moderator）都连**同一个** Supabase 实例，所以 Supabase 变量完全相同。
+site（主站）不直连数据库，通过 `apps/api` 统一登录/注册/改密（页面在 `/auth/login`、`/auth/register`、`/auth/change-password`、`/auth/roles`），并持有与三个子站共享的 `zentrix.session` cookie。
 
 | 变量                                   | 值                                              | 作用域               | 说明                                    |
 | -------------------------------------- | ----------------------------------------------- | -------------------- | --------------------------------------- |
@@ -22,11 +22,31 @@ site（官网）不连数据库，只需要可选的三个入口地址。
 
 官网可选变量（留空回落到 localhost 开发端口）：
 
-| 变量                         | 值                            |
-| ---------------------------- | ----------------------------- |
-| `NEXT_PUBLIC_STUDENT_URL`    | `https://student.<domain>`    |
-| `NEXT_PUBLIC_TEACHER_URL`    | `https://teacher.<domain>`    |
-| `NEXT_PUBLIC_MODERATOR_URL`  | `https://moderator.<domain>`  |
+| 变量                        | 值                                                             |
+| --------------------------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_STUDENT_URL`   | `https://student.<domain>`                                     |
+| `NEXT_PUBLIC_TEACHER_URL`   | `https://teacher.<domain>`                                     |
+| `NEXT_PUBLIC_MODERATOR_URL` | `https://moderator.<domain>`                                   |
+| `NEXT_PUBLIC_SIGNUP_URL`    | 可选，默认主站 `/auth/register?mode=open`；也可指向外部注册页  |
+| `ZENTRIX_API_URL`           | 主站调用 API 的地址，例如 `https://api.<domain>`（服务端变量） |
+| `ZENTRIX_COOKIE_DOMAIN`     | 生产必填，共享 cookie 父域，如 `.example.com`；本地开发留空    |
+
+三个子站（student / teacher / moderator）额外需要（服务端变量）：
+
+| 变量                    | 值                                                                    |
+| ----------------------- | --------------------------------------------------------------------- |
+| `ZENTRIX_SITE_URL`      | 主站地址 `https://<domain>`（未登录、改密、退出时跳主站）             |
+| `ZENTRIX_COOKIE_DOMAIN` | 与主站相同的父域 `.example.com`；否则主站登录的 cookie 不会被子站看到 |
+
+> 统一认证依赖共享 cookie：主站与三端必须处于同一可注册域（如 `example.com` / `*.example.com`），
+> 并通过 `ZENTRIX_COOKIE_DOMAIN=.example.com` 显式设置 `Domain`。本地 `localhost` 不同端口默认共享 cookie，无需设置。
+
+API 可选变量（订阅/支付 Provider，默认 `manual` = 管理员人工确认收款）：
+
+| 变量                        | 值                                                                   |
+| --------------------------- | -------------------------------------------------------------------- |
+| `ZENTRIX_PAYMENT_PROVIDER`  | 可选，默认 `manual`；后续接入自建 Provider（如 `afdian`）时改这里    |
+| `ZENTRIX_AUTH_REDIRECT_URL` | 可选，注册验证邮件的回跳地址，建议主站 `https://<domain>/auth/login` |
 
 Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Install `pnpm install`；Build `pnpm --filter @zentrix-app/<app> build`；Node 24.x。
 
@@ -40,15 +60,15 @@ Vercel 设置：Root Directory 选上表目录；打开 "Include files outside t
 
 ## 2. Supabase 自托管（`/opt/zentrix/supabase/.env`，已在节点上）
 
-| 变量                                                                 | 现值 / 要求                                                    |
-| -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `SUPABASE_PUBLIC_URL`                                                | `https://supabase.<domain>`                                    |
-| `API_EXTERNAL_URL`                                                   | `$SUPABASE_PUBLIC_URL/auth/v1`                                 |
-| `SITE_URL`                                                           | **改成学员端正式域名**（当前错误地指向 Supabase 自身）         |
-| `ADDITIONAL_REDIRECT_URLS`                                           | 逗号分隔，加入三端正式域名（当前是 localhost）                 |
-| `DISABLE_SIGNUP`                                                     | `true`，账号只由管理员开                                       |
-| `ENABLE_EMAIL_AUTOCONFIRM`                                           | `true`，不依赖外部 SMTP                                        |
-| `POSTGRES_PASSWORD` / `JWT_SECRET` / `ANON_KEY` / `SERVICE_ROLE_KEY` | 已生成，轮换用 `/opt/zentrix/bin/init-supabase-env.sh --force` |
+| 变量                                                                 | 现值 / 要求                                                                           |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `SUPABASE_PUBLIC_URL`                                                | `https://supabase.<domain>`                                                           |
+| `API_EXTERNAL_URL`                                                   | `$SUPABASE_PUBLIC_URL/auth/v1`                                                        |
+| `SITE_URL`                                                           | **改成学员端正式域名**（当前错误地指向 Supabase 自身）                                |
+| `ADDITIONAL_REDIRECT_URLS`                                           | 逗号分隔，加入三端正式域名（当前是 localhost）                                        |
+| `DISABLE_SIGNUP`                                                     | `false`，允许经 API 的自助注册（受邮箱验证、注册 Key 与 5 次/小时/IP 限流保护）       |
+| `ENABLE_EMAIL_AUTOCONFIRM`                                           | `false`，仅开放账户（真实邮箱）需要确认邮件；统一账户 `@app.zentrix` 创建时直接已确认 |
+| `POSTGRES_PASSWORD` / `JWT_SECRET` / `ANON_KEY` / `SERVICE_ROLE_KEY` | 已生成，轮换用 `/opt/zentrix/bin/init-supabase-env.sh --force`                        |
 
 改完 `SITE_URL` 或 `ADDITIONAL_REDIRECT_URLS` 后重启 `supabase-auth` 容器。
 
@@ -77,4 +97,3 @@ Vercel 设置：Root Directory 选上表目录；打开 "Include files outside t
 2. `managed_environments.image_digest` 必须指向节点上真实存在的 runner 镜像（`runner/build.sh` 输出的 `sha256:`）。
 3. 若换主机，重跑 `node src/attest.mjs`，`security_attested` 才会置 true。
 4. 公开域名必须能被**用户浏览器**直接访问（当前 `*.yuns-lab.tech` 在部分网络被 SNI 阻断，正式上生产前要确认可达性）。
-

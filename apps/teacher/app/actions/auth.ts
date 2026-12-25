@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { ApiClientError } from "@zentrix/api-client";
+import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/api-client/server";
 import { createRequestApi } from "@/lib/api";
 
 export type LoginState = { errorCode?: "invalid" | "unavailable" | "wrongRole" };
@@ -27,7 +28,7 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         return { errorCode: "invalid" };
     }
 
-    if (profile.must_change_password) redirect("/change-password");
+    if (profile.must_change_password) redirect(siteChangePasswordUrl("teacher"));
     redirect("/portal");
 }
 
@@ -36,7 +37,7 @@ export async function signOutAction() {
     try {
         await session.logout();
     } finally {
-        redirect("/auth/login");
+        redirect(siteLoginUrl("teacher"));
     }
 }
 
@@ -60,4 +61,39 @@ export async function changePasswordAction(_state: ChangePasswordState, formData
     }
 
     redirect("/portal");
+}
+
+export type RegisterState = { status?: "ok" | "error"; message?: string };
+
+export async function registerAction(formData: FormData): Promise<RegisterState> {
+    const username = String(formData.get("username") ?? "")
+        .trim()
+        .toLowerCase();
+    const displayName = String(formData.get("displayName") ?? "").trim();
+    const email = String(formData.get("email") ?? "")
+        .trim()
+        .toLowerCase();
+    const password = String(formData.get("password") ?? "");
+    const confirmation = String(formData.get("confirmation") ?? "");
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !displayName || !email || password.length < 8) {
+        return { status: "error", message: "请检查用户名、姓名、邮箱和密码格式。" };
+    }
+    if (password !== confirmation) return { status: "error", message: "两次输入的密码不一致。" };
+
+    const session = createRequestApi();
+    try {
+        const result = await session.api.auth.register({
+            mode: "open",
+            username,
+            displayName,
+            email,
+            password,
+        });
+        return { status: "ok", message: result.message };
+    } catch (error) {
+        if (error instanceof ApiClientError) {
+            return { status: "error", message: error.message || "注册暂时无法完成，请稍后重试。" };
+        }
+        throw error;
+    }
 }

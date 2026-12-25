@@ -2,6 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { ApiClientError } from "@zentrix/api-client";
+import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/api-client/server";
 import { createRequestApi } from "@/lib/api";
 
 async function getStudentSession() {
@@ -11,21 +12,21 @@ async function getStudentSession() {
         profile = await session.profile();
     } catch (error) {
         if (error instanceof ApiClientError && (error.status === 0 || error.code === "unavailable")) {
-            redirect("/login?status=unavailable");
+            redirect(siteLoginUrl("student", "unavailable"));
         }
-        redirect("/login");
+        redirect(siteLoginUrl("student"));
     }
-    if (!profile) redirect("/login");
-    if (profile.role !== "student") {
-        await session.clear();
-        redirect("/login?status=wrong-role");
+    if (!profile) redirect(siteLoginUrl("student"));
+    const roles = profile.roles ?? [profile.role];
+    if (!roles.includes("student")) {
+        redirect(siteLoginUrl("student", "wrong-role"));
     }
     return { ...session, profile };
 }
 
 export async function requireStudent() {
     const session = await getStudentSession();
-    if (session.profile.must_change_password) redirect("/change-password");
+    if (session.profile.must_change_password) redirect(siteChangePasswordUrl("student"));
     return session;
 }
 

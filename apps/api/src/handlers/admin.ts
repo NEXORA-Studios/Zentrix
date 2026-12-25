@@ -9,6 +9,7 @@ import type {
     AuditEvent,
     CsvImportResult,
     CsvPreviewResult,
+    Role,
 } from "@zentrix/api-client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { importAccounts, markExisting, normalizeCsv } from "../csv";
@@ -29,6 +30,7 @@ import {
 } from "../http";
 import { generateTemporaryPassword } from "../passwords";
 import type { AuthedContext } from "../router";
+import { assertFeature } from "../entitlements";
 import { resolveExecutionJobLimit } from "../runtime-limits";
 
 interface RawAuditEvent {
@@ -66,6 +68,11 @@ function mapAuditEvents(rows: RawAuditEvent[], names: Map<string, string>): Audi
         reason: row.reason,
         createdAt: row.created_at,
     }));
+}
+
+async function requireFeature(ctx: AuthedContext, feature: string): Promise<void> {
+    if (ctx.principal.profile.role === "admin") return;
+    await assertFeature(ctx.principal.admin(), ctx.principal.profile.user_id, feature);
 }
 
 /* ---------------------------------------------------------------- 读接口 */
@@ -152,7 +159,7 @@ export async function users(ctx: AuthedContext): Promise<AdminUserList> {
         .limit(250);
     if (query) profileQuery = profileQuery.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`);
 
-    const [profileResult, students, teachers] = await Promise.all([
+    const [profileResult, students, teachers, roleResult] = await Promise.all([
         profileQuery,
         admin
             .from("profiles")
@@ -166,8 +173,17 @@ export async function users(ctx: AuthedContext): Promise<AdminUserList> {
             .eq("role", "teacher")
             .eq("status", "active")
             .limit(200),
+        admin.from("user_roles").select("user_id, role").limit(2000),
     ]);
     if (profileResult.error) throw mapDbError(profileResult.error);
+
+    const roleRows = roleResult.error ? [] : asRows<{ user_id: string; role: string }>(roleResult.data);
+    const rolesByUser = new Map<string, Role[]>();
+    for (const row of roleRows) {
+        const current = rolesByUser.get(row.user_id) ?? [];
+        if (!current.includes(row.role as Role)) current.push(row.role as Role);
+        rolesByUser.set(row.user_id, current);
+    }
 
     const name = (row: { display_name: string | null; username: string }) => row.display_name || row.username;
     return {
@@ -183,6 +199,7 @@ export async function users(ctx: AuthedContext): Promise<AdminUserList> {
             username: row.username,
             displayName: row.display_name,
             role: row.role as AdminUserList["users"][number]["role"],
+            roles: rolesByUser.get(row.user_id) ?? [row.role as Role],
             status: row.status as AdminUserList["users"][number]["status"],
             createdAt: row.created_at,
         })),
@@ -225,6 +242,7 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
 }
 
 export async function courses(ctx: AuthedContext): Promise<AdminCourseList> {
+    await requireFeature(ctx, "course_review");
     const admin = ctx.principal.admin();
     const [versionResult, courseResult, offeringResult] = await Promise.all([
         admin
@@ -285,6 +303,7 @@ export async function courses(ctx: AuthedContext): Promise<AdminCourseList> {
 }
 
 export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
+    await requireFeature(ctx, "course_review");
     const versionId = uuid(ctx.params.versionId, "versionId");
     const admin = ctx.principal.admin();
 
@@ -577,6 +596,7 @@ export async function runtime(ctx: AuthedContext): Promise<AdminRuntime> {
 }
 
 export async function settings(ctx: AuthedContext): Promise<AdminSettings> {
+    await requireFeature(ctx, "audit_log");
     const admin = ctx.principal.admin();
     const [settingResult, eventResult] = await Promise.all([
         admin
@@ -643,6 +663,83 @@ export async function setUserStatus(ctx: AuthedContext) {
     await ctx.principal
         .admin()
         .auth.admin.updateUserById(userId, { ban_duration: body.status === "disabled" ? "876000h" : "none" });
+    return { status: "ok" as const };
+}
+
+export async function setUserRoles(ctx: AuthedContext) {
+    const userId = uuid(ctx.params.userId, "userId");
+    const body = await ctx.body<{ roles?: unknown; reason?: unknown }>();
+    const reason = text(body.reason, "reason", { max: 2000 });
+    const rawRoles = list(body.roles, "roles", { min: 1, max: 3 });
+    const roles: Role[] = [];
+    for (const item of rawRoles) {
+        if (item !== "student" && item !== "teacher" && item !== "admin") {
+            throw errors.invalid("roles may only contain student, teacher or admin");
+        }
+        if (!roles.includes(item)) roles.push(item);
+    }
+    if (!roles.length) throw errors.invalid("At least one role is required");
+    if (userId === ctx.principal.profile.user_id) throw errors.forbidden("You cannot change your own roles");
+
+    const admin = ctx.principal.admin();
+    const { data: profileData, error: profileError } = await admin
+        .from("profiles")
+        .select("user_id, role")
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (profileError) throw mapDbError(profileError);
+    if (!profileData) throw errors.notFound("Account not found");
+    const profile = profileData as { user_id: string; role: Role };
+
+    if (!roles.includes("admin")) {
+        const { data: adminRoles, error: adminRolesError } = await admin
+            .from("user_roles")
+            .select("user_id")
+            .eq("role", "admin");
+        if (adminRolesError) throw mapDbError(adminRolesError);
+        const adminIds = asRows<{ user_id: string }>(adminRoles).map((row) => row.user_id);
+        if (adminIds.includes(userId)) {
+            const { data: adminProfiles, error: adminProfilesError } = await admin
+                .from("profiles")
+                .select("user_id, status")
+                .in("user_id", adminIds);
+            if (adminProfilesError) throw mapDbError(adminProfilesError);
+            const activeAdmins = asRows<{ user_id: string; status: string }>(adminProfiles).filter(
+                (row) => row.status === "active"
+            );
+            if (activeAdmins.length <= 1) {
+                throw errors.invalid("Cannot remove the last active administrator role");
+            }
+        }
+    }
+
+    const { error: deleteError } = await admin.from("user_roles").delete().eq("user_id", userId);
+    if (deleteError) throw mapDbError(deleteError);
+    const { error: insertError } = await admin.from("user_roles").insert(
+        roles.map((role) => ({
+            user_id: userId,
+            role,
+            granted_by: ctx.principal.profile.user_id,
+        }))
+    );
+    if (insertError) throw mapDbError(insertError);
+    const primaryRole = roles.includes(profile.role) ? profile.role : roles[0];
+    const { error: primaryError } = await admin
+        .from("profiles")
+        .update({ role: primaryRole, updated_at: new Date().toISOString() })
+        .eq("user_id", userId);
+    if (primaryError) throw mapDbError(primaryError);
+
+    const { error: auditError } = await admin.from("audit_events").insert({
+        actor_id: ctx.principal.profile.user_id,
+        action: "user_roles_updated",
+        object_type: "profile",
+        object_id: userId,
+        result: "success",
+        reason,
+        details: { roles, primary_role: primaryRole },
+    });
+    if (auditError) throw mapDbError(auditError);
     return { status: "ok" as const };
 }
 
@@ -716,6 +813,7 @@ export async function importCsv(ctx: AuthedContext): Promise<CsvImportResult> {
 }
 
 export async function reviewCourse(ctx: AuthedContext) {
+    await requireFeature(ctx, "course_review");
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<{ action?: unknown; reason?: unknown }>();
     if (body.action !== "approve" && body.action !== "return") throw errors.invalid("action must be approve or return");
@@ -732,6 +830,7 @@ export async function reviewCourse(ctx: AuthedContext) {
 }
 
 export async function setCourseStatus(ctx: AuthedContext) {
+    await requireFeature(ctx, "course_review");
     const courseId = uuid(ctx.params.courseId, "courseId");
     const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
     if (body.status !== "published" && body.status !== "withdrawn") {
@@ -749,6 +848,7 @@ export async function setCourseStatus(ctx: AuthedContext) {
 }
 
 export async function setOfferingStatus(ctx: AuthedContext) {
+    await requireFeature(ctx, "course_review");
     const offeringId = uuid(ctx.params.offeringId, "offeringId");
     const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
     if (body.status !== "active" && body.status !== "disabled") throw errors.invalid("status must be active or disabled");

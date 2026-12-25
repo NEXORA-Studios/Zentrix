@@ -11,7 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/co
 import { Input } from "@zentrix/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
-import { AccountStatusForm, ResetPasswordForm } from "@/components/admin-forms";
+import { AccountStatusForm, ResetPasswordForm, UserRolesForm } from "@/components/admin-forms";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { accountStatusLabel, formatDate, roleLabel } from "@/lib/format";
 
@@ -59,6 +59,9 @@ function AccountAction({ account, currentUserId }: { account: Account; currentUs
             <div className="grid gap-6 lg:grid-cols-2">
                 <ResetPasswordForm displayName={name} userId={account.userId} />
                 <AccountStatusForm displayName={name} status={account.status} userId={account.userId} />
+                <div className="border-t pt-4 lg:col-span-2">
+                    <UserRolesForm displayName={name} roles={account.roles ?? [account.role]} userId={account.userId} />
+                </div>
             </div>
         </ModeratorItemDialog>
     );
@@ -106,6 +109,13 @@ function AccountCards({ accounts, currentUserId }: { accounts: Account[]; curren
                                     <div className="grid gap-6 lg:grid-cols-2">
                                         <ResetPasswordForm displayName={name} userId={account.userId} />
                                         <AccountStatusForm displayName={name} status={account.status} userId={account.userId} />
+                                        <div className="border-t pt-4 lg:col-span-2">
+                                            <UserRolesForm
+                                                displayName={name}
+                                                roles={account.roles ?? [account.role]}
+                                                userId={account.userId}
+                                            />
+                                        </div>
                                     </div>
                                 )}
                             </ModeratorItemDialog>

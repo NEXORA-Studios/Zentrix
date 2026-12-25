@@ -26,7 +26,7 @@ export function AuthCard({ children, title, description, roleLabel, footer, logi
                         <img alt="" className="size-8 rounded-lg" height={32} src={logoSrc} width={32} />
                         <span className="text-sm font-semibold tracking-tight">ZENTRIX</span>
                         <span className="text-sm text-muted-foreground">/</span>
-                        <span className="text-sm text-muted-foreground">{roleLabel}端</span>
+                        <span className="text-sm text-muted-foreground">{roleLabel}</span>
                     </a>
                     <ThemeToggle className="size-11" />
                 </header>

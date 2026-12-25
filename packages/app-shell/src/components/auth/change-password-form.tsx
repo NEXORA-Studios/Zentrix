@@ -18,14 +18,19 @@ const errorCopy: Record<NonNullable<ChangePasswordFormState["errorCode"]>, strin
 
 export function ChangePasswordForm({
     action: changePasswordAction,
+    hiddenFields,
 }: {
     action: (previous: ChangePasswordFormState, data: FormData) => Promise<ChangePasswordFormState>;
+    hiddenFields?: { name: string; value: string }[];
 }) {
     const [state, action, pending] = useActionState(changePasswordAction, {});
 
     return (
         <form action={action} aria-busy={pending}>
             <FieldGroup>
+                {hiddenFields?.map((field) => (
+                    <input key={field.name} name={field.name} type="hidden" value={field.value} />
+                ))}
                 <Field data-invalid={state.errorCode === "invalid" || undefined}>
                     <FieldLabel htmlFor="new-password">新密码</FieldLabel>
                     <AuthPasswordInput

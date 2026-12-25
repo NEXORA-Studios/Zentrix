@@ -1,9 +1,6 @@
-import { Toaster } from "@zentrix/ui/components/toast";
-import { ThemeProvider } from "@zentrix/app-shell/theme-provider";
 import type { Metadata } from "next";
-
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { ThemeProvider } from "@zentrix/app-shell/theme-provider";
+import { Toaster } from "@zentrix/ui/components/toast";
 
 import "./globals.css";
 
@@ -24,14 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <html lang="zh-CN" suppressHydrationWarning>
             <body className="min-h-dvh antialiased">
                 <ThemeProvider>
-                    <a
-                        href="#main"
-                        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground">
-                        跳至主要内容
-                    </a>
-                    <SiteHeader />
-                    <main id="main">{children}</main>
-                    <SiteFooter />
+                    {children}
                     <Toaster />
                 </ThemeProvider>
             </body>

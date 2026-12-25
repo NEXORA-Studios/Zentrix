@@ -1,5 +1,6 @@
 import type { Role } from "@zentrix/api-client/types";
 import { authenticate, authenticateRole, type Principal } from "./auth";
+import { assertFeature } from "./entitlements";
 import { ApiError, json, mapDbError, readBody } from "./http";
 import { routes } from "./routes";
 
@@ -86,15 +87,18 @@ export async function dispatch(request: Request, segments: string[]): Promise<Re
         };
 
         try {
-            const result =
-                route.kind === "public"
-                    ? await route.handler(base)
-                    : await route.handler({
-                          ...base,
-                          principal: await authenticateRole(request, route.role, {
-                              allowPasswordChange: route.allowPasswordChange,
-                          }),
-                      });
+            let result: HandlerResult;
+            if (route.kind === "public") {
+                result = await route.handler(base);
+            } else {
+                const principal = await authenticateRole(request, route.role, {
+                    allowPasswordChange: route.allowPasswordChange,
+                });
+                if (route.role === "admin" && principal.profile.role !== "admin") {
+                    await assertFeature(principal.admin(), principal.profile.user_id, "admin_console");
+                }
+                result = await route.handler({ ...base, principal });
+            }
             if (result instanceof Response) return result;
             if (result === undefined) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
             return json(result);

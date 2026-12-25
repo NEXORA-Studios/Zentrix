@@ -2,7 +2,7 @@
 
 import { ChevronDown, FilePlus2, GraduationCap, UsersRound } from "lucide-react";
 
-import type { TeacherClassList } from "@zentrix/api-client/types";
+import type { TeacherClassList, TeacherRegistrationKey } from "@zentrix/api-client/types";
 import { ToastAlert } from "@zentrix/ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
 import { Badge } from "@zentrix/ui/components/badge";
@@ -10,9 +10,18 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
 import { Progress } from "@zentrix/ui/components/progress";
 import { CreateOfferingForm, OfferingRulesForm } from "@/components/class-forms";
+import { RegistrationKeys } from "@/components/registration-keys";
 import { classStatusLabel } from "@/lib/format";
 
-export function TeacherClasses({ data, error }: { data: TeacherClassList; error?: string }) {
+export function TeacherClasses({
+    data,
+    error,
+    registrationKeys = [],
+}: {
+    data: TeacherClassList;
+    error?: string;
+    registrationKeys?: TeacherRegistrationKey[];
+}) {
     const classes = data.classes;
     const learners = classes.reduce((total, item) => total + item.memberCount, 0);
 
@@ -57,6 +66,8 @@ export function TeacherClasses({ data, error }: { data: TeacherClassList; error?
                     <AlertDescription>{error}</AlertDescription>
                 </ToastAlert>
             ) : null}
+
+            {!error ? <RegistrationKeys classes={classes} keys={registrationKeys} /> : null}
 
             {classes.length === 0 && !error ? (
                 <Empty className="min-h-64 rounded-xl border border-dashed">

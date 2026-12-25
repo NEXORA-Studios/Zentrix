@@ -24,6 +24,7 @@ export const errors = {
     conflict: (message = "Conflict") => new ApiError("conflict", 409, message),
     pending: (message = "A previous request is still running") => new ApiError("pending", 409, message),
     unavailable: (message = "Service unavailable") => new ApiError("unavailable", 409, message),
+    rateLimited: (message = "Too many attempts, please try again later") => new ApiError("rate_limited", 429, message),
     internal: (message = "Unexpected error") => new ApiError("internal", 500, message),
 };
 
