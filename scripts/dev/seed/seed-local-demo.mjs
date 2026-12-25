@@ -7,15 +7,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const require = createRequire(resolve(root, "apps/api/package.json"));
-const moderatorRequire = createRequire(resolve(root, "apps/moderator/package.json"));
+const consoleRequire = createRequire(resolve(root, "apps/console/package.json"));
 const { createClient } = require("@supabase/supabase-js");
-function runModeratorScript(name, extraEnv = {}) {
-    // Moderator scripts predate the move of the Supabase dependency into apps/api.
-    const source = readFileSync(resolve(root, "apps/moderator/scripts", name), "utf8")
+function runConsoleScript(name, extraEnv = {}) {
+    // Console scripts predate the move of the Supabase dependency into apps/api.
+    const source = readFileSync(resolve(root, "apps/console/scripts", name), "utf8")
         .replace('"@supabase/supabase-js"', JSON.stringify(pathToFileURL(require.resolve("@supabase/supabase-js")).href))
-        .replace('"@next/env"', JSON.stringify(pathToFileURL(moderatorRequire.resolve("@next/env")).href));
+        .replace('"@next/env"', JSON.stringify(pathToFileURL(consoleRequire.resolve("@next/env")).href));
     execFileSync(process.execPath, ["--input-type=module"], {
-        cwd: resolve(root, "apps/moderator"),
+        cwd: resolve(root, "apps/console"),
         input: source,
         stdio: ["pipe", "inherit", "inherit"],
         env: {
@@ -49,17 +49,21 @@ const csvUsers = readFileSync(resolve(root, "supabase/seed-data/example-users.cs
         return { username, displayName, role };
     });
 const credentialPath = resolve(root, "temp/local-demo-credentials.json");
-const accounts = existsSync(credentialPath)
+const rawAccounts = existsSync(credentialPath)
     ? JSON.parse(readFileSync(credentialPath, "utf8")).accounts
-    : [{ username: "admin", displayName: "Local Administrator", role: "admin" }, ...csvUsers].map((user) => ({
+    : [{ username: "admin", displayName: "Local Administrator", role: "console" }, ...csvUsers].map((user) => ({
           ...user,
           password: `${randomBytes(15).toString("base64url")}!Aa1`,
       }));
+const accounts = rawAccounts.map((user) => ({ ...user, role: user.role === "admin" ? "console" : user.role }));
 writeFileSync(credentialPath, JSON.stringify({ endpoint: status.API_URL, accounts }, null, 2) + "\n", { mode: 0o600 });
-const adminAccount = accounts.find((user) => user.role === "admin");
-const existingAdmins = checked(await admin.from("profiles").select("username").eq("role", "admin"), "Look up admin");
+const adminAccount = accounts.find((user) => user.role === "console");
+const existingAdmins = checked(
+    await admin.from("profiles").select("username").eq("role", "console"),
+    "Look up platform operators"
+);
 if (!existingAdmins.length) {
-    runModeratorScript("bootstrap-admin.mjs", {
+    runConsoleScript("bootstrap-admin.mjs", {
         ZENTRIX_BOOTSTRAP_ADMIN_USERNAME: adminAccount.username,
         ZENTRIX_BOOTSTRAP_ADMIN_NAME: adminAccount.displayName,
         ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD: adminAccount.password,
@@ -166,9 +170,10 @@ const credentialsMarkdown = [
     "| --- | --- | --- |",
     ...accounts.map((u) => `| ${u.role} | ${u.username} | ${u.password} |`),
     "",
-    "学生入口：http://localhost:8401",
-    "教师入口：http://localhost:8402",
-    "管理员入口：http://localhost:8403",
+    "学员端：http://localhost:8401",
+    "教师端：http://localhost:8402",
+    "组织管理端：http://localhost:8403",
+    "平台运维端：http://localhost:8404",
     "",
     "示例班级：本地调试班 · Python 入门。示例课程：Python 入门：从变量到实训。",
     "示例账号无需首次改密；执行节点未启用，原有运行和提交门槛保持有效。",
@@ -178,4 +183,3 @@ writeFileSync(resolve(root, "temp/local-demo-credentials.md"), credentialsMarkdo
 console.log(
     `Prepared ${accounts.length} local accounts, one class/offering, example course and private CSV. Credentials: temp/local-demo-credentials.md`
 );
-

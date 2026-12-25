@@ -44,9 +44,9 @@
 
 ### `get_my_profile()`
 
-- **返回**：`table(user_id, username, display_name, role, roles public.app_role[], status, must_change_password)`（20261221090000 起 `roles` 为多角色集合）
+- **返回**：`table(user_id, username, display_name, role, roles public.app_role[], status, must_change_password)`（`roles` 自 20261221090000 起为多角色集合，含 `admin` 组织管理员与 `console` 平台运维）
 - **校验**：`has_live_auth_session()`
-- **用途**：登录后取当前用户档案；三端 `*-session.ts` 与 `loginAction` 都调它。
+- **用途**：登录后取当前用户档案；四端 `*-session.ts` 与 `loginAction` 都调它。
 - **注意**：不校验角色——角色匹配由 Server Action 做（`role !== "student"` → signOut + wrongRole）。
 
 ### `get_my_entitlement()`（`20261220120000`）

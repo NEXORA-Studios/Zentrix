@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { PortalShell } from "@zentrix/app-shell";
+
+import { signOutAction } from "@/app/actions/auth";
+import { portalMenu } from "@/lib/portal-menu";
+import { requireOrgAdmin } from "@/lib/org-session";
+
+export const metadata: Metadata = { title: "组织管理端 · 泽拓计划" };
+
+export default async function PortalLayout({ children }: { children: React.ReactNode }) {
+    const { profile } = await requireOrgAdmin();
+
+    return (
+        <PortalShell
+            roleLabel="组织管理端"
+            accountHref="/portal"
+            logoSrc="/images/zentrix-logo.png"
+            menu={portalMenu}
+            signOutAction={signOutAction}
+            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "组织管理员" }}>
+            {children}
+        </PortalShell>
+    );
+}

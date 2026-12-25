@@ -3,10 +3,10 @@
 import { redirect } from "next/navigation";
 import type { AuthLoginState, ChangePasswordFormState } from "@zentrix/app-shell";
 import { ApiClientError } from "@zentrix/api-client";
-import type { AccountMode, AppKey, Role } from "@zentrix/api-client/types";
+import type { AccountMode, AppKey } from "@zentrix/api-client/types";
 
 import { createRequestApi } from "@/lib/api";
-import { allowedPortals, isPortal, PORTAL_ROLES, portalUrl } from "@/lib/portals";
+import { allowedPortals, isPortal, portalUrl } from "@/lib/portals";
 
 const USERNAME = /^[a-z0-9._-]{3,40}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,17 +50,17 @@ export async function loginAction(_state: AuthLoginState, formData: FormData): P
         if (portal) params.set("portal", portal);
         redirect(`/auth/change-password?${params.toString()}`);
     }
-    const roles: Role[] = result.profile.roles ?? [result.profile.role];
-    if (!roles.length) redirect("/auth/roles");
+    const allowed = allowedPortals(result.profile);
+    if (!allowed.length) redirect("/auth/roles");
 
     if (portal) {
-        if (!roles.includes(PORTAL_ROLES[portal])) {
+        if (!allowed.includes(portal)) {
             redirect(`/auth/login?portal=${portal}&mode=${mode}&status=wrong-role`);
         }
         redirect(portalUrl(portal));
     }
 
-    const portals = allowedPortals(roles);
+    const portals = allowed;
     const onlyPortal = portals.length === 1 ? portals[0] : undefined;
     if (onlyPortal) redirect(portalUrl(onlyPortal));
     redirect(`/auth/login?mode=${mode}`);

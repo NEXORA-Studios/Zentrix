@@ -22,7 +22,7 @@
 
 ## 路由总表
 
-- 鉴权要求：`public` = 无需登录；`student/teacher/admin` = 对应角色，403 `wrong_role`；
+- 鉴权要求：`public` = 无需登录；`student/teacher/admin/console` = 对应角色，403 `wrong_role`；
   改密相关端点 `allowPasswordChange`。
 - 所有 JSON 请求体上限 12MB；响应 `cache-control: no-store`。
 
@@ -30,7 +30,7 @@
 
 | 方法与路径                                    | 鉴权                 | 说明                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /v1/auth/login`                         | public               | `{username, password, app}` → `{session, profile}`；失败 401 `invalid_credentials` / 403 `wrong_role`（按 `profile.roles` 判定）                                                                                                                                                                                                  |
+| `POST /v1/auth/login`                         | public               | `{username, password, app}` → `{session, profile}`；`app` 可选 `student/teacher/admin/console`，分别要求角色集合含 `student/teacher/admin/console`；省略 `app` 时不校验子站角色。失败 401 `invalid_credentials` / 403 `wrong_role`（按 `profile.roles` 判定）                                                                     |
 | `POST /v1/auth/register`                      | public               | 两种模式：`mode=unified` → `{mode, username, displayName, password, registrationKey}`（无邮箱，Auth 自动使用 `username@app.zentrix`）；`mode=open` → `{mode, username, displayName, email, password}`（无 Key，邮箱验证）。注册只创建账号，不激活任何角色；返回 `{status: verification_sent\|active, message}`；5 次/小时/IP 限流 |
 | `GET /v1/roles/me`、`POST /v1/roles/activate` | public（解析 token） | `{activeRoles, pendingRoles}` / `{role: student\|teacher}` → `{status:"activated", role}`；激活学员时校验 Key/席位并入班，激活教师时发放 7 天试用                                                                                                                                                                                 |
 | `POST /v1/auth/refresh`                       | public               | `{refreshToken}` → `{session}`                                                                                                                                                                                                                                                                                                    |
@@ -50,7 +50,7 @@
 
 **只读闸门**：学员保存/运行/提交/章节检测提交与运行，以及教师建课/保存版本/课时/任务/开课/评分等写接口，在调用 RPC 前统一 `assertWritable`；订阅到期、取消、暂停或无订阅时返回 `403 forbidden`。`Entitlement` 额外返回 `seatsUsed` / `daysRemaining` / `pauseReason`。Web 端在教师/学员门户顶部显示只读/即将到期提示。
 
-**套餐功能门**：非主角色为 `admin` 的账号访问 `/v1/admin/*` 需要授权包含 `admin_console`；课程审核/发布接口需要 `course_review`；系统设置/审计读取需要 `audit_log`。平台主角色管理员不受此限。
+**平台运维权限**：`/v1/admin/*` 路由要求角色集合含 `console`（平台运维）；拥有 `console` 角色时跳过 `course_review` / `audit_log` 等功能门。组织工作台 `/v1/organization/workbench*` 要求角色集合含 `admin`（组织管理员）。
 
 ### 学员 `v1/student/*`
 
@@ -103,7 +103,7 @@ Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元
 | `GET overview`                                                                                                    | `AdminOverview`                                                                                               |
 | `GET users?q=`                                                                                                    | `AdminUserList`                                                                                               |
 | `PATCH users/:userId/status`、`POST users/:userId/password-reset`                                                 | `{status:"ok"}` / `{temporaryPassword}`                                                                       |
-| `PATCH users/:userId/roles`（`{roles, reason}`）                                                                  | `{status:"ok"}`（多角色集合，保护最后一名启用管理员）                                                         |
+| `PATCH users/:userId/roles`（`{roles, reason}`）                                                                  | `{status:"ok"}`（多角色集合 `student/teacher/admin/console`，保护最后一名启用平台运维）                       |
 | `GET/POST classes`、`PUT classes/:classId/memberships`                                                            | `AdminClassList` / `{status:"ok"}`                                                                            |
 | `POST accounts/csv/preview                                                                                        | import`                                                                                                       | `CsvPreviewResult` / `CsvImportResult` |
 | `GET courses`、`GET courses/versions/:versionId`                                                                  | `AdminCourseList` / `AdminVersionDetail`                                                                      |

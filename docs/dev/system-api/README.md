@@ -20,7 +20,7 @@
 
 ## 关键事实速览
 
-- **四个 Next.js 应用**：Web 端（`apps/student` `apps/teacher` `apps/moderator`，端口 8401/8402/8403）与 API（`apps/api`，端口 8400）；Web 端不持有 Supabase key，全部经 `apps/api` 访问数据库。
+- **四个 Next.js 应用**：Web 端（`apps/student` `apps/teacher` `apps/admin` `apps/console`，端口 8401/8402/8403/8404）与 API（`apps/api`，端口 8400）；Web 端不持有 Supabase key，全部经 `apps/api` 访问数据库。
 - **REST 路由只在 `apps/api`**：`apps/api/app/**/route.ts` 是唯一 HTTP 面；Web 端 Server Actions 作为表单/页面胶水，调用 `packages/api-client` 访问 API，不再直接碰 Postgres。
 - **没有 Realtime / WebSocket**：前端轮询 `execution_runs`（`setInterval` 1.2s）和 `router.refresh()`（3s）模拟"实时"。`supabase/config.toml` 虽开启 `[realtime]`，但代码未使用。
 - **Supabase key 只存在于 `apps/api` 与 `services/executor`**：`apps/api` 用 anon key + 用户 JWT（RLS 生效）和 service_role key（仅账号管理/审计/入队/执行闸）；Web 端零 Supabase 依赖。

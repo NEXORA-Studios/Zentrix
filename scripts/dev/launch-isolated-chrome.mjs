@@ -67,6 +67,10 @@ const Instances = [
         Name: "admin",
         Urls: ["http://localhost:8403", "https://admin.zentrix.xin"],
     },
+    {
+        Name: "console",
+        Urls: ["http://localhost:8404"],
+    },
 ];
 
 // Create root directory if needed
@@ -95,4 +99,3 @@ for (const Instance of Instances) {
 }
 
 console.log("All Chrome instances launched.");
-

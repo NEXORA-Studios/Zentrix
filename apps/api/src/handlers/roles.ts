@@ -16,7 +16,7 @@ export async function rolesMe(ctx: PublicContext): Promise<RolesOverview> {
     if (roleError) throw mapDbError(roleError);
     if (pendingError) throw mapDbError(pendingError);
 
-    const order: Role[] = ["teacher", "student", "admin"];
+    const order: Role[] = ["teacher", "student", "admin", "console"];
     const activeRoles = asRows<{ role: Role }>(roleRows)
         .map((row) => row.role)
         .sort((left, right) => order.indexOf(left) - order.indexOf(right));

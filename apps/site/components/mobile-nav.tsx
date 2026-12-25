@@ -23,7 +23,8 @@ const nav = [
 const entries = [
     { href: entryPoints.student, label: "学员端" },
     { href: entryPoints.teacher, label: "教师端" },
-    { href: entryPoints.moderator, label: "管理端" },
+    { href: entryPoints.admin, label: "组织管理端" },
+    { href: entryPoints.console, label: "平台运维端" },
 ];
 
 export function MobileNav() {

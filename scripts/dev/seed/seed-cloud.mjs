@@ -30,7 +30,12 @@ const cloudEnv = Object.fromEntries(
         .filter((line) => line && !line.startsWith("#") && line.includes("="))
         .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).trim()])
 );
-const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: publishableKey, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, DB_URL } = cloudEnv;
+const {
+    SUPABASE_URL: url,
+    SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
+    DB_URL,
+} = cloudEnv;
 if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url ?? "") || !publishableKey || !serviceRoleKey || !DB_URL) {
     throw new Error(`${cloudEnvPath} is incomplete`);
 }
@@ -54,20 +59,21 @@ const csvUsers = readFileSync(resolve(repoRoot, "supabase/seed-data/example-user
         const [username, displayName, role] = line.split(",");
         return { username, displayName, role };
     });
-const accounts = existsSync(credentialPath)
+const rawAccounts = existsSync(credentialPath)
     ? JSON.parse(readFileSync(credentialPath, "utf8")).accounts.map(({ username, displayName, role, password }) => ({
           username,
           displayName,
           role,
           password,
       }))
-    : [{ username: "admin", displayName: "Local Administrator", role: "admin" }, ...csvUsers].map((user) => ({
+    : [{ username: "admin", displayName: "Local Administrator", role: "console" }, ...csvUsers].map((user) => ({
           ...user,
           password: `${randomBytes(15).toString("base64url")}!Aa1`,
       }));
+const accounts = rawAccounts.map((account) => ({ ...account, role: account.role === "admin" ? "console" : account.role }));
 if (
     accounts.length !== 11 ||
-    !accounts.some((a) => a.username === "admin" && a.role === "admin") ||
+    !accounts.some((a) => a.username === "admin" && a.role === "console") ||
     accounts.filter((a) => a.role === "teacher").length !== 3 ||
     accounts.filter((a) => a.role === "student").length !== 7
 ) {
@@ -99,7 +105,7 @@ for (const account of accounts) {
         display_name: account.displayName,
         role: account.role,
         status: "active",
-        must_change_password: account.role === "admin",
+        must_change_password: account.role === "console",
     });
     if (inserted.error) {
         await admin.auth.admin.deleteUser(account.userId);
@@ -108,7 +114,7 @@ for (const account of accounts) {
     console.log(`   ${account.role.padEnd(7)} ${account.username}`);
 }
 
-const adminAccount = accounts.find((a) => a.role === "admin");
+const adminAccount = accounts.find((a) => a.role === "console");
 checked(
     await admin.from("audit_events").insert({
         actor_id: adminAccount.userId,
@@ -145,7 +151,9 @@ console.log("4/6 demo class / offering / memberships / runtime setting");
 const classId = "86000000-0000-0000-0000-000000000001";
 const offeringId = "87000000-0000-0000-0000-000000000001";
 checked(
-    await admin.from("classes").upsert({ id: classId, name: "本地调试班 · Python 入门", timezone: "Asia/Shanghai" }, { onConflict: "id" }),
+    await admin
+        .from("classes")
+        .upsert({ id: classId, name: "本地调试班 · Python 入门", timezone: "Asia/Shanghai" }, { onConflict: "id" }),
     "create demo class"
 );
 checked(
@@ -164,7 +172,9 @@ checked(
 );
 checked(
     await admin.from("course_editors").upsert(
-        accounts.filter((a) => a.role === "teacher").map((a) => ({ course_id: "80000000-0000-0000-0000-000000000001", teacher_id: a.userId })),
+        accounts
+            .filter((a) => a.role === "teacher")
+            .map((a) => ({ course_id: "80000000-0000-0000-0000-000000000001", teacher_id: a.userId })),
         { onConflict: "course_id,teacher_id" }
     ),
     "assign course editors"
@@ -187,7 +197,8 @@ checked(
         {
             setting_key: "execution.concurrent_job_limit",
             setting_value: { value: 8 },
-            description: "Configured maximum concurrent one-shot Notebook jobs, including automated tests; admission is enforced in the database.",
+            description:
+                "Configured maximum concurrent one-shot Notebook jobs, including automated tests; admission is enforced in the database.",
             updated_by: null,
             updated_at: new Date().toISOString(),
         },
@@ -216,7 +227,10 @@ console.log("   all 11 accounts ok");
 console.log("6/6 registering the managed environment (runner image digest)");
 const adminClient = createClient(url, publishableKey, authOptions);
 checked(
-    await adminClient.auth.signInWithPassword({ email: `${adminAccount.username}@app.zentrix`, password: adminAccount.password }),
+    await adminClient.auth.signInWithPassword({
+        email: `${adminAccount.username}@app.zentrix`,
+        password: adminAccount.password,
+    }),
     "admin login for environment registration"
 );
 const { rows: envKeyRows } = await db.query(
@@ -245,7 +259,10 @@ console.log("   verifying student read path");
 const student = createClient(url, publishableKey, authOptions);
 const studentAccount = accounts.find((a) => a.username === "student-1");
 checked(
-    await student.auth.signInWithPassword({ email: `${studentAccount.username}@app.zentrix`, password: studentAccount.password }),
+    await student.auth.signInWithPassword({
+        email: `${studentAccount.username}@app.zentrix`,
+        password: studentAccount.password,
+    }),
     "student login"
 );
 const lessonAccess = checked(await student.rpc("get_offering_lesson_access", { p_offering_id: offeringId }), "lesson access");

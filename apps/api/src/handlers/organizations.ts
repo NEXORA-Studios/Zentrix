@@ -11,10 +11,9 @@ import type {
 } from "@zentrix/api-client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { authenticate } from "../auth";
 import { effectiveStatus, isReadOnlyStatus, mapPlanRow, type PlanRow, type SubscriptionRow } from "../entitlements";
 import { asRows, bool, errors, mapDbError, num, optionalText, text, uuid } from "../http";
-import type { AuthedContext, PublicContext } from "../router";
+import type { AuthedContext } from "../router";
 
 const PLAN_COLUMNS = "code, name, tier, price_monthly_cents, price_yearly_cents, currency, seat_limit, features, is_public";
 const SUBSCRIPTION_COLUMNS =
@@ -315,8 +314,8 @@ export async function resolveOrganizationRequest(ctx: AuthedContext) {
     return { status: "ok" as const };
 }
 
-export async function workbench(ctx: PublicContext): Promise<OrganizationWorkbench> {
-    const principal = await authenticate(ctx.request, { allowPasswordChange: true });
+export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkbench> {
+    const principal = ctx.principal;
     const admin = principal.admin();
     const userId = principal.profile.user_id;
 
@@ -433,8 +432,8 @@ export async function workbench(ctx: PublicContext): Promise<OrganizationWorkben
     };
 }
 
-export async function createWorkbenchRequest(ctx: PublicContext) {
-    const principal = await authenticate(ctx.request);
+export async function createWorkbenchRequest(ctx: AuthedContext) {
+    const principal = ctx.principal;
     const body = await ctx.body<{
         organizationId?: unknown;
         kind?: unknown;

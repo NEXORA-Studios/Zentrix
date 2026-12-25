@@ -7,8 +7,8 @@
 
 export const API_VERSION = "v1";
 
-export type AppKey = "student" | "teacher" | "moderator";
-export type Role = "student" | "teacher" | "admin";
+export type AppKey = "student" | "teacher" | "admin" | "console";
+export type Role = "student" | "teacher" | "admin" | "console";
 export type AccountStatus = "active" | "disabled";
 
 export type ErrorCode =

@@ -42,7 +42,7 @@
 ## 3. 术语
 
 - **账号**：`profiles` 一行，对应 Supabase Auth 用户。
-- **角色**：学员（student）/ 教师（teacher）/ 管理员（admin）。官网定义是**权限**，不是账号类型。
+- **角色**：学员（student）/ 教师（teacher）/ 组织管理员（admin）/ 平台运维（console）。官网“管理员”对应组织层与平台层两种权限，不是账号类型。
 - **授权（entitlement）**：绑定到账号或组织的一组权益与容量上限（试用 / 标准 / 专业 / 组织标准 / 组织专业）。
 - **订阅（subscription）**：一次授权的时间区间与付费方式（月付 / 年付 / 人工开通）。
 - **注册 Key**：教师为某个班级生成的一次性/限次凭证，学员注册时携带，用于确定身份与班级。
@@ -235,12 +235,12 @@ trial ──(7 天到期)──▶ expired
 
 ## 12. 里程碑建议
 
-| 阶段                | 范围                                                                                                                                                                         | 验收                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **M0 试点（人工）** | 管理端手动开号 + 组织席位上限 + 到期日字段（含审计）                                                                                                                         | 管理员能为一组账号设定订阅与到期；超席位无法新增                                  |
-| **M1 试用 + Key**   | 多角色模型改造、自助注册（含邮箱验证）、7 天试用自动发放、注册 Key 入班、试用容量与执行配额硬校验                                                                            | 新访客从官网点「免费注册试用」完成注册并在 7 天内带 7 名学员；第 8 名被拒并有提示 |
-| **M2 自助转付费**   | `PaymentProvider` 适配器 + `ManualProvider`、个人月度/年度订阅下单、到期/取消只读降级、续期（已实现：`20261220120000_subscriptions_and_payments` + API + 管理端/教师端页面） | 月付可停、年付不自动续；到期后转只读；后续新增 Provider 不改业务代码              |
-| **M3 组织自助**     | 组织工作台、席位自助增购、统一开票申请、组织优先暂停个人订阅（已实现：`20261224190000_organization_workbench_requests` + `/org` 工作台 + 管理端审批）                        | 组织可查看席位与到期日，管理员人工开票                                            |
+| 阶段                | 范围                                                                                                                                                                           | 验收                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| **M0 试点（人工）** | 管理端手动开号 + 组织席位上限 + 到期日字段（含审计）                                                                                                                           | 管理员能为一组账号设定订阅与到期；超席位无法新增                                  |
+| **M1 试用 + Key**   | 多角色模型改造、自助注册（含邮箱验证）、7 天试用自动发放、注册 Key 入班、试用容量与执行配额硬校验                                                                              | 新访客从官网点「免费注册试用」完成注册并在 7 天内带 7 名学员；第 8 名被拒并有提示 |
+| **M2 自助转付费**   | `PaymentProvider` 适配器 + `ManualProvider`、个人月度/年度订阅下单、到期/取消只读降级、续期（已实现：`20261220120000_subscriptions_and_payments` + API + 管理端/教师端页面）   | 月付可停、年付不自动续；到期后转只读；后续新增 Provider 不改业务代码              |
+| **M3 组织自助**     | 组织工作台、席位自助增购、统一开票申请、组织优先暂停个人订阅（已实现：`20261224190000_organization_workbench_requests` + `apps/admin` `/portal` 工作台 + `apps/console` 审批） | 组织可查看席位与到期日，管理员人工开票                                            |
 
 M1 前需先完成：调整 Supabase Auth 开放注册与邮箱确认开关（SMTP 已配置，见 `deployment-env.md`）。官网无需改文案——多角色承诺由 M1 实现兑现。
 
@@ -260,7 +260,7 @@ M1 前需先完成：调整 Supabase Auth 开放注册与邮箱确认开关（SM
     - 登录：统一账户用用户名（合成邮箱），开放账户用注册邮箱，二者互不混用；保留域 `@app.zentrix` 禁止公开注册。
 - 注册 Key：教师端「我的班级」生成/撤销/查看，API `GET/POST /v1/teacher/registration-keys`、`POST /v1/teacher/registration-keys/:keyId/revoke`。
 - 试用配额：并发 1（默认 2 向上取整）、每日 10 次（默认 40）、Notebook 单次运行 15 秒（默认 60 秒）；到期转只读由 `assertWritable` 与惰性到期判定共同保证。
-- 多角色：`profiles.role` 保留主角色，`user_roles` 记录全部角色；`get_my_profile()` 返回 `roles[]`，API 路由与三端会话检查均按角色集合判定；管理端用户管理弹窗可修改角色（记录审计）。
+- 多角色：`profiles.role` 保留主角色，`user_roles` 记录全部角色；`get_my_profile()` 返回 `roles[]`，API 路由与四端会话检查均按角色集合判定；角色语义为 `student`/`teacher`/`admin`（组织管理员）/`console`（平台运维，`20261225120000` + `20261225120100` 迁移）；管理端用户管理弹窗可修改角色（记录审计）。
 - 待后续：席位释放仅记录在 `subscription_members.removed_at`（移出班级/停用账号释放待接入）；组织席位/SMTP 实发验证需在部署环境开启后回归。
 
 ## 15. 2026-12-24 补齐记录（`20261224170000_entitlement_seats_and_organizations.sql`）
@@ -268,7 +268,7 @@ M1 前需先完成：调整 Supabase Auth 开放注册与邮箱确认开关（SM
 - 到期/取消/无订阅 fail-closed：`loadEntitlement` 与 `get_my_entitlement()` 纳入 `expired/cancelled` 订阅；无订阅账号默认只读，不再回落 legacy 可写。
 - 席位释放：停用账号、移出班级时释放 `subscription_members` / `organization_members` 席位；管理员直接加学员入班也校验并占用席位。
 - 组织：新增管理端组织管理（创建/编辑、席位上限、成员增删、组织订阅授予/续期）；组织订阅生效时自动暂停成员个人订阅，失效/离组后恢复并顺延剩余天数。新增 `/portal/organizations` 与 `GET/POST /v1/admin/organizations`、`PUT /v1/admin/organizations/:orgId/members`。
-- 功能门：非主角色 admin 的多角色账号访问管理端需 `admin_console`；课程审核需 `course_review`；系统设置/审计需 `audit_log`。
+- 功能门：平台运维端接口要求 `console` 角色（历史 `admin_console` 门已移除）；非 `console` 角色调用课程审核/系统设置接口时仍分别校验 `course_review` / `audit_log`。
 - 授权展示：`Entitlement` 增加 `seatsUsed` / `daysRemaining` / `pauseReason`；教师设置页显示席位占用与剩余天数，学员个人中心新增授权卡片；教师/学员门户顶部增加 7 天内到期提醒和只读联系邮箱。
 - 注册运维：新增 `POST /v1/auth/resend-confirmation` 与 `/auth/resend-confirmation` 页面（开放账户重发确认邮件）。
 - 仍未做：组织自助工作台/席位自助增购/统一开票申请（M3）、忘记密码重置流程、注册 Key 哈希存储、以及 `pending_registrations` 定期清理任务。
@@ -276,7 +276,7 @@ M1 前需先完成：调整 Supabase Auth 开放注册与邮箱确认开关（SM
 ## 16. M3 实现记录
 
 - 数据库 `20261224190000_organization_workbench_requests.sql`：`organization_members.is_manager`（移除成员自动清除）、`organization_requests` 表、`admin_set_organization_manager`、`organization_manager_create_request`、`admin_resolve_organization_request` RPC。
-- 主站新增 `/org` 组织工作台页面（`apps/site/app/org/page.tsx` + `components/org-workbench.tsx` + `actions/organization.ts`）：展示组织席位/订阅/到期日/成员/申请记录；组织管理员可按 Tab 提交席位增购申请与统一开票申请。
-- 管理端 `/portal/organizations` 增加：组织管理员设置、成员管理员标记展示、组织申请列表与审批（通过/拒绝 + 备注）。
+- 组织工作台放在独立组织管理端 `apps/admin`（`/portal`）：展示组织席位/订阅/到期日/成员/申请记录；角色 `admin` 的组织管理员可按 Tab 提交席位增购申请与统一开票申请。
+- 平台运维端 `apps/console` 的 `/portal/organizations` 增加：组织管理员设置（同步授予/展示 `admin` 角色）、成员管理员标记展示、组织申请列表与审批（通过/拒绝 + 备注）。
 - API：`GET /v1/organization/workbench`、`POST /v1/organization/workbench/requests`、`PUT /v1/admin/organizations/:orgId/managers`、`POST /v1/admin/organizations/requests/:requestId/resolve`；`GET /v1/admin/organizations` 返回 `requests` 与成员 `isManager`。
 - 仍未做：忘记密码自助重置、注册 Key 哈希存储、`pending_registrations` 定时清理任务；组织合同模板仍走人工邮件。

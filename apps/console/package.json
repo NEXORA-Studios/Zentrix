@@ -1,0 +1,43 @@
+{
+    "name": "@zentrix-app/console",
+    "version": "0.0.1",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "dev": "next dev -p 8404",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
+        "typecheck": "tsc --noEmit",
+        "bootstrap-admin": "node scripts/bootstrap-admin.mjs",
+        "seed-course-files": "node scripts/seed-course-files.mjs",
+        "smoke-local-learning": "node scripts/smoke-local-learning.mjs"
+    },
+    "dependencies": {
+        "@zentrix/app-shell": "workspace:*",
+        "@zentrix/common": "workspace:*",
+        "@next/env": "catalog:next",
+        "@zentrix/api-client": "workspace:*",
+        "@zentrix/ui": "workspace:*",
+        "csv-parse": "7.0.3",
+        "lucide-react": "catalog:react",
+        "next": "catalog:next",
+        "next-themes": "catalog:react",
+        "react": "catalog:react",
+        "react-dom": "catalog:react",
+        "react-markdown": "catalog:markdown",
+        "remark-gfm": "catalog:markdown"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "catalog:tailwind",
+        "@types/node": "catalog:typescript",
+        "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
+        "@zentrix/eslint-config": "workspace:*",
+        "@zentrix/typescript-config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    }
+}

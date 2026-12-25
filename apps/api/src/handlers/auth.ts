@@ -5,7 +5,7 @@ import { normalizeRegistrationBody, requestIp } from "../registration";
 import type { PublicContext } from "../router";
 import { anonClient, serviceClient, userClient } from "../supabase";
 
-const APP_ROLE: Record<AppKey, Role> = { student: "student", teacher: "teacher", moderator: "admin" };
+const APP_ROLE: Record<AppKey, Role> = { student: "student", teacher: "teacher", admin: "admin", console: "console" };
 const USERNAME = /^[a-z0-9._-]{3,40}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,8 +48,8 @@ export async function login(ctx: PublicContext) {
     const password = rawText(body.password, "password", { max: 256 });
     const app = body.app;
     if (!password) throw errors.invalidCredentials();
-    if (app !== undefined && app !== "student" && app !== "teacher" && app !== "moderator") {
-        throw errors.invalid("app must be student, teacher or moderator");
+    if (app !== undefined && app !== "student" && app !== "teacher" && app !== "admin" && app !== "console") {
+        throw errors.invalid("app must be student, teacher, admin or console");
     }
 
     // 两种账户模式分离：统一账户用用户名（@app.zentrix），开放账户用真实邮箱。

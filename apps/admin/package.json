@@ -1,0 +1,36 @@
+{
+    "name": "@zentrix-app/admin",
+    "version": "0.0.1",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "dev": "next dev -p 8403",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@zentrix/api-client": "workspace:*",
+        "@zentrix/app-shell": "workspace:*",
+        "@zentrix/common": "workspace:*",
+        "@zentrix/ui": "workspace:*",
+        "lucide-react": "catalog:react",
+        "next": "catalog:next",
+        "next-themes": "catalog:react",
+        "react": "catalog:react",
+        "react-dom": "catalog:react"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "catalog:tailwind",
+        "@types/node": "catalog:typescript",
+        "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
+        "@zentrix/eslint-config": "workspace:*",
+        "@zentrix/typescript-config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    }
+}

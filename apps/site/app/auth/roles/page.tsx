@@ -107,10 +107,6 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
                 </>
             ) : null}
 
-            <ButtonLink href="/org" className="w-full justify-center" variant="outline">
-                组织工作台
-            </ButtonLink>
-
             <form action={logoutAction}>
                 <Button className="min-h-11 w-full" type="submit" variant="outline">
                     退出登录

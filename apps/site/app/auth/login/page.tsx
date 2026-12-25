@@ -37,8 +37,7 @@ export default async function LoginPage({
     }
 
     if (profile) {
-        const roles = profile.roles ?? [profile.role];
-        const allowed = allowedPortals(roles);
+        const allowed = allowedPortals(profile);
         if (!allowed.length) redirect("/auth/roles");
         if (portal && allowed.includes(portal)) redirect(portalUrl(portal));
 

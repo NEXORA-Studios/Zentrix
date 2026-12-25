@@ -267,7 +267,7 @@ export async function loadEntitlement(admin: SupabaseClient, userId: string): Pr
     }
 }
 
-/** 按套餐权益做功能门（如 admin_console / course_review / audit_log）。 */
+/** 按套餐权益做功能门（如 course_review / audit_log）。 */
 export async function assertFeature(admin: SupabaseClient, userId: string, feature: string): Promise<Entitlement> {
     const entitlement = await loadEntitlement(admin, userId);
     if (!entitlement.features.includes(feature)) {

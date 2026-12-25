@@ -7,10 +7,11 @@ A Python teaching platform for training cohorts: text lessons, chapter checks, N
 Three business apps share one self-hosted Supabase; code execution runs on a separate rootless
 sandbox node. The marketing site is deployed separately.
 
-- **Site** `apps/site` — marketing pages and the entry point to the three apps (port 3000)
+- **Site** `apps/site` — marketing pages and the entry point to the four apps (port 3000)
 - **Student** `apps/student` — classes, lessons, chapter checks, Notebook editing, one-shot runs, submissions and feedback
 - **Teacher** `apps/teacher` — course drafts and versions, class arrangements, progress, grading and review
-- **Moderator** `apps/moderator` — accounts and classes, course review, runtime environments and execution nodes, audit
+- **Organization admin** `apps/admin` — organization workbench (seats, subscription expiry, members, seat/invoice requests)
+- **Platform console** `apps/console` — all accounts and classes, subscriptions and organizations, course review, runtime environments and execution nodes, audit
 - **Executor** `services/executor` — test queue + one-shot run queue, rootless Docker with seccomp sandboxes
 
 ## Status
@@ -30,7 +31,7 @@ enrol real learners before they pass.
 
 ```text
 Browser
-  └─ Vercel: site / student / teacher / moderator / api (Next.js 16 App Router)
+  └─ Vercel: site / student / teacher / admin / console / api (Next.js 16 App Router)
        ├─ Self-hosted Supabase (Docker): Auth, Postgres 17, PostgREST, Storage, Envoy
        └─ Execution node (rootless Docker): one-shot sandboxes, automated test worker
             └─ Claims work and returns structured results only through service-role RPCs
@@ -41,15 +42,15 @@ Actions and land on RLS via `@supabase/ssr`.
 
 ## Repository layout
 
-| Path                                           | Contents                                                                    |
-| ---------------------------------------------- | --------------------------------------------------------------------------- |
-| `apps/site`                                    | Marketing site and app entry points (port 3000); no business logic          |
-| `apps/student` `apps/teacher` `apps/moderator` | Three Next.js apps (ports 8401 / 8402 / 8403)                               |
-| `packages/ui`                                  | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
-| `services/executor`                            | Executor: preflight, attestation, sandbox, worker, runner image             |
-| `supabase/`                                    | Migrations, pgTAP tests, example-course seed, local config                  |
-| `docs/`                                        | Deployment environment variables, licensing                                 |
-| `PLAN.md`                                      | Product scope, capacity baseline, acceptance gates (single source of truth) |
+| Path                                                      | Contents                                                                    |
+| --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/site`                                               | Marketing site and app entry points (port 3000); no business logic          |
+| `apps/student` `apps/teacher` `apps/admin` `apps/console` | Four Next.js apps (ports 8401 / 8402 / 8403 / 8404)                         |
+| `packages/ui`                                             | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
+| `services/executor`                                       | Executor: preflight, attestation, sandbox, worker, runner image             |
+| `supabase/`                                               | Migrations, pgTAP tests, example-course seed, local config                  |
+| `docs/`                                                   | Deployment environment variables, licensing                                 |
+| `PLAN.md`                                                 | Product scope, capacity baseline, acceptance gates (single source of truth) |
 
 ## Local development
 
@@ -60,27 +61,28 @@ pnpm install
 
 cp apps/student/.env.example apps/student/.env.local
 cp apps/teacher/.env.example apps/teacher/.env.local
-cp apps/moderator/.env.example apps/moderator/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+cp apps/console/.env.example apps/console/.env.local
 
 # Create the first administrator once (choose your own password; it is never logged)
 ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
 ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<temporary password>' \
-pnpm --filter @zentrix-app/moderator bootstrap-admin
+pnpm --filter @zentrix-app/console bootstrap-admin
 
 pnpm dev
 ```
 
-`pnpm dev` starts the SSH tunnel, site, API and three apps. The API waits for the forwarded Supabase health endpoint before starting, and a lost SSH tunnel fails the Turbo run. Use the Supabase CLI for migration work when needed.
+`pnpm dev` starts the SSH tunnel, site, API and four apps. The API waits for the forwarded Supabase health endpoint before starting, and a lost SSH tunnel fails the Turbo run. Use the Supabase CLI for migration work when needed.
 
 ### Environment variables
 
-| App       | Variables                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| site       | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL` |
-| tunnel     | Optional: `ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`              |
-| all three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
-| moderator | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)         |
+| App       | Variables                                                                                                             |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| site      | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL` |
+| tunnel    | Optional: `ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                                     |
+| all three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`                       |
+| console   | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)                               |
 
 `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed through a `NEXT_PUBLIC_*`
 variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
@@ -88,7 +90,7 @@ variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
 ## Common commands
 
 ```bash
-pnpm dev            # SSH tunnel + site (3000) + API (8400) + three apps (8401/8402/8403)
+pnpm dev            # SSH tunnel + site (3000) + API (8400) + four apps (8401/8402/8403/8404)
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint

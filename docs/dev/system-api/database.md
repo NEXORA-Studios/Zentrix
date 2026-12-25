@@ -1,6 +1,6 @@
 # 数据库：表、枚举、约束、RLS
 
-> 全部定义在 `supabase/migrations/*.sql`（最后一个迁移 `20261224190000_organization_workbench_requests.sql`）。本表反映**最终态**。所有 `public.*` 表均 `enable row level security`。
+> 全部定义在 `supabase/migrations/*.sql`（最后一个迁移 `20261225120100_console_role_separation.sql`）。本表反映**最终态**。所有 `public.*` 表均 `enable row level security`。
 
 ## 枚举
 
@@ -38,14 +38,14 @@
 
 #### `user_roles` / `trial_grants` / `subscription_members` / `registration_keys` / `registration_rate_limits`（20261221090000）
 
-- `user_roles`：PK `(user_id, role)` → `profiles`；`profiles.role` 为**主角色**，触发器 `profiles_sync_primary_user_role` 自动把主角色并入 `user_roles`；`get_my_profile().roles` 从该表聚合。
+- `user_roles`：PK `(user_id, role)` → `profiles`；`profiles.role` 为**主角色**，触发器 `profiles_sync_primary_user_role` 自动把主角色并入 `user_roles`；`get_my_profile().roles` 从该表聚合。角色语义：`student` 学员、`teacher` 教师、`admin` 组织管理员、`console` 平台运维（`20261225120000` 新增枚举，`20261225120100` 将历史平台管理员迁移为 `console`，并把现有 `organization_members.is_manager` 回填为 `admin` 角色；`private.is_active_admin()` 现按 `console` 判定）。
 - `trial_grants`：`email` unique（小写）、`user_id` unique → `profiles`、`started_at`/`expires_at`；每邮箱仅一次 7 天试用。
 - `subscription_members`：`(subscription_id, user_id)` 席位占用，`removed_at` 释放；个人订阅的学员席位统计来源。
 - `registration_keys`：`class_id`、`created_by`、`code` unique（6–16 位大写字母数字）、`max_uses`、`used_count`、`expires_at`、`revoked_at`。
 - `profiles.role_activated`：默认 `true`；新注册账号先为 `false`（不写入 `user_roles`），激活角色时置 `true`。
 - `subscriptions.pause_reason`：`manual`/`org`，区分管理员手动暂停与组织优先自动暂停（`20261224170000`）。
 - `organization_members.removed_at`：成员移除时间，组织席位计数只统计 `removed_at is null`。
-- `organization_members.is_manager`：组织管理员标记；移除成员时触发器自动清为 `false`。
+- `organization_members.is_manager`：组织管理员标记（决定其在组织工作台中管理哪个组织），移除成员时触发器自动清为 `false`；平台运维通过 `admin_set_organization_manager` 设为 `true` 时同步授予 `admin` 角色，供组织管理端入口使用。
 - `organization_requests`：`organization_id`、`requested_by`、`kind(seat_purchase/invoice)`、`requested_seat_limit`、`invoice_title`、`tax_id`、`contact_email`、`note`、`status(pending/approved/rejected)`、`resolution_note`、`handled_by`、`handled_at`。
 - `role_activations`：`(user_id, role)` PK → `profiles`；`key_code`/`class_id`/`activated_at`；记录待激活角色及学员绑定的注册 Key。
 - `pending_registrations`：`user_id` PK → `auth.users`、`username`/`display_name`/`email`/`primary_role`/`key_code`；开放账户等待邮箱确认期间的暂存数据，确认后首次登录时完成开户并删除。

@@ -71,7 +71,8 @@ function mapAuditEvents(rows: RawAuditEvent[], names: Map<string, string>): Audi
 }
 
 async function requireFeature(ctx: AuthedContext, feature: string): Promise<void> {
-    if (ctx.principal.profile.role === "admin") return;
+    const roles = ctx.principal.profile.roles ?? [ctx.principal.profile.role];
+    if (roles.includes("console")) return;
     await assertFeature(ctx.principal.admin(), ctx.principal.profile.user_id, feature);
 }
 
@@ -642,15 +643,23 @@ export async function setUserStatus(ctx: AuthedContext) {
     if (body.status !== "active" && body.status !== "disabled") throw errors.invalid("status must be active or disabled");
     const reason = text(body.reason, "reason", { max: 2000 });
 
-    const { data: target, error: targetError } = await ctx.principal
-        .admin()
+    const admin = ctx.principal.admin();
+    const { data: target, error: targetError } = await admin
         .from("profiles")
         .select("role")
         .eq("user_id", userId)
         .maybeSingle<{ role: string }>();
     if (targetError) throw mapDbError(targetError);
     if (!target) throw errors.notFound("Account not found");
-    if (target.role === "admin") throw errors.forbidden("Administrators can only reset each other's passwords");
+    const { data: targetRoles, error: targetRolesError } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .eq("role", "console");
+    if (targetRolesError) throw mapDbError(targetRolesError);
+    if (target.role === "console" || (targetRoles ?? []).length > 0) {
+        throw errors.forbidden("Platform operators can only reset each other's passwords");
+    }
 
     const { supabase } = ctx.principal;
     const { error } = await supabase.rpc("admin_set_user_status", {
@@ -670,11 +679,11 @@ export async function setUserRoles(ctx: AuthedContext) {
     const userId = uuid(ctx.params.userId, "userId");
     const body = await ctx.body<{ roles?: unknown; reason?: unknown }>();
     const reason = text(body.reason, "reason", { max: 2000 });
-    const rawRoles = list(body.roles, "roles", { min: 1, max: 3 });
+    const rawRoles = list(body.roles, "roles", { min: 1, max: 4 });
     const roles: Role[] = [];
     for (const item of rawRoles) {
-        if (item !== "student" && item !== "teacher" && item !== "admin") {
-            throw errors.invalid("roles may only contain student, teacher or admin");
+        if (item !== "student" && item !== "teacher" && item !== "admin" && item !== "console") {
+            throw errors.invalid("roles may only contain student, teacher, admin or console");
         }
         if (!roles.includes(item)) roles.push(item);
     }
@@ -691,24 +700,24 @@ export async function setUserRoles(ctx: AuthedContext) {
     if (!profileData) throw errors.notFound("Account not found");
     const profile = profileData as { user_id: string; role: Role };
 
-    if (!roles.includes("admin")) {
-        const { data: adminRoles, error: adminRolesError } = await admin
+    if (!roles.includes("console")) {
+        const { data: consoleRoles, error: consoleRolesError } = await admin
             .from("user_roles")
             .select("user_id")
-            .eq("role", "admin");
-        if (adminRolesError) throw mapDbError(adminRolesError);
-        const adminIds = asRows<{ user_id: string }>(adminRoles).map((row) => row.user_id);
-        if (adminIds.includes(userId)) {
-            const { data: adminProfiles, error: adminProfilesError } = await admin
+            .eq("role", "console");
+        if (consoleRolesError) throw mapDbError(consoleRolesError);
+        const consoleIds = asRows<{ user_id: string }>(consoleRoles).map((row) => row.user_id);
+        if (consoleIds.includes(userId)) {
+            const { data: consoleProfiles, error: consoleProfilesError } = await admin
                 .from("profiles")
                 .select("user_id, status")
-                .in("user_id", adminIds);
-            if (adminProfilesError) throw mapDbError(adminProfilesError);
-            const activeAdmins = asRows<{ user_id: string; status: string }>(adminProfiles).filter(
+                .in("user_id", consoleIds);
+            if (consoleProfilesError) throw mapDbError(consoleProfilesError);
+            const activeConsoles = asRows<{ user_id: string; status: string }>(consoleProfiles).filter(
                 (row) => row.status === "active"
             );
-            if (activeAdmins.length <= 1) {
-                throw errors.invalid("Cannot remove the last active administrator role");
+            if (activeConsoles.length <= 1) {
+                throw errors.invalid("Cannot remove the last active platform operator role");
             }
         }
     }

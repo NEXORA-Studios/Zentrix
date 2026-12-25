@@ -84,13 +84,13 @@
 | `saveOfferingRulesAction(_state, formData)` | offeringId, lessonRules(JSON), taskRules(JSON)                                             | `teacher_save_offering_rules` | `/classes`                  |
 | `gradeSubmissionAction(_state, formData)`   | submissionId, manualScore, feedback, decision(passed/needs_revision), reason, rubric(JSON) | `teacher_grade_submission`    | `/grading`, `/grading/{id}` |
 
-## apps/moderator
+## apps/console
 
 > 管理员页除 Action 外，RSC 中大量用 `admin.from(...)` 直查（`profiles`/`execution_nodes`/`managed_environments`/`runtime_settings`/`course_versions` 等），因为这些表对 `authenticated` 无 grant。
 
 ### `app/actions/auth.ts`
 
-- `loginAction` / `signOutAction` / `changePasswordAction`：role 校验为 `admin`；`loginAction` 走 `POST /v1/auth/login {app:"moderator"}`，API 校验 `profile.user_id === data.user.id` 与角色。`changePasswordAction` 走 `POST /v1/auth/password`。
+- `loginAction` / `signOutAction` / `changePasswordAction`：role 校验为 `console`；`loginAction` 走 `POST /v1/auth/login {app:"console"}`，API 校验 `profile.user_id === data.user.id` 与角色。`changePasswordAction` 走 `POST /v1/auth/password`。
 
 ### `app/actions/administration.ts`
 

@@ -3,20 +3,21 @@
 **[English](README.en.md)** · 中文
 
 面向培训班的 Python 教学平台：图文课程、章节检测、Notebook 实训（在线运行 + 公开/隐藏测试）、
-教师评分与审核、平台治理。三个业务端共用一个自托管 Supabase，代码执行跑在独立的
+教师评分与审核、平台治理。四个业务端共用一个自托管 Supabase，代码执行跑在独立的
 rootless 沙箱节点上；官网单独部署。
 
-- **官网/主站** `apps/site` — 宣传页、三端入口与统一认证（登录/注册/改密，端口 3000）
+- **官网/主站** `apps/site` — 宣传页、四端入口与统一认证（登录/注册/改密，端口 3000）
 - **学员端** `apps/student` — 班级课程、章节检测、Notebook 编辑、一次性运行、提交与反馈
 - **教师端** `apps/teacher` — 课程草稿/版本、班级安排、进度、批改与审核
-- **管理端** `apps/moderator` — 账号与班级、课程审核、运行环境与执行节点、审计
+- **组织管理端** `apps/admin` — 组织工作台（席位、订阅到期日、成员、席位增购/开票申请）
+- **平台运维端** `apps/console` — 全平台账号与班级、订阅与组织、课程审核、运行环境与执行节点、审计
 - **执行器** `services/executor` — 测试队列 + 一次性运行队列，rootless Docker + seccomp 沙箱
 
 ## 状态
 
 | 部分                            | 状态                                                     |
 | ------------------------------- | -------------------------------------------------------- |
-| 三端业务、Auth、RLS、Storage    | 已实现，本地与 staging 通过                              |
+| 四端业务、Auth、RLS、Storage    | 已实现，本地与 staging 通过                              |
 | 自动测试执行、一次性运行队列    | 已实现，staging 实测通过（8 人并发、上限 4）             |
 | 隐藏 pytest 用例                | **暂停**：无法在同一容器内对学员代码保密，提交时直接拒绝 |
 | 恶意代码逃逸测试、30 人在线验收 | 未完成                                                   |
@@ -28,7 +29,7 @@ rootless 沙箱节点上；官网单独部署。
 
 ```text
 浏览器
-  └─ Vercel：site / student / teacher / moderator / api（Next.js 16 App Router）
+  └─ Vercel：site / student / teacher / admin / console / api（Next.js 16 App Router）
        ├─ apps/api：唯一持有 service-role 的应用层入口（账号管理/审计/入队/执行闸）
        ├─ 自托管 Supabase（Docker）：Auth、Postgres 17、PostgREST、Storage、Envoy
        └─ 执行节点（rootless Docker）：一次性沙箱、自动测试 worker
@@ -39,16 +40,16 @@ rootless 沙箱节点上；官网单独部署。
 
 ## 仓库结构
 
-| 路径                                           | 内容                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/site`                                    | 官网、三端入口与统一认证（登录/注册/改密，端口 3000）            |
-| `apps/student` `apps/teacher` `apps/moderator` | 三个 Next.js 应用（端口 8401 / 8402 / 8403）                     |
-| `apps/api`                                     | API 层（端口 8400）：唯一持有 service-role 的入口                |
-| `packages/ui`                                  | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
-| `services/executor`                            | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
-| `supabase/`                                    | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
-| `docs/`                                        | 部署环境变量、许可说明                                           |
-| `PLAN.md`                                      | 产品范围、容量基线、验收门槛（唯一决策来源）                     |
+| 路径                                                      | 内容                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `apps/site`                                               | 官网、四端入口与统一认证（登录/注册/改密，端口 3000）            |
+| `apps/student` `apps/teacher` `apps/admin` `apps/console` | 四个 Next.js 应用（端口 8401 / 8402 / 8403 / 8404）              |
+| `apps/api`                                                | API 层（端口 8400）：唯一持有 service-role 的入口                |
+| `packages/ui`                                             | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
+| `services/executor`                                       | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
+| `supabase/`                                               | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
+| `docs/`                                                   | 部署环境变量、许可说明                                           |
+| `PLAN.md`                                                 | 产品范围、容量基线、验收门槛（唯一决策来源）                     |
 
 ## 本地开发
 
@@ -59,28 +60,29 @@ pnpm install
 
 cp apps/student/.env.example apps/student/.env.local
 cp apps/teacher/.env.example apps/teacher/.env.local
-cp apps/moderator/.env.example apps/moderator/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+cp apps/console/.env.example apps/console/.env.local
 cp apps/api/.env.example apps/api/.env.local
 
 # 一次性创建首个管理员（密码自己设，不写入日志）
 ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
 ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<临时密码>' \
-pnpm --filter @zentrix-app/moderator bootstrap-admin
+pnpm --filter @zentrix-app/console bootstrap-admin
 
-pnpm dev              # SSH 隧道 + site + API + 三端；隧道失败会结束整个 dev task
+pnpm dev              # SSH 隧道 + site + API + 四端；隧道失败会结束整个 dev task
 ```
 
 Supabase CLI 仍可用于迁移相关操作。`pnpm dev` 会等待 SSH 转发健康检查通过；隧道断开后，Turbo 会结束所有开发服务。
 
 ### 环境变量
 
-| 应用      | 变量                                                                                            |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| site      | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_MODERATOR_URL`       |
-| 隧道      | 可选：`ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                   |
-| 三端      | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
-| moderator | 另有 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）               |
+| 应用    | 变量                                                                                                              |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| site    | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL` |
+| 隧道    | 可选：`ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                                     |
+| 四端    | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY`                   |
+| console | 另有 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）                                 |
 
 `SUPABASE_SERVICE_ROLE_KEY` 只能出现在服务端，绝不可放进 `NEXT_PUBLIC_*`。
 完整清单见 [docs/dev/deployment-env.md](docs/dev/deployment-env.md)。
@@ -88,7 +90,7 @@ Supabase CLI 仍可用于迁移相关操作。`pnpm dev` 会等待 SSH 转发健
 ## 常用命令
 
 ```bash
-pnpm dev            # SSH 隧道 + site(3000) + API(8400) + 三端(8401/8402/8403)
+pnpm dev            # SSH 隧道 + site(3000) + API(8400) + 四端(8401/8402/8403/8404)
 pnpm build          # 生产构建
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint

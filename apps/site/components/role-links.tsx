@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, GraduationCap, Presentation, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Building2, GraduationCap, Presentation, ShieldCheck } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { entryPoints } from "@/lib/entry-points";
@@ -21,9 +21,15 @@ const roles = [
         Icon: Presentation,
     },
     {
-        name: "管理端",
-        body: "账号与班级、课程审核、审计记录。",
-        href: entryPoints.moderator,
+        name: "组织管理端",
+        body: "查看组织席位与订阅到期日、管理成员、提交席位增购与开票申请。",
+        href: entryPoints.admin,
+        Icon: Building2,
+    },
+    {
+        name: "平台运维端",
+        body: "全平台账号与班级、订阅与组织、课程审核、运行环境与审计记录。",
+        href: entryPoints.console,
         Icon: ShieldCheck,
     },
 ];
