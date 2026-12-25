@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { BookOpen, CheckCircle2, GraduationCap, LibraryBig } from "lucide-react";
 
-import type { StudentCourseSummary } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { cn } from "@zentrix/ui/lib/utils";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Progress } from "@zentrix/ui/components/progress";
+import type { StudentCourseSummary } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { cn } from "@zentrix/package-ui/lib/utils";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Progress } from "@zentrix/package-ui/components/progress";
 
 function CourseStatus({ status }: { status: string }) {
     if (status === "completed") return <Badge variant="secondary">已完成</Badge>;

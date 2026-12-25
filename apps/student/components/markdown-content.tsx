@@ -2,9 +2,9 @@ import type { Components } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor, type CodeMirrorEditorProps } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Table, TableCell, TableHead } from "@zentrix/ui/components/table";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor, type CodeMirrorEditorProps } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Table, TableCell, TableHead } from "@zentrix/package-ui/components/table";
 
 const components: Components = {
     h1: ({ children }) => <h2 className="mt-8 mb-4 text-xl font-semibold first:mt-0">{children}</h2>,

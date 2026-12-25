@@ -1,5 +1,5 @@
 import type React from "react";
-import { Badge } from "@zentrix/ui/components/badge";
+import { Badge } from "@zentrix/package-ui/components/badge";
 
 interface ExecutionStatusProps {
     executionState: string;

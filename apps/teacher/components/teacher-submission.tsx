@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { ArrowLeft, Clock3, Cpu, MessageSquareText, ServerCrash } from "lucide-react";
 
-import type { TeacherSubmissionDetail } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Separator } from "@zentrix/ui/components/separator";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { TeacherSubmissionDetail } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Separator } from "@zentrix/package-ui/components/separator";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { GradeSubmissionForm } from "@/components/grading-form";
 import { MarkdownContent } from "@/components/markdown-content";
 import { decisionLabel, formatDateTime, submissionStatusLabel, testStatusLabel } from "@/lib/format";

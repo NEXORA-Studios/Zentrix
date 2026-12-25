@@ -1,4 +1,4 @@
-import type { AppKey, LoginRequest, Profile, RegisterResult, Role, Session } from "@zentrix/api-client/types";
+import type { AppKey, LoginRequest, Profile, RegisterResult, Role, Session } from "@zentrix/package-api_client/types";
 import { authenticate } from "../auth";
 import { errors, mapDbError, noContent, rawText, text } from "../http";
 import { normalizeRegistrationBody, requestIp } from "../registration";

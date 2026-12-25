@@ -1,14 +1,14 @@
 "use client";
 
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Badge } from "@zentrix/ui/components/badge";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Badge } from "@zentrix/package-ui/components/badge";
 import { MarkdownContent } from "@/components/markdown-content";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { OfferingStatusForm } from "@/components/course-actions";
 import { formatAnswer, formatDateTime, offeringStatusLabel, questionKindLabel, stringify } from "@/lib/format";
-import type { AdminVersionDetail } from "@zentrix/api-client/types";
+import type { AdminVersionDetail } from "@zentrix/package-api_client/types";
 
 function formatQuestionAnswer(value: unknown): string {
     if (Array.isArray(value)) return value.map((item) => formatAnswer(item)).join("、");

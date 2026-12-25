@@ -4,8 +4,8 @@ import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@zentrix/ui/components/dialog";
-import { InputGroup, InputGroupAddon } from "@zentrix/ui/components/input-group";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@zentrix/package-ui/components/dialog";
+import { InputGroup, InputGroupAddon } from "@zentrix/package-ui/components/input-group";
 import { SearchIcon, CheckIcon } from "lucide-react";
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {

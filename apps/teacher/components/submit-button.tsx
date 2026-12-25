@@ -1,8 +1,8 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { Button } from "@zentrix/ui/components/button";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Button } from "@zentrix/package-ui/components/button";
 
 /** 供纯 `(formData) => ...` 服务端表单使用，展示提交中状态。 */
 export function SubmitButton({

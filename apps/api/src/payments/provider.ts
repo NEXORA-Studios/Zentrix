@@ -1,4 +1,4 @@
-import type { BillingCycle } from "@zentrix/api-client/types";
+import type { BillingCycle } from "@zentrix/package-api_client/types";
 import { errors } from "../http";
 
 export interface ProviderOrderInput {

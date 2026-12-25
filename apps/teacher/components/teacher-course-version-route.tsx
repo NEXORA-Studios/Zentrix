@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
-import { ApiClientError } from "@zentrix/api-client";
-import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ApiClientError } from "@zentrix/package-api_client";
+import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
 import { TeacherCoursePage } from "@/components/teacher-course-page";
 import { requireTeacher } from "@/lib/teacher-session";
 

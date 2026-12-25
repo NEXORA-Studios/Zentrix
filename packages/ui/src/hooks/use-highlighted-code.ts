@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { loadHighlighter } from "@zentrix/ui/lib/highlighter";
+import { loadHighlighter } from "@zentrix/package-ui/lib/highlighter";
 
 export function useHighlightedCode(value: string, language: string) {
     // A trailing newline would render as an extra empty line.

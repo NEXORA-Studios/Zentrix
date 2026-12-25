@@ -1,4 +1,4 @@
-import type { NotebookCell, NotebookDocument } from "@zentrix/api-client/types";
+import type { NotebookCell, NotebookDocument } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,10 +1,10 @@
 "use server";
 
-import { ApiClientError, type RunRequestResult, type RunStatus } from "@zentrix/api-client";
+import { ApiClientError, type RunRequestResult, type RunStatus } from "@zentrix/package-api_client";
 import { requireStudent } from "@/lib/student-session";
 
 export type { RunRequestResult, RunStatus };
-export type { RunOutput } from "@zentrix/api-client";
+export type { RunOutput } from "@zentrix/package-api_client";
 
 export async function requestRunAction(_previous: RunRequestResult, formData: FormData): Promise<RunRequestResult> {
     const offeringId = String(formData.get("offeringId") ?? "");

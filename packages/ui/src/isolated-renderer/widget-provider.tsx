@@ -8,10 +8,10 @@ import {
     useRef,
     useSyncExternalStore,
 } from "react";
-import { createCanvasManagerRouter } from "@zentrix/ui/components/canvas-manager-subscriptions";
-import { createLinkManager } from "@zentrix/ui/components/link-subscriptions";
-import { resolveModelRef, type WidgetModel, type WidgetStore } from "@zentrix/ui/components/widget-store";
-import { WidgetStoreContext } from "@zentrix/ui/components/nteract/widgets/widget-store-context.js";
+import { createCanvasManagerRouter } from "@zentrix/package-ui/components/canvas-manager-subscriptions";
+import { createLinkManager } from "@zentrix/package-ui/components/link-subscriptions";
+import { resolveModelRef, type WidgetModel, type WidgetStore } from "@zentrix/package-ui/components/widget-store";
+import { WidgetStoreContext } from "@zentrix/package-ui/components/nteract/widgets/widget-store-context.js";
 import { createWidgetBridgeClient, type WidgetBridgeClient } from "./widget-bridge-client";
 
 // === Context Types ===

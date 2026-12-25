@@ -3,14 +3,14 @@
 import { useActionState, useId, useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCheck } from "lucide-react";
 
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Button } from "@zentrix/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { Textarea } from "@zentrix/ui/components/textarea";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { RadioGroup, RadioGroupItem } from "@zentrix/package-ui/components/radio-group";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Textarea } from "@zentrix/package-ui/components/textarea";
 import { gradeSubmissionAction } from "@/app/actions/teaching";
 
 type Criterion = { id: string; label: string; maxScore: number };

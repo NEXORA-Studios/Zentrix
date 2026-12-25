@@ -18,7 +18,7 @@ sandbox node. The marketing site is deployed separately.
 
 | Area                                                 | State                                                                                                              |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Three apps, Auth, RLS, Storage                       | Implemented; passing locally and on staging                                                                        |
+| Four apps, Auth, RLS, Storage                        | Implemented; passing locally and on staging                                                                        |
 | Automated test execution, one-shot run queue         | Implemented; verified on staging (8 concurrent learners, cap 4)                                                    |
 | Hidden pytest cases                                  | **Paused**: hidden test source cannot be kept from learner code in the same container, so submissions are rejected |
 | Hostile-code escape tests, 30-online-user acceptance | Not done                                                                                                           |
@@ -54,43 +54,44 @@ Actions and land on RLS via `@supabase/ssr`.
 
 ## Local development
 
-Requires Node ≥ 20.9 and pnpm 12. Development uses the staging Supabase through an SSH tunnel; the local Supabase stack is not started.
+Requires Node ≥ 20.9 and pnpm 12. Local configuration comes from root `.env.local`; the local Supabase stack is not started automatically.
 
 ```bash
 pnpm install
 
-cp apps/student/.env.example apps/student/.env.local
-cp apps/teacher/.env.example apps/teacher/.env.local
-cp apps/admin/.env.example apps/admin/.env.local
-cp apps/console/.env.example apps/console/.env.local
+cp .env.example .env.local                # shared Web env (site + four apps)
+cp apps/api/.env.example apps/api/.env.local  # API + setup script env (Supabase secrets)
+pnpm env:link                             # symlink root .env.local into Web apps
 
 # Create the first administrator once (choose your own password; it is never logged)
 ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
 ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
 ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<temporary password>' \
-pnpm --filter @zentrix-app/console bootstrap-admin
+pnpm setup:console:bootstrap
 
 pnpm dev
 ```
 
-`pnpm dev` starts the SSH tunnel, site, API and four apps. The API waits for the forwarded Supabase health endpoint before starting, and a lost SSH tunnel fails the Turbo run. Use the Supabase CLI for migration work when needed.
+Web env files live at repo root: `.env.example` / `.env.local` are shared by site and the four apps (`ZENTRIX_*`, `NEXT_PUBLIC_*_URL`); each Web app's `.env.example` symlinks to the root template and `.env.local` is distributed by `pnpm env:link` (real files are gitignored). API env stays in `apps/api/.env.example` / `apps/api/.env.local` for the API and `scripts/setup/console/*`. `scripts/dev/seed/.env` stays separate because it carries a dedicated `DB_URL` credential (template: `.env.example` in that directory).
+
+`pnpm dev` starts site, API and the four apps. Use the Supabase CLI for migration work when needed.
 
 ### Environment variables
 
-| App       | Variables                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| site      | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL` |
-| tunnel    | Optional: `ZENTRIX_TUNNEL_HOST` / `ZENTRIX_TUNNEL_PORT` / `ZENTRIX_TUNNEL_TARGET`                                     |
-| all three | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`                       |
-| console   | Also `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap script only)                               |
+| App           | Variables                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| env files     | Centralized at root `.env.example`; apps share via symlinks (`pnpm env:link`)                                          |
+| site          | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL`  |
+| four apps     | Only `ZENTRIX_SITE_URL`, `ZENTRIX_COOKIE_DOMAIN`, `ZENTRIX_API_URL` (no direct Supabase connection)                    |
+| API           | `apps/api/.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| setup scripts | `scripts/setup/console/*` also use `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap only)         |
 
-`SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed through a `NEXT_PUBLIC_*`
-variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
+`SUPABASE_SERVICE_ROLE_KEY` is only for the `apps/api` server and local setup scripts and must never be exposed through a `NEXT_PUBLIC_*` variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
 
 ## Common commands
 
 ```bash
-pnpm dev            # SSH tunnel + site (3000) + API (8400) + four apps (8401/8402/8403/8404)
+pnpm dev            # site (3000) + API (8400) + four apps (8401/8402/8403/8404)
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # eslint
@@ -103,8 +104,8 @@ supabase db push    # push migrations to the linked project
 Executor:
 
 ```bash
-pnpm --filter @zentrix/executor check    # syntax check
-pnpm --filter @zentrix/executor test     # 26 tests: policy, runner contract, cleanup, concurrency
+pnpm --filter @zentrix/service-executor check    # syntax check
+pnpm --filter @zentrix/service-executor test     # 26 tests: policy, runner contract, cleanup, concurrency
 node services/executor/src/preflight.mjs # node gates (refuses to start when a check fails)
 node services/executor/src/attest.mjs    # measure isolation in a real container and record it
 ```
@@ -119,7 +120,7 @@ pnpm dlx shadcn@latest add button
 ```
 
 ```tsx
-import { Button } from "@zentrix/ui/components/button";
+import { Button } from "@zentrix/package-ui/components/button";
 ```
 
 ## Execution sandbox

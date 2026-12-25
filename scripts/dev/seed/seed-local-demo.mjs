@@ -3,21 +3,15 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const require = createRequire(resolve(root, "apps/api/package.json"));
-const consoleRequire = createRequire(resolve(root, "apps/console/package.json"));
 const { createClient } = require("@supabase/supabase-js");
-function runConsoleScript(name, extraEnv = {}) {
-    // Console scripts predate the move of the Supabase dependency into apps/api.
-    const source = readFileSync(resolve(root, "apps/console/scripts", name), "utf8")
-        .replace('"@supabase/supabase-js"', JSON.stringify(pathToFileURL(require.resolve("@supabase/supabase-js")).href))
-        .replace('"@next/env"', JSON.stringify(pathToFileURL(consoleRequire.resolve("@next/env")).href));
-    execFileSync(process.execPath, ["--input-type=module"], {
-        cwd: resolve(root, "apps/console"),
-        input: source,
-        stdio: ["pipe", "inherit", "inherit"],
+function runSetupScript(name, extraEnv = {}) {
+    execFileSync(process.execPath, [resolve(root, "scripts/setup/console/src", name)], {
+        cwd: root,
+        stdio: "inherit",
         env: {
             ...process.env,
             NEXT_PUBLIC_SUPABASE_URL: status.API_URL,
@@ -63,7 +57,7 @@ const existingAdmins = checked(
     "Look up platform operators"
 );
 if (!existingAdmins.length) {
-    runConsoleScript("bootstrap-admin.mjs", {
+    runSetupScript("bootstrap-admin.mjs", {
         ZENTRIX_BOOTSTRAP_ADMIN_USERNAME: adminAccount.username,
         ZENTRIX_BOOTSTRAP_ADMIN_NAME: adminAccount.displayName,
         ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD: adminAccount.password,
@@ -116,7 +110,7 @@ execFileSync(
         stdio: ["pipe", "inherit", "inherit"],
     }
 );
-runModeratorScript("seed-course-files.mjs");
+runSetupScript("seed-course-files.mjs");
 const classId = "86000000-0000-0000-0000-000000000001";
 const offeringId = "87000000-0000-0000-0000-000000000001";
 checked(

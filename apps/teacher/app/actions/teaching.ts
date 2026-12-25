@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError } from "@zentrix/api-client";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { requireTeacher } from "@/lib/teacher-session";
 
 export type TeacherMutationState = { status?: "saved" | "error" };

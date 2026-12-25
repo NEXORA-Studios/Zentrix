@@ -1,4 +1,4 @@
-import type { WidgetStore } from "@zentrix/ui/components/widget-store";
+import type { WidgetStore } from "@zentrix/package-ui/components/widget-store";
 import type { CommCloseMessage, CommMsgMessage, CommOpenMessage, CommSyncMessage, IframeToParentMessage } from "./frame-bridge";
 import type { IsolatedFrameHandle } from "./isolated-frame";
 

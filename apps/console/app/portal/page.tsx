@@ -1,4 +1,4 @@
-import { ApiClientError, type AdminOverview } from "@zentrix/api-client";
+import { ApiClientError, type AdminOverview } from "@zentrix/package-api_client";
 
 import { ModeratorOverview } from "@/components/moderator-overview";
 import { requireAdmin } from "@/lib/admin-session";

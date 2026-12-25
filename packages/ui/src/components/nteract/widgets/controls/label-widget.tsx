@@ -1,5 +1,5 @@
-import { Label } from "@zentrix/ui/components/label";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Label } from "@zentrix/package-ui/components/label";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue } from "../widget-store-context";
 

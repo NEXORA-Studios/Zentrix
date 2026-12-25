@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 export interface OutputErrorFallbackProps {
     /** The error that was caught */

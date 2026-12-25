@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiClientError } from "@zentrix/api-client";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { requireStudent } from "@/lib/student-session";
 
 /** Explicit reload after a conflict; never replace the editor's local draft automatically. */

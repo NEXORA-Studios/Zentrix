@@ -1,5 +1,5 @@
-import { Button } from "@zentrix/ui/components/button";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Button } from "@zentrix/package-ui/components/button";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 import { getButtonStyle } from "./button-style-utils";

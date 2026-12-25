@@ -11,18 +11,18 @@ import type {
     RunOutput,
     RunStatus as ApiRunStatus,
     SubmitNotebookResult,
-} from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { toast } from "@zentrix/ui/components/toast";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button } from "@zentrix/ui/components/button";
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { ExecutionCount } from "@zentrix/ui/components/nteract/cell/ExecutionCount";
-import { PlayButton } from "@zentrix/ui/components/nteract/cell/PlayButton";
-import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
+} from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { toast } from "@zentrix/package-ui/components/toast";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button } from "@zentrix/package-ui/components/button";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { ExecutionCount } from "@zentrix/package-ui/components/nteract/cell/ExecutionCount";
+import { PlayButton } from "@zentrix/package-ui/components/nteract/cell/PlayButton";
+import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
 import { MarkdownContent } from "@/components/markdown-content";
 import { readRunStatusAction, requestRunAction } from "@/app/actions/run";
 import { saveNotebookAction } from "@/app/actions/notebook";

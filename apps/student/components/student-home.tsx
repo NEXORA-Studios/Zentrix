@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, CalendarClock, CheckCircle2, CircleAlert, MessageSquareText, Sparkles } from "lucide-react";
 
-import type { StudentOverview } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Card, CardContent } from "@zentrix/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Progress } from "@zentrix/ui/components/progress";
-import { Separator } from "@zentrix/ui/components/separator";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { StudentOverview } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Card, CardContent } from "@zentrix/package-ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Progress } from "@zentrix/package-ui/components/progress";
+import { Separator } from "@zentrix/package-ui/components/separator";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 function formatDate(value: string, timezone: string) {
     try {

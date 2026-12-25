@@ -10,13 +10,13 @@
 
 | 项        | 值                                                                   |
 | --------- | -------------------------------------------------------------------- |
-| 包名      | `@zentrix-app/teacher`                                               |
+| 包名      | `@zentrix/app-teacher`                                               |
 | 角色      | 教师（teacher）                                                      |
 | 开发端口  | 8402（`next dev -p 8402`）                                           |
 | 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                       |
-| 样式      | Tailwind v4 + `@zentrix/ui`（shadcn `base-nova`）                    |
+| 样式      | Tailwind v4 + `@zentrix/package-ui`（shadcn `base-nova`）                    |
 | Markdown  | `react-markdown` + `remark-gfm`（`components/markdown-preview.tsx`） |
-| 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/app-shell` 的 `ThemeProvider`    |
+| 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/package-app_shell` 的 `ThemeProvider`    |
 
 ### 认证与守卫
 
@@ -33,7 +33,7 @@
 
 ---
 
-## 2. 全局外壳（原 `@zentrix/app-shell/WorkspaceShell`，包已删除）
+## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，包已删除）
 
 左侧固定侧栏（品牌 / 分组标签 / 5 项导航 / 工作区 + 角色）+ 顶栏「主题 / 语言」切换；移动端（<768px）侧栏折叠为底部 tab 导航。
 
@@ -228,4 +228,4 @@ components/theme-provider.tsx
 ```
 
 保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`。
-`@zentrix/app-shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app-shell/src/styles.css`。
+`@zentrix/package-app_shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app_shell/src/styles.css`。

@@ -1,5 +1,5 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/ui/components/accordion";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/package-ui/components/accordion";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { parseModelRef, useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 import { WidgetView } from "../widget-view";

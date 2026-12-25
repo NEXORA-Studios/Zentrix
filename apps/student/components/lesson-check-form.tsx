@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import type { LessonCheckAnswers, LessonCheckRunStatus, StudentLessonDetail } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { toast } from "@zentrix/ui/components/toast";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Button } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Checkbox } from "@zentrix/ui/components/checkbox";
-import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/ui/components/field";
-import { RadioGroup, RadioGroupItem } from "@zentrix/ui/components/radio-group";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { CodeCell } from "@zentrix/ui/components/nteract/cell/CodeCell";
+import type { LessonCheckAnswers, LessonCheckRunStatus, StudentLessonDetail } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { toast } from "@zentrix/package-ui/components/toast";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Checkbox } from "@zentrix/package-ui/components/checkbox";
+import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@zentrix/package-ui/components/radio-group";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { CodeCell } from "@zentrix/package-ui/components/nteract/cell/CodeCell";
 import {
     readCheckRunStatusAction,
     requestCheckRunAction,

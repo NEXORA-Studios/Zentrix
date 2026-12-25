@@ -1,5 +1,5 @@
 import { parse } from "csv-parse/sync";
-import type { CsvImportResult, CsvPreviewResult } from "@zentrix/api-client/types";
+import type { CsvImportResult, CsvPreviewResult } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errors } from "./http";
 import { generateTemporaryPassword } from "./passwords";

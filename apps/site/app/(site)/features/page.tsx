@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@zentrix/ui/components/card";
+import { Card, CardContent } from "@zentrix/package-ui/components/card";
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 

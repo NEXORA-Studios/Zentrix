@@ -6,7 +6,7 @@ import {
     type LessonCheckAnswers,
     type LessonCheckRunRequestResult,
     type LessonCheckRunStatus,
-} from "@zentrix/api-client";
+} from "@zentrix/package-api_client";
 import { requireStudent } from "@/lib/student-session";
 
 export type CheckState = {

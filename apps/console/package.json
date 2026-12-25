@@ -1,5 +1,5 @@
 {
-    "name": "@zentrix-app/console",
+    "name": "@zentrix/app-console",
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "type": "module",
@@ -10,17 +10,13 @@
         "start": "next start",
         "lint": "eslint",
         "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
-        "typecheck": "tsc --noEmit",
-        "bootstrap-admin": "node scripts/bootstrap-admin.mjs",
-        "seed-course-files": "node scripts/seed-course-files.mjs",
-        "smoke-local-learning": "node scripts/smoke-local-learning.mjs"
+        "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@zentrix/app-shell": "workspace:*",
-        "@zentrix/common": "workspace:*",
-        "@next/env": "catalog:next",
-        "@zentrix/api-client": "workspace:*",
-        "@zentrix/ui": "workspace:*",
+        "@zentrix/package-app_shell": "workspace:*",
+        "@zentrix/package-common": "workspace:*",
+        "@zentrix/package-api_client": "workspace:*",
+        "@zentrix/package-ui": "workspace:*",
         "csv-parse": "7.0.3",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
@@ -35,8 +31,8 @@
         "@types/node": "catalog:typescript",
         "@types/react": "catalog:react",
         "@types/react-dom": "catalog:react",
-        "@zentrix/eslint-config": "workspace:*",
-        "@zentrix/typescript-config": "workspace:*",
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
         "eslint": "catalog:eslint",
         "typescript": "catalog:typescript"
     }

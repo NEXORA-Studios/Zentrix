@@ -1,4 +1,4 @@
-import { API_VERSION } from "@zentrix/api-client/types";
+import { API_VERSION } from "@zentrix/package-api_client/types";
 import { isConfigured } from "@/src/env";
 
 export const dynamic = "force-dynamic";

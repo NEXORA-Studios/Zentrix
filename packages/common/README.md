@@ -1,4 +1,4 @@
-# @zentrix/common
+# @zentrix/package-common
 
 零依赖的共享配置变量（variables），不含组装好的对象。
 

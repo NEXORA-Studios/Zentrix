@@ -1,6 +1,6 @@
 import { Circle, Terminal } from "lucide-react";
 import type React from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 export type RuntimeStatus = "idle" | "busy" | "disconnected" | "connecting";
 

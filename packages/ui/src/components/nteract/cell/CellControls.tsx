@@ -12,15 +12,15 @@ import {
     X,
 } from "lucide-react";
 import type React from "react";
-import { Button } from "@zentrix/ui/components/button";
+import { Button } from "@zentrix/package-ui/components/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from "@zentrix/ui/components/dropdown-menu";
-import { cn } from "@zentrix/ui/lib/utils";
+} from "@zentrix/package-ui/components/dropdown-menu";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 interface CellControlsProps {
     sourceVisible: boolean;

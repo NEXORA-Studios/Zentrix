@@ -1,5 +1,5 @@
 {
-    "name": "@zentrix/translation",
+    "name": "@zentrix/package-translation",
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "private": true,
@@ -20,7 +20,7 @@
         "./types": "./src/types.ts"
     },
     "dependencies": {
-        "@zentrix/ui": "workspace:*",
+        "@zentrix/package-ui": "workspace:*",
         "next-intl": "catalog:next"
     },
     "peerDependencies": {
@@ -29,8 +29,8 @@
     },
     "devDependencies": {
         "@types/react": "catalog:react",
-        "@zentrix/eslint-config": "workspace:*",
-        "@zentrix/typescript-config": "workspace:*",
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
         "eslint": "catalog:eslint",
         "next": "catalog:next",
         "typescript": "catalog:typescript"

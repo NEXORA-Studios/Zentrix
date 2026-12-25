@@ -1,5 +1,5 @@
-import type { StudentOverview } from "@zentrix/api-client/types";
-import { ApiClientError } from "@zentrix/api-client";
+import type { StudentOverview } from "@zentrix/package-api_client/types";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { StudentHome } from "@/components/student-home";
 import { requireStudent } from "@/lib/student-session";
 

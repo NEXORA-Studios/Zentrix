@@ -1,6 +1,6 @@
-import { ApiClientError, type TeacherGradingList } from "@zentrix/api-client";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ApiClientError, type TeacherGradingList } from "@zentrix/package-api_client";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
 import { TeacherGrading } from "@/components/teacher-grading";
 import { requireTeacher } from "@/lib/teacher-session";
 

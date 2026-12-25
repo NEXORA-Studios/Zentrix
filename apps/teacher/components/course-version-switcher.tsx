@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
-import type { TeacherCourseVersionSummary } from "@zentrix/api-client/types";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
+import type { TeacherCourseVersionSummary } from "@zentrix/package-api_client/types";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
 import { courseStatusLabel } from "@/lib/format";
 
 export function CourseVersionSwitcher({

@@ -2,9 +2,9 @@
 
 import { FilePlus2 } from "lucide-react";
 
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Textarea } from "@zentrix/ui/components/textarea";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Textarea } from "@zentrix/package-ui/components/textarea";
 import { createCourseAction } from "@/app/actions/courses";
 import { SubmitButton } from "@/components/submit-button";
 

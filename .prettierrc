@@ -21,6 +21,16 @@
             "options": {
                 "tabWidth": 2
             }
+        },
+        {
+            "files": [
+                "scripts/**/*.{js,mjs,cjs}",
+                "services/executor/scripts/**/*.{js,mjs,cjs}",
+                "services/executor/src/attest.mjs"
+            ],
+            "options": {
+                "endOfLine": "lf"
+            }
         }
     ]
 }

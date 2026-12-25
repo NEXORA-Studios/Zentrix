@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ClipboardList, History, Info, NotebookPen, Server } from "lucide-react";
 
-import type { AdminVersionDetail } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Separator } from "@zentrix/ui/components/separator";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { AdminVersionDetail } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Separator } from "@zentrix/package-ui/components/separator";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { CourseStatusForm, ReviewCourseForm } from "@/components/course-actions";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { LessonReviewList, OfferingStatusList, TaskReviewList } from "@/components/moderator-course-content";

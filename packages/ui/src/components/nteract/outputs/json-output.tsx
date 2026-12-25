@@ -2,8 +2,8 @@
 
 import { ChevronRightIcon } from "lucide-react";
 import { createContext, type HTMLAttributes, useContext, useState } from "react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/ui/components/collapsible";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-ui/components/collapsible";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 interface JsonViewerContextType {
     expandedPaths: Set<string>;

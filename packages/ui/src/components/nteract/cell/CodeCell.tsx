@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CodeMirrorEditor, type CodeMirrorEditorProps } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
+import { CodeMirrorEditor, type CodeMirrorEditorProps } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
 import { CellContainer } from "./CellContainer";
 
 export function CodeCell({

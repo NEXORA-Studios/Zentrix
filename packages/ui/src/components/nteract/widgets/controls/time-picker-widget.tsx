@@ -7,9 +7,9 @@
  */
 
 import { useCallback } from "react";
-import { Input } from "@zentrix/ui/components/input";
-import { Label } from "@zentrix/ui/components/label";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Label } from "@zentrix/package-ui/components/label";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 

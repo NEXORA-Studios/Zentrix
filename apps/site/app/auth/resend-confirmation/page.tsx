@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AuthCard } from "@zentrix/app-shell";
+import { AuthCard } from "@zentrix/package-app_shell";
 
 import { ResendConfirmationForm } from "@/components/resend-confirmation-form";
 

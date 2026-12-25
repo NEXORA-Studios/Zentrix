@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { ApiClientError } from "@zentrix/api-client";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { requireStudentPasswordChange } from "@/lib/student-session";
 
 export type ChangePasswordState = { errorCode?: "mismatch" | "invalid" | "failed" };

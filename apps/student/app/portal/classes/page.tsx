@@ -1,4 +1,4 @@
-import { ApiClientError, type StudentClassList } from "@zentrix/api-client";
+import { ApiClientError, type StudentClassList } from "@zentrix/package-api_client";
 import { StudentClasses } from "@/components/student-classes";
 import { requireStudent } from "@/lib/student-session";
 

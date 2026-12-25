@@ -1,5 +1,5 @@
 {
-    "name": "@zentrix-app/student",
+    "name": "@zentrix/app-student",
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "type": "module",
@@ -13,10 +13,10 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@zentrix/app-shell": "workspace:*",
-        "@zentrix/common": "workspace:*",
-        "@zentrix/api-client": "workspace:*",
-        "@zentrix/ui": "workspace:*",
+        "@zentrix/package-app_shell": "workspace:*",
+        "@zentrix/package-common": "workspace:*",
+        "@zentrix/package-api_client": "workspace:*",
+        "@zentrix/package-ui": "workspace:*",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
         "next-themes": "catalog:react",
@@ -30,8 +30,8 @@
         "@types/node": "catalog:typescript",
         "@types/react": "catalog:react",
         "@types/react-dom": "catalog:react",
-        "@zentrix/eslint-config": "workspace:*",
-        "@zentrix/typescript-config": "workspace:*",
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
         "eslint": "catalog:eslint",
         "typescript": "catalog:typescript"
     }

@@ -12,9 +12,9 @@ function firstOf(...names: string[]): string | null {
     return null;
 }
 
-export const supabaseUrl = () => required("SUPABASE_URL");
-export const supabaseAnonKey = () => required("SUPABASE_PUBLISHABLE_KEY");
-export const supabaseServiceRoleKey = () => required("SUPABASE_SERVICE_ROLE_KEY");
+export const supabaseUrl = () => readSupabaseConfig().url ?? required("NEXT_PUBLIC_SUPABASE_URL");
+export const supabaseAnonKey = () => readSupabaseConfig().publishableKey ?? required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+export const supabaseServiceRoleKey = () => readSupabaseConfig().serviceRoleKey ?? required("SUPABASE_SERVICE_ROLE_KEY");
 
 /** 便于本地直接复用现有 .env.local（NEXT_PUBLIC_* 命名）。 */
 export function readSupabaseConfig() {

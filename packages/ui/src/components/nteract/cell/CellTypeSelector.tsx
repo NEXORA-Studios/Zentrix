@@ -1,8 +1,8 @@
 import { Bot, ChevronDown, Code, Database, FileText } from "lucide-react";
-import { Button } from "@zentrix/ui/components/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@zentrix/ui/components/dropdown-menu";
-import { cn } from "@zentrix/ui/lib/utils";
-import { type CellType, cellTypeStyles } from "@zentrix/ui/components/nteract/cell/CellTypeButton.js";
+import { Button } from "@zentrix/package-ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@zentrix/package-ui/components/dropdown-menu";
+import { cn } from "@zentrix/package-ui/lib/utils";
+import { type CellType, cellTypeStyles } from "@zentrix/package-ui/components/nteract/cell/CellTypeButton.js";
 
 const allCellTypes: CellType[] = ["code", "markdown", "sql", "ai"];
 

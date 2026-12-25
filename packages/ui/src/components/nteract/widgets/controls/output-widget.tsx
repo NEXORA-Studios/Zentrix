@@ -17,8 +17,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
-import { type JupyterOutput, OutputArea } from "@zentrix/ui/components/nteract/cell/OutputArea.js";
+import { cn } from "@zentrix/package-ui/lib/utils";
+import { type JupyterOutput, OutputArea } from "@zentrix/package-ui/components/nteract/cell/OutputArea.js";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 

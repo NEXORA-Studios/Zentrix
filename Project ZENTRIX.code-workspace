@@ -17,12 +17,16 @@
             "path": "apps/teacher",
         },
         {
-            "name": "[App] Moderator Web",
-            "path": "apps/moderator",
+            "name": "[App] (Org) Admin Web",
+            "path": "apps/admin",
+        },
+        {
+            "name": "[App] (Site) Console Web",
+            "path": "apps/console",
         },
         {
             "name": "[Package] App Shell",
-            "path": "packages/app-shell",
+            "path": "packages/app_shell",
         },
         {
             "name": "[Package] I18n Translations",
@@ -41,10 +45,6 @@
             "path": "services/executor",
         },
         {
-            "name": "[Service] Remote Tunnel",
-            "path": "services/remote-tunnel",
-        },
-        {
             "name": "[Docs] Dev Docs",
             "path": "docs/dev",
         },
@@ -53,8 +53,8 @@
             "path": "supabase",
         },
         {
-            "name": "[Script] Dev Scripts",
-            "path": "scripts/dev",
+            "name": "[Script] Utility Scripts",
+            "path": "scripts",
         },
     ],
     "settings": {
@@ -71,4 +71,3 @@
         "i18n-ally.displayLanguage": "zh-CN",
     },
 }
-

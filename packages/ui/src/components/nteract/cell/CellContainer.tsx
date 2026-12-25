@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { type GutterColorConfig, getGutterColors } from "./gutter-colors";
 
 interface CellContainerProps {

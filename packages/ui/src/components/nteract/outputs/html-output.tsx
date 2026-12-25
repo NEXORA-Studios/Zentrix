@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 interface HtmlOutputProps {
     /**

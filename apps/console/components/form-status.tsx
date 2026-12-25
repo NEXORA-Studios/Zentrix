@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/ui/components/alert";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
 import { MODERATOR_FORM_SAVED_EVENT } from "@/components/moderator-item-dialog";
 
 /** 管理端变更类表单的统一结果提示。 */

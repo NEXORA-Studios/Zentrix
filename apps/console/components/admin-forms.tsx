@@ -13,17 +13,17 @@ import {
     UserPlus,
 } from "lucide-react";
 
-import type { AdminClassList, AdminUserList } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button, buttonVariants } from "@zentrix/ui/components/button";
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
-import { Spinner } from "@zentrix/ui/components/spinner";
+import type { AdminClassList, AdminUserList } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/package-ui/components/button";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
 import {
     createClassAction,
     importAccountCsvAction,

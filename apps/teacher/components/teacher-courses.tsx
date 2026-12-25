@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, BookOpenText, CircleAlert, FilePlus2, PenLine } from "lucide-react";
 
-import type { TeacherCourseSummary } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button, buttonVariants } from "@zentrix/ui/components/button";
+import type { TeacherCourseSummary } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/package-ui/components/button";
 import {
     Dialog,
     DialogContent,
@@ -13,9 +13,9 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "@zentrix/ui/components/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+} from "@zentrix/package-ui/components/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { CreateCourseForm } from "@/components/create-course-form";
 import { courseStatusLabel, formatDate } from "@/lib/format";
 

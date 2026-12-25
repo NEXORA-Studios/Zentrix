@@ -11,11 +11,11 @@
     },
     "iconLibrary": "lucide",
     "aliases": {
-        "components": "@zentrix/ui/components",
-        "utils": "@zentrix/ui/lib/utils",
-        "hooks": "@zentrix/ui/hooks",
-        "lib": "@zentrix/ui/lib",
-        "ui": "@zentrix/ui/components"
+        "components": "@zentrix/package-ui/components",
+        "utils": "@zentrix/package-ui/lib/utils",
+        "hooks": "@zentrix/package-ui/hooks",
+        "lib": "@zentrix/package-ui/lib",
+        "ui": "@zentrix/package-ui/components"
     },
     "rtl": true,
     "menuColor": "default",

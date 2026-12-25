@@ -2,10 +2,10 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import { UserRound } from "lucide-react";
 
-import { SignOutForm } from "@zentrix/app-shell";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Separator } from "@zentrix/ui/components/separator";
+import { SignOutForm } from "@zentrix/package-app_shell";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Separator } from "@zentrix/package-ui/components/separator";
 import { signOutAction } from "@/app/actions/auth";
 import { requireAdmin } from "@/lib/admin-session";
 

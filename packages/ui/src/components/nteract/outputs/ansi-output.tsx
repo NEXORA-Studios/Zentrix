@@ -1,7 +1,7 @@
 import Anser from "anser";
 import { escapeCarriageReturn } from "escape-carriage";
 import type { CSSProperties, ReactNode } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 /**
  * Theme-aware ANSI color mapping.

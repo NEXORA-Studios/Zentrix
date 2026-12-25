@@ -1,4 +1,4 @@
-import { ThemeToggle } from "@zentrix/app-shell/theme-toggle";
+import { ThemeToggle } from "@zentrix/package-app_shell/theme-toggle";
 import { signupUrl } from "@/lib/entry-points";
 import { Brand } from "./brand";
 import { ButtonLink } from "./button-link";

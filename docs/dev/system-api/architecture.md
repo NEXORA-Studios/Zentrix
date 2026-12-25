@@ -35,12 +35,12 @@
 
 | 应用           | 包名                   | 端口（开发） | 角色                                        | 职责                                                                     |
 | -------------- | ---------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `apps/student` | `@zentrix-app/student` | 8401         | `student`                                   | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看                    |
-| `apps/teacher` | `@zentrix-app/teacher` | 8402         | `teacher`                                   | 课程草稿/版本、班级安排、进度、批改与审核提交                            |
-| `apps/admin`   | `@zentrix-app/admin`   | 8403         | `admin` + `organization_members.is_manager` | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
-| `apps/console` | `@zentrix-app/console` | 8404         | `admin`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
+| `apps/student` | `@zentrix/app-student` | 8401         | `student`                                   | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看                    |
+| `apps/teacher` | `@zentrix/app-teacher` | 8402         | `teacher`                                   | 课程草稿/版本、班级安排、进度、批改与审核提交                            |
+| `apps/admin`   | `@zentrix/app-admin`   | 8403         | `admin` + `organization_members.is_manager` | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
+| `apps/console` | `@zentrix/app-console` | 8404         | `admin`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
 
-三者共享 `packages/ui`（shadcn 组件）。原 `packages/app-shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
+三者共享 `packages/ui`（shadcn 组件）。原 `packages/app_shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
 
 ## 请求边界
 
@@ -48,7 +48,7 @@
 
 - 浏览器**不持有**任何 Supabase 客户端，也不持有 token：会话在 httpOnly cookie（`zentrix.session`）里。
 - 表单提交用 `useActionState` + Server Action（见 [`server-actions.md`](./server-actions.md)）。
-- 页面渲染用 React Server Component，在服务端用 `createServerApi()`（`packages/api-client/src/server.ts`）调 `apps/api` 查询。
+- 页面渲染用 React Server Component，在服务端用 `createServerApi()`（`packages/api_client/src/server.ts`）调 `apps/api` 查询。
 
 ### 2. Web → API → Supabase（key 只留在 API）
 
@@ -58,7 +58,7 @@
 | `apps/api`（anon 客户端）    | `src/supabase.ts` `userClient()`     | publishable key + JWT       | 登录/刷新；带用户 token 的 RLS 查询与 RPC                    |
 | `apps/api`（service 客户端） | `src/supabase.ts` `serviceClient()`  | `SUPABASE_SERVICE_ROLE_KEY` | 账号管理（CSV/重置/改密审计）、`server_*` 入队、执行闸读节点 |
 
-会话：Web 把 access/refresh token 放 httpOnly cookie（`zentrix.session`）；`packages/api-client/src/server.ts` 过期自动
+会话：Web 把 access/refresh token 放 httpOnly cookie（`zentrix.session`）；`packages/api_client/src/server.ts` 过期自动
 经 `/v1/auth/refresh` 换新。原 `proxy.ts` 中间件已移除。
 
 ### 3. Next.js → Postgres（三种路径）

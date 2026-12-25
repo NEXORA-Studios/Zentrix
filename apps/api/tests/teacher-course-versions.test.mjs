@@ -19,7 +19,7 @@ registerHooks({
 });
 
 const { course, courseVersions } = await import("../src/handlers/teacher.ts");
-const { createApiClient } = await import("../../../packages/api-client/src/client.ts");
+const { createApiClient } = await import("../../../packages/api_client/src/client.ts");
 
 const courseId = "20000000-0000-0000-0000-000000000801";
 const versionId = "30000000-0000-0000-0000-000000000801";

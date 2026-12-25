@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import { ApiClientError } from "@zentrix/api-client";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import { ApiClientError } from "@zentrix/package-api_client";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
 import { ModeratorSettings } from "@/components/moderator-settings";
 import { requireAdmin } from "@/lib/admin-session";
 

@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 
-import type { StudentLessonDetail } from "@zentrix/api-client/types";
-import { ApiClientError } from "@zentrix/api-client";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
+import type { StudentLessonDetail } from "@zentrix/package-api_client/types";
+import { ApiClientError } from "@zentrix/package-api_client";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
 import {
     Attachment,
     AttachmentContent,
@@ -13,12 +13,12 @@ import {
     AttachmentMedia,
     AttachmentTitle,
     AttachmentTrigger,
-} from "@zentrix/ui/components/attachment";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+} from "@zentrix/package-ui/components/attachment";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { LessonCheckForm } from "@/components/lesson-check-form";
 import { MarkdownContent } from "@/components/markdown-content";
 import { requireStudent } from "@/lib/student-session";

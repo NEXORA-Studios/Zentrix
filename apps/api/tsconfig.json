@@ -1,10 +1,10 @@
 {
-    "extends": "@zentrix/typescript-config/nextjs.json",
+    "extends": "@zentrix/package-typescript_config/nextjs.json",
     "compilerOptions": {
         "paths": {
             "@/*": ["./*"],
-            "@zentrix/api-client": ["../../packages/api-client/src/index.ts"],
-            "@zentrix/api-client/*": ["../../packages/api-client/src/*"]
+            "@zentrix/package-api_client": ["../../packages/api_client/src/index.ts"],
+            "@zentrix/package-api_client/*": ["../../packages/api_client/src/*"]
         },
         "plugins": [
             {

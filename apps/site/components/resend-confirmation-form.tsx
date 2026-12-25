@@ -2,12 +2,12 @@
 
 import { useActionState, useId } from "react";
 
-import { Button } from "@zentrix/ui/components/button";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { Button } from "@zentrix/package-ui/components/button";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
 
 import { resendConfirmationAction } from "@/app/actions/auth";
 

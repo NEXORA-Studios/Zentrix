@@ -1,5 +1,5 @@
 {
-    "extends": "@zentrix/typescript-config/react-library.json",
+    "extends": "@zentrix/package-typescript_config/react-library.json",
     "compilerOptions": {
         "outDir": "dist"
     },

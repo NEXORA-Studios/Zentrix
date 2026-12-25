@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AuthCard, AuthRegisterForm } from "@zentrix/app-shell";
-import type { AccountMode } from "@zentrix/api-client/types";
+import { AuthCard, AuthRegisterForm } from "@zentrix/package-app_shell";
+import type { AccountMode } from "@zentrix/package-api_client/types";
 
 import { registerAction } from "@/app/actions/auth";
 import { isPortal } from "@/lib/portals";

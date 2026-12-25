@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import type { Entitlement, PaymentOrder, Plan } from "@zentrix/api-client/types";
-import { ApiClientError } from "@zentrix/api-client";
+import type { Entitlement, PaymentOrder, Plan } from "@zentrix/package-api_client/types";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { signOutAction } from "@/app/actions/auth";
 import { AccountSettings } from "@/components/account-settings";
 import { SubscriptionSettings } from "@/components/subscription-settings";

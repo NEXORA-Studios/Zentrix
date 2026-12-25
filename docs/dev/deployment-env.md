@@ -2,24 +2,27 @@
 
 按项目列出远端部署需要配置的变量。占位符 `{{...}}` 表示从既有部署中读取，不要写入仓库。
 
+本地 Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享，各 Web app 的 `.env.example` 指向根模板，`.env.local` 由 `pnpm env:link` 软链接分发。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`（API 与 `scripts/setup/console/*` 使用）；`scripts/dev/seed/.env` 因独立 `DB_URL` 单独保留（模板 `.env.example` 在同目录）。
+
 ## 1. Web 应用（Vercel，各自独立项目）
 
-四个业务端（student / teacher / admin / console）都连**同一个** Supabase 实例，所以 Supabase 变量完全相同。
-site（主站）不直连数据库，通过 `apps/api` 统一登录/注册/改密（页面在 `/auth/login`、`/auth/register`、`/auth/change-password`、`/auth/roles`），并持有与四个子站共享的 `zentrix.session` cookie。
+四个业务端（student / teacher / admin / console）和主站（site）都**不直连 Supabase**，只通过 `apps/api` 读写数据与会话。
+site 提供统一登录/注册/改密（页面在 `/auth/login`、`/auth/register`、`/auth/change-password`、`/auth/roles`），并持有与四个子站共享的 `zentrix.session` cookie。
+只有 `apps/api` 需要配置 Supabase 服务端变量（见下表）。
 
-| 变量                                   | 值                                              | 作用域               | 说明                                    |
-| -------------------------------------- | ----------------------------------------------- | -------------------- | --------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | `https://supabase.<domain>`                     | Production + Preview | 浏览器与服务端共用；必须公网 HTTPS 可达 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 节点 `/opt/zentrix/supabase/.env` 的 `ANON_KEY` | Production + Preview | 可公开，进客户端包                      |
-| `SUPABASE_SERVICE_ROLE_KEY`            | 同文件的 `SERVICE_ROLE_KEY`                     | Production + Preview | **仅服务端**，绝不能放 `NEXT_PUBLIC_*`  |
+| 变量                                   | 值                                              | 作用域               | 说明                                                     |
+| -------------------------------------- | ----------------------------------------------- | -------------------- | -------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `https://supabase.<domain>`                     | Production + Preview | 仅 `apps/api`；服务端访问 Supabase                       |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 节点 `/opt/zentrix/supabase/.env` 的 `ANON_KEY` | Production + Preview | 仅 `apps/api`；可用于登录/注册校验                       |
+| `SUPABASE_SERVICE_ROLE_KEY`            | 同文件的 `SERVICE_ROLE_KEY`                     | Production + Preview | 仅 `apps/api` 服务端；绝不暴露给浏览器或 `NEXT_PUBLIC_*` |
 
 | 项目    | 根目录         | 包名                   |
 | ------- | -------------- | ---------------------- |
-| site    | `apps/site`    | `@zentrix-app/site`    |
-| student | `apps/student` | `@zentrix-app/student` |
-| teacher | `apps/teacher` | `@zentrix-app/teacher` |
-| admin   | `apps/admin`   | `@zentrix-app/admin`   |
-| console | `apps/console` | `@zentrix-app/console` |
+| site    | `apps/site`    | `@zentrix/app-site`    |
+| student | `apps/student` | `@zentrix/app-student` |
+| teacher | `apps/teacher` | `@zentrix/app-teacher` |
+| admin   | `apps/admin`   | `@zentrix/app-admin`   |
+| console | `apps/console` | `@zentrix/app-console` |
 
 官网可选变量（留空回落到 localhost 开发端口）：
 
@@ -51,9 +54,9 @@ API 可选变量（订阅/支付 Provider，默认 `manual` = 管理员人工确
 | `ZENTRIX_PAYMENT_PROVIDER`  | 可选，默认 `manual`；后续接入自建 Provider（如 `afdian`）时改这里    |
 | `ZENTRIX_AUTH_REDIRECT_URL` | 可选，注册验证邮件的回跳地址，建议主站 `https://<domain>/auth/login` |
 
-Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Install `pnpm install`；Build `pnpm --filter @zentrix-app/<app> build`；Node 24.x。
+Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Install `pnpm install`；Build `pnpm --filter @zentrix/app-<app> build`；Node 24.x。
 
-只有 console 额外需要一次性初始化变量（仅执行 bootstrap 脚本时用，不配也能正常跑）：
+以下初始化变量仅手动执行 `scripts/setup/console/bootstrap-admin.mjs` 时需要（同时临时提供 Supabase 变量，或写入根目录 `.env.local`），不需要配置到 Vercel：
 
 | 变量                               | 说明                                                           |
 | ---------------------------------- | -------------------------------------------------------------- |

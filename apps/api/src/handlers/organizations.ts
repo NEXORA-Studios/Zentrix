@@ -8,7 +8,7 @@ import type {
     Plan,
     Role,
     SubscriptionStatus,
-} from "@zentrix/api-client/types";
+} from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { effectiveStatus, isReadOnlyStatus, mapPlanRow, type PlanRow, type SubscriptionRow } from "../entitlements";

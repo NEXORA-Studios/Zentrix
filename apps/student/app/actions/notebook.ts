@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiClientError, type SaveNotebookResult } from "@zentrix/api-client";
+import { ApiClientError, type SaveNotebookResult } from "@zentrix/package-api_client";
 import { requireStudent } from "@/lib/student-session";
 
 export type { SaveNotebookResult };

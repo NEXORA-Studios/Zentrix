@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@zentrix/api-client/types";
+import type { ErrorCode } from "@zentrix/package-api_client/types";
 
 /** 受控的业务错误；router 会把它翻译成 { error: { code, message } }。 */
 export class ApiError extends Error {

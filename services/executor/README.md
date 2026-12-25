@@ -4,7 +4,7 @@ This package contains a fail-closed worker, one-shot sandbox boundary, runner im
 
 The worker requires `SUPABASE_URL` over HTTPS, `SUPABASE_SERVICE_ROLE_KEY`, and `ZENTRIX_EXECUTION_NODE_KEY`. Never reuse a browser publishable key in place of the service key, and never place the service key in an app's `NEXT_PUBLIC_*` variables.
 
-`pnpm --filter @zentrix/executor check` checks JavaScript syntax. `pnpm --filter @zentrix/executor test` covers resource policy, the runner contract, attestation evaluation and cleanup behaviour. `node src/preflight.mjs` inspects the local host and exits non-zero unless every gate passes. `node src/attest.mjs` measures isolation in a real container and records the result through `executor_attest_node` (use `--dry-run` to only measure).
+`pnpm --filter @zentrix/service-executor check` checks JavaScript syntax. `pnpm --filter @zentrix/service-executor test` covers resource policy, the runner contract, attestation evaluation and cleanup behaviour. `node src/preflight.mjs` inspects the local host and exits non-zero unless every gate passes. `node src/attest.mjs` measures isolation in a real container and records the result through `executor_attest_node` (use `--dry-run` to only measure).
 
 The runner image lives in `runner/`:
 

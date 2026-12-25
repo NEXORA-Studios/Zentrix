@@ -1,7 +1,7 @@
 "use client";
 
 import { isValidElement, useEffect } from "react";
-import { toast } from "@zentrix/ui/components/toast";
+import { toast } from "@zentrix/package-ui/components/toast";
 import type { ComponentProps, ReactNode } from "react";
 
 type ToastAlertProps = Omit<ComponentProps<"div">, "children"> & {

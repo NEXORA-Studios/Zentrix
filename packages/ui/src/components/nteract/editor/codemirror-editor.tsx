@@ -4,7 +4,7 @@ import { EditorView, type KeyBinding, keymap, placeholder as placeholderExt } fr
 import { type Extension, useCodeMirror } from "@uiw/react-codemirror";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { defaultExtensions } from "./extensions";
 import { getIPythonExtension, getLanguageExtension, type SupportedLanguage } from "./languages";
 import { darkTheme, isDarkMode, lightTheme, type ThemeMode } from "./themes";

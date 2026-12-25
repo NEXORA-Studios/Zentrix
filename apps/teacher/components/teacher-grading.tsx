@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, Clock3 } from "lucide-react";
 
-import type { TeacherGradingList } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { TeacherGradingList } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { decisionLabel, formatDateTime, testStatusLabel } from "@/lib/format";
 
 type Submission = TeacherGradingList["submissions"][number];

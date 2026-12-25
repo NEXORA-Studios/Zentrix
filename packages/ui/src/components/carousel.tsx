@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "cn";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 
-import { Button } from "@zentrix/ui/components/button";
+import { Button } from "@zentrix/package-ui/components/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 type CarouselApi = UseEmblaCarouselType[1];

@@ -1,4 +1,4 @@
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
 

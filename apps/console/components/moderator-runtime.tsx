@@ -1,12 +1,12 @@
 import { Boxes, Cpu, Gauge, MemoryStick, Server, ServerCrash, ShieldCheck, ShieldX } from "lucide-react";
 
-import type { AdminRuntime } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { CellContainer } from "@zentrix/ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/ui/components/nteract/editor/codemirror-editor";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Progress } from "@zentrix/ui/components/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/ui/components/table";
+import type { AdminRuntime } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Progress } from "@zentrix/package-ui/components/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
 import { EnvironmentForm, EnvironmentStatusForm } from "@/components/runtime-forms";
 import { RuntimeSettingsPanel } from "@/components/moderator-runtime-settings";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";

@@ -1,0 +1,13 @@
+{
+    "name": "@zentrix/package-typescript_config",
+    "version": "0.0.0",
+    "license": "AGPL-3.0-only",
+    "private": true,
+    "license": "PROPRIETARY",
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\""
+    }
+}

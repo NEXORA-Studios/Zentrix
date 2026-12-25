@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { siteLoginUrl } from "@zentrix/api-client/server";
+import { siteLoginUrl } from "@zentrix/package-api_client/server";
 
 import { createRequestApi } from "@/lib/api";
 

@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { AuthLoginState, ChangePasswordFormState } from "@zentrix/app-shell";
-import { ApiClientError } from "@zentrix/api-client";
-import type { AccountMode, AppKey } from "@zentrix/api-client/types";
+import type { AuthLoginState, ChangePasswordFormState } from "@zentrix/package-app_shell";
+import { ApiClientError } from "@zentrix/package-api_client";
+import type { AccountMode, AppKey } from "@zentrix/package-api_client/types";
 
 import { createRequestApi } from "@/lib/api";
 import { allowedPortals, isPortal, portalUrl } from "@/lib/portals";

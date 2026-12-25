@@ -69,7 +69,7 @@ const Instances = [
     },
     {
         Name: "console",
-        Urls: ["http://localhost:8404"],
+        Urls: ["http://localhost:8404", "https://console.zentrix.xin"],
     },
 ];
 

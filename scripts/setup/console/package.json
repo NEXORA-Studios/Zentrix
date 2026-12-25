@@ -1,0 +1,18 @@
+{
+    "name": "@zentrix/script-setup_console",
+    "version": "0.0.1",
+    "license": "AGPL-3.0-only",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "bootstrap-admin": "node src/bootstrap-admin.mjs",
+        "seed-course-files": "node src/seed-course-files.mjs",
+        "smoke-local-learning": "node src/smoke-local-learning.mjs",
+        "check": "node --check src/bootstrap-admin.mjs && node --check src/seed-course-files.mjs && node --check src/smoke-local-learning.mjs",
+        "format": "prettier --write \"src/*.mjs\""
+    },
+    "dependencies": {
+        "@next/env": "catalog:next",
+        "@supabase/supabase-js": "catalog:supabase"
+    }
+}

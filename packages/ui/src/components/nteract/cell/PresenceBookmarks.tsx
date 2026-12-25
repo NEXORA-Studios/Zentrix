@@ -1,7 +1,7 @@
 import type * as React from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/ui/components/avatar";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@zentrix/ui/components/hover-card";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@zentrix/package-ui/components/hover-card";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 export interface User {
     id: string;

@@ -1,4 +1,4 @@
-import type { PendingRoleActivation, Role, RolesOverview } from "@zentrix/api-client/types";
+import type { PendingRoleActivation, Role, RolesOverview } from "@zentrix/package-api_client/types";
 
 import { authenticate } from "../auth";
 import { asRows, errors, mapDbError } from "../http";

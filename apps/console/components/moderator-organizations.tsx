@@ -3,15 +3,15 @@
 import { useActionState, useId } from "react";
 import { Building2, Plus, UserMinus, UserPlus } from "lucide-react";
 
-import type { AdminOrganizations, Plan } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
-import { Spinner } from "@zentrix/ui/components/spinner";
+import type { AdminOrganizations, Plan } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
 import { StatusNotice } from "@/components/form-status";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { formatDateTime, roleLabel } from "@/lib/format";

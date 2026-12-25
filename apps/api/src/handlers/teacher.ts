@@ -11,7 +11,7 @@ import type {
     TeacherRegistrationKeyList,
     TeacherSubmissionDetail,
     TeacherTask,
-} from "@zentrix/api-client/types";
+} from "@zentrix/package-api_client/types";
 import {
     asRows,
     bool,

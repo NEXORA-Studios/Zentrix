@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import JellyRadio from "@zentrix/ui/components/JellyRadio";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import JellyRadio from "@zentrix/package-ui/components/JellyRadio";
 import { Check } from "lucide-react";
 import { useState } from "react";
 

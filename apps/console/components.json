@@ -14,8 +14,8 @@
         "components": "@/components",
         "hooks": "@/hooks",
         "lib": "@/lib",
-        "utils": "@zentrix/ui/lib/utils",
-        "ui": "@zentrix/ui/components"
+        "utils": "@zentrix/package-ui/lib/utils",
+        "ui": "@zentrix/package-ui/components"
     },
     "rtl": true,
     "menuColor": "default",

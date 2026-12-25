@@ -10,7 +10,7 @@
 1. 开 Issue 说明意图，避免与正在进行的工作重复。
 2. 提交信息使用祈使句，描述"做了什么"，不要混入无关格式化改动。
 3. 运行 `pnpm typecheck`、`pnpm lint`、`pnpm build`，以及 `supabase test db` 和
-   `pnpm --filter @zentrix/executor test`（涉及数据库或执行器时）。
+   `pnpm --filter @zentrix/service-executor test`（涉及数据库或执行器时）。
 
 ## 贡献者授权（必需）
 

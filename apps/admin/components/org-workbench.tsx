@@ -3,16 +3,16 @@
 import { useActionState, useId } from "react";
 import { Building2, CreditCard, ReceiptText, UsersRound } from "lucide-react";
 
-import type { OrganizationWorkbench } from "@zentrix/api-client/types";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import type { OrganizationWorkbench } from "@zentrix/package-api_client/types";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
 
 import { createOrgRequestAction } from "@/app/actions/organization";
 

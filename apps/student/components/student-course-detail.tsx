@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpenCheck, CalendarClock, CircleCheck, LockKeyhole, NotebookPen } from "lucide-react";
 
-import type { StudentCourseDetail } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Progress } from "@zentrix/ui/components/progress";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { StudentCourseDetail } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Progress } from "@zentrix/package-ui/components/progress";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 function formatDate(value: string | null, timezone: string) {
     if (!value) return null;

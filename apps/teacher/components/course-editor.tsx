@@ -3,10 +3,10 @@
 import { ClipboardList, FilePlus2, Layers, NotebookPen, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-import type { TeacherCourseDetail } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
+import type { TeacherCourseDetail } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
 import { CourseInfoForm, SubmitReviewForm } from "@/components/course-forms";
 
 function SectionHeader({

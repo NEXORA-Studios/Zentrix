@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@zentrix/ui/components/avatar";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@zentrix/ui/components/hover-card";
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@zentrix/package-ui/components/avatar";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@zentrix/package-ui/components/hover-card";
 
 export interface CollaboratorUser {
     id: string;

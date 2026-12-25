@@ -1,5 +1,5 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/ui/components/tabs";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { parseModelRef, useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 import { WidgetView } from "../widget-view";

@@ -1,4 +1,4 @@
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { parseModelRef, useWidgetModelValue } from "../widget-store-context";
 import { WidgetView } from "../widget-view";

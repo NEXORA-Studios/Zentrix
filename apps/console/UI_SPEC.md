@@ -10,13 +10,13 @@
 
 | 项        | 值                                                                                   |
 | --------- | ------------------------------------------------------------------------------------ |
-| 包名      | `@zentrix-app/moderator`                                                             |
+| 包名      | `@zentrix/app-console`                                                               |
 | 角色      | 平台运维（console）                                                                  |
 | 开发端口  | 8403（`next dev -p 8403`）                                                           |
 | 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                                       |
-| 样式      | Tailwind v4 + shadcn 风格组件库 `@zentrix/ui`（`base-nova` style，中性色，RTL 预留） |
+| 样式      | Tailwind v4 + shadcn 风格组件库 `@zentrix/package-ui`（`base-nova` style，中性色，RTL 预留） |
 | 字体      | `Inter`（`--font-sans`）                                                             |
-| 主题      | `@zentrix/app-shell` 的 `ThemeProvider`（next-themes，`class` 属性，亮/暗）          |
+| 主题      | `@zentrix/package-app_shell` 的 `ThemeProvider`（next-themes，`class` 属性，亮/暗）          |
 
 ### 认证与守卫
 
@@ -40,7 +40,7 @@
 
 ---
 
-## 2. 全局外壳（原 `@zentrix/app-shell/WorkspaceShell`，包已删除）
+## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，包已删除）
 
 所有登录后页面统一包裹在 `WorkspaceShell` 中：
 
@@ -253,4 +253,4 @@ components/theme-provider.tsx
 ```
 
 保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`、`scripts/*`。
-`@zentrix/app-shell` 已整体删除；如需核对旧样式（`.z-shell`、`.z-sidebar`、`.z-topbar`、`.z-mobile-nav`、`.z-skip-link` 等）用 `git show 4eb1454:packages/app-shell/src/styles.css`。
+`@zentrix/package-app_shell` 已整体删除；如需核对旧样式（`.z-shell`、`.z-sidebar`、`.z-topbar`、`.z-mobile-nav`、`.z-skip-link` 等）用 `git show 4eb1454:packages/app_shell/src/styles.css`。

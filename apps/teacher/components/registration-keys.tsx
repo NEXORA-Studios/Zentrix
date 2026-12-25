@@ -3,15 +3,15 @@
 import { useActionState, useId } from "react";
 import { KeyRound, ShieldOff } from "lucide-react";
 
-import type { TeacherClassList, TeacherRegistrationKey } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button } from "@zentrix/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Input } from "@zentrix/ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/ui/components/alert";
+import type { TeacherClassList, TeacherRegistrationKey } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
 import { createRegistrationKeyAction, revokeRegistrationKeyAction } from "@/app/actions/teaching";
 import { formatDateTime } from "@/lib/format";
 

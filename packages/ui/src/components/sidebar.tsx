@@ -6,13 +6,13 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-import { useIsMobile } from "@zentrix/ui/hooks/use-mobile";
-import { Button } from "@zentrix/ui/components/button";
-import { Input } from "@zentrix/ui/components/input";
-import { Separator } from "@zentrix/ui/components/separator";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zentrix/ui/components/sheet";
-import { Skeleton } from "@zentrix/ui/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@zentrix/ui/components/tooltip";
+import { useIsMobile } from "@zentrix/package-ui/hooks/use-mobile";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Input } from "@zentrix/package-ui/components/input";
+import { Separator } from "@zentrix/package-ui/components/separator";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zentrix/package-ui/components/sheet";
+import { Skeleton } from "@zentrix/package-ui/components/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@zentrix/package-ui/components/tooltip";
 import { PanelLeftIcon } from "lucide-react";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";

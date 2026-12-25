@@ -7,7 +7,7 @@
  */
 
 import { Check } from "lucide-react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 /** Color classes for selection card theming */
 export interface SelectionCardColorClass {

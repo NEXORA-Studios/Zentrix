@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from "react";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 
-import { SignOutForm } from "@zentrix/app-shell";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Separator } from "@zentrix/ui/components/separator";
+import { SignOutForm } from "@zentrix/package-app_shell";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Separator } from "@zentrix/package-ui/components/separator";
 
 export function AccountSettings({
     displayName,

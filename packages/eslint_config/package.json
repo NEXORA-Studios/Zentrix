@@ -1,0 +1,28 @@
+{
+    "name": "@zentrix/package-eslint_config",
+    "version": "0.0.0",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\""
+    },
+    "exports": {
+        "./base": "./base.js",
+        "./next-js": "./next.js",
+        "./react-internal": "./react-internal.js"
+    },
+    "devDependencies": {
+        "@babel/core": "catalog:babel",
+        "@babel/eslint-parser": "catalog:babel",
+        "@babel/preset-typescript": "catalog:babel",
+        "@eslint/js": "catalog:eslint",
+        "@next/eslint-plugin-next": "catalog:next",
+        "eslint": "catalog:eslint",
+        "eslint-config-prettier": "catalog:eslint",
+        "eslint-plugin-only-warn": "catalog:eslint",
+        "eslint-plugin-react-hooks": "catalog:eslint",
+        "eslint-plugin-turbo": "catalog:turbo",
+        "globals": "catalog:eslint"
+    }
+}

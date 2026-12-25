@@ -1,6 +1,6 @@
-import { cn } from "@zentrix/ui/lib/utils";
-import { ErrorBoundary } from "@zentrix/ui/lib/error-boundary";
-import { WidgetErrorFallback } from "@zentrix/ui/lib/widget-error-fallback";
+import { cn } from "@zentrix/package-ui/lib/utils";
+import { ErrorBoundary } from "@zentrix/package-ui/lib/error-boundary";
+import { WidgetErrorFallback } from "@zentrix/package-ui/lib/widget-error-fallback";
 import { AnyWidgetView, isAnyWidget } from "./anywidget-view";
 import { useLayoutStyles } from "./use-layout-styles";
 import { getWidgetComponent } from "./widget-registry";

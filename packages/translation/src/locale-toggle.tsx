@@ -3,7 +3,7 @@
 
 "use client";
 
-import { Button } from "@zentrix/ui/components/button";
+import { Button } from "@zentrix/package-ui/components/button";
 import { useLocale, useTranslations } from "next-intl";
 import { LOCALE_COOKIE, type Locale } from "./locale";
 

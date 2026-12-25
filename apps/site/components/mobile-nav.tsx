@@ -1,5 +1,5 @@
-import { Button } from "@zentrix/ui/components/button";
-import { Separator } from "@zentrix/ui/components/separator";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Separator } from "@zentrix/package-ui/components/separator";
 import {
     Sheet,
     SheetContent,
@@ -8,7 +8,7 @@ import {
     SheetHeader,
     SheetTitle,
     SheetTrigger,
-} from "@zentrix/ui/components/sheet";
+} from "@zentrix/package-ui/components/sheet";
 import { Menu } from "lucide-react";
 
 import { entryPoints, signupUrl } from "@/lib/entry-points";

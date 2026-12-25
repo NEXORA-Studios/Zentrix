@@ -1,7 +1,7 @@
 import type { Extension } from "@codemirror/state";
 import { githubDark, githubLight } from "@uiw/codemirror-theme-github";
 
-import { documentHasDarkMode, isDarkMode, prefersDarkMode, useDarkMode } from "@zentrix/ui/lib/dark-mode";
+import { documentHasDarkMode, isDarkMode, prefersDarkMode, useDarkMode } from "@zentrix/package-ui/lib/dark-mode";
 
 // Re-export theme detection utilities from canonical location
 export { documentHasDarkMode, isDarkMode, prefersDarkMode, useDarkMode };

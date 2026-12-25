@@ -1,4 +1,4 @@
-import type { LessonCheckAnswers, LessonCheckQuestion } from "@zentrix/api-client/types";
+import type { LessonCheckAnswers, LessonCheckQuestion } from "@zentrix/package-api_client/types";
 
 export function objectiveOptions(question: LessonCheckQuestion) {
     return question.kind === "boolean"

@@ -1,6 +1,6 @@
 import type React from "react";
 import type { ReactNode } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 interface CellHeaderProps {
     className?: string;

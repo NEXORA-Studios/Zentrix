@@ -1,9 +1,9 @@
 {
-    "extends": "@zentrix/typescript-config/nextjs.json",
+    "extends": "@zentrix/package-typescript_config/nextjs.json",
     "compilerOptions": {
         "paths": {
             "@/*": ["./*"],
-            "@zentrix/ui/*": ["../../packages/ui/src/*"]
+            "@zentrix/package-ui/*": ["../../packages/ui/src/*"]
         },
         "plugins": [
             {

@@ -293,12 +293,12 @@ importers:
 
   .:
     devDependencies:
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:packages/typescript-config
+        version: link:packages/typescript_config
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -317,16 +317,16 @@ importers:
 
   apps/admin:
     dependencies:
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/app-shell':
+        version: link:../../packages/api_client
+      '@zentrix/package-app_shell':
         specifier: workspace:*
-        version: link:../../packages/app-shell
-      '@zentrix/common':
+        version: link:../../packages/app_shell
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -357,12 +357,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -375,10 +375,10 @@ importers:
       '@supabase/supabase-js':
         specifier: catalog:supabase
         version: 2.120.0
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/common':
+        version: link:../../packages/api_client
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
       csv-parse:
@@ -403,12 +403,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -418,19 +418,16 @@ importers:
 
   apps/console:
     dependencies:
-      '@next/env':
-        specifier: catalog:next
-        version: 16.4.6
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/app-shell':
+        version: link:../../packages/api_client
+      '@zentrix/package-app_shell':
         specifier: workspace:*
-        version: link:../../packages/app-shell
-      '@zentrix/common':
+        version: link:../../packages/app_shell
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../../packages/ui
       csv-parse:
@@ -470,12 +467,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -485,16 +482,16 @@ importers:
 
   apps/site:
     dependencies:
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/app-shell':
+        version: link:../../packages/api_client
+      '@zentrix/package-app_shell':
         specifier: workspace:*
-        version: link:../../packages/app-shell
-      '@zentrix/common':
+        version: link:../../packages/app_shell
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -525,12 +522,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -540,16 +537,16 @@ importers:
 
   apps/student:
     dependencies:
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/app-shell':
+        version: link:../../packages/api_client
+      '@zentrix/package-app_shell':
         specifier: workspace:*
-        version: link:../../packages/app-shell
-      '@zentrix/common':
+        version: link:../../packages/app_shell
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -586,12 +583,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -601,16 +598,16 @@ importers:
 
   apps/teacher:
     dependencies:
-      '@zentrix/api-client':
+      '@zentrix/package-api_client':
         specifier: workspace:*
-        version: link:../../packages/api-client
-      '@zentrix/app-shell':
+        version: link:../../packages/api_client
+      '@zentrix/package-app_shell':
         specifier: workspace:*
-        version: link:../../packages/app-shell
-      '@zentrix/common':
+        version: link:../../packages/app_shell
+      '@zentrix/package-common':
         specifier: workspace:*
         version: link:../../packages/common
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -647,12 +644,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../../packages/eslint-config
-      '@zentrix/typescript-config':
+        version: link:../../packages/eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -660,14 +657,14 @@ importers:
         specifier: catalog:typescript
         version: 7.0.2
 
-  packages/api-client:
+  packages/api_client:
     devDependencies:
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../eslint-config
-      '@zentrix/typescript-config':
+        version: link:../eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -675,9 +672,9 @@ importers:
         specifier: catalog:typescript
         version: 7.0.2
 
-  packages/app-shell:
+  packages/app_shell:
     dependencies:
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../ui
       lucide-react:
@@ -702,12 +699,12 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../eslint-config
-      '@zentrix/typescript-config':
+        version: link:../eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -717,7 +714,7 @@ importers:
 
   packages/common: {}
 
-  packages/eslint-config:
+  packages/eslint_config:
     devDependencies:
       '@babel/core':
         specifier: catalog:babel
@@ -755,7 +752,7 @@ importers:
 
   packages/translation:
     dependencies:
-      '@zentrix/ui':
+      '@zentrix/package-ui':
         specifier: workspace:*
         version: link:../ui
       next-intl:
@@ -768,12 +765,12 @@ importers:
       '@types/react':
         specifier: catalog:react
         version: 19.3.3
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../eslint-config
-      '@zentrix/typescript-config':
+        version: link:../eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -784,7 +781,7 @@ importers:
         specifier: catalog:typescript
         version: 7.0.2
 
-  packages/typescript-config: {}
+  packages/typescript_config: {}
 
   packages/ui:
     dependencies:
@@ -951,12 +948,12 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
-      '@zentrix/eslint-config':
+      '@zentrix/package-eslint_config':
         specifier: workspace:*
-        version: link:../eslint-config
-      '@zentrix/typescript-config':
+        version: link:../eslint_config
+      '@zentrix/package-typescript_config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../typescript_config
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)
@@ -970,17 +967,20 @@ importers:
         specifier: ^8.4.5
         version: 8.4.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)
 
+  scripts/setup/console:
+    dependencies:
+      '@next/env':
+        specifier: catalog:next
+        version: 16.4.6
+      '@supabase/supabase-js':
+        specifier: catalog:supabase
+        version: 2.120.0
+
   services/executor:
     dependencies:
       '@supabase/supabase-js':
         specifier: catalog:supabase
         version: 2.120.0
-
-  services/remote-tunnel:
-    dependencies:
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
 
 packages:
 
@@ -3349,11 +3349,6 @@ packages:
   dotenv@17.4.2:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
-
-  dotenv@18.0.10:
-    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==}
-    engines: {node: '>=12'}
-    hasBin: true
 
   electron-to-chromium@1.5.497:
     resolution: {integrity: sha512-6AOdatCqk0KqRbYrO2+ZfyE6I4ukT07lGc0uXBPapvIg4vZ00hg+8kdO19nL7PVfS2pQBTb9yzdt1efkz02vvw==}
@@ -7262,8 +7257,6 @@ snapshots:
   dotenv@16.0.3: {}
 
   dotenv@17.4.2: {}
-
-  dotenv@18.0.10: {}
 
   electron-to-chromium@1.5.497: {}
 

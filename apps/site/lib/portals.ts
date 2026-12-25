@@ -1,4 +1,4 @@
-import type { AppKey, Profile, Role } from "@zentrix/api-client/types";
+import type { AppKey, Profile, Role } from "@zentrix/package-api_client/types";
 
 import { entryPoints } from "./entry-points";
 

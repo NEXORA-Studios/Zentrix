@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AuthCard, AuthLoginForm } from "@zentrix/app-shell";
-import type { AccountMode } from "@zentrix/api-client/types";
-import { AlertDescription } from "@zentrix/ui/components/alert";
-import { Button } from "@zentrix/ui/components/button";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import { AuthCard, AuthLoginForm } from "@zentrix/package-app_shell";
+import type { AccountMode } from "@zentrix/package-api_client/types";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { Button } from "@zentrix/package-ui/components/button";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
 
 import { loginAction, logoutAction } from "@/app/actions/auth";
 import { ButtonLink } from "@/components/button-link";

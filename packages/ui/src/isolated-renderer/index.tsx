@@ -5,25 +5,25 @@ import { createRoot, type Root } from "react-dom/client";
 import "./styles.css";
 
 // Import error boundary for fault isolation
-import { ErrorBoundary } from "@zentrix/ui/lib/error-boundary";
-import { OutputErrorFallback } from "@zentrix/ui/lib/output-error-fallback";
+import { ErrorBoundary } from "@zentrix/package-ui/lib/error-boundary";
+import { OutputErrorFallback } from "@zentrix/package-ui/lib/output-error-fallback";
 
 // Import output components directly (not through MediaRouter's lazy loading)
 // This ensures all components are bundled inline for the isolated iframe
-import { AnsiErrorOutput, AnsiOutput, AnsiStreamOutput } from "@zentrix/ui/components/nteract/outputs/ansi-output.js";
-import { HtmlOutput } from "@zentrix/ui/components/nteract/outputs/html-output.js";
-import { ImageOutput } from "@zentrix/ui/components/nteract/outputs/image-output.js";
-import type { RenderPayload } from "@zentrix/ui/components/isolated/frame-bridge";
-import { JsonOutput } from "@zentrix/ui/components/nteract/outputs/json-output.js";
-import { MarkdownOutput } from "@zentrix/ui/components/nteract/outputs/markdown-output.js";
-import { SvgOutput } from "@zentrix/ui/components/nteract/outputs/svg-output.js";
-import { WidgetView } from "@zentrix/ui/components/nteract/widgets/widget-view.js";
+import { AnsiErrorOutput, AnsiOutput, AnsiStreamOutput } from "@zentrix/package-ui/components/nteract/outputs/ansi-output.js";
+import { HtmlOutput } from "@zentrix/package-ui/components/nteract/outputs/html-output.js";
+import { ImageOutput } from "@zentrix/package-ui/components/nteract/outputs/image-output.js";
+import type { RenderPayload } from "@zentrix/package-ui/components/isolated/frame-bridge";
+import { JsonOutput } from "@zentrix/package-ui/components/nteract/outputs/json-output.js";
+import { MarkdownOutput } from "@zentrix/package-ui/components/nteract/outputs/markdown-output.js";
+import { SvgOutput } from "@zentrix/package-ui/components/nteract/outputs/svg-output.js";
+import { WidgetView } from "@zentrix/package-ui/components/nteract/widgets/widget-view.js";
 // Import widget support
 import { IframeWidgetStoreProvider } from "./widget-provider";
 
 // Import widget controls to register them in the widget registry
 // This import has side effects that register all built-in widgets
-import "@zentrix/ui/components/controls";
+import "@zentrix/package-ui/components/controls";
 
 // --- Types ---
 

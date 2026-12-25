@@ -1,4 +1,4 @@
-import { Separator } from "@zentrix/ui/components/separator";
+import { Separator } from "@zentrix/package-ui/components/separator";
 import Link from "next/link";
 
 import { contactEmails, entryPoints } from "@/lib/entry-points";

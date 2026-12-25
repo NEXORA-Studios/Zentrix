@@ -1,20 +1,23 @@
 {
-    "name": "zentrix",
+    "name": "@nexora-studios/project-zentrix",
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "private": true,
     "scripts": {
         "build": "turbo build",
         "dev": "turbo dev --filter=./apps/*",
-        "dev:remote": "turbo dev --filter=./apps/* --filter=./services/remote-tunnel",
         "lint": "turbo lint",
         "format": "turbo format",
         "typecheck": "turbo typecheck",
+        "setup:console:bootstrap": "pnpm --filter @zentrix/script-setup_console bootstrap-admin",
+        "setup:console:seed-course-files": "pnpm --filter @zentrix/script-setup_console seed-course-files",
+        "setup:console:smoke": "pnpm --filter @zentrix/script-setup_console smoke-local-learning",
+        "env:link": "node scripts/setup/link-env.mjs",
         "tool:launch-browser": "node scripts/dev/launch-isolated-chrome.mjs"
     },
     "devDependencies": {
-        "@zentrix/eslint-config": "workspace:*",
-        "@zentrix/typescript-config": "workspace:*",
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
         "pg": "8.23.1",
         "prettier": "catalog:prettier",
         "prettier-plugin-tailwindcss": "catalog:prettier",

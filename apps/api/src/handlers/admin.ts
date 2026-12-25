@@ -10,7 +10,7 @@ import type {
     CsvImportResult,
     CsvPreviewResult,
     Role,
-} from "@zentrix/api-client/types";
+} from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { importAccounts, markExisting, normalizeCsv } from "../csv";
 import {

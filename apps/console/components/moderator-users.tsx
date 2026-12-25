@@ -1,8 +1,8 @@
 import { UsersRound } from "lucide-react";
 
-import type { AdminClassList, AdminUserList } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
+import type { AdminClassList, AdminUserList } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
 import { CreateClassForm, CsvImportForm, MembershipForm } from "@/components/admin-forms";
 import { classStatusLabel, formatDate } from "@/lib/format";
 import { ModeratorAccounts } from "@/components/moderator-accounts";

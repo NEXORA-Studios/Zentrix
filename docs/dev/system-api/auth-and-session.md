@@ -13,13 +13,13 @@ ZENTRIX 用 Supabase Auth（GoTrue）做身份，但**所有账号由管理员�
 
 | 客户端         | 构造                                                       | key                            | 持有者                               | `auth.uid()`            |
 | -------------- | ---------------------------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------- |
-| Web 会话客户端 | `createServerApi()` in `packages/api-client/src/server.ts` | 无（httpOnly cookie + Bearer） | Web Server Component / Server Action | 在 API 内               |
+| Web 会话客户端 | `createServerApi()` in `packages/api_client/src/server.ts` | 无（httpOnly cookie + Bearer） | Web Server Component / Server Action | 在 API 内               |
 | API 用户客户端 | `userClient()` in `apps/api/src/supabase.ts`               | publishable + 用户 JWT         | apps/api                             | ✅ 可用                 |
 | API 特权客户端 | `serviceClient()` in `apps/api/src/supabase.ts`            | service_role                   | apps/api（仅特权端点）               | ❌ `auth.uid()` 为 null |
 
 `apps/*` 里的 `lib/api.ts` 包装 `createServerApi`：cookie 存 `{accessToken, refreshToken, expiresAt}`，过期自动经 `/v1/auth/refresh` 换新；换新写入 cookie，写失败（RSC 渲染期间）时仅本请求生效。Web 端不接触 Supabase。
 
-## 会话刷新（`packages/api-client/src/server.ts`）
+## 会话刷新（`packages/api_client/src/server.ts`）
 
 - Web 端没有中间件。`createServerApi().session()/profile()` 在每次调用前检查 `expiresAt - 30s`，过期则用 refresh token 调 `POST /v1/auth/refresh`，成功后把新会话写回 httpOnly cookie。
 - RSC 渲染期间 `store.write` 失败会被忽略（Next 不让 RSC 写 cookie），刷新后的 token 仅本次请求有效；下一个请求会再刷新一次。

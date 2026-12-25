@@ -1,4 +1,4 @@
-import type { Profile, Role } from "@zentrix/api-client/types";
+import type { Profile, Role } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errors } from "./http";
 import { serviceClient, userClient } from "./supabase";

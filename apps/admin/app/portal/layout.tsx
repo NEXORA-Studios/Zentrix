@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PortalShell } from "@zentrix/app-shell";
+import { PortalShell } from "@zentrix/package-app_shell";
 
 import { signOutAction } from "@/app/actions/auth";
 import { portalMenu } from "@/lib/portal-menu";

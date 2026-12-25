@@ -1,10 +1,10 @@
 import { Fragment } from "react";
 import { UserRound, WalletCards } from "lucide-react";
 
-import type { Entitlement } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Separator } from "@zentrix/ui/components/separator";
+import type { Entitlement } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Separator } from "@zentrix/package-ui/components/separator";
 
 type StudentProfileProps = {
     displayName: string;

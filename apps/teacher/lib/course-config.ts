@@ -1,4 +1,4 @@
-import type { TeacherLesson } from "@zentrix/api-client/types";
+import type { TeacherLesson } from "@zentrix/package-api_client/types";
 
 export type TestMode = "io" | "pytest";
 export type TestVisibility = "public" | "hidden";

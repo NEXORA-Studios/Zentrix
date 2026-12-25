@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ApiClientError } from "@zentrix/api-client";
+import { ApiClientError } from "@zentrix/package-api_client";
 import { requireTeacher } from "@/lib/teacher-session";
 
 export type TeacherActionState = { error?: boolean; success?: boolean };

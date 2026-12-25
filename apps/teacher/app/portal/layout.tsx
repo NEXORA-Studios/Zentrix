@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PortalShell } from "@zentrix/app-shell";
+import { PortalShell } from "@zentrix/package-app_shell";
 import { AlertTriangle } from "lucide-react";
 
 import { signOutAction } from "@/app/actions/auth";

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ArrowRight, CircleAlert, ClipboardCheck, GraduationCap, LayoutDashboard, ServerCrash, UsersRound } from "lucide-react";
 
-import type { TeacherOverview } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Card, CardContent } from "@zentrix/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { TeacherOverview } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Card, CardContent } from "@zentrix/package-ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { classStatusLabel, formatDateTime, testStatusLabel } from "@/lib/format";
 
 function EmptySection({ title, description }: { title: string; description: string }) {

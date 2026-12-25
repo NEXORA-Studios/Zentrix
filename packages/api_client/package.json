@@ -1,0 +1,23 @@
+{
+    "name": "@zentrix/package-api_client",
+    "version": "0.0.1",
+    "license": "AGPL-3.0-only",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "exports": {
+        ".": "./src/index.ts",
+        "./types": "./src/types.ts",
+        "./server": "./src/server.ts"
+    },
+    "devDependencies": {
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    }
+}

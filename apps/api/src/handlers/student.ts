@@ -19,7 +19,7 @@ import type {
     StudentTaskDetail,
     StudentTaskSummary,
     SubmitNotebookResult,
-} from "@zentrix/api-client/types";
+} from "@zentrix/package-api_client/types";
 import { isExecutionAvailable } from "../execution-gate";
 import { assertWritable } from "../entitlements";
 import { asRows, errors, mapDbError, num, one, optionalNum, record, uuid } from "../http";

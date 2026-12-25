@@ -27,7 +27,7 @@ pnpm typecheck
 pnpm lint
 pnpm build
 supabase test db
-pnpm --filter @zentrix/executor test
+pnpm --filter @zentrix/service-executor test
 ```
 
 - [ ] Manually exercised the affected flow (say which):

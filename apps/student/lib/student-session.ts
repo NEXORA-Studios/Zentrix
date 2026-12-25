@@ -1,8 +1,8 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { ApiClientError } from "@zentrix/api-client";
-import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/api-client/server";
+import { ApiClientError } from "@zentrix/package-api_client";
+import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/package-api_client/server";
 import { createRequestApi } from "@/lib/api";
 
 async function getStudentSession() {

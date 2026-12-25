@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import type { OrganizationWorkbench as OrganizationWorkbenchData } from "@zentrix/api-client/types";
-import { ApiClientError } from "@zentrix/api-client";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
+import type { OrganizationWorkbench as OrganizationWorkbenchData } from "@zentrix/package-api_client/types";
+import { ApiClientError } from "@zentrix/package-api_client";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
 
 import { OrgWorkbench } from "@/components/org-workbench";
 import { requireOrgAdmin } from "@/lib/org-session";

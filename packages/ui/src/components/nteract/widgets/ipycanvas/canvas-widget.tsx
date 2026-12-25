@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef } from "react";
-import { cn } from "@zentrix/ui/lib/utils";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 import { getTypedArray, processCommands } from "./ipycanvas-commands";

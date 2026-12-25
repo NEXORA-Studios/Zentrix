@@ -1,7 +1,7 @@
 import { Bot, Code, Database, FileText, Plus } from "lucide-react";
 import type { ComponentProps } from "react";
-import { Button } from "@zentrix/ui/components/button";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Button } from "@zentrix/package-ui/components/button";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 /** Supported cell types for notebook interfaces */
 export type CellType = "code" | "markdown" | "sql" | "ai";

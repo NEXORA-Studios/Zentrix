@@ -1,5 +1,5 @@
-import { Toggle } from "@zentrix/ui/components/toggle";
-import { cn } from "@zentrix/ui/lib/utils";
+import { Toggle } from "@zentrix/package-ui/components/toggle";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 

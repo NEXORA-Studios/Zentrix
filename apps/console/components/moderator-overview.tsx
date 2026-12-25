@@ -11,13 +11,13 @@ import {
     UsersRound,
 } from "lucide-react";
 
-import type { AdminOverview } from "@zentrix/api-client/types";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/ui/components/alert";
-import { Badge } from "@zentrix/ui/components/badge";
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+import type { AdminOverview } from "@zentrix/package-api_client/types";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { formatDateTime, queueStatusLabel, serviceStatusLabel } from "@/lib/format";
 
 const SERVICE_LABELS: Record<string, string> = {

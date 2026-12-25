@@ -1,4 +1,4 @@
-import type { Role } from "@zentrix/api-client/types";
+import type { Role } from "@zentrix/package-api_client/types";
 import { authenticate, authenticateRole, type Principal } from "./auth";
 import { ApiError, json, mapDbError, readBody } from "./http";
 import { routes } from "./routes";

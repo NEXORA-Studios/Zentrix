@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BillingCycle, Entitlement, Plan, SubscriptionSource, SubscriptionStatus } from "@zentrix/api-client/types";
+import type { BillingCycle, Entitlement, Plan, SubscriptionSource, SubscriptionStatus } from "@zentrix/package-api_client/types";
 import { asRows, errors } from "./http";
 
 export interface SubscriptionRow {

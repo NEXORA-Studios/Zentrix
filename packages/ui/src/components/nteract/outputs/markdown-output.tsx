@@ -9,8 +9,8 @@ import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { useDarkMode } from "@zentrix/ui/lib/dark-mode";
-import { cn } from "@zentrix/ui/lib/utils";
+import { useDarkMode } from "@zentrix/package-ui/lib/dark-mode";
+import { cn } from "@zentrix/package-ui/lib/utils";
 
 import "katex/dist/katex.min.css";
 

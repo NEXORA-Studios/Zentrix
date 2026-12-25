@@ -1,7 +1,7 @@
 import "server-only";
 
-import { createServerApi, SESSION_COOKIE } from "@zentrix/api-client/server";
-import type { Session } from "@zentrix/api-client/types";
+import { createServerApi, SESSION_COOKIE } from "@zentrix/package-api_client/server";
+import type { Session } from "@zentrix/package-api_client/types";
 import { cookies } from "next/headers";
 
 const BASE_URL = process.env.ZENTRIX_API_URL ?? "http://127.0.0.1:8400";

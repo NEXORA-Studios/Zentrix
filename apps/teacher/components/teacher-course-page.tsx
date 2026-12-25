@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft, ClipboardList, FilePlus2, NotebookPen } from "lucide-react";
 
-import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button, buttonVariants } from "@zentrix/ui/components/button";
+import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/package-ui/components/button";
 import {
     Dialog,
     DialogContent,
@@ -11,9 +11,9 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "@zentrix/ui/components/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/ui/components/empty";
-import { cn } from "@zentrix/ui/lib/utils";
+} from "@zentrix/package-ui/components/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import { CourseVersionSwitcher } from "@/components/course-version-switcher";
 import { CourseEditor } from "@/components/course-editor";
 import { CreateVersionForm } from "@/components/course-forms";

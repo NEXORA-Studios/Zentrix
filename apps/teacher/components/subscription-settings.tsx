@@ -3,15 +3,15 @@
 import { useActionState, useId } from "react";
 import { AlertTriangle, CheckCircle2, CreditCard, ReceiptText } from "lucide-react";
 
-import type { Entitlement, PaymentOrder, Plan } from "@zentrix/api-client/types";
-import { Badge } from "@zentrix/ui/components/badge";
-import { Button } from "@zentrix/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/ui/components/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/ui/components/field";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/ui/components/select";
-import { Spinner } from "@zentrix/ui/components/spinner";
-import { ToastAlert } from "@zentrix/ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/ui/components/alert";
+import type { Entitlement, PaymentOrder, Plan } from "@zentrix/package-api_client/types";
+import { Badge } from "@zentrix/package-ui/components/badge";
+import { Button } from "@zentrix/package-ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
+import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-ui/components/alert";
 import { createOrderAction } from "@/app/actions/subscriptions";
 import { formatDateTime } from "@/lib/format";
 

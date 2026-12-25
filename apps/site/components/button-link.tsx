@@ -1,5 +1,5 @@
-import { buttonVariants } from "@zentrix/ui/components/button";
-import { cn } from "@zentrix/ui/lib/utils";
+import { buttonVariants } from "@zentrix/package-ui/components/button";
+import { cn } from "@zentrix/package-ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
 

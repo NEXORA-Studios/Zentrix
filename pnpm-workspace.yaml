@@ -2,6 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services/*"
+  - "scripts/setup/console"
 
 # 依赖版本统一管理（pnpm named catalogs）。package.json 用 "catalog:<组名>" 引用，
 # 升级只改这里一处。分组按「必须同步升级」的耦合关系划分，而不是按包名分类。

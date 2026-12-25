@@ -1,5 +1,5 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/ui/components/accordion";
-import { Card, CardContent } from "@zentrix/ui/components/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/package-ui/components/accordion";
+import { Card, CardContent } from "@zentrix/package-ui/components/card";
 import { ChevronDown } from "lucide-react";
 
 import { ButtonLink } from "@/components/button-link";

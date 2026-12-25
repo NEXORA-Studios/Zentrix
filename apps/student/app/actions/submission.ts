@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError, type SubmitNotebookResult } from "@zentrix/api-client";
+import { ApiClientError, type SubmitNotebookResult } from "@zentrix/package-api_client";
 import { requireStudent } from "@/lib/student-session";
 
 export type { SubmitNotebookResult };
