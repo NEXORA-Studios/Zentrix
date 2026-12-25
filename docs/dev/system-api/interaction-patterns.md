@@ -242,7 +242,7 @@
   └─ revalidatePath(/users, /)
 ```
 
-> 导入是 student/teacher 账号；管理员账号不能经 RPC 建（`admin_create_profile` 拒绝 role=admin）。管理员经 `ZENTRIX_BOOTSTRAP_ADMIN_*` 环境变量在部署时创建。
+> 导入是 student/teacher 账号；管理员账号不能经 RPC 建（`admin_create_profile` 拒绝 role=admin）。平台运维（`console`）账号由 `pnpm setup:seed` 用 `ZENTRIX_SEED_ADMIN_*` 环境变量创建或复用。
 
 ## 会话过期与刷新
 

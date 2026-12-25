@@ -60,19 +60,13 @@ Requires Node ≥ 20.9 and pnpm 12. Local configuration comes from root `.env.lo
 pnpm install
 
 cp .env.example .env.local                # shared Web env (site + four apps)
-cp apps/api/.env.example apps/api/.env.local  # API + setup script env (Supabase secrets)
+cp apps/api/.env.example apps/api/.env.local  # API + setup script env (Supabase secrets + DB_URL)
 pnpm env:link                             # symlink root .env.local into Web apps
-
-# Create the first administrator once (choose your own password; it is never logged)
-ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
-ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
-ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<temporary password>' \
-pnpm setup:console:bootstrap
 
 pnpm dev
 ```
 
-Web env files live at repo root: `.env.example` / `.env.local` are shared by site and the four apps (`ZENTRIX_*`, `NEXT_PUBLIC_*_URL`); each Web app's `.env.example` symlinks to the root template and `.env.local` is distributed by `pnpm env:link` (real files are gitignored). API env stays in `apps/api/.env.example` / `apps/api/.env.local` for the API and `scripts/setup/console/*`. `scripts/dev/seed/.env` stays separate because it carries a dedicated `DB_URL` credential (template: `.env.example` in that directory).
+Web env files live at repo root: `.env.example` / `.env.local` are shared by site and the four apps (`ZENTRIX_*`, `NEXT_PUBLIC_*_URL`); each Web app's `.env.example` symlinks to the root template and `.env.local` is distributed by `pnpm env:link` (real files are gitignored). API env stays in `apps/api/.env.example` / `apps/api/.env.local` for the API and `scripts/setup/console/*` (including `DB_URL` for `pnpm setup:seed`).
 
 `pnpm dev` starts site, API and the four apps. Use the Supabase CLI for migration work when needed.
 
@@ -84,7 +78,7 @@ Web env files live at repo root: `.env.example` / `.env.local` are shared by sit
 | site          | Optional: `NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL`  |
 | four apps     | Only `ZENTRIX_SITE_URL`, `ZENTRIX_COOKIE_DOMAIN`, `ZENTRIX_API_URL` (no direct Supabase connection)                    |
 | API           | `apps/api/.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
-| setup scripts | `scripts/setup/console/*` also use `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` (bootstrap only)         |
+| setup scripts | `pnpm setup:seed` also uses `DB_URL` plus optional `ZENTRIX_SEED_ADMIN_USERNAME` / `_NAME` / `_PASSWORD` and `ZENTRIX_SEED_ENV_IMAGE_DIGEST` |
 
 `SUPABASE_SERVICE_ROLE_KEY` is only for the `apps/api` server and local setup scripts and must never be exposed through a `NEXT_PUBLIC_*` variable. Full list: [docs/dev/deployment-env.md](docs/dev/deployment-env.md).
 
@@ -99,6 +93,7 @@ pnpm format         # prettier
 
 supabase test db    # pgTAP: RLS, test queue, run queue, pytest gate, submission overwrite (249 assertions)
 supabase db push    # push migrations to the linked project
+pnpm setup:seed     # idempotent remote seed: console admin + example course + CSV + class/offering + environment registration
 ```
 
 Executor:
@@ -141,7 +136,7 @@ rootless Docker silently ignores custom profiles (containers report `runc (uncon
 
 - The host's cgroup v2 CPU controller is ineffective, so `--cpus` does not throttle; the job cap and execution timeouts are the backstop
 - Hidden pytest cases are unavailable (see above)
-- The bundled example course references `python-basic-pytest-v1`, but the seed never creates an execution environment; without a real runner image submissions are rejected — this fail-closed behaviour is intentional
+- The bundled example course references `python-basic-pytest-v1`; `pnpm setup:seed` only registers it as `unverified` when the environment is missing (never activates or overwrites an existing one). Without a real runner image and attestation submissions are rejected — this fail-closed behaviour is intentional
 - Single execution node, no failover
 
 ## Documentation

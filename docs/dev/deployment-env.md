@@ -2,7 +2,7 @@
 
 按项目列出远端部署需要配置的变量。占位符 `{{...}}` 表示从既有部署中读取，不要写入仓库。
 
-本地 Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享，各 Web app 的 `.env.example` 指向根模板，`.env.local` 由 `pnpm env:link` 软链接分发。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`（API 与 `scripts/setup/console/*` 使用）；`scripts/dev/seed/.env` 因独立 `DB_URL` 单独保留（模板 `.env.example` 在同目录）。
+本地 Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享，各 Web app 的 `.env.example` 指向根模板，`.env.local` 由 `pnpm env:link` 软链接分发。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`（API 与 `scripts/setup/console/*` 使用，包含 `pnpm setup:seed` 需要的 `DB_URL`）。
 
 ## 1. Web 应用（Vercel，各自独立项目）
 
@@ -56,13 +56,15 @@ API 可选变量（订阅/支付 Provider，默认 `manual` = 管理员人工确
 
 Vercel 设置：Root Directory 选上表目录；打开 "Include files outside the root directory"（依赖 `packages/*` 工作区包）；Node 26.x（与根 `engines.node` 一致）。Install / Build 命令写在各自 `vercel.json`（`pnpm install --frozen-lockfile` / `pnpm --filter @zentrix/app-<app> build`），若项目上有旧的 Override 需先清掉，控制台 Override 优先于 `vercel.json`。
 
-以下初始化变量仅手动执行 `scripts/setup/console/bootstrap-admin.mjs` 时需要（同时临时提供 Supabase 变量，或写入根目录 `.env.local`），不需要配置到 Vercel：
+以下变量仅手动执行 `pnpm setup:seed`（`scripts/setup/console/src/seed-remote.mjs`）时需要，不需要配置到 Vercel：
 
-| 变量                               | 说明                                                           |
-| ---------------------------------- | -------------------------------------------------------------- |
-| `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` | 首个平台运维用户名，3-40 字符，小写（创建 `console` 角色账号） |
-| `ZENTRIX_BOOTSTRAP_ADMIN_NAME`     | 显示名，≤80 字符                                               |
-| `ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD` | 8-256 字符；创建后未写入日志                                   |
+| 变量                             | 说明                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DB_URL`                         | 远端 Postgres 直连，用于执行 `seed.sql` 与校验                                           |
+| `ZENTRIX_SEED_ADMIN_USERNAME`    | 可选，复用或创建的平台运维用户名，默认 `admin`（`console` 角色）                         |
+| `ZENTRIX_SEED_ADMIN_NAME`        | 可选，显示名，≤80 字符                                                                   |
+| `ZENTRIX_SEED_ADMIN_PASSWORD`    | 可选，8-256 字符；提供时确保/轮换密码，未提供则复用凭据文件或首次创建时随机生成           |
+| `ZENTRIX_SEED_ENV_IMAGE_DIGEST`  | 可选，注册缺失环境时写入的 runner 镜像 `sha256:<64 hex>`                                 |
 
 ## 2. Supabase 自托管（`/opt/zentrix/supabase/.env`，已在节点上）
 

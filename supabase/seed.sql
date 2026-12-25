@@ -14,13 +14,13 @@ declare
 begin
     select p.user_id into v_admin_id
     from public.profiles p
-    where p.role = 'admin'::public.app_role
+    where p.role = 'console'::public.app_role
       and p.status = 'active'::public.account_status
     order by p.created_at
     limit 1;
 
     if v_admin_id is null then
-        raise notice 'Example course seed skipped: create the initial administrator first.';
+        raise notice 'Example course seed skipped: create the initial console administrator first.';
         return;
     end if;
 

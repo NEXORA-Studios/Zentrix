@@ -59,19 +59,13 @@ rootless 沙箱节点上；官网单独部署。
 pnpm install
 
 cp .env.example .env.local                # Web 共享环境（四端 + site）
-cp apps/api/.env.example apps/api/.env.local  # API 与运维脚本环境（Supabase 密钥）
+cp apps/api/.env.example apps/api/.env.local  # API 与运维脚本环境（Supabase 密钥 + DB_URL）
 pnpm env:link                             # 把根目录 .env.local 软链接到 Web 各 app
-
-# 一次性创建首个管理员（密码自己设，不写入日志）
-ZENTRIX_BOOTSTRAP_ADMIN_USERNAME=admin \
-ZENTRIX_BOOTSTRAP_ADMIN_NAME="Admin" \
-ZENTRIX_BOOTSTRAP_ADMIN_PASSWORD='<临时密码>' \
-pnpm setup:console:bootstrap
 
 pnpm dev              # SSH 隧道 + site + API + 四端；隧道失败会结束整个 dev task
 ```
 
-Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享（`ZENTRIX_*`、`NEXT_PUBLIC_*_URL`），各 Web app 的 `.env.example` 是指向顶层模板的软链接，`.env.local` 由 `pnpm env:link` 分发（真实文件不入库）。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`，供 API 与 `scripts/setup/console/*` 使用。`scripts/dev/seed/.env` 因包含独立 `DB_URL` 凭据仍单独保留（模板见同目录 `.env.example`）。
+Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享（`ZENTRIX_*`、`NEXT_PUBLIC_*_URL`），各 Web app 的 `.env.example` 是指向顶层模板的软链接，`.env.local` 由 `pnpm env:link` 分发（真实文件不入库）。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`，供 API 与 `scripts/setup/console/*` 使用（含 `pnpm setup:seed` 需要的 `DB_URL`）。
 
 Supabase CLI 仍可用于迁移相关操作。
 
@@ -83,7 +77,7 @@ Supabase CLI 仍可用于迁移相关操作。
 | site     | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL`      |
 | 四端     | 仅 `ZENTRIX_SITE_URL`、`ZENTRIX_COOKIE_DOMAIN`、`ZENTRIX_API_URL`（不直连 Supabase）                                   |
 | API      | `apps/api/.env.local`：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
-| 运维脚本 | `scripts/setup/console/*` 另用 `ZENTRIX_BOOTSTRAP_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`（仅初始化脚本用）            |
+| 运维脚本 | `pnpm setup:seed` 另用 `DB_URL`，及可选 `ZENTRIX_SEED_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`、`ZENTRIX_SEED_ENV_IMAGE_DIGEST` |
 
 `SUPABASE_SERVICE_ROLE_KEY` 仅用于 `apps/api` 服务端与本地运维脚本，绝不可放进 `NEXT_PUBLIC_*`。
 完整清单见 [docs/dev/deployment-env.md](docs/dev/deployment-env.md)。
@@ -99,6 +93,7 @@ pnpm format         # prettier
 
 supabase test db    # pgTAP：RLS、队列、运行队列、pytest 闸门、提交覆盖（249 项）
 supabase db push    # 推送迁移到已连接项目
+pnpm setup:seed     # 幂等 seed 远端：console 管理员 + 示例课程 + CSV + 班级/开课 + 环境注册
 ```
 
 执行器：
@@ -140,8 +135,8 @@ profile（容器内显示 `runc (unconfined)`），详见
 
 - 宿主的 cgroup v2 CPU 控制器不生效，`--cpus` 实际不限流，靠并发上限与执行时限兜底
 - 隐藏 pytest 用例暂不可用（见上）
-- 内置示例课程引用 `python-basic-pytest-v1`，但 seed 不会创建执行环境；没有真实 runner 镜像时
-  提交会被拒绝，这是有意的 fail-closed
+- 内置示例课程引用 `python-basic-pytest-v1`，`pnpm setup:seed` 仅在环境缺失时把它注册为 `unverified`
+  （不会激活，也不覆盖已有环境）；没有真实 runner 镜像与认证时提交会被拒绝，这是有意的 fail-closed
 - 单节点执行，无故障转移
 
 ## 文档

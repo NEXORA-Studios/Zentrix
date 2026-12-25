@@ -1,15 +1,16 @@
-# Supabase Local Seed
+# Supabase Remote Seed
 
-The SQL seed creates the Python foundations course only after an active administrator profile exists. A local setup sequence is:
+`pnpm setup:seed` (`scripts/setup/console/src/seed-remote.mjs`) is the single idempotent seed entry point for a remote Supabase project. Apply migrations first:
 
-1. Start the local Supabase stack with `supabase start`.
-2. Create the one-time administrator with `pnpm setup:console:bootstrap`. In local Docker Desktop setups, pass the current local CLI service key as `SUPABASE_SERVICE_ROLE_KEY` if the ignored `.env.local` key predates the current stack.
-3. Apply the example course seed with `supabase db query --file supabase/seed.sql`.
-4. Upload the private lesson CSV with `pnpm setup:console:seed-course-files`.
+1. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `DB_URL` in `apps/api/.env.local` (or the process environment).
+2. Apply migrations: `supabase db push --db-url "$DB_URL"`.
+3. Run `pnpm setup:seed`.
 
-The example course includes objective questions, a Python check with public/hidden tests, a Notebook practice with public/hidden pytest cases, a 100-point grading rubric, and `seed-data/temperature-samples.csv` in the private `course-content` bucket. The storage script uses the setup console service-role key and upserts the file at the lesson-scoped path so repeated runs are idempotent.
+The script creates or reuses an active `console` administrator (`ZENTRIX_SEED_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`, default username `admin`), applies `supabase/seed.sql`, uploads `seed-data/temperature-samples.csv` to the private `course-content` bucket at the lesson-scoped path, upserts the fixed-UUID example class/offering (linking any existing active teacher/student profiles), and registers `python-basic-pytest-v1` as an `unverified` managed environment when it is missing. Re-running is safe: fixed UUIDs are upserted, existing managed environments are never overwritten, and nothing is deleted. Generated administrator credentials are written to `temp/seed-credentials.json` (mode 0600).
 
-The course references `python-basic-pytest-v1`, but the seed deliberately does not create or activate a managed environment. Do not activate an environment or manually set execution-node attestations to make the sample appear runnable. Notebook submission and execution remain fail-closed until the dedicated executor and all `PLAN.md` security and capacity gates are independently verified.
+`supabase/seed.sql` skips the example course when no active `console` profile exists; the script verifies the fixture after applying it. The example course includes objective questions, a Python check with public/hidden tests, a Notebook practice with public/hidden pytest cases, a 100-point grading rubric, and `seed-data/temperature-samples.csv`.
+
+The course references `python-basic-pytest-v1`, but the seed registers it only as `unverified` and never activates it. Do not activate an environment or manually set execution-node attestations to make the sample appear runnable. Notebook submission and execution remain fail-closed until the dedicated executor and all `PLAN.md` security and capacity gates are independently verified.
 
 ## Backup and Restore Evidence
 

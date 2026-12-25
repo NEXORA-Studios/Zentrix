@@ -9,9 +9,7 @@
         "lint": "turbo lint",
         "format": "turbo format",
         "typecheck": "turbo typecheck",
-        "setup:console:bootstrap": "pnpm --filter @zentrix/script-setup_console bootstrap-admin",
-        "setup:console:seed-course-files": "pnpm --filter @zentrix/script-setup_console seed-course-files",
-        "setup:console:smoke": "pnpm --filter @zentrix/script-setup_console smoke-local-learning",
+        "setup:seed": "pnpm --filter @zentrix/script-setup_console seed",
         "env:link": "node scripts/setup/link-env.mjs",
         "tool:launch-browser": "node scripts/dev/launch-isolated-chrome.mjs"
     },
