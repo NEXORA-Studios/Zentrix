@@ -77,6 +77,9 @@
         "./globals.css": "./src/styles/globals.css",
         "./postcss.config": "./postcss.config.mjs",
         "./lib/highlighter": "./src/lib/highlighter.tsx",
+        "./lib/error-boundary": "./src/lib/error-boundary.tsx",
+        "./lib/output-error-fallback": "./src/lib/output-error-fallback.tsx",
+        "./lib/widget-error-fallback": "./src/lib/widget-error-fallback.tsx",
         "./lib/*": "./src/lib/*.ts",
         "./components/*": "./src/components/*.tsx",
         "./hooks/*": "./src/hooks/*.ts"

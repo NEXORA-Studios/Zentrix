@@ -1,6 +1,8 @@
 {
     "extends": "@zentrix/package-typescript_config/react-library.json",
     "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "paths": {
             "@zentrix/package-ui/*": ["./src/*"]
         }

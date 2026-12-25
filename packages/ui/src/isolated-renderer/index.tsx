@@ -10,20 +10,20 @@ import { OutputErrorFallback } from "@zentrix/package-ui/lib/output-error-fallba
 
 // Import output components directly (not through MediaRouter's lazy loading)
 // This ensures all components are bundled inline for the isolated iframe
-import { AnsiErrorOutput, AnsiOutput, AnsiStreamOutput } from "@zentrix/package-ui/components/nteract/outputs/ansi-output.js";
-import { HtmlOutput } from "@zentrix/package-ui/components/nteract/outputs/html-output.js";
-import { ImageOutput } from "@zentrix/package-ui/components/nteract/outputs/image-output.js";
-import type { RenderPayload } from "@zentrix/package-ui/components/isolated/frame-bridge";
-import { JsonOutput } from "@zentrix/package-ui/components/nteract/outputs/json-output.js";
-import { MarkdownOutput } from "@zentrix/package-ui/components/nteract/outputs/markdown-output.js";
-import { SvgOutput } from "@zentrix/package-ui/components/nteract/outputs/svg-output.js";
-import { WidgetView } from "@zentrix/package-ui/components/nteract/widgets/widget-view.js";
+import { AnsiErrorOutput, AnsiOutput, AnsiStreamOutput } from "@zentrix/package-ui/components/nteract/outputs/ansi-output";
+import { HtmlOutput } from "@zentrix/package-ui/components/nteract/outputs/html-output";
+import { ImageOutput } from "@zentrix/package-ui/components/nteract/outputs/image-output";
+import type { RenderPayload } from "@zentrix/package-ui/components/nteract/isolated/frame-bridge";
+import { JsonOutput } from "@zentrix/package-ui/components/nteract/outputs/json-output";
+import { MarkdownOutput } from "@zentrix/package-ui/components/nteract/outputs/markdown-output";
+import { SvgOutput } from "@zentrix/package-ui/components/nteract/outputs/svg-output";
+import { WidgetView } from "@zentrix/package-ui/components/nteract/widgets/widget-view";
 // Import widget support
 import { IframeWidgetStoreProvider } from "./widget-provider";
 
 // Import widget controls to register them in the widget registry
 // This import has side effects that register all built-in widgets
-import "@zentrix/package-ui/components/controls";
+import "@zentrix/package-ui/components/nteract/widgets/controls";
 
 // --- Types ---
 

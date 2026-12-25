@@ -5,17 +5,17 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { isDarkMode as detectDarkMode } from "@zentrix/package-ui/lib/dark-mode";
 import { cn } from "@zentrix/package-ui/lib/utils";
 import { ErrorBoundary } from "@zentrix/package-ui/lib/error-boundary";
-import { highlightTextInDom } from "@zentrix/package-ui/components/highlight-text";
+import { highlightTextInDom } from "@zentrix/package-ui/lib/highlight-text";
 import { OutputErrorFallback } from "@zentrix/package-ui/lib/output-error-fallback";
-import { AnsiErrorOutput, AnsiStreamOutput } from "@zentrix/package-ui/components/nteract/outputs/ansi-output.js";
+import { AnsiErrorOutput, AnsiStreamOutput } from "@zentrix/package-ui/components/nteract/outputs/ansi-output";
 import {
     CommBridgeManager,
     type IframeToParentMessage,
     IsolatedFrame,
     type IsolatedFrameHandle,
-} from "@zentrix/package-ui/components/isolated";
-import { DEFAULT_PRIORITY, MediaRouter } from "@zentrix/package-ui/components/nteract/outputs/media-router.js";
-import { useWidgetStore } from "@zentrix/package-ui/components/nteract/widgets/widget-store-context.js";
+} from "@zentrix/package-ui/components/nteract/isolated";
+import { DEFAULT_PRIORITY, MediaRouter } from "@zentrix/package-ui/components/nteract/outputs/media-router";
+import { useWidgetStore } from "@zentrix/package-ui/components/nteract/widgets/widget-store-context";
 
 /**
  * Jupyter output types based on the nbformat spec.

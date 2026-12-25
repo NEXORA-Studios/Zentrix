@@ -5,8 +5,8 @@ import type {
     CommSyncMessage,
     WidgetCommCloseMessage,
     WidgetCommMsgMessage,
-} from "@zentrix/package-ui/components/isolated/frame-bridge";
-import { createWidgetStore, type WidgetStore } from "@zentrix/package-ui/components/widget-store";
+} from "@zentrix/package-ui/components/nteract/isolated/frame-bridge";
+import { createWidgetStore, type WidgetStore } from "@zentrix/package-ui/components/nteract/widgets/widget-store";
 
 // Type for method parameter in comm messages
 type CommMethod = "update" | "custom";

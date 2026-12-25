@@ -6,9 +6,8 @@
 @import "tailwindcss";
 
 /* Source paths for Tailwind to scan for class names */
-@source "../outputs/**/*.{ts,tsx}";
-@source "../widgets/**/*.{ts,tsx}";
-@source "../../components/ui/**/*.{ts,tsx}";
+@source "../components/**/*.{ts,tsx}";
+@source "../lib/**/*.{ts,tsx}";
 @source "./**/*.{ts,tsx}";
 
 /* Dark mode variant */
