@@ -11,7 +11,7 @@ import { ButtonLink } from "@/components/button-link";
 import { createRequestApi } from "@/lib/api";
 import { allowedPortals, isPortal, PORTAL_LABELS, portalUrl } from "@/lib/portals";
 
-export const metadata: Metadata = { title: "登录 · ZENTRIX" };
+export const metadata: Metadata = { title: "登录" };
 
 function tabClass(active: boolean) {
     return [
@@ -65,11 +65,14 @@ export default async function LoginPage({
                         </ButtonLink>
                     ))}
                 </div>
+                <ButtonLink href="/profile" className="w-full justify-center" variant="outline">
+                    个人中心
+                </ButtonLink>
                 <ButtonLink href="/auth/roles" className="w-full justify-center" variant="outline">
                     管理角色 / 激活角色
                 </ButtonLink>
                 <form action={logoutAction}>
-                    <Button className="min-h-11 w-full" type="submit" variant="outline">
+                    <Button className="min-h-11 w-full" type="submit" variant="destructive">
                         退出并切换账号
                     </Button>
                 </form>

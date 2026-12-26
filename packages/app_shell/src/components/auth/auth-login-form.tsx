@@ -10,7 +10,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/packag
 import { Input } from "@zentrix/package-ui/components/input";
 import { Spinner } from "@zentrix/package-ui/components/spinner";
 
-export type AuthLoginState = { errorCode?: "invalid" | "unavailable" | "wrongRole" };
+export type AuthLoginState = { errorCode?: "invalid" | "unavailable" | "wrongRole"; message?: string };
 
 type AuthLoginFormProps = {
     action: (state: AuthLoginState, formData: FormData) => Promise<AuthLoginState>;
@@ -35,6 +35,7 @@ export function AuthLoginForm({
     const initialError =
         initialStatus === "unavailable" ? "unavailable" : initialStatus === "wrong-role" ? "wrongRole" : undefined;
     const errorCode = state.errorCode ?? initialError;
+    const errorMessage = state.message ?? (errorCode ? errors[errorCode] : undefined);
 
     return (
         <form action={formAction} aria-busy={pending} aria-labelledby="auth-title">
@@ -76,9 +77,9 @@ export function AuthLoginForm({
                         value={password}
                     />
                 </Field>
-                {errorCode ? (
+                {errorMessage ? (
                     <ToastAlert id="login-error" role="alert" variant="destructive">
-                        <AlertDescription>{errors[errorCode]}</AlertDescription>
+                        <AlertDescription>{errorMessage}</AlertDescription>
                     </ToastAlert>
                 ) : null}
                 <Field>

@@ -7,14 +7,25 @@ import { requireAdmin } from "@/lib/admin-session";
 
 export type ImportRow = {
     rowNumber: number;
+    mode: "unified" | "open";
     username: string;
     displayName: string;
+    email: string | null;
     role: string;
+    organizationId: string | null;
     error: string | null;
 };
 export type ImportState = {
     rows?: ImportRow[];
-    credentials?: { username: string; displayName: string; role: string; password: string }[];
+    credentials?: {
+        mode: "unified" | "open";
+        username: string;
+        displayName: string;
+        email: string | null;
+        role: string;
+        organizationId: string | null;
+        password: string;
+    }[];
     error?: string;
     imported?: number;
 };
@@ -48,6 +59,7 @@ export async function importAccountCsvAction(_state: ImportState, formData: Form
         return { rows: result.rows, credentials: result.credentials, error: result.error, imported: result.imported };
     }
     revalidatePath("/portal/users");
+    revalidatePath("/portal/classes");
     revalidatePath("/portal");
     return { imported: result.imported, credentials: result.credentials };
 }
@@ -64,7 +76,7 @@ export async function createClassAction(_state: { status?: "saved" | "error" }, 
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/users");
+    revalidatePath("/portal/classes");
     return { status: "saved" as const };
 }
 
@@ -91,7 +103,8 @@ export async function setMembershipAction(_state: { status?: "saved" | "error" }
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/users");
+    revalidatePath("/portal/classes");
+    revalidatePath(`/portal/classes/${classId}`);
     return { status: "saved" as const };
 }
 
@@ -112,6 +125,7 @@ export async function setAccountStatusAction(
         throw error;
     }
     revalidatePath("/portal/users");
+    revalidatePath("/portal/classes");
     return { status: "saved" as const };
 }
 
@@ -155,5 +169,6 @@ export async function setUserRolesAction(_state: { status?: "saved" | "error" },
         throw error;
     }
     revalidatePath("/portal/users");
+    revalidatePath("/portal/classes");
     return { status: "saved" as const };
 }

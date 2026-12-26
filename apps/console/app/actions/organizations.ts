@@ -33,6 +33,7 @@ export async function saveOrganizationAction(_state: MutationState, formData: Fo
         throw error;
     }
     revalidatePath("/portal/organizations");
+    if (organizationId) revalidatePath(`/portal/organizations/${organizationId}`);
     return { status: "saved" };
 }
 
@@ -51,6 +52,7 @@ export async function setOrganizationMemberAction(_state: MutationState, formDat
         throw error;
     }
     revalidatePath("/portal/organizations");
+    revalidatePath(`/portal/organizations/${organizationId}`);
     revalidatePath("/portal/subscriptions");
     return { status: "saved" };
 }
@@ -85,6 +87,7 @@ export async function grantOrgSubscriptionAction(_state: MutationState, formData
         throw error;
     }
     revalidatePath("/portal/organizations");
+    revalidatePath(`/portal/organizations/${organizationId}`);
     revalidatePath("/portal/subscriptions");
     return { status: "saved" };
 }
@@ -104,6 +107,7 @@ export async function setOrganizationManagerAction(_state: MutationState, formDa
         throw error;
     }
     revalidatePath("/portal/organizations");
+    revalidatePath(`/portal/organizations/${organizationId}`);
     return { status: "saved" };
 }
 

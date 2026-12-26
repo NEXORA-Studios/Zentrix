@@ -3,7 +3,7 @@ import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { CodeMirrorEditor, type CodeMirrorEditorProps } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
 import { Table, TableCell, TableHead } from "@zentrix/package-ui/components/table";
 
 const components: Components = {
@@ -27,10 +27,24 @@ const components: Components = {
         const source = typeof code === "object" && code !== null && "props" in code ? String(code.props.children ?? "") : "";
         const className =
             typeof code === "object" && code !== null && "props" in code ? String(code.props.className ?? "") : "";
-        const language = /language-(\\w+)/.exec(className)?.[1] ?? "python";
+        const detectedLanguage = /language-(\w+)/.exec(className)?.[1] ?? "plain";
+        const supportedLanguages: CodeMirrorEditorProps["language"][] = [
+            "python",
+            "ipython",
+            "markdown",
+            "sql",
+            "html",
+            "javascript",
+            "typescript",
+            "json",
+            "plain",
+        ];
+        const language = supportedLanguages.includes(detectedLanguage as CodeMirrorEditorProps["language"])
+            ? (detectedLanguage as CodeMirrorEditorProps["language"])
+            : "plain";
         return (
             <CellContainer cellType="code" id={`markdown-code-${source.length}`}>
-                <CodeMirrorEditor className="min-h-0" language={language as "python"} readOnly value={source} />
+                <CodeMirrorEditor className="min-h-0" language={language} readOnly value={source} />
             </CellContainer>
         );
     },

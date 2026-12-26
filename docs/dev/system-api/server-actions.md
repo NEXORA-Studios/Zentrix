@@ -9,6 +9,14 @@
 - **副作用**：成功后 `revalidatePath(...)` 刷新 RSC 缓存。
 - **错误映射**：`error.code === "55000"` → `unavailable`；`"23505"` → `pending`/`conflict`；其余 → `error`/`invalid`。
 
+### 个人资料（主站 `apps/site`）
+
+| Action | 入参 | 调用 | 返回 |
+| --- | --- | --- | --- |
+| `updateProfileAction(_state, formData)` | displayName, email(开放账户), avatar(file), removeAvatar | 主站 `createRequestApi().profile()` 校验登录 → `PATCH /v1/auth/profile`（multipart；头像写 Vercel Blob） | `{status: success\|error, message}`；成功 `revalidatePath("/profile")` |
+
+> 个人中心页面统一在 site `/profile`，使用 `packages/app_shell` 的 `ProfileCenter`；子站 `/portal/profile` 等入口只重定向到主站，并用 `portal` 参数保留返回入口。学员授权卡与可进入应用列表显示在主站个人中心；教师订阅页保留在教师端 `/portal/settings`。
+
 ## apps/student
 
 ### `app/actions/auth.ts`
@@ -22,7 +30,7 @@
 
 | Action                                   | 入参                   | 调用                                                                                                                   | 返回                                                    |
 | ---------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `changePasswordAction(_state, formData)` | password, confirmation | `POST /v1/auth/password` → API：`updateUser({password})` → service 客户端清 `must_change_password` → 写 `audit_events` | `errorCode: mismatch/invalid/failed`；成功 redirect `/` |
+| `changePasswordAction(_state, formData)` | currentPassword, password, confirmation | `POST /v1/auth/password` → API：Auth REST `PUT /auth/v1/user`（校验当前密码）→ service 客户端清 `must_change_password` → 写 `audit_events` | `errorCode: current/mismatch/invalid/failed` + `message`（Supabase 原始错误）；成功时带 `portal` 跳对应子站，无 `portal` 回主站中转页 |
 
 ### `app/actions/lesson-check.ts`
 
@@ -97,11 +105,12 @@
 | Action                                      | 入参                                  | 调用                                                                                                                       | revalidate    |
 | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | `previewAccountCsvAction(_state, formData)` | csvText                               | 解析 CSV（`csv-parse`）+ 查 `profiles` username 去重 → 返回校验后 rows                                                     | —             |
-| `importAccountCsvAction(_state, formData)`  | csvText                               | 逐行：`service.auth.admin.createUser`（随机密码）→ `rpc("admin_create_profile")`（失败回滚删 auth user）→ 收集 credentials | `/users`, `/` |
-| `createClassAction(_state, formData)`       | name, timezone                        | `rpc("admin_create_class")`                                                                                                | `/users`      |
-| `setMembershipAction(_state, formData)`     | classId, userId, role, assign, reason | `rpc("admin_set_class_teacher" 或 "admin_set_class_member")`                                                               | `/users`      |
-| `setAccountStatusAction(_state, formData)`  | userId, status, reason                | `rpc("admin_set_user_status")` + `admin.auth.admin.updateUserById(userId, {ban_duration})`                                 | `/users`      |
-| `resetPasswordAction(_state, formData)`     | userId, reason                        | `rpc("admin_mark_password_reset")` + `admin.auth.admin.updateUserById(userId, {password})`（随机密码）                     | `/users`      |
+| `importAccountCsvAction(_state, formData)`  | csvText（添加新用户表格生成 CSV）                  | 逐行：`service.auth.admin.createUser`（随机密码）→ `rpc("admin_create_profile")`（失败回滚删 auth user）→ 收集 credentials | `/portal/users`, `/portal/classes`, `/portal` |
+| `createClassAction(_state, formData)`       | name, timezone                        | `rpc("admin_create_class")`                                                                                                | `/portal/classes`                             |
+| `setMembershipAction(_state, formData)`     | classId, userId, role, assign, reason | `rpc("admin_set_class_teacher" 或 "admin_set_class_member")`                                                               | `/portal/classes`                             |
+| `setAccountStatusAction(_state, formData)`  | userId, status, reason                | `rpc("admin_set_user_status")` + `admin.auth.admin.updateUserById(userId, {ban_duration})`                                 | `/portal/users`, `/portal/classes`            |
+| `resetPasswordAction(_state, formData)`     | userId, reason                        | `rpc("admin_mark_password_reset")` + `admin.auth.admin.updateUserById(userId, {password})`（随机密码）                     | `/portal/users`                               |
+| `setUserRolesAction(_state, formData)`      | userId, roles[], reason               | `PATCH /v1/admin/users/:userId/roles`                                                                                      | `/portal/users`, `/portal/classes`            |
 
 ### `app/actions/courses.ts`
 

@@ -32,8 +32,12 @@
 - PK `user_id uuid` → `auth.users(id) on delete restrict`
 - `username text` unique，`lower()` + `~ '^[a-z0-9._-]{3,40}$'`
 - `display_name text`（trim 1–80）
+- `email text`（开放账户经验证的登录邮箱；统一账户为 null；唯一索引 `profiles_email_unique_idx`）
+- `contact_email text`（联系邮箱，可空；当前开放账户与登录邮箱同步，统一账户为 null；`20261226020000_profile_contact_email.sql`）
+- `avatar_url text`（Vercel Blob 公开 URL，可空；`20261226010000_profile_avatar.sql`）
 - `role app_role`、`status account_status` default `active`
 - `must_change_password boolean` default `true`
+- `get_my_profile()` 返回 `email`、`contact_email`、`avatar_url`、`account_mode`、`created_at` 以及角色集合
 - `created_at` / `updated_at`
 
 #### `user_roles` / `trial_grants` / `subscription_members` / `registration_keys` / `registration_rate_limits`（20261221090000）
@@ -48,9 +52,9 @@
 - `organization_members.is_manager`：组织管理员标记（决定其在组织工作台中管理哪个组织），移除成员时触发器自动清为 `false`；平台运维通过 `admin_set_organization_manager` 设为 `true` 时同步授予 `admin` 角色，供组织管理端入口使用。
 - `organization_requests`：`organization_id`、`requested_by`、`kind(seat_purchase/invoice)`、`requested_seat_limit`、`invoice_title`、`tax_id`、`contact_email`、`note`、`status(pending/approved/rejected)`、`resolution_note`、`handled_by`、`handled_at`。
 - `role_activations`：`(user_id, role)` PK → `profiles`；`key_code`/`class_id`/`activated_at`；记录待激活角色及学员绑定的注册 Key。
-- `pending_registrations`：`user_id` PK → `auth.users`、`username`/`display_name`/`email`/`primary_role`/`key_code`；开放账户等待邮箱确认期间的暂存数据，确认后首次登录时完成开户并删除。
+- `pending_registrations`：`user_id` PK → `auth.users`、`username`（`20261226040000` 起唯一）/`display_name`/`email`/`primary_role`/`key_code`；开放账户等待邮箱确认期间的暂存数据，确认后首次登录时完成开户并删除；注册前同时校验 `profiles.username` 与待确认注册用户名。
 - `registration_rate_limits`：`ip` PK、`window_started_at`、`attempts`；注册接口 5 次/小时/IP。
-- `profiles.email`：真实邮箱（可空，历史账号为 null），唯一索引 `profiles_email_unique_idx`。
+- `profiles.email`：开放账户的真实登录邮箱（可在个人中心修改并同步 Auth；统一账户为 null），唯一索引 `profiles_email_unique_idx`；历史统一账户的 `@app.zentrix` 虚拟域已在 `20261226020000` 清理。
 - `execution_runs.max_runtime_seconds`：默认 60，试用账号由 `server_request_notebook_run` 写入 15，executor 按此限制沙箱超时。
 
 #### `plans`（20261220120000）

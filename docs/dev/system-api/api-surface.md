@@ -16,7 +16,7 @@
 - **会话**：三个 web 应用把 access/refresh token 放在 httpOnly cookie（`zentrix.session`，见 `packages/api_client/src/server.ts`），
   过期自动经 `/v1/auth/refresh` 换新。web 端**不再持有任何 Supabase key**。
 - **特权**：`SUPABASE_SERVICE_ROLE_KEY` 只存在于 `apps/api` 与 `services/executor`。`apps/api` 只在
-  账号管理（CSV 导入、重置密码、改密清标记+审计）、`server_*` 入队、`execution_nodes` 读取（执行闸）时使用。
+  账号管理（单个创建 / CSV 导入、重置密码、改密清标记+审计）、`server_*` 入队、`execution_nodes` 读取（执行闸）时使用。
 - **错误**：统一 `{ error: { code, message } }`。`code` 枚举见 `packages/api_client/src/types.ts` 的 `ErrorCode`；
   数据库错误码按 `docs/dev/system-api/README.md` 约定映射（42501→403、55000→409、23505→409、P0002→404 等）。
 
@@ -36,7 +36,8 @@
 | `POST /v1/auth/refresh`                       | public               | `{refreshToken}` → `{session}`                                                                                                                                                                                                                                                                                                    |
 | `POST /v1/auth/logout`                        | public               | 撤销当前 token（service_role）                                                                                                                                                                                                                                                                                                    |
 | `GET /v1/auth/me`                             | public（解析 token） | `{profile}`；供 cookie 会话校验                                                                                                                                                                                                                                                                                                   |
-| `POST /v1/auth/password`                      | public（解析 token） | `{password}`；改密 + 清除 `must_change_password` + 审计                                                                                                                                                                                                                                                                           |
+| `PATCH /v1/auth/profile`                      | public（解析 token） | `multipart/form-data`：`displayName`、`email`（仅开放账户可改，会同步更新 Auth 登录邮箱）、`removeAvatar`（可选）、`avatar`（PNG/JPEG/WebP/GIF ≤2 MB）；也接受 JSON 文本字段。头像写入 Vercel Blob，返回 `{profile}`；统一账户传入 email 会被拒绝                                                                                                                                                              |
+| `POST /v1/auth/password`                      | public（解析 token） | `{password, currentPassword?}`；改密（Supabase secure password change 需要当前密码）+ 清除 `must_change_password` + 审计；Supabase 错误消息原样返回                                                                                                                                                                                    |
 
 ### 订阅与授权 `v1/subscriptions/*` / `v1/entitlements/*`
 
@@ -101,11 +102,11 @@ Notebook 文档在保存、运行和提交时统一校验：最多 100 个单元
 | 方法路径                                                                                                          | 返回类型                                                                                                      |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `GET overview`                                                                                                    | `AdminOverview`                                                                                               |
-| `GET users?q=`                                                                                                    | `AdminUserList`                                                                                               |
+| `GET users?q=`、`POST users`（`{mode?: unified/open, username, displayName, email?, role: student/teacher/admin, organizationId?}`；open 必须提供真实 email，admin 必须指定 organizationId） | `AdminUserList` / `{userId, mode, username, displayName, email, role, organizationId, temporaryPassword}` |
 | `PATCH users/:userId/status`、`POST users/:userId/password-reset`                                                 | `{status:"ok"}` / `{temporaryPassword}`                                                                       |
 | `PATCH users/:userId/roles`（`{roles, reason}`）                                                                  | `{status:"ok"}`（多角色集合 `student/teacher/admin/console`，保护最后一名启用平台运维）                       |
 | `GET/POST classes`、`PUT classes/:classId/memberships`                                                            | `AdminClassList` / `{status:"ok"}`                                                                            |
-| `POST accounts/csv/preview                                                                                        | import`                                                                                                       | `CsvPreviewResult` / `CsvImportResult` |
+| `POST accounts/csv/preview                                                                                        | import`                                                                                                       | `CsvPreviewResult` / `CsvImportResult`（CSV 列：`username, display_name, role, organization_id, account_mode, email`；open 必须 email，admin 必须 organization_id） |
 | `GET courses`、`GET courses/versions/:versionId`                                                                  | `AdminCourseList` / `AdminVersionDetail`                                                                      |
 | `POST courses/versions/:versionId/review`、`PATCH courses/:courseId/status`、`PATCH offerings/:offeringId/status` | `{status:"ok"}`                                                                                               |
 | `GET runtime`                                                                                                     | `AdminRuntime`（环境/节点/队列/配置 + 并发上限）                                                              |

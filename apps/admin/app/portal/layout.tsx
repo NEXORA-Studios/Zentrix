@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteProfileUrl } from "@zentrix/package-api_client/server";
 import { PortalShell } from "@zentrix/package-app_shell";
 
 import { signOutAction } from "@/app/actions/auth";
@@ -13,11 +14,16 @@ export default async function PortalLayout({ children }: { children: React.React
     return (
         <PortalShell
             roleLabel="组织管理端"
-            accountHref="/portal"
+            accountHref={siteProfileUrl("admin")}
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
             signOutAction={signOutAction}
-            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "组织管理员" }}>
+            user={{
+                displayName: profile.display_name,
+                username: profile.username,
+                roleLabel: "组织管理员",
+                avatarUrl: profile.avatar_url,
+            }}>
             {children}
         </PortalShell>
     );

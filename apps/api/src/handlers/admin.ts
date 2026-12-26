@@ -7,12 +7,13 @@ import type {
     AdminUserList,
     AdminVersionDetail,
     AuditEvent,
+    CreateUserResult,
     CsvImportResult,
     CsvPreviewResult,
     Role,
 } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { importAccounts, markExisting, normalizeCsv } from "../csv";
+import { createAccount, importAccounts, markExisting, markOrganizations, normalizeCsv } from "../csv";
 import {
     asRows,
     bool,
@@ -23,6 +24,7 @@ import {
     num,
     one,
     optionalText,
+    optionalUuid,
     rawText,
     record,
     text,
@@ -219,26 +221,62 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
     const admin = ctx.principal.admin();
     const [classResult, membershipResult, teacherResult] = await Promise.all([
         admin.from("classes").select("id, name, timezone, status, created_at").order("created_at", { ascending: false }),
-        admin.from("class_memberships").select("class_id, student_id").is("removed_at", null),
-        admin.from("class_teachers").select("class_id, teacher_id"),
+        admin.from("class_memberships").select("class_id, student_id, assigned_at").is("removed_at", null),
+        admin.from("class_teachers").select("class_id, teacher_id, assigned_at"),
     ]);
     if (classResult.error) throw mapDbError(classResult.error);
+    if (membershipResult.error) throw mapDbError(membershipResult.error);
+    if (teacherResult.error) throw mapDbError(teacherResult.error);
 
-    const memberships = asRows<{ class_id: string; student_id: string }>(membershipResult.data);
-    const teachers = asRows<{ class_id: string; teacher_id: string }>(teacherResult.data);
+    const memberships = asRows<{ class_id: string; student_id: string; assigned_at: string }>(membershipResult.data);
+    const teachers = asRows<{ class_id: string; teacher_id: string; assigned_at: string }>(teacherResult.data);
+    const memberIds = [...new Set([...memberships.map((item) => item.student_id), ...teachers.map((item) => item.teacher_id)])];
+    const profileResult = memberIds.length
+        ? await admin.from("profiles").select("user_id, username, display_name").in("user_id", memberIds)
+        : { data: [], error: null };
+    if (profileResult.error) throw mapDbError(profileResult.error);
+    const profiles = new Map(
+        asRows<{ user_id: string; username: string; display_name: string | null }>(profileResult.data).map((profile) => [
+            profile.user_id,
+            profile,
+        ])
+    );
+    const member = (userId: string, role: "student" | "teacher", assignedAt: string) => {
+        const profile = profiles.get(userId);
+        if (!profile) return null;
+        return {
+            userId,
+            username: profile.username,
+            displayName: profile.display_name || profile.username,
+            role,
+            assignedAt,
+        };
+    };
 
     return {
         classes: asRows<{ id: string; name: string; timezone: string; status: string; created_at: string }>(
             classResult.data
-        ).map((row) => ({
-            id: row.id,
-            name: row.name,
-            timezone: row.timezone,
-            status: row.status,
-            createdAt: row.created_at,
-            studentIds: memberships.filter((item) => item.class_id === row.id).map((item) => item.student_id),
-            teacherIds: teachers.filter((item) => item.class_id === row.id).map((item) => item.teacher_id),
-        })),
+        ).map((row) => {
+            const classMemberships = memberships.filter((item) => item.class_id === row.id);
+            const classTeachers = teachers.filter((item) => item.class_id === row.id);
+            return {
+                id: row.id,
+                name: row.name,
+                timezone: row.timezone,
+                status: row.status,
+                createdAt: row.created_at,
+                studentIds: classMemberships.map((item) => item.student_id),
+                teacherIds: classTeachers.map((item) => item.teacher_id),
+                members: [
+                    ...classMemberships
+                        .map((item) => member(item.student_id, "student", item.assigned_at))
+                        .filter((item): item is NonNullable<typeof item> => Boolean(item)),
+                    ...classTeachers
+                        .map((item) => member(item.teacher_id, "teacher", item.assigned_at))
+                        .filter((item): item is NonNullable<typeof item> => Boolean(item)),
+                ].sort((left, right) => left.displayName.localeCompare(right.displayName, "zh-CN")),
+            };
+        }),
     };
 }
 
@@ -337,7 +375,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
         admin
             .from("tasks")
             .select(
-                "id, slug, title, position, required, environment_key, notebook_template, test_config, grading_rubric, available_from, due_at"
+                "id, slug, title, instructions_markdown, position, required, environment_key, notebook_template, test_config, grading_rubric, available_from, due_at"
             )
             .eq("course_version_id", versionId)
             .order("position"),
@@ -447,6 +485,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
             id: string;
             slug: string;
             title: string;
+            instructions_markdown: string;
             position: number;
             required: boolean;
             environment_key: string | null;
@@ -459,6 +498,7 @@ export async function version(ctx: AuthedContext): Promise<AdminVersionDetail> {
             id: task.id,
             title: task.title,
             slug: task.slug,
+            instructionsMarkdown: task.instructions_markdown,
             position: task.position,
             required: task.required,
             environmentKey: task.environment_key,
@@ -637,6 +677,98 @@ export async function settings(ctx: AuthedContext): Promise<AdminSettings> {
 
 /* ---------------------------------------------------------------- 写接口 */
 
+export async function createUser(ctx: AuthedContext): Promise<CreateUserResult> {
+    const body = await ctx.body<{
+        mode?: unknown;
+        username?: unknown;
+        displayName?: unknown;
+        email?: unknown;
+        role?: unknown;
+        organizationId?: unknown;
+    }>();
+    const mode = body.mode === undefined || body.mode === null || body.mode === "" ? "unified" : body.mode;
+    if (mode !== "unified" && mode !== "open") {
+        throw errors.invalid("mode must be unified or open");
+    }
+    const username = text(body.username, "username", { min: 3, max: 40 }).toLowerCase();
+    if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+        throw errors.invalid("username may only contain lowercase letters, numbers, dots, underscores and hyphens");
+    }
+    const displayName = text(body.displayName, "displayName", { min: 1, max: 80 });
+    const rawEmail = optionalText(body.email, "email", { max: 254 }).trim().toLowerCase();
+    let email: string | null = null;
+    if (mode === "open") {
+        if (!rawEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rawEmail) || rawEmail.endsWith("@app.zentrix")) {
+            throw errors.invalid("A valid email address is required for open accounts");
+        }
+        email = rawEmail;
+    } else if (rawEmail) {
+        throw errors.invalid("Unified accounts do not use an email");
+    }
+    if (body.role !== "student" && body.role !== "teacher" && body.role !== "admin") {
+        throw errors.invalid("role must be student, teacher or admin");
+    }
+    const role = body.role;
+    const organizationId = optionalUuid(body.organizationId, "organizationId");
+    if (role === "admin" && !organizationId) {
+        throw errors.invalid("organizationId is required when creating an admin account");
+    }
+
+    const admin = ctx.principal.admin();
+    const { data: existing, error: existingError } = await admin
+        .from("profiles")
+        .select("user_id")
+        .eq("username", username)
+        .maybeSingle();
+    if (existingError) throw mapDbError(existingError);
+    if (existing) throw errors.conflict("Username already exists");
+    if (email) {
+        const { data: existingEmail, error: existingEmailError } = await admin
+            .from("profiles")
+            .select("user_id")
+            .eq("email", email)
+            .maybeSingle();
+        if (existingEmailError) throw mapDbError(existingEmailError);
+        if (existingEmail) throw errors.conflict("Email already exists");
+    }
+
+    const outcome = await createAccount({
+        mode,
+        username,
+        displayName,
+        email,
+        role,
+        organizationId,
+        admin,
+        supabase: ctx.principal.supabase,
+    });
+    if (!outcome.ok) {
+        if (outcome.stage === "auth") {
+            const authError = outcome.error as { code?: string; status?: number; message?: string } | null;
+            if (
+                authError?.code === "email_exists" ||
+                authError?.status === 422 ||
+                /already|exists|registered/i.test(authError?.message ?? "")
+            ) {
+                throw errors.conflict(mode === "open" ? "Email already exists" : "Username already exists");
+            }
+            throw errors.internal("Account could not be created");
+        }
+        throw mapDbError(outcome.error);
+    }
+
+    return {
+        userId: outcome.credential.userId,
+        mode,
+        username: outcome.credential.username,
+        displayName: outcome.credential.displayName,
+        email,
+        role: role,
+        organizationId,
+        temporaryPassword: outcome.credential.password,
+    };
+}
+
 export async function setUserStatus(ctx: AuthedContext) {
     const userId = uuid(ctx.params.userId, "userId");
     const body = await ctx.body<{ status?: unknown; reason?: unknown }>();
@@ -810,14 +942,20 @@ export async function setMembership(ctx: AuthedContext) {
 export async function previewCsv(ctx: AuthedContext): Promise<CsvPreviewResult> {
     const body = await ctx.body<{ csvText?: unknown }>();
     const csvText = rawText(body.csvText, "csvText", { max: 2 * 1024 * 1024 });
-    const rows = await markExisting(ctx.principal.admin(), normalizeCsv(csvText));
+    const rows = await markOrganizations(
+        ctx.principal.admin(),
+        await markExisting(ctx.principal.admin(), normalizeCsv(csvText))
+    );
     return { rows };
 }
 
 export async function importCsv(ctx: AuthedContext): Promise<CsvImportResult> {
     const body = await ctx.body<{ csvText?: unknown }>();
     const csvText = rawText(body.csvText, "csvText", { max: 2 * 1024 * 1024 });
-    const rows = await markExisting(ctx.principal.admin(), normalizeCsv(csvText));
+    const rows = await markOrganizations(
+        ctx.principal.admin(),
+        await markExisting(ctx.principal.admin(), normalizeCsv(csvText))
+    );
     return importAccounts({ rows, admin: ctx.principal.admin(), supabase: ctx.principal.supabase });
 }
 

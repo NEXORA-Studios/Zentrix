@@ -24,10 +24,15 @@ interface ProfileRow {
     user_id: string;
     username: string;
     display_name: string;
+    email: string | null;
+    contact_email: string | null;
+    avatar_url: string | null;
+    account_mode: string;
     role: string;
     roles?: string[] | null;
     status: string;
     must_change_password: boolean;
+    created_at: string;
 }
 
 export interface AuthenticateOptions {
@@ -55,10 +60,15 @@ export async function authenticate(request: Request, options: AuthenticateOption
         user_id: row.user_id,
         username: row.username,
         display_name: row.display_name,
+        email: row.email ?? null,
+        contact_email: row.contact_email ?? null,
+        avatar_url: row.avatar_url ?? null,
+        account_mode: row.account_mode === "open" ? "open" : "unified",
         role: primaryRole,
         roles,
         status: "active",
         must_change_password: Boolean(row.must_change_password),
+        created_at: row.created_at,
     };
 
     return {

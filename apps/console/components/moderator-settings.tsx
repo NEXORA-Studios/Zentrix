@@ -1,9 +1,12 @@
+"use client";
+
 import { Database, History, Settings2, ShieldAlert } from "lucide-react";
 
 import type { AdminSettings } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-ui/components/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
 import { RuntimeSettingsPanel } from "@/components/moderator-runtime-settings";
 import { auditResultLabel, formatDateTime } from "@/lib/format";
 
@@ -12,7 +15,7 @@ export function ModeratorSettings({ data }: { data: AdminSettings }) {
     const events = data.events;
 
     return (
-        <div className="flex w-full flex-col gap-10 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+        <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <header className="flex flex-col gap-2">
                 <p className="flex items-center gap-2 text-sm font-medium text-primary">
                     <Settings2 aria-hidden="true" />
@@ -43,83 +46,89 @@ export function ModeratorSettings({ data }: { data: AdminSettings }) {
                 </section>
             </div>
 
-            <section aria-labelledby="settings-title" className="min-w-0 border-t pt-8">
-                <div className="mb-4 flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold" id="settings-title">
+            <Tabs className="min-w-0 gap-6" defaultValue="settings">
+                <TabsList aria-label="系统设置分区" className="min-h-11 w-full max-w-full flex-wrap" variant="line">
+                    <TabsTrigger className="min-h-11 px-4" value="settings">
                         运行配置
-                    </h2>
-                    <p className="text-sm text-muted-foreground">查看当前生效的平台参数；编辑配置会要求填写原因并记录审计。</p>
-                </div>
-                <RuntimeSettingsPanel settings={settings} />
-            </section>
+                    </TabsTrigger>
+                    <TabsTrigger className="min-h-11 px-4" value="audit">
+                        审计事件（{events.length}）
+                    </TabsTrigger>
+                </TabsList>
 
-            <section aria-labelledby="audit-title" className="min-w-0 border-t pt-8">
-                <div className="mb-4 flex items-center gap-2">
-                    <div className="flex flex-col gap-0.5">
-                        <h2 className="text-lg font-semibold" id="audit-title">
-                            审计事件
-                        </h2>
+                <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="settings">
+                    <div className="flex min-w-0 flex-col gap-4">
                         <p className="text-sm text-muted-foreground">
+                            查看当前生效的平台参数；编辑配置会要求填写原因并记录审计。
+                        </p>
+                        <RuntimeSettingsPanel settings={settings} />
+                    </div>
+                </TabsContent>
+
+                <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="audit">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <History aria-hidden="true" className="size-4" />
                             最近 100 条管理员与系统操作记录，时间按北京时间（Asia/Shanghai）显示。
                         </p>
-                    </div>
-                </div>
-                {events.length ? (
-                    <div className="rounded-xl border">
-                        <Table className="min-w-[52rem]">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>时间</TableHead>
-                                    <TableHead>操作者</TableHead>
-                                    <TableHead>动作</TableHead>
-                                    <TableHead>对象</TableHead>
-                                    <TableHead>结果</TableHead>
-                                    <TableHead>原因</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {events.map((event) => {
-                                    const result = auditResultLabel(event.result);
-                                    return (
-                                        <TableRow key={event.id}>
-                                            <TableCell className="text-xs text-muted-foreground">
-                                                {formatDateTime(event.createdAt) ?? "—"}
-                                            </TableCell>
-                                            <TableCell className="text-xs">{event.actorName ?? "系统"}</TableCell>
-                                            <TableCell className="font-mono text-xs">{event.action}</TableCell>
-                                            <TableCell className="text-xs">
-                                                <span className="flex flex-col gap-0.5">
-                                                    <span>{event.objectType}</span>
-                                                    {event.objectId ? (
-                                                        <span className="font-mono text-[0.7rem] text-muted-foreground">
-                                                            {event.objectId.slice(0, 8)}…
-                                                        </span>
-                                                    ) : null}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant={result.tone}>{result.label}</Badge>
-                                            </TableCell>
-                                            <TableCell
-                                                className="max-w-64 truncate text-xs text-muted-foreground"
-                                                title={event.reason ?? undefined}>
-                                                {event.reason ?? "—"}
-                                            </TableCell>
+                        {events.length ? (
+                            <div className="rounded-xl border">
+                                <Table className="min-w-[52rem]">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>时间</TableHead>
+                                            <TableHead>操作者</TableHead>
+                                            <TableHead>动作</TableHead>
+                                            <TableHead>对象</TableHead>
+                                            <TableHead>结果</TableHead>
+                                            <TableHead>原因</TableHead>
                                         </TableRow>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {events.map((event) => {
+                                            const result = auditResultLabel(event.result);
+                                            return (
+                                                <TableRow key={event.id}>
+                                                    <TableCell className="text-xs text-muted-foreground">
+                                                        {formatDateTime(event.createdAt) ?? "—"}
+                                                    </TableCell>
+                                                    <TableCell className="text-xs">{event.actorName ?? "系统"}</TableCell>
+                                                    <TableCell className="font-mono text-xs">{event.action}</TableCell>
+                                                    <TableCell className="text-xs">
+                                                        <span className="flex flex-col gap-0.5">
+                                                            <span>{event.objectType}</span>
+                                                            {event.objectId ? (
+                                                                <span className="font-mono text-[0.7rem] text-muted-foreground">
+                                                                    {event.objectId.slice(0, 8)}…
+                                                                </span>
+                                                            ) : null}
+                                                        </span>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Badge variant={result.tone}>{result.label}</Badge>
+                                                    </TableCell>
+                                                    <TableCell
+                                                        className="max-w-64 truncate text-xs text-muted-foreground"
+                                                        title={event.reason ?? undefined}>
+                                                        {event.reason ?? "—"}
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>没有审计记录</EmptyTitle>
+                                    <EmptyDescription>管理员操作后会自动记录在这里。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
                     </div>
-                ) : (
-                    <Empty className="min-h-40 rounded-xl border border-dashed">
-                        <EmptyHeader>
-                            <EmptyTitle>没有审计记录</EmptyTitle>
-                            <EmptyDescription>管理员操作后会自动记录在这里。</EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-            </section>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

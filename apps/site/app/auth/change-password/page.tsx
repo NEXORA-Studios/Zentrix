@@ -7,7 +7,7 @@ import { changePasswordAction } from "@/app/actions/auth";
 import { createRequestApi } from "@/lib/api";
 import { isPortal, PORTAL_LABELS } from "@/lib/portals";
 
-export const metadata: Metadata = { title: "设置新密码 · ZENTRIX" };
+export const metadata: Metadata = { title: "设置新密码" };
 
 export default async function ChangePasswordPage({
     searchParams,
@@ -34,8 +34,8 @@ export default async function ChangePasswordPage({
             title="设置新密码"
             description={
                 profile.must_change_password
-                    ? `首次登录需要修改管理员提供的临时密码${portal ? `（${PORTAL_LABELS[portal]}）` : ""}。`
-                    : "为当前账号设置一个新的登录密码。"
+                    ? `首次登录需要修改管理员提供的临时密码${portal ? `（${PORTAL_LABELS[portal]}）` : ""}；请先填写当前密码。`
+                    : "为当前账号设置一个新密码；修改前需要验证当前密码。"
             }
             roleLabel={portal ? PORTAL_LABELS[portal] : mode === "open" ? "开放账户" : "主站"}
             footer="修改成功后需要重新登录；请妥善保管新密码。"

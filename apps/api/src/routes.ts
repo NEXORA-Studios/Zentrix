@@ -15,6 +15,7 @@ export const routes: Route[] = [
     { method: "POST", path: "v1/auth/refresh", kind: "public", handler: auth.refresh },
     { method: "POST", path: "v1/auth/logout", kind: "public", handler: auth.logout },
     { method: "GET", path: "v1/auth/me", kind: "public", handler: auth.me },
+    { method: "PATCH", path: "v1/auth/profile", kind: "public", handler: auth.updateProfile },
     { method: "POST", path: "v1/auth/password", kind: "public", handler: auth.changePassword },
 
     /* ------------------------------------------------------------ 订阅 */
@@ -155,6 +156,7 @@ export const routes: Route[] = [
     /* ------------------------------------------------------------ 管理 */
     { method: "GET", path: "v1/admin/overview", kind: "user", role: "console", handler: admin.overview },
     { method: "GET", path: "v1/admin/users", kind: "user", role: "console", handler: admin.users },
+    { method: "POST", path: "v1/admin/users", kind: "user", role: "console", handler: admin.createUser },
     { method: "PATCH", path: "v1/admin/users/:userId/status", kind: "user", role: "console", handler: admin.setUserStatus },
     { method: "PATCH", path: "v1/admin/users/:userId/roles", kind: "user", role: "console", handler: admin.setUserRoles },
     { method: "GET", path: "v1/admin/organizations", kind: "user", role: "console", handler: organizations.organizations },

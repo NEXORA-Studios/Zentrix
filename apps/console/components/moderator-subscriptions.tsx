@@ -10,7 +10,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zent
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
 import { Input } from "@zentrix/package-ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@zentrix/package-ui/components/select";
 import { Spinner } from "@zentrix/package-ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
@@ -226,7 +233,7 @@ function OrderActionForm({ orderId, mode }: { orderId: string; mode: "confirm" |
                 disabled={pending}
                 size="sm"
                 type="submit"
-                variant={mode === "confirm" ? "default" : "outline"}>
+                variant={mode === "confirm" ? "default" : "destructive"}>
                 {pending ? (
                     <Spinner aria-hidden="true" data-icon="inline-start" />
                 ) : (

@@ -40,10 +40,15 @@ export interface Profile {
     user_id: string;
     username: string;
     display_name: string;
+    email: string | null;
+    contact_email: string | null;
+    avatar_url: string | null;
+    account_mode: AccountMode;
     role: Role;
     roles: Role[];
     status: AccountStatus;
     must_change_password: boolean;
+    created_at: string;
 }
 
 export interface RegisterRequest {
@@ -88,6 +93,8 @@ export interface LoginResult {
 
 export interface ChangePasswordRequest {
     password: string;
+    /** Supabase 开启 secure password change 时必填。 */
+    currentPassword?: string;
 }
 
 /* ------------------------------------------------------------- Notebook */
@@ -573,6 +580,14 @@ export interface AdminUserList {
     teachers: { userId: string; name: string }[];
 }
 
+export interface AdminClassMember {
+    userId: string;
+    username: string;
+    displayName: string;
+    role: "student" | "teacher";
+    assignedAt: string;
+}
+
 export interface AdminClassList {
     classes: {
         id: string;
@@ -582,6 +597,7 @@ export interface AdminClassList {
         createdAt: string;
         studentIds: string[];
         teacherIds: string[];
+        members: AdminClassMember[];
     }[];
 }
 
@@ -649,6 +665,7 @@ export interface AdminVersionDetail {
         id: string;
         title: string;
         slug: string;
+        instructionsMarkdown: string;
         position: number;
         required: boolean;
         environmentKey: string | null;
@@ -1060,19 +1077,50 @@ export interface SetAccountStatusRequest {
     reason: string;
 }
 
+export interface CreateUserRequest {
+    mode?: AccountMode;
+    username: string;
+    displayName: string;
+    email?: string | null;
+    role: "student" | "teacher" | "admin";
+    organizationId?: string | null;
+}
+
+export interface CreateUserResult {
+    userId: string;
+    mode: AccountMode;
+    username: string;
+    displayName: string;
+    email: string | null;
+    role: "student" | "teacher" | "admin";
+    organizationId: string | null;
+    temporaryPassword: string;
+}
+
 export interface CsvPreviewResult {
     rows: {
         rowNumber: number;
+        mode: AccountMode;
         username: string;
         displayName: string;
+        email: string | null;
         role: string;
+        organizationId: string | null;
         error: string | null;
     }[];
 }
 
 export interface CsvImportResult {
     imported: number;
-    credentials: { username: string; displayName: string; role: string; password: string }[];
+    credentials: {
+        mode: AccountMode;
+        username: string;
+        displayName: string;
+        email: string | null;
+        role: string;
+        organizationId: string | null;
+        password: string;
+    }[];
     rows?: CsvPreviewResult["rows"];
     error?: "invalid-csv" | "has-errors" | "partial-import";
 }

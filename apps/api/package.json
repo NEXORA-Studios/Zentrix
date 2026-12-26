@@ -13,9 +13,10 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@zentrix/package-common": "workspace:*",
         "@supabase/supabase-js": "catalog:supabase",
+        "@vercel/blob": "^3.0.1",
         "@zentrix/package-api_client": "workspace:*",
+        "@zentrix/package-common": "workspace:*",
         "csv-parse": "7.0.3",
         "next": "catalog:next",
         "react": "catalog:react",

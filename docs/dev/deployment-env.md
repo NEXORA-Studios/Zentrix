@@ -15,6 +15,8 @@ site 提供统一登录/注册/改密（页面在 `/auth/login`、`/auth/registe
 | `NEXT_PUBLIC_SUPABASE_URL`             | `https://supabase.<domain>`                     | Production + Preview | 仅 `apps/api`；服务端访问 Supabase                       |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 节点 `/opt/zentrix/supabase/.env` 的 `ANON_KEY` | Production + Preview | 仅 `apps/api`；可用于登录/注册校验                       |
 | `SUPABASE_SERVICE_ROLE_KEY`            | 同文件的 `SERVICE_ROLE_KEY`                     | Production + Preview | 仅 `apps/api` 服务端；绝不暴露给浏览器或 `NEXT_PUBLIC_*` |
+| `BLOB_STORE_ID`                        | Vercel Blob Store ID（`store_...`）              | Production + Preview（本地开发需额外连接 Development） | 仅 `apps/api`；OIDC 模式下与 `VERCEL_OIDC_TOKEN` 配合上传头像 |
+| `BLOB_READ_WRITE_TOKEN`                | 可选，传统 read-write token                     | 仅本地开发按需                   | 仅 `apps/api`；OIDC 未启用 Development 时可在本地临时填写 |
 
 | 项目    | 根目录         | 包名                   |
 | ------- | -------------- | ---------------------- |

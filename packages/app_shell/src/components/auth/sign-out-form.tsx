@@ -14,7 +14,7 @@ export function SignOutForm({ action }: { action: () => Promise<void> }) {
 
     return (
         <form action={formAction} aria-label="退出登录" aria-busy={pending}>
-            <Button className="min-h-11" disabled={pending} type="submit" variant="outline">
+            <Button className="min-h-11" disabled={pending} type="submit" variant="destructive">
                 {pending ? (
                     <Spinner aria-hidden="true" data-icon="inline-start" />
                 ) : (

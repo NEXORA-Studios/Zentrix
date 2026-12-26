@@ -154,12 +154,28 @@
     - `审核意见或操作原因` 文本域；
     - 主操作「审核通过并发布」→ `reviewCourseAction(approve)`；
     - 次操作「退回修改」→ `reviewCourseAction(return)`。
-3. `章节内容`：每章显示标题、`必修/选修`、排序、开放时间；展开后显示 Markdown 预览与 `章节检测` 题目卡片（题干、选项、`答案`、分值 `版本 · {points}`）。
-4. `实训任务`：每个任务显示标题、`必修/选修`、开放/截止时间、运行环境；展开后显示 `自动测试配置`（JSON code block）、`评分量规`（JSON code block）、Notebook 模板。
+3. `章节内容`：每章显示标题、`必修/选修`、排序、开放时间；整行链接到 `/courses/{versionId}/lessons/{lessonSlug}`，不再使用弹窗。
+4. `实训任务`：每个任务显示标题、`必修/选修`、开放/截止时间、运行环境；整行链接到 `/courses/{versionId}/tasks/{taskSlug}`，不再使用弹窗。
 5. `待审核` 下方的审核历史时间线（`course_review_events`：动作、操作者、原因、时间）。
 6. `班级安排`：该版本已开课的班级列表（班级名、时区、状态），每行 `OfferingStatusForm`：「紧急禁用」/「恢复访问」（需操作原因）；提示「班级已使用该版本；新版本不会改变现有安排。」
 7. 课程级状态操作 `CourseStatusForm`：`课程下架` / `恢复课程`。
 8. 无权限/不存在 → `notFound()`。
+
+### 4.6.1 `/courses/[versionId]/lessons/[lessonSlug]` — 章节审阅
+
+1. 页头：返回版本审核；课程标题、版本号、负责人、章节标题、必修/选修、检测题数、slug、开放时间。
+2. `正文` Tab：Markdown 正文；围栏代码块使用 `CellContainer` 渲染为只读 Cell。
+3. `检测` Tab：检测标题与通过分数；每题显示题型、分值、Markdown 题干、选项与正确答案标记；编程题自动判分用例以 JSON Cell 呈现。
+4. 空态：无正文 / 未配置检测 / 检测没有题目。
+
+### 4.6.2 `/courses/[versionId]/tasks/[taskSlug]` — 实训审阅
+
+1. 页头：返回版本审核；课程标题、版本号、负责人、实训标题、必修/选修、Notebook 单元数。
+2. 元数据：开放时间、截止时间、实训标识、运行环境。
+3. `实训说明` Tab：Markdown 说明；围栏代码块渲染为只读 Cell。
+4. `Notebook 模板` Tab：按模板顺序渲染代码 / Markdown 单元，使用 `CellContainer`；标记「学员填写 / 模板内容」；空模板显示空态。
+5. `自动测试` Tab：展示模式、用例数、公开/隐藏数量；每个用例用 Cell 呈现 pytest 代码或标准输入 / 期望输出；保留「查看原始 JSON」。
+6. `评分量规` Tab：评分项表格（ID / 名称 / 分值）与总分；保留「查看原始 JSON」。
 
 - 数据：`course_versions`、`courses`、`lessons`、`tasks`、`course_editors`、`class_course_offerings`、`course_review_events`、`lesson_checks`、`assessment_questions`、`profiles`；访问时写 `audit_events`。
 

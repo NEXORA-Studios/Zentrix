@@ -34,6 +34,7 @@ export async function saveEnvironmentAction(
         throw error;
     }
     revalidatePath("/portal/runtime");
+    revalidatePath(`/portal/runtime/environments/${environmentKey}`);
     return { status: "saved" as const };
 }
 
@@ -59,6 +60,7 @@ export async function setEnvironmentStatusAction(
         throw error;
     }
     revalidatePath("/portal/runtime");
+    revalidatePath(`/portal/runtime/environments/${environmentKey}`);
     revalidatePath("/portal/settings");
     return { status: "saved" as const };
 }

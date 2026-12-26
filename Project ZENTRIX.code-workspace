@@ -25,6 +25,10 @@
             "path": "apps/console",
         },
         {
+            "name": "[App] Platform API",
+            "path": "apps/api",
+        },
+        {
             "name": "[Package] App Shell",
             "path": "packages/app_shell",
         },

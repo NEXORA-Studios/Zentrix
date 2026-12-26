@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteProfileUrl } from "@zentrix/package-api_client/server";
 import { PortalShell } from "@zentrix/package-app_shell";
 import { AlertTriangle } from "lucide-react";
 
@@ -23,10 +24,15 @@ export default async function PortalLayout({ children }: { children: React.React
     return (
         <PortalShell
             roleLabel="教师端"
-            accountHref="/portal/settings"
+            accountHref={siteProfileUrl("teacher")}
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
-            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "教师" }}
+            user={{
+                displayName: profile.display_name,
+                username: profile.username,
+                roleLabel: "教师",
+                avatarUrl: profile.avatar_url,
+            }}
             signOutAction={signOutAction}
             detailLabels={[
                 { match: "/courses/", label: "课程编辑器" },
@@ -38,7 +44,7 @@ export default async function PortalLayout({ children }: { children: React.React
                     role="status">
                     <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
                     <span>
-                        订阅已到期或已暂停，当前账号为只读模式：可查看既有内容，不能新建、编辑、提交或运行。请前往个人设置联系管理员续期。
+                        订阅已到期或已暂停，当前账号为只读模式：可查看既有内容，不能新建、编辑、提交或运行。请前往订阅与账单联系管理员续期。
                     </span>
                 </div>
             ) : expiringDays !== null && expiringDays !== undefined && expiringDays <= 7 ? (
@@ -48,7 +54,7 @@ export default async function PortalLayout({ children }: { children: React.React
                     <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
                     <span>
                         {entitlement?.status === "trial" ? "试用" : "订阅"}将在 {expiringDays}{" "}
-                        天后到期，到期后转为只读；可在个人设置查看授权详情。
+                        天后到期，到期后转为只读；可在订阅与账单查看授权详情。
                     </span>
                 </div>
             ) : null}

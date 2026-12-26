@@ -20,6 +20,8 @@ import type {
     CreateRegistrationKeyResult,
     CreateSubscriptionOrderRequest,
     CreateSubscriptionOrderResult,
+    CreateUserRequest,
+    CreateUserResult,
     CsvImportResult,
     CsvPreviewResult,
     EntitlementResult,
@@ -120,6 +122,7 @@ export interface ApiClientOptions {
 export interface RequestOptions {
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
+    formData?: FormData;
     token?: string | null;
     signal?: AbortSignal;
 }
@@ -133,7 +136,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
     async function request<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
         const token = options.token !== undefined ? options.token : await getToken?.();
         const headers: Record<string, string> = { accept: "application/json" };
-        if (options.body !== undefined) headers["content-type"] = "application/json";
+        if (options.body !== undefined && options.formData === undefined) headers["content-type"] = "application/json";
         if (token) headers.authorization = `Bearer ${token}`;
 
         let response: Response;
@@ -141,7 +144,12 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
             response = await doFetch(`${base}${path}`, {
                 method: options.method ?? "GET",
                 headers,
-                body: options.body === undefined ? undefined : JSON.stringify(options.body),
+                body:
+                    options.formData !== undefined
+                        ? options.formData
+                        : options.body === undefined
+                          ? undefined
+                          : JSON.stringify(options.body),
                 signal: options.signal,
                 cache: "no-store",
             });
@@ -175,6 +183,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
             request<{ session: Session }>("/v1/auth/refresh", { method: "POST", body: { refreshToken }, token: null }),
         logout: () => request<void>("/v1/auth/logout", { method: "POST" }),
         me: () => request<{ profile: Profile }>("/v1/auth/me"),
+        updateProfile: (formData: FormData) => request<{ profile: Profile }>("/v1/auth/profile", { method: "PATCH", formData }),
         changePassword: (body: ChangePasswordRequest) =>
             request<{ status: "ok" }>("/v1/auth/password", { method: "POST", body }),
     };
@@ -276,6 +285,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
     const admin = {
         overview: () => request<AdminOverview>("/v1/admin/overview"),
         users: (query?: string) => request<AdminUserList>(`/v1/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`),
+        createUser: (body: CreateUserRequest) => request<CreateUserResult>("/v1/admin/users", { method: "POST", body }),
         setUserStatus: (userId: string, body: SetAccountStatusRequest) =>
             request<{ status: "ok" }>(`/v1/admin/users/${encodeURIComponent(userId)}/status`, {
                 method: "PATCH",

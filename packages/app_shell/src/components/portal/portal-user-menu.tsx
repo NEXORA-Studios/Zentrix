@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MoreVertical, UserRound } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@zentrix/package-ui/components/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -17,7 +17,12 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ze
 
 import { SignOutMenuItem } from "./sign-out-menu-item";
 
-export type PortalUser = { displayName: string; username: string; roleLabel: string };
+export type PortalUser = {
+    displayName: string;
+    username: string;
+    roleLabel: string;
+    avatarUrl?: string | null;
+};
 
 export function PortalUserMenu({
     user,
@@ -29,6 +34,7 @@ export function PortalUserMenu({
     signOutAction?: () => Promise<void>;
 }) {
     const { isMobile } = useSidebar();
+    const externalAccountHref = /^https?:\/\//.test(accountHref);
 
     return (
         <SidebarMenu>
@@ -42,8 +48,9 @@ export function PortalUserMenu({
                                 size="lg"
                             />
                         }>
-                        <Avatar className="rounded-lg" size="default">
-                            <AvatarFallback className="rounded-lg">
+                        <Avatar size="default">
+                            {user.avatarUrl ? <AvatarImage alt="" src={user.avatarUrl} /> : null}
+                            <AvatarFallback>
                                 {Array.from(user.displayName || user.username)
                                     .slice(0, 2)
                                     .join("")
@@ -76,7 +83,8 @@ export function PortalUserMenu({
                                     @{user.username} · {user.roleLabel}
                                 </span>
                             </DropdownMenuLabel>
-                            <DropdownMenuItem render={<Link href={accountHref} />}>
+                            <DropdownMenuItem
+                                render={externalAccountHref ? <a href={accountHref} /> : <Link href={accountHref} />}>
                                 <UserRound aria-hidden="true" data-icon="inline-start" />
                                 个人中心
                             </DropdownMenuItem>

@@ -58,7 +58,7 @@ const TASK_ID = "85000000-0000-0000-0000-000000000001";
 const CLASS_ID = "86000000-0000-0000-0000-000000000001";
 const OFFERING_ID = "87000000-0000-0000-0000-000000000001";
 const CSV_OBJECT_PATH = `course/${VERSION_ID}/lesson/${LESSON_ID}/temperature-samples.csv`;
-const DEFAULT_RUNNER_IMAGE_DIGEST = "sha256:3dbbaad98b8cfe045959c3826853a96da6321de90b9494d664e83b92f7838b7a";
+const DEFAULT_RUNNER_IMAGE_DIGEST = "sha256:34a471fc65fbe2975dbebfe7b4acac5b95737eb446736186f55eca62e20eb403";
 
 const authOptions = { auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false } };
 const admin = createClient(url, serviceRoleKey, authOptions);
@@ -194,8 +194,8 @@ async function ensureConsoleAdmin() {
     await db.query("begin");
     try {
         await db.query(
-            `insert into public.profiles (user_id, username, display_name, role, status, must_change_password, role_activated, email)
-             values ($1, $2, $3, 'console'::public.app_role, 'active'::public.account_status, false, true, $4)
+            `insert into public.profiles (user_id, username, display_name, role, status, must_change_password, role_activated)
+             values ($1, $2, $3, 'console'::public.app_role, 'active'::public.account_status, false, true)
              on conflict (user_id) do update set
                  username = excluded.username,
                  display_name = excluded.display_name,
@@ -203,9 +203,9 @@ async function ensureConsoleAdmin() {
                  status = 'active'::public.account_status,
                  must_change_password = false,
                  role_activated = true,
-                 email = coalesce(public.profiles.email, excluded.email),
+                 email = null,
                  updated_at = now()`,
-            [userId, desired.username, desired.displayName, email]
+            [userId, desired.username, desired.displayName]
         );
         await db.query(
             `insert into public.user_roles (user_id, role)

@@ -9,11 +9,14 @@ export default async function ModeratorUsersPage({ searchParams }: { searchParam
     const query = (q ?? "").trim().slice(0, 80);
 
     try {
-        const [users, classes] = await Promise.all([api.admin.users(query || undefined), api.admin.classes()]);
+        const [users, organizations] = await Promise.all([api.admin.users(query || undefined), api.admin.organizations()]);
         return (
             <ModeratorUsers
-                classes={classes.classes}
                 currentUserId={profile.user_id}
+                organizations={organizations.organizations.map((organization) => ({
+                    id: organization.id,
+                    name: organization.name,
+                }))}
                 query={query || undefined}
                 users={users}
             />
@@ -22,11 +25,11 @@ export default async function ModeratorUsersPage({ searchParams }: { searchParam
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
                 ? "连接管理服务时遇到问题，请稍后刷新重试。"
-                : "账号与班级数据暂时无法读取，请稍后刷新重试。";
+                : "账号数据暂时无法读取，请稍后刷新重试。";
         return (
             <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
                 <ToastAlert role="alert" variant="destructive">
-                    <AlertTitle>账号与班级暂时无法读取</AlertTitle>
+                    <AlertTitle>账号暂时无法读取</AlertTitle>
                     <AlertDescription>{message}</AlertDescription>
                 </ToastAlert>
             </div>

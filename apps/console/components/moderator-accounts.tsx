@@ -245,7 +245,7 @@ export function ModeratorAccounts({
                             <Empty className="min-h-40 rounded-xl border border-dashed">
                                 <EmptyHeader>
                                     <EmptyTitle>没有{tab.label}账号</EmptyTitle>
-                                    <EmptyDescription>调整搜索关键词，或使用下方 CSV 批量创建账号。</EmptyDescription>
+                                    <EmptyDescription>调整搜索关键词，或切换到「添加新用户」创建账号。</EmptyDescription>
                                 </EmptyHeader>
                             </Empty>
                         )}

@@ -44,7 +44,7 @@
 
 ### `get_my_profile()`
 
-- **返回**：`table(user_id, username, display_name, role, roles public.app_role[], status, must_change_password)`（`roles` 自 20261221090000 起为多角色集合，含 `admin` 组织管理员与 `console` 平台运维）
+- **返回**：`table(user_id, username, display_name, email, contact_email, avatar_url, account_mode, role, roles public.app_role[], status, must_change_password, created_at)`（`roles` 自 20261221090000 起为多角色集合，含 `admin` 组织管理员与 `console` 平台运维；`avatar_url`/`created_at` 自 20261226010000 起返回；`contact_email`/`account_mode` 自 20261226020000 起返回）
 - **校验**：`has_live_auth_session()`
 - **用途**：登录后取当前用户档案；四端 `*-session.ts` 与 `loginAction` 都调它。
 - **注意**：不校验角色——角色匹配由 Server Action 做（`role !== "student"` → signOut + wrongRole）。
@@ -210,7 +210,7 @@
 
 | 函数                                                                    | 参数 | 返回    | 要点                                                                                                                                                                              |
 | ----------------------------------------------------------------------- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin_create_profile(p_user_id, p_username, p_display_name, p_role)`   | —    | void    | role ∈ student/teacher（**不能建 admin**）；username `^[a-z0-9._-]{3,40}$`；display_name 1–80；校验 auth.users 存在                                                               |
+| `admin_create_profile(p_user_id, p_username, p_display_name, p_role, p_organization_id default null, p_email default null)` | — | void | role ∈ student/teacher/admin；admin 必须有 organization；可选加入组织（admin 同时设为 is_manager 并授予 admin 角色）；username `^[a-z0-9._-]{3,40}$`；display_name 1–80；`p_email` 为空=统一账户，非空=开放账户并写入 email/contact_email；校验 auth.users 存在且邮箱匹配 |
 | `admin_create_class(p_name, p_timezone)`                                | —    | uuid    | name 1–120、timezone 合法；审计 `class_created`                                                                                                                                   |
 | `admin_set_class_teacher(p_class_id, p_teacher_id, p_assign, p_reason)` | —    | void    | reason 必填；assign 时校验 teacher active；审计 `class_teacher_assigned/removed`                                                                                                  |
 | `admin_set_class_member(p_class_id, p_student_id, p_assign, p_reason)`  | —    | void    | reason 必填；assign 时校验 student active；审计 `class_student_assigned/removed`                                                                                                  |

@@ -12,7 +12,7 @@ import { ButtonLink } from "@/components/button-link";
 import { createRequestApi } from "@/lib/api";
 import { PORTAL_LABELS, portalUrl, roleToPortal } from "@/lib/portals";
 
-export const metadata: Metadata = { title: "选择角色 · ZENTRIX" };
+export const metadata: Metadata = { title: "选择角色" };
 
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
     const { error: errorMessage } = await searchParams;
@@ -108,7 +108,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
             ) : null}
 
             <form action={logoutAction}>
-                <Button className="min-h-11 w-full" type="submit" variant="outline">
+                <Button className="min-h-11 w-full" type="submit" variant="destructive">
                     退出登录
                 </Button>
             </form>

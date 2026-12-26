@@ -33,7 +33,7 @@ export type PortalShellProps = {
     children: ReactNode;
     roleLabel: string;
     menu: BranchedMenuItem[];
-    user: { displayName: string; username: string; roleLabel: string };
+    user: { displayName: string; username: string; roleLabel: string; avatarUrl?: string | null };
     logoSrc: string;
     homeHref?: string;
     accountHref: string;

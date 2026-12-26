@@ -3,7 +3,7 @@ import { AuthCard } from "@zentrix/package-app_shell";
 
 import { ResendConfirmationForm } from "@/components/resend-confirmation-form";
 
-export const metadata: Metadata = { title: "重发确认邮件 · ZENTRIX" };
+export const metadata: Metadata = { title: "重发确认邮件" };
 
 export default function ResendConfirmationPage() {
     return (

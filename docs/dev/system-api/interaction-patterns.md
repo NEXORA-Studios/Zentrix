@@ -221,28 +221,35 @@
   └─ 租约失效 → 杀容器 → executor_finish_test(..., 'system_failure', {reason:'worker_lease_expired'})
 ```
 
-## 账号 CSV 导入
+## 账号创建与 CSV 导入
+
+控制台「账号 → 添加新用户」是一个可编辑表格：支持逐行填写、添加/删除行，右上角「导入 CSV」会把 CSV 内容载入表格（调用 `POST /v1/admin/accounts/csv/preview` 校验），编辑完成后点「创建用户」把表格生成 CSV 并调用 `POST /v1/admin/accounts/csv/import`。CSV 列：`username, display_name, role, organization_id, account_mode, email`；`account_mode=open` 时 `email` 必填且为真实邮箱，`unified` 时自动使用 `username@app.zentrix`；组织管理员必须指定组织。两步共用 `createAccount`：`auth.admin.createUser` 建 auth 用户（开放账户用真实邮箱）、`admin_create_profile` 建 profile（带 `p_email`，开放账户写入登录邮箱与默认联系邮箱），profile 失败时回滚删除 auth 用户；`admin_create_profile` 在同一事务内写入组织成员关系，管理员同时设为 `is_manager`。接口也保留单个创建端点 `POST /v1/admin/users`。
 
 ```text
+管理员表格导入：导入 CSV → previewAccountCsvAction → 编辑表格 → 创建用户 → importAccountCsvAction
+  └─ POST /v1/admin/accounts/csv/import
+       └─ normalizeCsv → markExisting → importAccounts
+
 管理员 previewAccountCsvAction(csvText)
   └─ requireAdmin()
   └─ csv-parse 解析（≤200 行，≤2MiB）
-  └─ 逐行校验 username/display_name/role；去重
+  └─ 逐行校验 account_mode/username/display_name/email/role/organization_id；去重
   └─ admin.from("profiles").select("username").in(...) 标记已存在
-  └─ return {rows: [{rowNumber, username, displayName, role, error|null}]}
+  └─ admin.from("organizations").select("id").in(...) 标记组织不存在
+  └─ return {rows: [{rowNumber, username, displayName, role, organizationId, error|null}]}
 
 管理员 importAccountCsvAction(csvText)
   └─ 逐行（无 error 的）：
      ├─ admin.auth.admin.createUser({email:`${username}@app.zentrix`, password:random24, email_confirm:true})
      │    失败 → 记 error，跳过
-     ├─ supabase.rpc("admin_create_profile",{p_user_id, p_username, p_display_name, p_role})
+     ├─ supabase.rpc("admin_create_profile",{p_user_id, p_username, p_display_name, p_role, p_organization_id, p_email})
      │    失败 → admin.auth.admin.deleteUser(userId) 回滚
-     └─ 收集 {username, displayName, role, password} 到 credentials
+     └─ 收集 {username, displayName, role, organizationId, password} 到 credentials
   └─ return {credentials, imported: N}
   └─ revalidatePath(/users, /)
 ```
 
-> 导入是 student/teacher 账号；管理员账号不能经 RPC 建（`admin_create_profile` 拒绝 role=admin）。平台运维（`console`）账号由 `pnpm setup:seed` 用 `ZENTRIX_SEED_ADMIN_*` 环境变量创建或复用。
+> 导入支持 student/teacher/admin；`admin` 行必须带 `organization_id`，组织成员关系在同一 RPC 事务内写入。平台运维（`console`）账号仍只能由 `pnpm setup:seed` 用 `ZENTRIX_SEED_ADMIN_*` 环境变量创建或复用。
 
 ## 会话过期与刷新
 

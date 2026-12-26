@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, ClipboardList, Info } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Info } from "lucide-react";
 
 import type { AdminCourseList } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-ui/components/badge";
 import { buttonVariants } from "@zentrix/package-ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
 import { formatDateTime, versionStatusLabel } from "@/lib/format";
 
 export function ModeratorCourses({ data }: { data: AdminCourseList }) {
@@ -43,107 +46,148 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                 </section>
             ) : null}
 
-            <section aria-labelledby="review-queue-title" className="min-w-0">
-                <div className="mb-4 flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold" id="review-queue-title">
-                        待审核
-                    </h2>
-                    <p className="text-sm text-muted-foreground">教师提交后等待审核的版本，优先处理以免阻塞开课。</p>
-                </div>
-                {reviewQueue.length ? (
-                    <ul className="flex flex-col divide-y divide-border border-y">
-                        {reviewQueue.map((item) => (
-                            <li
-                                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                                key={item.versionId}>
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <h3 className="font-medium">{item.courseTitle}</h3>
-                                        <Badge variant="secondary">v{item.versionNumber}</Badge>
-                                        <Badge variant="secondary">审核中</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground">负责人：{item.ownerName}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        提交于 {formatDateTime(item.createdAt) ?? "—"}
-                                    </p>
-                                </div>
-                                <Link
-                                    aria-label={`检查课程：${item.courseTitle}`}
-                                    className={cn(buttonVariants({ variant: "outline", className: "min-h-11 shrink-0" }))}
-                                    href={`/portal/courses/${item.versionId}`}>
-                                    检查课程
-                                    <ArrowRight aria-hidden="true" data-icon="inline-end" />
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <Empty className="min-h-40 rounded-xl border border-dashed">
-                        <EmptyHeader>
-                            <EmptyTitle>没有待审核课程</EmptyTitle>
-                            <EmptyDescription>教师提交新版本后，会出现在这里。</EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-            </section>
+            <Tabs className="min-w-0 gap-6" defaultValue="review">
+                <TabsList aria-label="课程审核分区" className="min-h-11 w-full max-w-full flex-wrap" variant="line">
+                    <TabsTrigger className="min-h-11 px-4" value="review">
+                        待审核{reviewQueue.length ? `（${reviewQueue.length}）` : ""}
+                    </TabsTrigger>
+                    <TabsTrigger className="min-h-11 px-4" value="versions">
+                        全部版本（{versions.length}）
+                    </TabsTrigger>
+                </TabsList>
 
-            <section aria-labelledby="all-versions-title" className="min-w-0 border-t pt-8">
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                        <h2 className="text-lg font-semibold" id="all-versions-title">
-                            全部版本
-                        </h2>
-                        <p className="text-sm text-muted-foreground">最近 200 个课程版本，按创建时间倒序。</p>
+                <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="review">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <p className="text-sm text-muted-foreground">教师提交后等待审核的版本，优先处理以免阻塞开课。</p>
+                        {reviewQueue.length ? (
+                            <div className="overflow-hidden rounded-xl border">
+                                <Table className="min-w-[52rem]">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>课程</TableHead>
+                                            <TableHead>版本</TableHead>
+                                            <TableHead>负责人</TableHead>
+                                            <TableHead>提交时间</TableHead>
+                                            <TableHead className="text-end">操作</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {reviewQueue.map((item) => (
+                                            <TableRow key={item.versionId}>
+                                                <TableCell className="font-medium whitespace-normal">
+                                                    {item.courseTitle}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant="secondary">v{item.versionNumber}</Badge>
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground">{item.ownerName}</TableCell>
+                                                <TableCell className="text-muted-foreground">
+                                                    {formatDateTime(item.createdAt) ?? "—"}
+                                                </TableCell>
+                                                <TableCell className="text-end">
+                                                    <Link
+                                                        aria-label={`检查课程：${item.courseTitle}`}
+                                                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                        href={`/portal/courses/${item.versionId}`}>
+                                                        检查课程
+                                                        <ArrowRight aria-hidden="true" data-icon="inline-end" />
+                                                    </Link>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>没有待审核课程</EmptyTitle>
+                                    <EmptyDescription>教师提交新版本后，会出现在这里。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
                     </div>
-                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Info aria-hidden="true" />
-                        查看草稿和提交内容会记录管理员审计事件。
-                    </p>
-                </div>
+                </TabsContent>
 
-                {versions.length ? (
-                    <ul className="flex flex-col divide-y divide-border border-y">
-                        {versions.map((version) => {
-                            const status = versionStatusLabel(version.versionStatus);
-                            return (
-                                <li
-                                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                                    key={`${version.versionId}-${version.versionNumber}`}>
-                                    <div className="flex min-w-0 flex-col gap-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="font-medium">{version.title}</h3>
-                                            <Badge variant="secondary">v{version.versionNumber}</Badge>
-                                            <Badge variant={status.tone}>{status.label}</Badge>
-                                        </div>
-                                        <p className="truncate text-sm text-muted-foreground">
-                                            {version.versionTitle} · 负责人 {version.ownerName}
-                                        </p>
-                                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                            <span className="font-mono">{version.slug}</span>
-                                            <span>班级安排 {version.offeringCount}</span>
-                                            <span>创建于 {formatDateTime(version.createdAt) ?? "—"}</span>
-                                        </p>
-                                    </div>
-                                    <Link
-                                        aria-label={`检查课程版本：${version.title}`}
-                                        className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 shrink-0" }))}
-                                        href={`/portal/courses/${version.versionId}`}>
-                                        <ClipboardList aria-hidden="true" data-icon="inline-start" />
-                                        检查
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <Empty className="min-h-40 rounded-xl border border-dashed">
-                        <EmptyHeader>
-                            <EmptyTitle>没有课程数据</EmptyTitle>
-                            <EmptyDescription>教师创建课程后，版本会显示在这里。</EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-            </section>
+                <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="versions">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                            <p className="text-sm text-muted-foreground">最近 200 个课程版本，按创建时间倒序。</p>
+                            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Info aria-hidden="true" />
+                                查看草稿和提交内容会记录管理员审计事件。
+                            </p>
+                        </div>
+                        {versions.length ? (
+                            <div className="overflow-hidden rounded-xl border">
+                                <Table className="min-w-[60rem]">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>课程</TableHead>
+                                            <TableHead>版本</TableHead>
+                                            <TableHead>状态</TableHead>
+                                            <TableHead>负责人</TableHead>
+                                            <TableHead>班级安排</TableHead>
+                                            <TableHead>创建时间</TableHead>
+                                            <TableHead className="text-end">操作</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {versions.map((version) => {
+                                            const status = versionStatusLabel(version.versionStatus);
+                                            return (
+                                                <TableRow key={`${version.versionId}-${version.versionNumber}`}>
+                                                    <TableCell className="whitespace-normal">
+                                                        <span className="flex flex-col gap-0.5">
+                                                            <span className="font-medium">{version.title}</span>
+                                                            <span className="font-mono text-xs text-muted-foreground">
+                                                                {version.slug}
+                                                            </span>
+                                                        </span>
+                                                    </TableCell>
+                                                    <TableCell className="whitespace-normal">
+                                                        <span className="flex flex-col gap-0.5">
+                                                            <Badge variant="secondary">v{version.versionNumber}</Badge>
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {version.versionTitle}
+                                                            </span>
+                                                        </span>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Badge variant={status.tone}>{status.label}</Badge>
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground">{version.ownerName}</TableCell>
+                                                    <TableCell className="text-muted-foreground tabular-nums">
+                                                        {version.offeringCount}
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground">
+                                                        {formatDateTime(version.createdAt) ?? "—"}
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
+                                                        <Link
+                                                            aria-label={`检查课程版本：${version.title}`}
+                                                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                            href={`/portal/courses/${version.versionId}`}>
+                                                            检查
+                                                        </Link>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>没有课程数据</EmptyTitle>
+                                    <EmptyDescription>教师创建课程后，版本会显示在这里。</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        )}
+                    </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

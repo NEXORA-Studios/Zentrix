@@ -5,7 +5,7 @@ import type { AccountMode } from "@zentrix/package-api_client/types";
 import { registerAction } from "@/app/actions/auth";
 import { isPortal } from "@/lib/portals";
 
-export const metadata: Metadata = { title: "注册 · ZENTRIX" };
+export const metadata: Metadata = { title: "注册" };
 
 function tabClass(active: boolean) {
     return [

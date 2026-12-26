@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteProfileUrl } from "@zentrix/package-api_client/server";
 import { PortalShell } from "@zentrix/package-app_shell";
 import { AlertTriangle } from "lucide-react";
 
@@ -23,10 +24,15 @@ export default async function PortalLayout({ children }: { children: React.React
     return (
         <PortalShell
             roleLabel="学员端"
-            accountHref="/portal/profile"
+            accountHref={siteProfileUrl("student")}
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu}
-            user={{ displayName: profile.display_name, username: profile.username, roleLabel: "学员" }}
+            user={{
+                displayName: profile.display_name,
+                username: profile.username,
+                roleLabel: "学员",
+                avatarUrl: profile.avatar_url,
+            }}
             signOutAction={signOutAction}>
             {readOnly ? (
                 <div

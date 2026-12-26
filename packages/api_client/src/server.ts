@@ -136,3 +136,9 @@ export function siteRegisterUrl(portal: AppKey, registrationKey?: string, mode?:
 export function siteChangePasswordUrl(portal: AppKey): string {
     return `${siteBaseUrl()}/auth/change-password?portal=${encodeURIComponent(portal)}`;
 }
+
+/** 子站个人中心统一在主站；带 portal 便于主站提供返回入口。 */
+export function siteProfileUrl(portal?: AppKey): string {
+    const query = portal ? `?portal=${encodeURIComponent(portal)}` : "";
+    return `${siteBaseUrl()}/profile${query}`;
+}

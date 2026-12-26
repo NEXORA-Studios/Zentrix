@@ -11,12 +11,21 @@ import { allowedPortals, isPortal, portalUrl } from "@/lib/portals";
 const USERNAME = /^[a-z0-9._-]{3,40}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function loginErrorCode(error: unknown): NonNullable<AuthLoginState["errorCode"]> {
+function loginError(error: unknown): AuthLoginState {
     if (error instanceof ApiClientError) {
-        if (error.code === "invalid_credentials" || error.code === "wrong_role") return "invalid";
-        if (error.code === "unavailable" || error.status === 0 || error.status >= 500) return "unavailable";
+        const message = error.message?.trim() || undefined;
+        if (error.code === "invalid_credentials" || error.code === "wrong_role") {
+            return { errorCode: "invalid" };
+        }
+        return {
+            errorCode: "unavailable",
+            message: message ?? `当前无法登录（${error.code}${error.status ? ` · ${error.status}` : ""}）`,
+        };
     }
-    return "unavailable";
+    return {
+        errorCode: "unavailable",
+        message: error instanceof Error && error.message.trim() ? error.message : undefined,
+    };
 }
 
 export async function loginAction(_state: AuthLoginState, formData: FormData): Promise<AuthLoginState> {
@@ -41,7 +50,8 @@ export async function loginAction(_state: AuthLoginState, formData: FormData): P
             mode,
         });
     } catch (error) {
-        return { errorCode: loginErrorCode(error) };
+        console.error("[site] login failed", error);
+        return loginError(error);
     }
 
     await session.store.write(result.session);
@@ -182,23 +192,62 @@ export async function changePasswordAction(
     _previous: ChangePasswordFormState,
     formData: FormData
 ): Promise<ChangePasswordFormState> {
+    const currentPassword = String(formData.get("currentPassword") ?? "");
     const password = String(formData.get("password") ?? "");
     const confirmation = String(formData.get("confirmation") ?? "");
-    if (password.length < 8 || password.length > 256) return { errorCode: "invalid" };
-    if (password !== confirmation) return { errorCode: "mismatch" };
+    if (!currentPassword) return { errorCode: "current", message: "请输入当前密码。" };
+    if (password.length < 8 || password.length > 256) {
+        return { errorCode: "invalid", message: "新密码长度需为 8–256 位。" };
+    }
+    if (password !== confirmation) return { errorCode: "mismatch", message: "两次输入的密码不一致。" };
 
     const session = createRequestApi();
     try {
-        await session.api.auth.changePassword({ password });
+        await session.api.auth.changePassword({ password, currentPassword });
     } catch (error) {
         if (error instanceof ApiClientError) {
-            if (error.code === "invalid_request") return { errorCode: "invalid" };
-            return { errorCode: "failed" };
+            const message = error.message?.trim() || undefined;
+            if (error.code === "invalid_request") {
+                const normalizedMessage = (message ?? "").toLowerCase();
+                const currentIssue =
+                    normalizedMessage.includes("current password") ||
+                    normalizedMessage.includes("current_password") ||
+                    normalizedMessage.includes("invalid credentials") ||
+                    normalizedMessage.includes("当前密码不正确") ||
+                    normalizedMessage.includes("请输入当前密码");
+                return {
+                    errorCode: currentIssue ? "current" : "invalid",
+                    message: message ?? "新密码不符合要求。",
+                };
+            }
+            if (error.code === "unavailable" || error.status === 0) {
+                return { errorCode: "failed", message: "当前无法修改密码，请稍后重试。" };
+            }
+            return { errorCode: "failed", message: message ?? "密码更新失败，请稍后重试。" };
         }
-        return { errorCode: "failed" };
+        return { errorCode: "failed", message: "密码更新失败，请稍后重试。" };
     }
+
     const mode = formData.get("mode") === "open" ? "open" : "unified";
     const rawPortal = String(formData.get("portal") ?? "");
+
+    // 只有显式带 portal 参数时才直接进入对应子站；否则回主站中转页选择入口。
+    if (isPortal(rawPortal)) {
+        let profile = null;
+        try {
+            profile = await session.profile();
+        } catch {
+            profile = null;
+        }
+        if (profile) {
+            const allowed = allowedPortals(profile);
+            if (!allowed.includes(rawPortal)) {
+                redirect(`/auth/login?portal=${rawPortal}&mode=${mode}&status=wrong-role`);
+            }
+            redirect(portalUrl(rawPortal));
+        }
+    }
+
     const params = new URLSearchParams({ mode });
     if (isPortal(rawPortal)) params.set("portal", rawPortal);
     redirect(`/auth/login?${params.toString()}`);

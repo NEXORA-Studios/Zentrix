@@ -52,7 +52,7 @@ export function ModeratorOverview({ overview, error }: { overview: AdminOverview
             value: metrics?.students ?? 0,
             icon: <UsersRound aria-hidden="true" />,
             href: "/portal/users",
-            note: "账号与班级管理",
+            note: "账号与角色管理",
         },
         {
             label: "启用教师",
@@ -65,7 +65,7 @@ export function ModeratorOverview({ overview, error }: { overview: AdminOverview
             label: "进行中班级",
             value: metrics?.classes ?? 0,
             icon: <LayoutDashboard aria-hidden="true" />,
-            href: "/portal/users",
+            href: "/portal/classes",
             note: "班级成员与安排",
         },
         {

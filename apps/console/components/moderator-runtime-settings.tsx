@@ -5,15 +5,13 @@ import { Pencil, Save } from "lucide-react";
 
 import type { AdminRuntime, AdminSettings } from "@zentrix/package-api_client/types";
 import { Button } from "@zentrix/package-ui/components/button";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
 import { CodeCell } from "@zentrix/package-ui/components/nteract/cell/CodeCell";
-import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
 import { DialogClose, DialogFooter } from "@zentrix/package-ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
 import { Input } from "@zentrix/package-ui/components/input";
 import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
 import { Textarea } from "@zentrix/package-ui/components/textarea";
 import { updateRuntimeSettingAction } from "@/app/actions/runtime";
 import { StatusNotice } from "@/components/form-status";
@@ -149,24 +147,53 @@ function RuntimeSettingForm({ setting }: { setting: RuntimeSetting }) {
 
 export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] }) {
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
             {settings.length ? (
-                <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
-                    {settings.map((setting) => {
-                        const isLimit = setting.key === CONCURRENT_JOB_LIMIT;
-                        const title = isLimit ? "并发任务上限" : setting.key;
-                        const description = isLimit
-                            ? "控制同时运行的 Notebook 和自动测试任务总数。"
-                            : setting.description || "平台当前生效的运行参数。";
-                        return (
-                            <li className="min-w-0" key={setting.key}>
-                                <Card className="h-full">
-                                    <CardHeader className="grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2">
-                                        <CardTitle className="min-w-0 wrap-anywhere">
-                                            <h3>{title}</h3>
-                                        </CardTitle>
-                                        <CardDescription className="min-w-0 wrap-anywhere">{description}</CardDescription>
-                                        <CardAction>
+                <div className="overflow-hidden rounded-xl border">
+                    <Table className="min-w-[56rem]">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[20%]">配置项</TableHead>
+                                <TableHead className="w-[24%]">说明</TableHead>
+                                <TableHead className="w-[30%]">当前值</TableHead>
+                                <TableHead className="w-[18%]">更新时间</TableHead>
+                                <TableHead className="w-[8%] text-end">操作</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {settings.map((setting) => {
+                                const isLimit = setting.key === CONCURRENT_JOB_LIMIT;
+                                const title = isLimit ? "并发任务上限" : setting.key;
+                                const description = isLimit
+                                    ? "控制同时运行的 Notebook 和自动测试任务总数。"
+                                    : setting.description || "平台当前生效的运行参数。";
+                                return (
+                                    <TableRow key={setting.key} className="align-top">
+                                        <TableCell className="whitespace-normal">
+                                            <span className="font-mono text-xs break-all">{setting.key}</span>
+                                        </TableCell>
+                                        <TableCell className="whitespace-normal text-muted-foreground">{description}</TableCell>
+                                        <TableCell className="whitespace-normal">
+                                            {isLimit ? (
+                                                <span className="text-sm">
+                                                    <span className="text-xl font-semibold tabular-nums">
+                                                        {limitValue(setting.value) ?? "—"}
+                                                    </span>{" "}
+                                                    个任务
+                                                </span>
+                                            ) : (
+                                                <pre className="max-h-32 overflow-y-auto font-mono text-xs break-all whitespace-pre-wrap">
+                                                    {stringify(setting.value, "null")}
+                                                </pre>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-xs whitespace-normal text-muted-foreground">
+                                            {"updatedBy" in setting && setting.updatedBy
+                                                ? `操作者 ${setting.updatedBy.slice(0, 8)}… · `
+                                                : ""}
+                                            更新于 {formatDateTime(setting.updatedAt) ?? "—"}
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             <ModeratorItemDialog
                                                 closeOnSave
                                                 contentClassName="sm:max-w-lg"
@@ -178,51 +205,22 @@ export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] 
                                                         编辑
                                                     </>
                                                 }
+                                                className="h-9 min-h-0 w-fit shrink-0 justify-center gap-1.5 rounded-md border px-2.5 py-0 text-sm"
                                                 triggerVariant="button">
                                                 <RuntimeSettingForm setting={setting} />
                                             </ModeratorItemDialog>
-                                        </CardAction>
-                                    </CardHeader>
-                                    <CardContent className="min-w-0 flex-1">
-                                        {isLimit ? (
-                                            <dl className="flex flex-col gap-1">
-                                                <dt className="text-xs text-muted-foreground">当前上限</dt>
-                                                <dd className="flex items-baseline gap-2">
-                                                    <span className="text-3xl font-semibold tabular-nums">
-                                                        {limitValue(setting.value) ?? "—"}
-                                                    </span>
-                                                    <span className="text-sm text-muted-foreground">个任务</span>
-                                                </dd>
-                                            </dl>
-                                        ) : (
-                                            <CellContainer cellType="output" id={`runtime-setting-${setting.key}`}>
-                                                <CodeMirrorEditor
-                                                    className="max-h-48 min-h-0 overflow-y-auto"
-                                                    language="json"
-                                                    readOnly
-                                                    value={stringify(setting.value, "null")}
-                                                />
-                                            </CellContainer>
-                                        )}
-                                    </CardContent>
-                                    <CardFooter>
-                                        <p className="text-xs text-muted-foreground">
-                                            {"updatedBy" in setting && setting.updatedBy
-                                                ? `操作者 ${setting.updatedBy.slice(0, 8)}… · `
-                                                : ""}
-                                            更新于 {formatDateTime(setting.updatedAt) ?? "—"}
-                                        </p>
-                                    </CardFooter>
-                                </Card>
-                            </li>
-                        );
-                    })}
-                </ul>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
             ) : (
-                <Empty className="min-h-36 rounded-xl border border-dashed">
+                <Empty className="min-h-32 rounded-xl border border-dashed">
                     <EmptyHeader>
-                        <EmptyTitle>尚无运行配置</EmptyTitle>
-                        <EmptyDescription>当前没有可修改的运行配置。</EmptyDescription>
+                        <EmptyTitle>没有运行配置</EmptyTitle>
+                        <EmptyDescription>运行配置写入后会显示在这里。</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             )}

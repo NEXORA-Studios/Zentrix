@@ -6,7 +6,7 @@ ZENTRIX 用 Supabase Auth（GoTrue）做身份，但**所有账号由管理员�
 
 - 用户名是 `^[a-z0-9._-]{3,40}$`，登录时前端拼成 `${username}@app.zentrix` 作为 email 传给 `signInWithPassword`。
 - `profiles` 表（`user_id` 引用 `auth.users.id`）存 `role`（`student`/`teacher`/`admin`）、`status`（`active`/`disabled`）、`must_change_password`。
-- 创建账号：管理员 CSV 导入 → `service.auth.admin.createUser`（随机 24 字节 base64url 临时密码）→ `admin_create_profile` RPC → 失败回滚删 auth 用户。`must_change_password` 默认 `true`。
+- 创建账号：管理员在控制台「账号 → 添加新用户」表格逐行填写或导入 CSV，再点击「创建用户」生成 CSV 走 `POST /v1/admin/accounts/csv/import`（也提供单个创建 API `POST /v1/admin/users`）→ `service.auth.admin.createUser`（随机 24 字节 base64url 临时密码；统一账户用 `username@app.zentrix`，开放账户用真实邮箱 `email_confirm: true`）→ `admin_create_profile` RPC（`p_email` 可为空；开放账户写入 `profiles.email`/`contact_email`，统一账户为 null；可带可选 `organization_id`，组织管理员必须带组织）→ 失败回滚删 auth 用户。`must_change_password` 默认 `true`。
 - 重置密码：`admin_mark_password_reset` RPC（置 `must_change_password=true` + 审计）+ `admin.auth.admin.updateUserById`（设新临时密码）。
 
 ## 三类客户端
@@ -56,13 +56,13 @@ requireStudent()
 
 1. 管理员创建/重置账号 → `profiles.must_change_password = true`。
 2. 用户登录后被 `require*()` 导到 `/change-password`。
-3. 提交新密码（8–256 字符，两次一致）→ `POST /v1/auth/password`（`allowPasswordChange` 端点）：
-    - `userClient(token).auth.updateUser({ password })`（带用户身份）。
+3. 提交当前密码与新密码（新密码 8–256 字符，两次一致）→ `POST /v1/auth/password`（`allowPasswordChange` 端点）：
+    - 由于 `userClient(token)` 只有 Authorization 头、没有 Supabase Auth 本地 session，改密改用 Auth REST `PUT /auth/v1/user`（apikey + Bearer token）；当前密码与密码策略由 Supabase 校验，错误消息原样透传。
     - `serviceClient().from("profiles").update({ must_change_password: false, ... }).eq("user_id", userId)`（service_role 直写，因为 `profiles` 对 `authenticated` 只授予有限列的 SELECT + display_name 的 UPDATE）。
     - `serviceClient().from("audit_events").insert({ actor_id, action:"password_changed", ... })`。
-4. Web `redirect("/")`。
+4. Web 改密成功后：带 `portal` 参数时重新读取 profile 校验权限并直接 redirect 到对应子站；没有 `portal` 参数时回到主站中转页选择入口。
 
-> 三端的 `changePasswordAction` 实现一致（各自 `app/actions/auth.ts`），差别只在角色校验文案。
+> 主站页面提供当前密码、新密码、确认新密码三个字段；子站的 `/change-password` 统一 redirect 到主站处理。
 
 ## service_role 的使用边界
 
