@@ -282,7 +282,7 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                                 </Table>
                             </div>
                         ) : (
-                            <Empty className="min-h-36 rounded-xl border border-dashed">
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
                                 <EmptyHeader>
                                     <EmptyTitle>队列中没有提交</EmptyTitle>
                                     <EmptyDescription>学员提交实训后，自动测试任务会进入队列。</EmptyDescription>

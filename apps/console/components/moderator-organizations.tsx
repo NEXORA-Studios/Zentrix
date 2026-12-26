@@ -157,7 +157,7 @@ function AddOrganizationMemberDialog({ organization, users }: { organization: Or
                 setOpen(nextOpen);
                 if (!nextOpen) setSelected("");
             }}>
-            <DialogTrigger render={<Button className="min-h-11" />}>
+            <DialogTrigger render={<Button size="lg" />}>
                 <Plus aria-hidden="true" data-icon="inline-start" />
                 添加成员
             </DialogTrigger>
@@ -241,7 +241,7 @@ function RemoveOrganizationMemberDialog({ organizationId, member }: { organizati
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger render={<Button size="sm" variant="destructive" />}>
+            <DialogTrigger render={<Button size="lg" variant="destructive" />}>
                 <Trash2 aria-hidden="true" data-icon="inline-start" />
                 删除
             </DialogTrigger>
@@ -362,7 +362,7 @@ function OrganizationManagerDialog({ organizationId, member }: { organizationId:
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger render={<Button size="sm" variant={nextIsManager ? "outline" : "destructive"} />}>
+            <DialogTrigger render={<Button size="lg" variant={nextIsManager ? "outline" : "destructive"} />}>
                 {nextIsManager ? "设为管理员" : "取消管理员"}
             </DialogTrigger>
             <DialogContent>
@@ -455,7 +455,7 @@ function ResolveRequestForm({ requestId }: { requestId: string }) {
                             placeholder="处理备注（可选）"
                         />
                     </Field>
-                    <Button className="min-h-9" disabled={pending} size="sm" type="submit">
+                    <Button disabled={pending} size="lg" type="submit">
                         {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
                         {pending ? "处理中…" : "提交审批"}
                     </Button>
@@ -492,9 +492,8 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                             新建组织
                         </>
                     }
-                    triggerVariant="button"
-                    closeOnSave
-                    className="min-h-11 border-transparent bg-primary px-4 text-primary-foreground hover:bg-primary/80">
+                    triggerVariant="primary"
+                    closeOnSave>
                     <OrganizationForm />
                 </ModeratorItemDialog>
             </header>
@@ -585,7 +584,7 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                                     </TableCell>
                                                     <TableCell className="text-end">
                                                         <Link
-                                                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                            className={buttonVariants({ variant: "outline", size: "lg" })}
                                                             href={`/portal/organizations/${org.id}`}>
                                                             管理
                                                         </Link>
@@ -661,7 +660,7 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                 })}
                             </ul>
                         ) : (
-                            <Empty className="min-h-32 rounded-xl border border-dashed">
+                            <Empty className="min-h-40 rounded-xl border border-dashed">
                                 <EmptyHeader>
                                     <EmptyTitle>暂无组织申请</EmptyTitle>
                                     <EmptyDescription>组织管理员在组织工作台提交申请后会显示在这里。</EmptyDescription>

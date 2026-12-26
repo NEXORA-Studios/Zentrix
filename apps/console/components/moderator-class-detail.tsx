@@ -68,7 +68,7 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
                 setOpen(nextOpen);
                 if (!nextOpen) setSelected("");
             }}>
-            <DialogTrigger render={<Button className="min-h-11" />}>
+            <DialogTrigger render={<Button size="lg" />}>
                 <Plus aria-hidden="true" data-icon="inline-start" />
                 添加成员
             </DialogTrigger>
@@ -148,7 +148,7 @@ function RemoveMemberDialog({ classId, member }: { classId: string; member: Memb
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger render={<Button size="sm" variant="destructive" />}>
+            <DialogTrigger render={<Button size="lg" variant="destructive" />}>
                 <Trash2 aria-hidden="true" data-icon="inline-start" />
                 删除
             </DialogTrigger>

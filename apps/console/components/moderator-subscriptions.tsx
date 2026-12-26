@@ -229,9 +229,8 @@ function OrderActionForm({ orderId, mode }: { orderId: string; mode: "confirm" |
                 />
             </Field>
             <Button
-                className="min-h-9"
                 disabled={pending}
-                size="sm"
+                size="lg"
                 type="submit"
                 variant={mode === "confirm" ? "default" : "destructive"}>
                 {pending ? (
@@ -359,7 +358,7 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                                                 description="取消、暂停、恢复或立即到期订阅；操作需要填写审计原因。"
                                                                 trigger="管理"
                                                                 contentClassName="sm:max-w-lg"
-                                                                className="h-9 min-h-0 w-fit shrink-0 justify-center gap-1.5 rounded-md border px-2.5 py-0 text-sm">
+                                                                triggerVariant="button">
                                                                 <UpdateSubscriptionForm subscriptionId={subscription.id} />
                                                             </ModeratorItemDialog>
                                                         </div>

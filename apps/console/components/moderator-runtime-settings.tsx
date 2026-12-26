@@ -205,7 +205,6 @@ export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] 
                                                         编辑
                                                     </>
                                                 }
-                                                className="h-9 min-h-0 w-fit shrink-0 justify-center gap-1.5 rounded-md border px-2.5 py-0 text-sm"
                                                 triggerVariant="button">
                                                 <RuntimeSettingForm setting={setting} />
                                             </ModeratorItemDialog>
@@ -217,7 +216,7 @@ export function RuntimeSettingsPanel({ settings }: { settings: RuntimeSetting[] 
                     </Table>
                 </div>
             ) : (
-                <Empty className="min-h-32 rounded-xl border border-dashed">
+                <Empty className="min-h-40 rounded-xl border border-dashed">
                     <EmptyHeader>
                         <EmptyTitle>没有运行配置</EmptyTitle>
                         <EmptyDescription>运行配置写入后会显示在这里。</EmptyDescription>

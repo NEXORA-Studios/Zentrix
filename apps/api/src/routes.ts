@@ -12,6 +12,7 @@ export const routes: Route[] = [
     { method: "POST", path: "v1/auth/login", kind: "public", handler: auth.login },
     { method: "POST", path: "v1/auth/register", kind: "public", handler: auth.register },
     { method: "POST", path: "v1/auth/resend-confirmation", kind: "public", handler: auth.resendConfirmation },
+    { method: "POST", path: "v1/auth/verify-email", kind: "public", handler: auth.verifyEmail },
     { method: "POST", path: "v1/auth/refresh", kind: "public", handler: auth.refresh },
     { method: "POST", path: "v1/auth/logout", kind: "public", handler: auth.logout },
     { method: "GET", path: "v1/auth/me", kind: "public", handler: auth.me },

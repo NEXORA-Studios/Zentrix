@@ -25,26 +25,6 @@ async function listPlans(admin: SupabaseClient): Promise<Plan[]> {
     return asRows<PlanRow>(data).map(mapPlanRow);
 }
 
-async function audit(
-    admin: SupabaseClient,
-    actorId: string,
-    action: string,
-    objectId: string,
-    reason: string,
-    details: Record<string, unknown>
-) {
-    const { error } = await admin.from("audit_events").insert({
-        actor_id: actorId,
-        action,
-        object_type: "organization",
-        object_id: objectId,
-        result: "success",
-        reason,
-        details,
-    });
-    if (error) throw mapDbError(error);
-}
-
 interface RequestRow {
     id: string;
     organization_id: string;
@@ -226,42 +206,16 @@ export async function saveOrganization(ctx: AuthedContext) {
             ? null
             : uuid(body.organizationId, "organizationId");
 
-    const admin = ctx.principal.admin();
-    const now = new Date().toISOString();
-    if (organizationId) {
-        const { data: existing, error: lookupError } = await admin
-            .from("organizations")
-            .select("id")
-            .eq("id", organizationId)
-            .maybeSingle();
-        if (lookupError) throw mapDbError(lookupError);
-        if (!existing) throw errors.notFound("Organization not found");
-        const { error } = await admin
-            .from("organizations")
-            .update({ name, seat_limit: seatLimit, billing_contact: billingContact, updated_at: now })
-            .eq("id", organizationId);
-        if (error) throw mapDbError(error);
-        await audit(admin, ctx.principal.profile.user_id, "organization_updated", organizationId, reason, {
-            name,
-            seat_limit: seatLimit,
-            billing_contact: billingContact,
-        });
-        return { status: "ok" as const, organizationId };
-    }
-
-    const { data: inserted, error: insertError } = await admin
-        .from("organizations")
-        .insert({ name, seat_limit: seatLimit, billing_contact: billingContact })
-        .select("id")
-        .single();
-    if (insertError) throw mapDbError(insertError);
-    const newId = (inserted as { id: string }).id;
-    await audit(admin, ctx.principal.profile.user_id, "organization_created", newId, reason, {
-        name,
-        seat_limit: seatLimit,
-        billing_contact: billingContact,
+    const { data, error } = await ctx.principal.admin().rpc("server_save_organization", {
+        p_actor: ctx.principal.profile.user_id,
+        p_id: organizationId,
+        p_name: name,
+        p_seats: seatLimit,
+        p_contact: billingContact ?? "",
+        p_reason: reason,
     });
-    return { status: "ok" as const, organizationId: newId };
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const, organizationId: data as string };
 }
 
 export async function setOrganizationMember(ctx: AuthedContext) {

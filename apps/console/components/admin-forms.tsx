@@ -570,7 +570,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                 <div className="flex flex-wrap items-center gap-2">
                     <input accept=".csv,text/csv" className="sr-only" onChange={handleFileChange} ref={fileRef} type="file" />
                     <Button
-                        className="min-h-11"
+                        size="lg"
                         disabled={busy}
                         onClick={() => fileRef.current?.click()}
                         type="button"
@@ -583,7 +583,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                         {previewing ? "正在读取…" : "导入 CSV"}
                     </Button>
                     <Button
-                        className="min-h-11"
+                        size="lg"
                         disabled={busy || !filledRows.length || errorCount > 0}
                         onClick={commitRows}
                         type="button">
@@ -631,7 +631,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 value={row.mode}>
                                                 <SelectTrigger
                                                     aria-label={`第 ${index + 1} 行账号模式`}
-                                                    className="min-h-11 w-full">
+                                                    className="min-h-9 w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -650,7 +650,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 aria-label={`第 ${index + 1} 行用户名`}
                                                 autoCapitalize="none"
                                                 autoComplete="off"
-                                                className="min-h-11 font-mono"
+                                                className="h-9 font-mono"
                                                 disabled={busy}
                                                 maxLength={40}
                                                 onChange={(event) => updateRow(row.id, { username: event.target.value })}
@@ -664,7 +664,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 aria-label={`第 ${index + 1} 行邮箱`}
                                                 autoCapitalize="none"
                                                 autoComplete="off"
-                                                className="min-h-11"
+                                                className="h-9"
                                                 disabled={busy || row.mode === "unified"}
                                                 maxLength={254}
                                                 onChange={(event) => updateRow(row.id, { email: event.target.value })}
@@ -679,7 +679,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                         <TableCell className="whitespace-normal">
                                             <Input
                                                 aria-label={`第 ${index + 1} 行姓名`}
-                                                className="min-h-11"
+                                                className="h-9"
                                                 disabled={busy}
                                                 maxLength={80}
                                                 onChange={(event) => updateRow(row.id, { displayName: event.target.value })}
@@ -697,7 +697,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 value={row.role}>
                                                 <SelectTrigger
                                                     aria-label={`第 ${index + 1} 行角色`}
-                                                    className="min-h-11 w-full">
+                                                    className="min-h-9 w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -723,7 +723,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 value={row.organizationId || "none"}>
                                                 <SelectTrigger
                                                     aria-label={`第 ${index + 1} 行组织`}
-                                                    className="min-h-11 w-full">
+                                                    className="min-h-9 w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -749,7 +749,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                         <TableCell className="text-end">
                                             <Button
                                                 aria-label={`删除第 ${index + 1} 行`}
-                                                className="size-11"
+                                                size="icon-lg"
                                                 disabled={busy}
                                                 onClick={() => removeRow(row.id)}
                                                 type="button"
@@ -765,7 +765,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Button className="min-h-11" disabled={busy} onClick={addRow} type="button" variant="outline">
+                    <Button size="lg" disabled={busy} onClick={addRow} type="button" variant="outline">
                         <Plus aria-hidden="true" data-icon="inline-start" />
                         添加一行
                     </Button>
@@ -810,7 +810,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                 </p>
                                 <p className="text-xs text-muted-foreground">请立即保存或下载凭据，临时密码不会再次展示。</p>
                             </div>
-                            <Button className="min-h-11" onClick={downloadCredentials} type="button" variant="outline">
+                            <Button size="lg" onClick={downloadCredentials} type="button" variant="outline">
                                 <Download aria-hidden="true" data-icon="inline-start" />
                                 下载凭据 CSV
                             </Button>
@@ -868,7 +868,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                         }
                                                         className="shrink-0"
                                                         onClick={() => copyPassword(credential.username, credential.password)}
-                                                        size="icon-sm"
+                                                        size="icon-lg"
                                                         type="button"
                                                         variant="ghost">
                                                         {copiedUsername === credential.username ? (

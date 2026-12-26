@@ -51,7 +51,7 @@ export function TeacherCourses({
                 <Dialog>
                     <DialogTrigger
                         render={
-                            <Button className="min-h-11">
+                            <Button size="lg">
                                 <FilePlus2 aria-hidden="true" data-icon="inline-start" />
                                 创建课程
                             </Button>
@@ -137,7 +137,7 @@ export function TeacherCourses({
                         })}
                     </ul>
                 ) : (
-                    <Empty className="min-h-56 rounded-xl border border-dashed">
+                    <Empty className="min-h-64 rounded-xl border border-dashed">
                         <EmptyHeader>
                             <span className="mb-2 grid size-11 place-items-center rounded-lg bg-muted text-muted-foreground">
                                 <BookOpenText aria-hidden="true" />

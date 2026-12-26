@@ -91,7 +91,7 @@ function RevokeKeyButton({ keyId }: { keyId: string }) {
     return (
         <form action={action}>
             <input name="keyId" type="hidden" value={keyId} />
-            <Button className="min-h-8" disabled={pending} size="sm" type="submit" variant="outline">
+            <Button disabled={pending} size="lg" type="submit" variant="outline">
                 {pending ? (
                     <Spinner aria-hidden="true" data-icon="inline-start" />
                 ) : (

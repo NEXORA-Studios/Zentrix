@@ -801,9 +801,10 @@ export async function setUserStatus(ctx: AuthedContext) {
     });
     if (error) throw mapDbError(error);
 
-    await ctx.principal
+    const { error: syncError } = await ctx.principal
         .admin()
         .auth.admin.updateUserById(userId, { ban_duration: body.status === "disabled" ? "876000h" : "none" });
+    if (syncError) throw errors.internal("Account status saved but Auth synchronization failed; retry the operation");
     return { status: "ok" as const };
 }
 
@@ -822,65 +823,13 @@ export async function setUserRoles(ctx: AuthedContext) {
     if (!roles.length) throw errors.invalid("At least one role is required");
     if (userId === ctx.principal.profile.user_id) throw errors.forbidden("You cannot change your own roles");
 
-    const admin = ctx.principal.admin();
-    const { data: profileData, error: profileError } = await admin
-        .from("profiles")
-        .select("user_id, role")
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (profileError) throw mapDbError(profileError);
-    if (!profileData) throw errors.notFound("Account not found");
-    const profile = profileData as { user_id: string; role: Role };
-
-    if (!roles.includes("console")) {
-        const { data: consoleRoles, error: consoleRolesError } = await admin
-            .from("user_roles")
-            .select("user_id")
-            .eq("role", "console");
-        if (consoleRolesError) throw mapDbError(consoleRolesError);
-        const consoleIds = asRows<{ user_id: string }>(consoleRoles).map((row) => row.user_id);
-        if (consoleIds.includes(userId)) {
-            const { data: consoleProfiles, error: consoleProfilesError } = await admin
-                .from("profiles")
-                .select("user_id, status")
-                .in("user_id", consoleIds);
-            if (consoleProfilesError) throw mapDbError(consoleProfilesError);
-            const activeConsoles = asRows<{ user_id: string; status: string }>(consoleProfiles).filter(
-                (row) => row.status === "active"
-            );
-            if (activeConsoles.length <= 1) {
-                throw errors.invalid("Cannot remove the last active platform operator role");
-            }
-        }
-    }
-
-    const { error: deleteError } = await admin.from("user_roles").delete().eq("user_id", userId);
-    if (deleteError) throw mapDbError(deleteError);
-    const { error: insertError } = await admin.from("user_roles").insert(
-        roles.map((role) => ({
-            user_id: userId,
-            role,
-            granted_by: ctx.principal.profile.user_id,
-        }))
-    );
-    if (insertError) throw mapDbError(insertError);
-    const primaryRole = roles.includes(profile.role) ? profile.role : roles[0];
-    const { error: primaryError } = await admin
-        .from("profiles")
-        .update({ role: primaryRole, updated_at: new Date().toISOString() })
-        .eq("user_id", userId);
-    if (primaryError) throw mapDbError(primaryError);
-
-    const { error: auditError } = await admin.from("audit_events").insert({
-        actor_id: ctx.principal.profile.user_id,
-        action: "user_roles_updated",
-        object_type: "profile",
-        object_id: userId,
-        result: "success",
-        reason,
-        details: { roles, primary_role: primaryRole },
+    const { error } = await ctx.principal.admin().rpc("server_set_user_roles", {
+        p_actor: ctx.principal.profile.user_id,
+        p_user: userId,
+        p_roles: roles,
+        p_reason: reason,
     });
-    if (auditError) throw mapDbError(auditError);
+    if (error) throw mapDbError(error);
     return { status: "ok" as const };
 }
 

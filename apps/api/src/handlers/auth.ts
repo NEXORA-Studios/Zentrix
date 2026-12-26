@@ -102,44 +102,13 @@ export async function login(ctx: PublicContext) {
 
     // 公开注册若需邮箱确认：资料与试用延迟到确认后首次登录时落库。
     if (!row && data.user.email_confirmed_at) {
-        const admin = serviceClient();
-        const { data: pending, error: pendingError } = await admin
-            .from("pending_registrations")
-            .select("user_id, username, display_name, email, primary_role, key_code")
-            .eq("user_id", data.user.id)
-            .maybeSingle<{
-                user_id: string;
-                username: string;
-                display_name: string;
-                email: string;
-                primary_role: "student" | "teacher";
-                key_code: string | null;
-            }>();
-        if (pendingError) {
+        const { error } = await serviceClient().rpc("server_complete_pending_registration", { p_user: data.user.id });
+        if (error) {
             await revoke(session.accessToken);
-            throw errors.internal("账号资料读取失败，请稍后重试");
+            throw registrationError(error);
         }
-        if (pending) {
-            const { error: completeError } = await admin.rpc("server_complete_registration", {
-                p_user_id: pending.user_id,
-                p_username: pending.username,
-                p_display_name: pending.display_name,
-                p_email: pending.email,
-                p_primary_role: pending.primary_role,
-                p_key_code: pending.key_code,
-            });
-            if (completeError) {
-                await revoke(session.accessToken);
-                throw registrationError(completeError);
-            }
-            const { error: deleteError } = await admin.from("pending_registrations").delete().eq("user_id", pending.user_id);
-            if (deleteError) {
-                await revoke(session.accessToken);
-                throw errors.internal("账号初始化未完成，请稍后重试");
-            }
-            profileQuery = await userClient(session.accessToken).rpc("get_my_profile");
-            row = (Array.isArray(profileQuery.data) ? profileQuery.data[0] : profileQuery.data) as ProfileRow | null;
-        }
+        profileQuery = await userClient(session.accessToken).rpc("get_my_profile");
+        row = (Array.isArray(profileQuery.data) ? profileQuery.data[0] : profileQuery.data) as ProfileRow | null;
     }
     const profileError = profileQuery.error;
 
@@ -269,14 +238,10 @@ export async function register(ctx: PublicContext): Promise<RegisterResult> {
 
     const email = input.email;
     if (!email) throw errors.invalid("email is required");
-    const redirectTo = process.env.ZENTRIX_AUTH_REDIRECT_URL?.trim() || undefined;
     const { data, error } = await anonClient().auth.signUp({
         email,
         password: input.password,
-        options: {
-            ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
-            data: { username: input.username, display_name: input.displayName },
-        },
+        options: { data: { username: input.username, display_name: input.displayName } },
     });
     const signUpError = String(error?.message ?? "");
     if (error || !data.user) {
@@ -332,8 +297,30 @@ export async function register(ctx: PublicContext): Promise<RegisterResult> {
     }
     return {
         status: "verification_sent",
-        message: "确认邮件已发送，请到邮箱点击确认链接后再登录；登录后将进入角色选择页面。",
+        message: "确认邮件已发送，请输入邮件中的 6 位验证码完成邮箱验证。",
     };
+}
+
+export async function verifyEmail(ctx: PublicContext) {
+    const body = await ctx.body<{ email?: unknown; token?: unknown }>();
+    const email = text(body.email, "email", { max: 254 }).trim().toLowerCase();
+    const token = text(body.token, "token", { max: 6 }).trim();
+    if (!EMAIL.test(email) || email.endsWith("@app.zentrix")) throw errors.invalid("email is invalid");
+    if (!/^\\d{6}$/.test(token)) throw errors.invalid("验证码应为 6 位数字");
+
+    const { data, error } = await anonClient().auth.verifyOtp({ email, token, type: "signup" });
+    if (error || !data.user) {
+        const message = String(error?.message ?? "");
+        if (/expired|invalid|token|otp/i.test(message)) throw errors.invalid("验证码无效或已过期，请重新获取验证码");
+        throw errors.invalid("邮箱验证失败，请稍后重试");
+    }
+
+    const { error: completeError } = await serviceClient().rpc("server_complete_pending_registration", {
+        p_user: data.user.id,
+    });
+    if (completeError) throw registrationError(completeError);
+
+    return { status: "ok" as const, message: "邮箱验证成功，请使用注册邮箱登录。" };
 }
 
 export async function resendConfirmation(ctx: PublicContext) {
@@ -350,13 +337,8 @@ export async function resendConfirmation(ctx: PublicContext) {
     if (limitError) throw mapDbError(limitError);
     if (allowed !== true) throw errors.rateLimited("发送过于频繁，请稍后再试");
 
-    const redirectTo = process.env.ZENTRIX_AUTH_REDIRECT_URL?.trim() || undefined;
-    await anonClient().auth.resend({
-        type: "signup",
-        email,
-        options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}) },
-    });
-    return { status: "ok" as const, message: "若该邮箱存在待确认的注册，确认邮件已重新发送；请检查收件箱与垃圾邮件。" };
+    await anonClient().auth.resend({ type: "signup", email });
+    return { status: "ok" as const, message: "若该邮箱存在待确认的注册，确认邮件已重新发送；请使用邮件中的 6 位验证码。" };
 }
 
 export async function logout(ctx: PublicContext) {
@@ -537,16 +519,17 @@ export async function updateProfile(ctx: PublicContext) {
         }
     }
 
-    const { error } = await admin
-        .from("profiles")
-        .update({
-            display_name: displayName,
-            email,
-            contact_email: email,
-            avatar_url: avatarUrl,
-            updated_at: new Date().toISOString(),
-        })
-        .eq("user_id", principal.profile.user_id);
+    const fields: string[] = [];
+    if (displayName !== principal.profile.display_name) fields.push("display_name");
+    if (emailChanged) fields.push("email");
+    if (avatarChanged) fields.push("avatar_url");
+    const { error } = await admin.rpc("server_update_profile", {
+        p_user: principal.profile.user_id,
+        p_name: displayName,
+        p_email: email ?? null,
+        p_avatar: avatarUrl ?? null,
+        p_fields: fields,
+    });
     if (error) {
         if (uploadedAvatarUrl) await deleteAvatarBlob(uploadedAvatarUrl);
         if (emailChanged && principal.profile.email) {
@@ -563,21 +546,6 @@ export async function updateProfile(ctx: PublicContext) {
     if (avatarChanged && oldAvatarUrl && oldAvatarUrl !== avatarUrl) {
         await deleteAvatarBlob(oldAvatarUrl);
     }
-
-    const fields: string[] = [];
-    if (displayName !== principal.profile.display_name) fields.push("display_name");
-    if (emailChanged) fields.push("email");
-    if (avatarChanged) fields.push("avatar_url");
-
-    const { error: auditError } = await admin.from("audit_events").insert({
-        actor_id: principal.profile.user_id,
-        action: "profile_updated",
-        object_type: "profile",
-        object_id: principal.profile.user_id,
-        result: "success",
-        details: { fields },
-    });
-    if (auditError) throw mapDbError(auditError);
 
     return {
         profile: {
@@ -609,22 +577,8 @@ export async function changePassword(ctx: PublicContext) {
     const result = await updateUserPassword(principal.token, { password, currentPassword });
     if (!result.ok) throw errors.invalid(PASSWORD_ERROR_COPY[result.errorCode ?? ""] ?? result.message);
 
-    const admin = principal.admin();
-    const { error: profileError } = await admin
-        .from("profiles")
-        .update({ must_change_password: false, updated_at: new Date().toISOString() })
-        .eq("user_id", principal.profile.user_id)
-        .eq("status", "active");
-    if (profileError) throw errors.internal("Password updated but the profile flag could not be cleared");
-
-    const { error: auditError } = await admin.from("audit_events").insert({
-        actor_id: principal.profile.user_id,
-        action: "password_changed",
-        object_type: "profile",
-        object_id: principal.profile.user_id,
-        result: "success",
-    });
-    if (auditError) throw errors.internal("Password updated but the audit record could not be written");
+    const { error } = await principal.admin().rpc("server_record_password_change", { p_user: principal.profile.user_id });
+    if (error) throw errors.internal("Password updated but the profile change could not be recorded");
 
     return { status: "ok" as const };
 }

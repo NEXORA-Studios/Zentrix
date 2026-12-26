@@ -141,10 +141,30 @@ export async function registerAction(formData: FormData): Promise<SiteRegisterSt
             throw error;
         }
     }
-    return {
-        status: "ok",
-        message: "确认邮件已发送，请到邮箱点击确认链接后再登录；登录后将进入角色选择页面。",
-    };
+    if (result.status === "verification_sent" && mode === "open") {
+        const email = String(formData.get("email") ?? "").trim().toLowerCase();
+        redirect(`/auth/verify-email?email=${encodeURIComponent(email)}`);
+    }
+
+    return { status: "ok", message: result.message };
+}
+
+export async function verifyEmailAction(_state: ResendState, formData: FormData): Promise<ResendState> {
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const token = String(formData.get("token") ?? "").trim();
+    if (!EMAIL.test(email)) return { status: "error", message: "请填写有效的邮箱地址。" };
+    if (!/^\\d{6}$/.test(token)) return { status: "error", message: "请输入 6 位邮箱验证码。" };
+
+    const session = createRequestApi();
+    try {
+        await session.api.auth.verifyEmail({ email, token });
+        redirect("/auth/login?mode=open&status=verified");
+    } catch (error) {
+        if (error instanceof ApiClientError) {
+            return { status: "error", message: error.message || "验证码无效或已过期，请重试。" };
+        }
+        throw error;
+    }
 }
 
 export async function activateRoleAction(formData: FormData): Promise<void> {

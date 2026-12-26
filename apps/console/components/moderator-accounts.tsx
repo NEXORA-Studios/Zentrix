@@ -35,7 +35,7 @@ function AccountAction({ account, currentUserId }: { account: Account; currentUs
     const name = account.displayName || account.username;
     if (account.userId === currentUserId) {
         return (
-            <Button aria-label="当前登录账号，不能在此修改" className="h-9" disabled variant="outline">
+            <Button aria-label="当前登录账号，不能在此修改" size="lg" disabled variant="outline">
                 当前账号
             </Button>
         );
@@ -46,7 +46,7 @@ function AccountAction({ account, currentUserId }: { account: Account; currentUs
                 title={`重置密码：${name}`}
                 description="为其他平台运维账号生成临时密码，操作需要填写审计原因；账号状态只能由本人处理。"
                 trigger="重置密码"
-                className="h-9 min-h-0 w-fit shrink-0 justify-center gap-1.5 rounded-md border px-2.5 py-0 text-sm">
+                triggerVariant="button">
                 <ResetPasswordForm displayName={name} userId={account.userId} />
             </ModeratorItemDialog>
         );
@@ -56,7 +56,7 @@ function AccountAction({ account, currentUserId }: { account: Account; currentUs
             title={`管理账号：${name}`}
             description="重置临时密码或更改账号状态，操作需要填写审计原因。"
             trigger="管理账号"
-            className="h-9 min-h-0 w-fit shrink-0 justify-center gap-1.5 rounded-md border px-2.5 py-0 text-sm">
+            triggerVariant="button">
             <div className="grid gap-6 lg:grid-cols-2">
                 <ResetPasswordForm displayName={name} userId={account.userId} />
                 <AccountStatusForm displayName={name} status={account.status} userId={account.userId} />
@@ -189,8 +189,8 @@ export function ModeratorAccounts({
 
     return (
         <Tabs className="gap-4" onValueChange={(value) => setRole(value as Role)} value={role}>
-            <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
-                <TabsList aria-label="按角色切换账号列表" className="shrink-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <TabsList aria-label="按角色切换账号列表" className="min-h-9 shrink-0">
                     {ROLE_TABS.map((tab) => (
                         <TabsTrigger key={tab.value} value={tab.value}>
                             {tab.label}
@@ -201,12 +201,12 @@ export function ModeratorAccounts({
                 <form
                     action="/portal/users"
                     aria-label="搜索账号"
-                    className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1 sm:gap-2"
+                    className="flex min-w-0 grow basis-full items-center justify-end gap-2 md:basis-96"
                     method="get"
                     role="search">
                     <Input
                         aria-label="按用户名或姓名搜索账号"
-                        className="h-8 w-auto min-w-0 flex-1 sm:w-64 sm:flex-none"
+                        className="h-9 w-auto min-w-0 flex-1 md:max-w-64"
                         defaultValue={query ?? ""}
                         maxLength={80}
                         name="q"
@@ -215,7 +215,8 @@ export function ModeratorAccounts({
                     />
                     <Button
                         aria-label="搜索"
-                        className="size-8 shrink-0 px-0 sm:w-auto sm:px-2"
+                        className="w-9 px-0 sm:w-auto sm:px-2.5"
+                        size="lg"
                         type="submit"
                         variant="outline">
                         <Search aria-hidden="true" />
@@ -224,7 +225,7 @@ export function ModeratorAccounts({
                     {query ? (
                         <Link
                             aria-label="清除搜索"
-                            className="inline-flex size-8 shrink-0 items-center justify-center text-sm text-muted-foreground underline underline-offset-4 sm:size-auto sm:px-2"
+                            className="inline-flex size-9 shrink-0 items-center justify-center text-sm text-muted-foreground underline underline-offset-4 sm:w-auto sm:px-2"
                             href="/portal/users">
                             <span className="sm:hidden">×</span>
                             <span className="hidden sm:inline">清除</span>

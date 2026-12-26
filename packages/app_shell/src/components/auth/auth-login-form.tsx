@@ -34,6 +34,7 @@ export function AuthLoginForm({
     const [password, setPassword] = useState("");
     const initialError =
         initialStatus === "unavailable" ? "unavailable" : initialStatus === "wrong-role" ? "wrongRole" : undefined;
+    const verified = initialStatus === "verified";
     const errorCode = state.errorCode ?? initialError;
     const errorMessage = state.message ?? (errorCode ? errors[errorCode] : undefined);
 
@@ -80,6 +81,10 @@ export function AuthLoginForm({
                 {errorMessage ? (
                     <ToastAlert id="login-error" role="alert" variant="destructive">
                         <AlertDescription>{errorMessage}</AlertDescription>
+                    </ToastAlert>
+                ) : verified ? (
+                    <ToastAlert role="status">
+                        <AlertDescription>邮箱验证成功，请使用注册邮箱和密码登录。</AlertDescription>
                     </ToastAlert>
                 ) : null}
                 <Field>

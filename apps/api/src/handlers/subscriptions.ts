@@ -11,11 +11,8 @@ import type {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authenticate } from "../auth";
 import {
-    computePeriodEnd,
-    daysUntil,
     effectiveStatus,
     isReadOnlyStatus,
-    LIVE_SUBSCRIPTION_STATUSES,
     loadEntitlement,
     mapPlanRow,
     type PlanRow,
@@ -68,29 +65,6 @@ async function listPlans(admin: SupabaseClient): Promise<Plan[]> {
     const { data, error } = await admin.from("plans").select(PLAN_COLUMNS).order("code");
     if (error) throw mapDbError(error);
     return asRows<PlanRow>(data).map(mapPlanRow);
-}
-
-async function recordAudit(
-    admin: SupabaseClient,
-    entry: {
-        actorId: string | null;
-        action: string;
-        objectType: string;
-        objectId: string | null;
-        reason: string | null;
-        details?: Record<string, unknown>;
-    }
-) {
-    const { error } = await admin.from("audit_events").insert({
-        actor_id: entry.actorId,
-        action: entry.action,
-        object_type: entry.objectType,
-        object_id: entry.objectId,
-        result: "success",
-        reason: entry.reason,
-        details: entry.details ?? {},
-    });
-    if (error) throw mapDbError(error);
 }
 
 /* ---------------------------------------------------------------- 用户侧 */
@@ -184,15 +158,6 @@ export async function createOrder(ctx: PublicContext): Promise<CreateSubscriptio
         order.external_order_id = providerResult.externalOrderId;
     }
 
-    await recordAudit(admin, {
-        actorId: principal.profile.user_id,
-        action: "payment_order_created",
-        objectType: "payment_order",
-        objectId: order.id,
-        reason: null,
-        details: { plan_code: planCode, billing_cycle: billingCycle, provider: provider.name, amount_cents: amountCents },
-    });
-
     return {
         order: mapOrderRow(order, plan.name),
         instructions: providerResult.instructions,
@@ -267,99 +232,6 @@ export async function adminSubscriptions(ctx: AuthedContext): Promise<AdminSubsc
     };
 }
 
-async function ensureOwnerSeat(admin: SupabaseClient, subscriptionId: string, userId: string): Promise<void> {
-    const { data: member, error: memberError } = await admin
-        .from("subscription_members")
-        .select("subscription_id, removed_at")
-        .eq("subscription_id", subscriptionId)
-        .eq("user_id", userId)
-        .maybeSingle();
-    if (memberError) {
-        const code = (memberError as { code?: string }).code;
-        if (code === "42P01" || code === "PGRST205") return;
-        throw mapDbError(memberError);
-    }
-    if (!member) {
-        const { error } = await admin.from("subscription_members").insert({ subscription_id: subscriptionId, user_id: userId });
-        if (error) throw mapDbError(error);
-    } else if ((member as { removed_at: string | null }).removed_at) {
-        const { error } = await admin
-            .from("subscription_members")
-            .update({ removed_at: null })
-            .eq("subscription_id", subscriptionId)
-            .eq("user_id", userId);
-        if (error) throw mapDbError(error);
-    }
-}
-
-async function upsertSubscription(
-    admin: SupabaseClient,
-    input: {
-        ownerType: "account" | "organization";
-        ownerId: string;
-        planCode: string;
-        billingCycle: BillingCycle;
-        source: "manual" | "provider";
-        periodEnd: string | null;
-        startedAt?: string;
-    }
-): Promise<{ subscriptionId: string; created: boolean; previousEnd: string | null }> {
-    const { data: existingData, error: existingError } = await admin
-        .from("subscriptions")
-        .select(SUBSCRIPTION_COLUMNS)
-        .eq("owner_type", input.ownerType)
-        .eq("owner_id", input.ownerId)
-        .in("status", LIVE_SUBSCRIPTION_STATUSES)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-    if (existingError) throw mapDbError(existingError);
-    const existing = existingData as SubscriptionRow | null;
-    const now = new Date().toISOString();
-
-    if (existing) {
-        const { error } = await admin
-            .from("subscriptions")
-            .update({
-                plan_code: input.planCode,
-                status: "active",
-                billing_cycle: input.billingCycle,
-                source: input.source,
-                current_period_end: input.periodEnd,
-                paused_remaining_days: null,
-                pause_reason: null,
-                cancel_at_period_end: false,
-                updated_at: now,
-            })
-            .eq("id", existing.id);
-        if (error) throw mapDbError(error);
-        if (input.ownerType === "account") await ensureOwnerSeat(admin, existing.id, input.ownerId);
-        return { subscriptionId: existing.id, created: false, previousEnd: existing.current_period_end };
-    }
-
-    const { data: inserted, error: insertError } = await admin
-        .from("subscriptions")
-        .insert({
-            owner_type: input.ownerType,
-            owner_id: input.ownerId,
-            plan_code: input.planCode,
-            status: "active",
-            billing_cycle: input.billingCycle,
-            source: input.source,
-            started_at: input.startedAt ?? now,
-            current_period_end: input.periodEnd,
-            paused_remaining_days: null,
-            cancel_at_period_end: false,
-            updated_at: now,
-        })
-        .select("id")
-        .single();
-    if (insertError) throw mapDbError(insertError);
-    const subscriptionId = (inserted as { id: string }).id;
-    if (input.ownerType === "account") await ensureOwnerSeat(admin, subscriptionId, input.ownerId);
-    return { subscriptionId, created: true, previousEnd: null };
-}
-
 export async function grantSubscription(ctx: AuthedContext) {
     const body = await ctx.body<{
         userId?: unknown;
@@ -381,73 +253,17 @@ export async function grantSubscription(ctx: AuthedContext) {
     }
     const reason = text(body.reason, "reason", { max: 2000 });
     const providedEnd = isoOrNull(body.currentPeriodEnd, "currentPeriodEnd");
-    const admin = ctx.principal.admin();
-
-    const [planLookup, ownerLookup] = await Promise.all([
-        admin.from("plans").select("code, tier").eq("code", planCode).maybeSingle(),
-        ownerType === "account"
-            ? admin.from("profiles").select("user_id").eq("user_id", ownerId).maybeSingle()
-            : admin.from("organizations").select("id").eq("id", ownerId).maybeSingle(),
-    ]);
-    if (planLookup.error) throw mapDbError(planLookup.error);
-    if (ownerLookup.error) throw mapDbError(ownerLookup.error);
-    if (!planLookup.data) throw errors.notFound("Plan not found");
-    if (!ownerLookup.data) throw errors.notFound(ownerType === "account" ? "Account not found" : "Organization not found");
-    if (ownerType === "organization" && !String(planCode).startsWith("org_")) {
-        throw errors.invalid("Organization subscriptions require an org_ plan");
-    }
-    if (ownerType === "account" && String(planCode).startsWith("org_")) {
-        throw errors.invalid("Organization plans can only be granted to organizations");
-    }
-
-    const { data: existingData, error: existingError } = await admin
-        .from("subscriptions")
-        .select(SUBSCRIPTION_COLUMNS)
-        .eq("owner_type", ownerType)
-        .eq("owner_id", ownerId)
-        .in("status", LIVE_SUBSCRIPTION_STATUSES)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-    if (existingError) throw mapDbError(existingError);
-    const existing = existingData as SubscriptionRow | null;
-
-    const periodEnd =
-        providedEnd ??
-        (billingCycle === "manual" ? null : computePeriodEnd(billingCycle, new Date(), existing?.current_period_end ?? null));
-
-    const result = await upsertSubscription(admin, {
-        ownerType,
-        ownerId,
-        planCode,
-        billingCycle,
-        source: "manual",
-        periodEnd,
+    const { data, error } = await ctx.principal.admin().rpc("server_grant_subscription", {
+        p_actor: ctx.principal.profile.user_id,
+        p_owner_type: ownerType,
+        p_owner: ownerId,
+        p_plan: planCode,
+        p_cycle: billingCycle,
+        p_end: providedEnd ?? null,
+        p_reason: reason,
     });
-
-    if (ownerType === "organization") {
-        const { error: syncError } = await admin.rpc("server_sync_organization_pause", { p_org_id: ownerId });
-        if (syncError) throw mapDbError(syncError);
-    }
-
-    await recordAudit(admin, {
-        actorId: ctx.principal.profile.user_id,
-        action: result.created ? "subscription_granted" : "subscription_renewed",
-        objectType: "subscription",
-        objectId: result.subscriptionId,
-        reason,
-        details: {
-            owner_type: ownerType,
-            owner_id: ownerId,
-            user_id: ownerType === "account" ? ownerId : null,
-            organization_id: ownerType === "organization" ? ownerId : null,
-            plan_code: planCode,
-            billing_cycle: billingCycle,
-            current_period_end: periodEnd,
-        },
-    });
-
-    return { status: "ok" as const, subscriptionId: result.subscriptionId };
+    if (error) throw mapDbError(error);
+    return { status: "ok" as const, subscriptionId: data as string };
 }
 
 export async function updateSubscription(ctx: AuthedContext) {
@@ -458,196 +274,48 @@ export async function updateSubscription(ctx: AuthedContext) {
         throw errors.invalid("action must be cancel, resume, pause or expire");
     }
     const reason = text(body.reason, "reason", { max: 2000 });
-    const admin = ctx.principal.admin();
-
-    const { data: currentData, error: lookupError } = await admin
-        .from("subscriptions")
-        .select(SUBSCRIPTION_COLUMNS)
-        .eq("id", subscriptionId)
-        .maybeSingle();
-    if (lookupError) throw mapDbError(lookupError);
-    if (!currentData) throw errors.notFound("Subscription not found");
-    const current = currentData as SubscriptionRow;
-    const now = new Date();
-    const nowIso = now.toISOString();
-
-    let update: Record<string, unknown>;
-    let actionName: string;
-    if (action === "cancel") {
-        const end = current.current_period_end ? Date.parse(current.current_period_end) : NaN;
-        if (Number.isFinite(end) && end > now.getTime()) {
-            update = { cancel_at_period_end: true, updated_at: nowIso };
-        } else {
-            update = {
-                status: "cancelled",
-                cancel_at_period_end: false,
-                pause_reason: null,
-                paused_remaining_days: null,
-                updated_at: nowIso,
-            };
-        }
-        actionName = "subscription_cancelled";
-    } else if (action === "expire") {
-        update = {
-            status: "expired",
-            cancel_at_period_end: false,
-            pause_reason: null,
-            paused_remaining_days: null,
-            updated_at: nowIso,
-        };
-        actionName = "subscription_expired";
-    } else if (action === "pause") {
-        update = {
-            status: "paused",
-            pause_reason: "manual",
-            paused_remaining_days: daysUntil(current.current_period_end, now),
-            updated_at: nowIso,
-        };
-        actionName = "subscription_paused";
-    } else {
-        if (current.status !== "paused") throw errors.invalid("Only paused subscriptions can be resumed");
-        const newEnd =
-            current.paused_remaining_days !== null
-                ? new Date(now.getTime() + current.paused_remaining_days * 86_400_000).toISOString()
-                : current.current_period_end;
-        update = {
-            status: "active",
-            current_period_end: newEnd,
-            paused_remaining_days: null,
-            pause_reason: null,
-            updated_at: nowIso,
-        };
-        actionName = "subscription_resumed";
-    }
-
-    const { error: updateError } = await admin.from("subscriptions").update(update).eq("id", subscriptionId);
-    if (updateError) throw mapDbError(updateError);
-    if (current.owner_type === "organization") {
-        const { error: syncError } = await admin.rpc("server_sync_organization_pause", {
-            p_org_id: current.owner_id,
-        });
-        if (syncError) throw mapDbError(syncError);
-    }
-
-    await recordAudit(admin, {
-        actorId: ctx.principal.profile.user_id,
-        action: actionName,
-        objectType: "subscription",
-        objectId: subscriptionId,
-        reason,
-        details: { owner_type: current.owner_type, owner_id: current.owner_id },
+    const { error } = await ctx.principal.admin().rpc("server_update_subscription", {
+        p_actor: ctx.principal.profile.user_id,
+        p_id: subscriptionId,
+        p_action: action,
+        p_reason: reason,
     });
-
+    if (error) throw mapDbError(error);
     return { status: "ok" as const };
 }
 
-async function fulfillPaidOrder(
+async function transitionOrder(
     admin: SupabaseClient,
-    order: OrderRow,
+    orderId: string,
+    status: "paid" | "cancelled",
     actorId: string | null,
-    reason: string | null,
-    paidAt?: string | null
-): Promise<void> {
-    if (order.status === "paid") return;
-    if (order.status === "cancelled") throw errors.conflict("Order has been cancelled");
-
-    const nowIso = new Date().toISOString();
-    const { error: orderError } = await admin
-        .from("payment_orders")
-        .update({ status: "paid", paid_at: paidAt ?? nowIso, updated_at: nowIso })
-        .eq("id", order.id)
-        .eq("status", "pending");
-    if (orderError) throw mapDbError(orderError);
-
-    const { data: existingData, error: existingError } = await admin
-        .from("subscriptions")
-        .select(SUBSCRIPTION_COLUMNS)
-        .eq("owner_type", "account")
-        .eq("owner_id", order.user_id)
-        .in("status", LIVE_SUBSCRIPTION_STATUSES)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-    if (existingError) throw mapDbError(existingError);
-    const existing = existingData as SubscriptionRow | null;
-    const periodEnd = computePeriodEnd(order.billing_cycle, new Date(), existing?.current_period_end ?? null);
-
-    const result = await upsertSubscription(admin, {
-        ownerType: "account",
-        ownerId: order.user_id,
-        planCode: order.plan_code,
-        billingCycle: order.billing_cycle,
-        source: order.provider === "manual" ? "manual" : "provider",
-        periodEnd,
+    reason: string,
+    paidAt: string | null = null
+) {
+    const { error } = await admin.rpc("server_transition_payment_order", {
+        p_actor: actorId,
+        p_id: orderId,
+        p_status: status,
+        p_reason: reason,
+        p_paid_at: paidAt,
     });
-
-    await recordAudit(admin, {
-        actorId,
-        action: "payment_order_paid",
-        objectType: "payment_order",
-        objectId: order.id,
-        reason,
-        details: {
-            user_id: order.user_id,
-            subscription_id: result.subscriptionId,
-            plan_code: order.plan_code,
-            billing_cycle: order.billing_cycle,
-            provider: order.provider,
-        },
-    });
-}
-
-export async function confirmOrder(ctx: AuthedContext) {
-    const orderId = uuid(ctx.params.orderId, "orderId");
-    const body = await ctx.body<{ reason?: unknown }>();
-    const reason = text(body.reason, "reason", { max: 2000 });
-    const admin = ctx.principal.admin();
-
-    const { data: orderData, error: lookupError } = await admin
-        .from("payment_orders")
-        .select(ORDER_COLUMNS)
-        .eq("id", orderId)
-        .maybeSingle();
-    if (lookupError) throw mapDbError(lookupError);
-    if (!orderData) throw errors.notFound("Order not found");
-
-    await fulfillPaidOrder(admin, orderData as OrderRow, ctx.principal.profile.user_id, reason);
+    if (error) throw mapDbError(error);
     return { status: "ok" as const };
 }
 
-export async function cancelOrder(ctx: AuthedContext) {
+async function adminTransitionOrder(ctx: AuthedContext, status: "paid" | "cancelled") {
     const orderId = uuid(ctx.params.orderId, "orderId");
     const body = await ctx.body<{ reason?: unknown }>();
     const reason = text(body.reason, "reason", { max: 2000 });
-    const admin = ctx.principal.admin();
+    return transitionOrder(ctx.principal.admin(), orderId, status, ctx.principal.profile.user_id, reason);
+}
 
-    const { data: orderData, error: lookupError } = await admin
-        .from("payment_orders")
-        .select(ORDER_COLUMNS)
-        .eq("id", orderId)
-        .maybeSingle();
-    if (lookupError) throw mapDbError(lookupError);
-    if (!orderData) throw errors.notFound("Order not found");
-    const order = orderData as OrderRow;
-    if (order.status === "paid") throw errors.conflict("Paid orders cannot be cancelled");
+export function confirmOrder(ctx: AuthedContext) {
+    return adminTransitionOrder(ctx, "paid");
+}
 
-    const nowIso = new Date().toISOString();
-    const { error: updateError } = await admin
-        .from("payment_orders")
-        .update({ status: "cancelled", updated_at: nowIso })
-        .eq("id", orderId)
-        .eq("status", "pending");
-    if (updateError) throw mapDbError(updateError);
-
-    await recordAudit(admin, {
-        actorId: ctx.principal.profile.user_id,
-        action: "payment_order_cancelled",
-        objectType: "payment_order",
-        objectId: orderId,
-        reason,
-        details: { user_id: order.user_id },
-    });
-    return { status: "ok" as const };
+export function cancelOrder(ctx: AuthedContext) {
+    return adminTransitionOrder(ctx, "cancelled");
 }
 
 /* ---------------------------------------------------------------- 回调 */
@@ -666,35 +334,11 @@ export async function paymentWebhook(ctx: PublicContext) {
     const admin = serviceClient();
     const { data: orderData, error: lookupError } = await admin
         .from("payment_orders")
-        .select(ORDER_COLUMNS)
+        .select("id")
         .eq("provider", providerName)
         .eq("external_order_id", event.externalOrderId)
         .maybeSingle();
     if (lookupError) throw mapDbError(lookupError);
     if (!orderData) throw errors.notFound("Order not found");
-    const order = orderData as OrderRow;
-
-    if (event.status === "cancelled") {
-        if (order.status === "pending") {
-            const nowIso = new Date().toISOString();
-            const { error } = await admin
-                .from("payment_orders")
-                .update({ status: "cancelled", updated_at: nowIso })
-                .eq("id", order.id)
-                .eq("status", "pending");
-            if (error) throw mapDbError(error);
-            await recordAudit(admin, {
-                actorId: null,
-                action: "payment_order_cancelled",
-                objectType: "payment_order",
-                objectId: order.id,
-                reason: `provider webhook (${providerName})`,
-                details: {},
-            });
-        }
-        return { status: "ok" as const };
-    }
-
-    await fulfillPaidOrder(admin, order, null, `provider webhook (${providerName})`, event.paidAt);
-    return { status: "ok" as const };
+    return transitionOrder(admin, orderData.id, event.status, null, `provider webhook (${providerName})`, event.paidAt);
 }

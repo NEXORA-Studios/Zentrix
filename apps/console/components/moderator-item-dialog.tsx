@@ -51,7 +51,7 @@ export function ModeratorItemDialog({
     children: ReactNode;
     className?: string;
     contentClassName?: string;
-    triggerVariant?: "row" | "button";
+    triggerVariant?: "row" | "button" | "primary";
     closeOnSave?: boolean;
 }) {
     const [open, setOpen] = useState(false);
@@ -103,8 +103,12 @@ export function ModeratorItemDialog({
         <>
             <Dialog open={open} onOpenChange={handleOpenChange}>
                 <DialogTrigger
-                    aria-label={triggerVariant === "button" ? title : undefined}
-                    render={triggerVariant === "button" ? <Button type="button" variant="outline" /> : undefined}
+                    aria-label={triggerVariant === "row" ? undefined : title}
+                    render={
+                        triggerVariant === "row" ? undefined : (
+                            <Button size="lg" type="button" variant={triggerVariant === "primary" ? "default" : "outline"} />
+                        )
+                    }
                     className={cn(
                         triggerVariant === "row" &&
                             "flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-start transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",

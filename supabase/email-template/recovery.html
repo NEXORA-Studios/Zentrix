@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>【泽拓计划】重置密码 | Reset your password</title>
+</head>
+<body style="margin:0;padding:0;background:#f7f8f8;color:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">通过邮件中的链接设置新密码。 Reset your password — Project ZENTRIX</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f8f8">
+    <tr><td align="center" style="padding:32px 12px">
+      <!--[if mso]><table role="presentation" width="560" align="center"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;table-layout:fixed">
+        <tr><td align="center" style="padding:0 0 22px;font-size:15px;line-height:28px">
+          <img src="{{ .SiteURL }}/images/zentrix-logo.png" width="28" height="28" alt="" style="border:0;vertical-align:middle;border-radius:6px">&nbsp;
+          <strong>泽拓计划</strong> <span style="font-size:13px;color:#62626b">&nbsp;/&nbsp; Project ZENTRIX</span>
+        </td></tr>
+        <tr><td bgcolor="#ffffff" style="border:1px solid #e4e4e7;border-radius:14px;padding:0 24px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed">
+            <tr><td align="center" style="padding:34px 0 28px;overflow-wrap:anywhere;word-break:break-word">
+              <h1 style="margin:0 0 14px;font-size:24px;line-height:34px;font-weight:600">重置密码<span lang="en" style="display:block;font-size:19px;line-height:28px;margin-top:4px">Reset your password</span></h1>
+              <p style="margin:0;padding:0 0 24px;color:#3f3f46;font-size:16px;line-height:27px">我们收到了重置 {{ .Email }} 登录密码的请求。点击下方按钮，设置新密码。<span lang="en" style="display:block;margin-top:6px">We received a request to reset the password for {{ .Email }}. Use the button below to choose a new password.</span></p>
+              <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0">
+                <tr><td bgcolor="#008236" style="border-radius:8px;mso-padding-alt:13px 26px">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none">设置新密码 <span lang="en">/ Reset password</span></a>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="border-top:1px solid #e4e4e7;padding:20px 0 24px">
+              <p style="margin:0;font-size:14px;line-height:23px;color:#52525b">如果你没有申请重置密码，请忽略这封邮件。你的密码不会因此改变。<span lang="en" style="display:block;margin-top:6px">If you didn’t request a reset, ignore this email. Your password will stay the same.</span></p>
+              <p style="margin:14px 0 0;font-size:13px;line-height:21px;color:#62626b">按钮打不开？复制以下链接到浏览器打开：<br><span lang="en">If the button doesn’t work, copy this link into your browser:</span><br>
+                <a href="{{ .ConfirmationURL }}" style="color:#08783d;text-decoration:underline;word-break:break-all;overflow-wrap:anywhere">{{ .ConfirmationURL }}</a>
+              </p>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td align="center" style="padding:18px 0;color:#62626b;font-size:12px;line-height:20px">此邮件由泽拓计划自动发送，请勿直接回复。<br><span lang="en">This is an automated email from Project ZENTRIX. Please do not reply.</span></td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+  </table>
+</body>
+</html>

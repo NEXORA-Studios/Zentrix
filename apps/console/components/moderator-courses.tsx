@@ -87,7 +87,7 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                                 <TableCell className="text-end">
                                                     <Link
                                                         aria-label={`检查课程：${item.courseTitle}`}
-                                                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                        className={buttonVariants({ variant: "outline", size: "lg" })}
                                                         href={`/portal/courses/${item.versionId}`}>
                                                         检查课程
                                                         <ArrowRight aria-hidden="true" data-icon="inline-end" />
@@ -166,7 +166,7 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                                     <TableCell className="text-end">
                                                         <Link
                                                             aria-label={`检查课程版本：${version.title}`}
-                                                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                            className={buttonVariants({ variant: "outline", size: "lg" })}
                                                             href={`/portal/courses/${version.versionId}`}>
                                                             检查
                                                         </Link>

@@ -179,6 +179,12 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 body,
                 token: null,
             }),
+        verifyEmail: (body: { email: string; token: string }) =>
+            request<{ status: "ok"; message: string }>("/v1/auth/verify-email", {
+                method: "POST",
+                body,
+                token: null,
+            }),
         refresh: (refreshToken: string) =>
             request<{ session: Session }>("/v1/auth/refresh", { method: "POST", body: { refreshToken }, token: null }),
         logout: () => request<void>("/v1/auth/logout", { method: "POST" }),

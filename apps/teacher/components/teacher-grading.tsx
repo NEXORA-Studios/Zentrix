@@ -90,7 +90,7 @@ export function TeacherGrading({ submissions }: { submissions: Submission[] }) {
                         ))}
                     </ul>
                 ) : (
-                    <Empty className="min-h-40 rounded-xl border border-dashed">
+                    <Empty className="min-h-64 rounded-xl border border-dashed">
                         <EmptyHeader>
                             <EmptyTitle>没有待处理的提交</EmptyTitle>
                             <EmptyDescription>学员提交完成自动测试后，会出现在这里。</EmptyDescription>

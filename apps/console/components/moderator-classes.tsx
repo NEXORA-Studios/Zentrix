@@ -35,8 +35,7 @@ export function ModeratorClasses({ classes }: { classes: AdminClassList["classes
                             新建班级
                         </>
                     }
-                    triggerVariant="button"
-                    className="min-h-11 border-transparent bg-primary px-4 text-primary-foreground hover:bg-primary/80">
+                    triggerVariant="primary">
                     <CreateClassForm />
                 </ModeratorItemDialog>
             </header>
@@ -86,7 +85,7 @@ export function ModeratorClasses({ classes }: { classes: AdminClassList["classes
                                             </TableCell>
                                             <TableCell className="text-end">
                                                 <Link
-                                                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                                                    className={buttonVariants({ variant: "outline", size: "lg" })}
                                                     href={`/portal/classes/${classItem.id}`}>
                                                     管理
                                                 </Link>
