@@ -1,61 +1,72 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import CodeSlots from "@zentrix/package-react_bits/components/CodeSlots";
+
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { verifyEmailAction } from "@/app/actions/auth";
 
 export function VerifyEmailForm({ email }: { email: string }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(verifyEmailAction, {});
+    const [token, setToken] = useState("");
+    const [editedState, setEditedState] = useState<typeof state>();
+    const hasError = state.status === "error" && state !== editedState;
 
     return (
         <form action={action}>
             <FieldGroup className="gap-4">
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-email`}>注册邮箱</FieldLabel>
-                    <Input
-                        autoComplete="email"
-                        className="min-h-11"
-                        defaultValue={email}
-                        id={`${fieldId}-email`}
-                        maxLength={254}
-                        name="email"
-                        required
-                        type="email"
-                    />
+                    <div className="text-center">
+                        <FieldLabel id={`${fieldId}-email-label`} className="mx-auto justify-center text-center text-xs text-muted-foreground">
+                            邮箱
+                        </FieldLabel>
+                        <input type="hidden" name="email" value={email} />
+                        <div aria-labelledby={`${fieldId}-email-label`} className="text-sm text-muted-foreground">
+                            {email}
+                        </div>
+                    </div>
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`${fieldId}-token`}>邮箱验证码</FieldLabel>
-                    <Input
-                        autoComplete="one-time-code"
-                        className="min-h-11 text-center font-mono text-lg tracking-[0.35em]"
+                    <CodeSlots
                         id={`${fieldId}-token`}
-                        inputMode="numeric"
-                        maxLength={6}
                         name="token"
-                        pattern="[0-9]{6}"
-                        placeholder="输入 6 位验证码"
+                        ariaLabel="8 位邮箱验证码"
+                        length={8}
                         required
+                        disabled={pending}
+                        value={token}
+                        onChange={(code) => {
+                            setToken(code);
+                            if (code) setEditedState(state);
+                        }}
+                        status={hasError ? "error" : "idle"}
+                        className="max-w-full! focus-within:ring-2 focus-within:ring-ring"
+                        accentColor="var(--primary)"
+                        inkColor="var(--foreground)"
+                        digitColor="var(--foreground)"
+                        slotColor="var(--background)"
+                        dangerColor="var(--destructive)"
+                        radius={8}
                     />
                 </Field>
                 <p className="text-sm leading-6 text-muted-foreground">
                     验证码已发送到你的邮箱，请在有效期内输入完成验证。
                 </p>
-                {state.message ? (
+                {state.message && state !== editedState ? (
                     <ToastAlert
                         role={state.status === "error" ? "alert" : "status"}
                         variant={state.status === "error" ? "destructive" : undefined}>
                         <AlertDescription>{state.message}</AlertDescription>
                     </ToastAlert>
                 ) : null}
-                <Button className="min-h-11 w-full" disabled={pending} type="submit">
+                <Button className="min-h-11 w-full" disabled={pending || token.length !== 8} type="submit">
                     {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
                     {pending ? "正在验证…" : "验证邮箱"}
                 </Button>

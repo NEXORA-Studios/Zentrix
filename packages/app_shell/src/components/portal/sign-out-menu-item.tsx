@@ -3,9 +3,9 @@
 import { useFormStatus } from "react-dom";
 import { LogOut } from "lucide-react";
 
-import { Button } from "@zentrix/package-ui/components/button";
-import { DropdownMenuItem } from "@zentrix/package-ui/components/dropdown-menu";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { DropdownMenuItem } from "@zentrix/package-shadcn_ui/components/dropdown-menu";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 
 function SignOutLabel() {
     const { pending } = useFormStatus();

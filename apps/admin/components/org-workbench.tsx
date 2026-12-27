@@ -4,15 +4,15 @@ import { useActionState, useId } from "react";
 import { Building2, CreditCard, ReceiptText, UsersRound } from "lucide-react";
 
 import type { OrganizationWorkbench } from "@zentrix/package-api_client/types";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { Field, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { createOrgRequestAction } from "@/app/actions/organization";
 

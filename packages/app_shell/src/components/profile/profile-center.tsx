@@ -16,17 +16,17 @@ import {
     UserRound,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button, buttonVariants } from "@zentrix/package-ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Separator } from "@zentrix/package-ui/components/separator";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button, buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
 import { SignOutForm } from "../auth/sign-out-form";
 

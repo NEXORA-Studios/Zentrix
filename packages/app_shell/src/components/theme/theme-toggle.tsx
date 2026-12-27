@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@zentrix/package-ui/components/button";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 

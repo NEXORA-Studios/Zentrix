@@ -1,6 +1,6 @@
 import { ApiClientError } from "@zentrix/package-api_client";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { ModeratorUsers } from "@/components/moderator-users";
 import { requireAdmin } from "@/lib/admin-session";
 

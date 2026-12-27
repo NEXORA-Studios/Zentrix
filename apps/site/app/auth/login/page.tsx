@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard, AuthLoginForm } from "@zentrix/package-app_shell";
 import type { AccountMode } from "@zentrix/package-api_client/types";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Button } from "@zentrix/package-ui/components/button";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { loginAction, logoutAction } from "@/app/actions/auth";
 import { ButtonLink } from "@/components/button-link";

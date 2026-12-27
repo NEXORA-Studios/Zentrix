@@ -4,12 +4,12 @@ import { useActionState, useId } from "react";
 import { Ban, CheckCircle2, CreditCard, WalletCards } from "lucide-react";
 
 import type { AdminSubscriptions, Plan } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import {
     Select,
     SelectContent,
@@ -17,10 +17,10 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@zentrix/package-ui/components/select";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+} from "@zentrix/package-shadcn_ui/components/select";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { StatusNotice } from "@/components/form-status";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { formatDateTime, roleLabel } from "@/lib/format";

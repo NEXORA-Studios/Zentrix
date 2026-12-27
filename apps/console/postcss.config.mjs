@@ -1,1 +1,1 @@
-export { default } from "@zentrix/package-ui/postcss.config";
+export { default } from "@zentrix/package-shadcn_ui/postcss.config";

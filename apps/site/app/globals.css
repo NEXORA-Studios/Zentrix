@@ -1,4 +1,4 @@
-@import "@zentrix/package-ui/globals.css";
+@import "@zentrix/package-shadcn_ui/globals.css";
 
 @source "./**/*.{ts,tsx}";
 @source "../components/**/*.{ts,tsx}";

@@ -1,8 +1,8 @@
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { CellContainer } from "@zentrix/package-nteract/components/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-nteract/components/editor/codemirror-editor";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 
 import { MarkdownContent } from "@/components/markdown-content";
 import { stringify } from "@/lib/format";

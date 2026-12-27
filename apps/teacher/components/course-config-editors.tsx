@@ -3,15 +3,15 @@
 import { useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowUp, FilePlus2, Trash2 } from "lucide-react";
 
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Checkbox } from "@zentrix/package-ui/components/checkbox";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Checkbox } from "@zentrix/package-shadcn_ui/components/checkbox";
 import { TeacherCodeCell } from "@/components/teacher-code-cell";
-import { Field, FieldDescription, FieldLabel, FieldSet, FieldLegend } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
-import { Textarea } from "@zentrix/package-ui/components/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Field, FieldDescription, FieldLabel, FieldSet, FieldLegend } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import { Textarea } from "@zentrix/package-shadcn_ui/components/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import type { TeacherLesson } from "@zentrix/package-api_client/types";
 import {
     makeKey,

@@ -2,13 +2,13 @@
 
 import { useActionState, useState } from "react";
 
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { AuthPasswordInput } from "./auth-password-input";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 
 export type AuthLoginState = { errorCode?: "invalid" | "unavailable" | "wrongRole"; message?: string };
 

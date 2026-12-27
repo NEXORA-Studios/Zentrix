@@ -1,6 +1,6 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
 import { ThemeToggle } from "../theme/theme-toggle";
-import { FieldDescription } from "@zentrix/package-ui/components/field";
+import { FieldDescription } from "@zentrix/package-shadcn_ui/components/field";
 
 type AuthCardProps = {
     children: React.ReactNode;

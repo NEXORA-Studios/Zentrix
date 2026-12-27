@@ -40,7 +40,7 @@
 | `apps/admin`   | `@zentrix/app-admin`   | 8403         | `admin` + `organization_members.is_manager` | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
 | `apps/console` | `@zentrix/app-console` | 8404         | `admin`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
 
-三者共享 `packages/ui`（shadcn 组件）。原 `packages/app_shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
+三者共享 `packages/framework/shadcn-ui`（shadcn 组件）。原 `packages/app_shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
 
 ## 请求边界
 

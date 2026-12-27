@@ -297,16 +297,16 @@ export async function register(ctx: PublicContext): Promise<RegisterResult> {
     }
     return {
         status: "verification_sent",
-        message: "确认邮件已发送，请输入邮件中的 6 位验证码完成邮箱验证。",
+        message: "确认邮件已发送，请输入邮件中的 8 位验证码完成邮箱验证。",
     };
 }
 
 export async function verifyEmail(ctx: PublicContext) {
     const body = await ctx.body<{ email?: unknown; token?: unknown }>();
     const email = text(body.email, "email", { max: 254 }).trim().toLowerCase();
-    const token = text(body.token, "token", { max: 6 }).trim();
+    const token = text(body.token, "token", { max: 8 }).trim();
     if (!EMAIL.test(email) || email.endsWith("@app.zentrix")) throw errors.invalid("email is invalid");
-    if (!/^\\d{6}$/.test(token)) throw errors.invalid("验证码应为 6 位数字");
+    if (!/^[0-9]{8}$/.test(token)) throw errors.invalid("验证码应为 8 位数字");
 
     const { data, error } = await anonClient().auth.verifyOtp({ email, token, type: "signup" });
     if (error || !data.user) {
@@ -338,7 +338,7 @@ export async function resendConfirmation(ctx: PublicContext) {
     if (allowed !== true) throw errors.rateLimited("发送过于频繁，请稍后再试");
 
     await anonClient().auth.resend({ type: "signup", email });
-    return { status: "ok" as const, message: "若该邮箱存在待确认的注册，确认邮件已重新发送；请使用邮件中的 6 位验证码。" };
+    return { status: "ok" as const, message: "若该邮箱存在待确认的注册，确认邮件已重新发送；请使用邮件中的 8 位验证码。" };
 }
 
 export async function logout(ctx: PublicContext) {

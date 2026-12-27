@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BookOpen, BookOpenText, Building2, Server } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
 import { ProfileCenter } from "@zentrix/package-app_shell";
 
 import { logoutAction } from "@/app/actions/auth";

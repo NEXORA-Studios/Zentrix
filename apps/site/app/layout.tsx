@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@zentrix/package-app_shell/theme-provider";
-import { Toaster } from "@zentrix/package-ui/components/toast";
+import { Toaster } from "@zentrix/package-shadcn_ui/components/toast";
 
 import "./globals.css";
 

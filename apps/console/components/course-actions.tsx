@@ -3,10 +3,10 @@
 import { useActionState, useId, useState } from "react";
 import { ArrowRight, Check, RotateCcw, ShieldOff, ShieldCheck } from "lucide-react";
 
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Textarea } from "@zentrix/package-ui/components/textarea";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Textarea } from "@zentrix/package-shadcn_ui/components/textarea";
 import { StatusNotice } from "@/components/form-status";
 import { reviewCourseAction, setCourseStatusAction, setOfferingStatusAction } from "@/app/actions/courses";
 

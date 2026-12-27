@@ -19,5 +19,7 @@
 | MFA method removed | [mfa-factor-unenrolled.html](mfa-factor-unenrolled.html) | [ZENTRIX] 已移除多因素验证 | MFA method removed |
 
 - 确认 Supabase 的 Site URL 是公开可访问的站点根地址（不带末尾斜杠），并提供 `/images/zentrix-logo.png`。图片被拦截时仍会显示文字品牌。
-- 开放账户注册确认邮件仅提供 6 位验证码；用户在 `/auth/verify-email` 输入邮箱和验证码完成验证。此流程使用 Supabase Authentication → Confirm sign up 模板中的 `{{ .Token }}`。请在测试账号上确认验证码模板和有效期设置。
+- 开放账户注册确认邮件仅提供 8 位验证码；用户在 `/auth/verify-email` 输入邮箱和验证码完成验证。此流程使用 Supabase Authentication → Confirm sign up 模板中的 `{{ .Token }}`。请在测试账号上确认验证码模板和有效期设置。
+- Magic link or OTP、Change email address、Reset password、Reauthentication 四种模板均只发送 `{{ .Token }}`，不包含 `{{ .ConfirmationURL }}`；本地 `supabase/config.toml` 的 `[auth.email].otp_length` 设为 `8`。部署到 Supabase Dashboard 时，也要把 Email OTP length 改为 8，并把这四份 HTML 分别更新到对应模板。Dashboard 配置不会因编辑本地文件而自动变更。
+- 目前站点/API 尚未提供 Magic link 登录、用户自助重置密码、用户自助更换邮箱或重新验证身份的页面/API；这些模板只定义邮件内容，相关客户端流程需单独实现，并通过对应 `verifyOtp` 类型验证 8 位验证码。
 - 支持邮箱使用主站公开的 `jim.lin@nexora-studios.tech`。上线前请确认收件人及发信配置，并关闭邮件服务商的链接追踪，避免改写验证链接。

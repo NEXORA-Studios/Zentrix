@@ -3,8 +3,8 @@
 import { useActionState } from "react";
 import { LogOut } from "lucide-react";
 
-import { Button } from "@zentrix/package-ui/components/button";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 
 export function SignOutForm({ action }: { action: () => Promise<void> }) {
     const [, formAction, pending] = useActionState(async () => {

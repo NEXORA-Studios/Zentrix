@@ -4,10 +4,10 @@ import Link from "next/link";
 import { GraduationCap, Plus } from "lucide-react";
 
 import type { AdminClassList } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { CreateClassForm } from "@/components/admin-forms";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { classStatusLabel, formatDate } from "@/lib/format";

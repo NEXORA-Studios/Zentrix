@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
-import { Button } from "@zentrix/package-ui/components/button";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
 
 import {
     AlertDialog,
@@ -14,7 +14,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from "@zentrix/package-ui/components/alert-dialog";
+} from "@zentrix/package-shadcn_ui/components/alert-dialog";
 import {
     Dialog,
     DialogContent,
@@ -22,8 +22,8 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "@zentrix/package-ui/components/dialog";
-import { cn } from "@zentrix/package-ui/lib/utils";
+} from "@zentrix/package-shadcn_ui/components/dialog";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
 export const MODERATOR_FORM_SAVED_EVENT = "moderator-course-dialog:saved";
 

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { ArrowLeft, ClipboardList, History, Info, NotebookPen, Server } from "lucide-react";
 
 import type { AdminVersionDetail } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Separator } from "@zentrix/package-ui/components/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { CourseStatusForm, ReviewCourseForm } from "@/components/course-actions";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { LessonReviewList, OfferingStatusList, TaskReviewList } from "@/components/moderator-course-content";

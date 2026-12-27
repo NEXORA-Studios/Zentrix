@@ -4,9 +4,9 @@ import { ClipboardList, FilePlus2, Layers, NotebookPen, ShieldCheck } from "luci
 import Link from "next/link";
 
 import type { TeacherCourseDetail } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { CourseInfoForm, SubmitReviewForm } from "@/components/course-forms";
 
 function SectionHeader({

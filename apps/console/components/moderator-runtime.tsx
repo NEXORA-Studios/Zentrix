@@ -4,11 +4,11 @@ import Link from "next/link";
 import { Boxes, ChevronRight, Cpu, Gauge, MemoryStick, Server, ServerCrash, ShieldCheck, ShieldX } from "lucide-react";
 
 import type { AdminRuntime } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Progress } from "@zentrix/package-ui/components/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { EnvironmentForm } from "@/components/runtime-forms";
 import { RuntimeSettingsPanel } from "@/components/moderator-runtime-settings";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";

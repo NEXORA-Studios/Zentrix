@@ -74,7 +74,7 @@ export default async function RegisterPage({
                     action={registerAction}
                     hiddenFields={[{ name: "mode", value: "open" }]}
                     loginHref="/auth/login?mode=open"
-                    notice="填写邮箱并输入邮件中的 6 位验证码完成验证，注册即开通 7 天标准授权。"
+                    notice="填写邮箱并输入邮件中的 8 位验证码完成验证，注册即开通 7 天标准授权。"
                     showDisplayName
                     showEmail
                 />

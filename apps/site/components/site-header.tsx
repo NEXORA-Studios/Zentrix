@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { ThemeToggle } from "@zentrix/package-app_shell/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
 import { createRequestApi } from "@/lib/api";
 import { signupUrl } from "@/lib/entry-points";

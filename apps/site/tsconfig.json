@@ -3,7 +3,8 @@
     "compilerOptions": {
         "paths": {
             "@/*": ["./*"],
-            "@zentrix/package-ui/*": ["../../packages/ui/src/*"]
+            "@zentrix/package-react_bits/*": ["../../packages/framework/react-bits/src/*"],
+            "@zentrix/package-shadcn_ui/*": ["../../packages/framework/shadcn-ui/src/*"]
         },
         "plugins": [
             {

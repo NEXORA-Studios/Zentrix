@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowLeft, Boxes } from "lucide-react";
 
 import type { AdminRuntime } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { CellContainer } from "@zentrix/package-nteract/components/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-nteract/components/editor/codemirror-editor";
 import { EnvironmentStatusForm } from "@/components/runtime-forms";
 import { environmentStatusLabel, formatDateTime, formatStoredJson } from "@/lib/format";
 

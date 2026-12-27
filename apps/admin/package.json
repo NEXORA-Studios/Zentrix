@@ -16,7 +16,7 @@
         "@zentrix/package-api_client": "workspace:*",
         "@zentrix/package-app_shell": "workspace:*",
         "@zentrix/package-common": "workspace:*",
-        "@zentrix/package-ui": "workspace:*",
+        "@zentrix/package-shadcn_ui": "workspace:*",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
         "next-themes": "catalog:react",

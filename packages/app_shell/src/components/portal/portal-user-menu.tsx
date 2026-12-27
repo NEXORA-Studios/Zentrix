@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MoreVertical, UserRound } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -12,8 +12,8 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from "@zentrix/package-ui/components/dropdown-menu";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@zentrix/package-ui/components/sidebar";
+} from "@zentrix/package-shadcn_ui/components/dropdown-menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@zentrix/package-shadcn_ui/components/sidebar";
 
 import { SignOutMenuItem } from "./sign-out-menu-item";
 

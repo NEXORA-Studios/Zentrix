@@ -1,6 +1,6 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/package-ui/components/accordion";
-import { Card, CardContent } from "@zentrix/package-ui/components/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zentrix/package-shadcn_ui/components/accordion";
+import { Card, CardContent } from "@zentrix/package-shadcn_ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/button-link";

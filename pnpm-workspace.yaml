@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "packages/framework/*"
   - "services/*"
   - "scripts/setup/console"
 
@@ -77,3 +78,6 @@ allowBuilds:
   msw: true
   '@parcel/watcher': true
   '@swc/core': true
+  # React Bits uses browser WebGPU; do not run the optional Node adapter build scripts.
+  '@vgpu/adapter-node': false
+  webgpu: false

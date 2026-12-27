@@ -4,8 +4,8 @@ import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 
 import type { StudentLessonDetail } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import {
     Attachment,
     AttachmentContent,
@@ -13,12 +13,12 @@ import {
     AttachmentMedia,
     AttachmentTitle,
     AttachmentTrigger,
-} from "@zentrix/package-ui/components/attachment";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { cn } from "@zentrix/package-ui/lib/utils";
+} from "@zentrix/package-shadcn_ui/components/attachment";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { LessonCheckForm } from "@/components/lesson-check-form";
 import { MarkdownContent } from "@/components/markdown-content";
 import { requireStudent } from "@/lib/student-session";

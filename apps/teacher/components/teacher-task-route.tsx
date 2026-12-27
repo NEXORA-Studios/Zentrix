@@ -4,12 +4,12 @@ import { ArrowLeft } from "lucide-react";
 
 import { ApiClientError } from "@zentrix/package-api_client";
 import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { TaskForm } from "@/components/course-forms";
 import { MarkdownContent } from "@/components/markdown-content";
 import { formatDateTime } from "@/lib/format";

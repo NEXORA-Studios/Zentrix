@@ -2,14 +2,14 @@ import Link from "next/link";
 import { BookOpen, CheckCircle2, GraduationCap, LibraryBig } from "lucide-react";
 
 import type { StudentCourseSummary } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { cn } from "@zentrix/package-ui/lib/utils";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Progress } from "@zentrix/package-ui/components/progress";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
 
 function CourseStatus({ status }: { status: string }) {
     if (status === "completed") return <Badge variant="secondary">已完成</Badge>;

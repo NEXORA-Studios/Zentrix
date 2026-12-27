@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 /**
  * Shared theme provider for every app.
- * Writes `.dark` on <html> (the token set lives in @zentrix/package-ui/globals.css) and follows the system by default.
+ * Writes `.dark` on <html> (the token set lives in @zentrix/package-shadcn_ui/globals.css) and follows the system by default.
  */
 export function ThemeProvider({ children, ...props }: ComponentProps<typeof NextThemesProvider>) {
     return (

@@ -1,0 +1,43 @@
+{
+    "name": "@zentrix/package-react_bits",
+    "version": "0.0.0",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "lint": "eslint",
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,css,json}\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@gsap/react": "^2.1.2",
+        "@hugeicons/core-free-icons": "^4.4.0",
+        "@hugeicons/react": "^1.1.10",
+        "@react-three/drei": "^10.7.9",
+        "@react-three/fiber": "^9.8.2",
+        "@use-gesture/react": "^10.3.1",
+        "@zentrix/package-shadcn_ui": "workspace:*",
+        "gsap": "^3.15.1",
+        "matter-js": "^0.20.0",
+        "motion": "^12.43.0",
+        "ogl": "^1.0.11",
+        "react": "catalog:react",
+        "react-dom": "catalog:react",
+        "three": "^0.180.0",
+        "vgpu": "^0.3.1"
+    },
+    "devDependencies": {
+        "@types/matter-js": "^0.19.8",
+        "@types/node": "catalog:typescript",
+        "@types/react": "catalog:react",
+        "@types/react-dom": "catalog:react",
+        "@types/three": "^0.180.0",
+        "@zentrix/package-eslint_config": "workspace:*",
+        "@zentrix/package-typescript_config": "workspace:*",
+        "eslint": "catalog:eslint",
+        "typescript": "catalog:typescript"
+    },
+    "exports": {
+        "./components/*": "./src/components/*.tsx"
+    }
+}

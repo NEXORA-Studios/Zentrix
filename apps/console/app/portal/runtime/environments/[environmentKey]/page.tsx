@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 
 import { ApiClientError } from "@zentrix/package-api_client";
 import type { AdminRuntime } from "@zentrix/package-api_client/types";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { ModeratorRuntimeEnvironment } from "@/components/moderator-runtime-environment";
 import { requireAdmin } from "@/lib/admin-session";
 

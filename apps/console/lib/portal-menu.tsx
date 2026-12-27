@@ -8,7 +8,7 @@ import {
     Settings2,
     UsersRound,
 } from "lucide-react";
-import type { BranchedMenuItem } from "@zentrix/package-ui/components/BranchedMenu";
+import type { BranchedMenuItem } from "@zentrix/package-shadcn_ui/components/BranchedMenu";
 
 export const portalMenu: BranchedMenuItem[] = [
     {

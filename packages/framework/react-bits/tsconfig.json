@@ -1,0 +1,23 @@
+{
+    "extends": "@zentrix/package-typescript_config/react-library.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "noUncheckedIndexedAccess": false,
+        "paths": {
+            "@zentrix/package-react_bits/*": [
+                "./src/*"
+            ],
+            "@zentrix/package-shadcn_ui/lib/utils": [
+                "../shadcn-ui/src/lib/utils.ts"
+            ]
+        }
+    },
+    "include": [
+        "src"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist"
+    ]
+}

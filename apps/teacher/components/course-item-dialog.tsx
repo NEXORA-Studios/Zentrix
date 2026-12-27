@@ -12,7 +12,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from "@zentrix/package-ui/components/alert-dialog";
+} from "@zentrix/package-shadcn_ui/components/alert-dialog";
 
 import {
     Dialog,
@@ -21,8 +21,8 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "@zentrix/package-ui/components/dialog";
-import { cn } from "@zentrix/package-ui/lib/utils";
+} from "@zentrix/package-shadcn_ui/components/dialog";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
 function formValues(form: HTMLFormElement) {
     return JSON.stringify(

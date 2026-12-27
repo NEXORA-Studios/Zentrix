@@ -46,7 +46,7 @@ Actions and land on RLS via `@supabase/ssr`.
 | --------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `apps/site`                                               | Marketing site and app entry points (port 3000); no business logic          |
 | `apps/student` `apps/teacher` `apps/admin` `apps/console` | Four Next.js apps (ports 8401 / 8402 / 8403 / 8404)                         |
-| `packages/ui`                                             | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
+| `packages/framework/shadcn-ui`                                             | shadcn/ui components (app UIs removed, see `apps/*/UI_SPEC.md`)             |
 | `services/executor`                                       | Executor: preflight, attestation, sandbox, worker, runner image             |
 | `supabase/`                                               | Migrations, pgTAP tests, example-course seed, local config                  |
 | `docs/`                                                   | Deployment environment variables, licensing                                 |
@@ -107,15 +107,19 @@ node services/executor/src/attest.mjs    # measure isolation in a real container
 
 ### Adding UI components
 
-Components live in `packages/ui` and are shared by the apps:
+General-purpose components are shared by the apps from `packages/framework/shadcn-ui`. Notebook components live in `packages/framework/nteract`, and React Bits components live in `packages/framework/react-bits`.
+
+Run the shadcn CLI from the framework package that owns the component. Each package has its own `components.json` and uses the shared shadcn/ui stylesheet. For example, from `packages/framework/react-bits` run `pnpm dlx shadcn@latest add @react-bits/JellyRadio-TS-TW --dry-run`.
+
+To add a general-purpose component with the shadcn CLI:
 
 ```bash
-cd packages/ui
+cd packages/framework/shadcn-ui
 pnpm dlx shadcn@latest add button
 ```
 
 ```tsx
-import { Button } from "@zentrix/package-ui/components/button";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
 ```
 
 ## Execution sandbox

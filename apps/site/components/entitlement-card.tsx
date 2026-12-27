@@ -1,8 +1,8 @@
 import { WalletCards } from "lucide-react";
 
 import type { Entitlement } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-ui/components/card";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
 
 const STATUS_LABELS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
     trial: { label: "试用中", tone: "secondary" },

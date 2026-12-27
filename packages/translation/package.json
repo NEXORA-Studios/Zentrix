@@ -20,7 +20,7 @@
         "./types": "./src/types.ts"
     },
     "dependencies": {
-        "@zentrix/package-ui": "workspace:*",
+        "@zentrix/package-shadcn_ui": "workspace:*",
         "next-intl": "catalog:next"
     },
     "peerDependencies": {

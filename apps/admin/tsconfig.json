@@ -3,7 +3,7 @@
     "compilerOptions": {
         "paths": {
             "@/*": ["./*"],
-            "@zentrix/package-ui/*": ["../../packages/ui/src/*"],
+            "@zentrix/package-shadcn_ui/*": ["../../packages/framework/shadcn-ui/src/*"],
             "@zentrix/package-api_client": ["../../packages/api_client/src/index.ts"],
             "@zentrix/package-api_client/*": ["../../packages/api_client/src/*"]
         },

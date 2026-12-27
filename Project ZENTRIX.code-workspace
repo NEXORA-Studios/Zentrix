@@ -42,7 +42,15 @@
         },
         {
             "name": "[Package] shadcn/ui",
-            "path": "packages/ui",
+            "path": "packages/framework/shadcn-ui",
+        },
+        {
+            "name": "[Package] React Bits",
+            "path": "packages/framework/react-bits",
+        },
+        {
+            "name": "[Package] nteract",
+            "path": "packages/framework/nteract",
         },
         {
             "name": "[Service] Exceutor",
@@ -73,5 +81,6 @@
         "i18n-ally.keystyle": "nested",
         "i18n-ally.sourceLanguage": "en",
         "i18n-ally.displayLanguage": "zh-CN",
+        "liveServer.settings.multiRootWorkspaceName": "root",
     },
 }

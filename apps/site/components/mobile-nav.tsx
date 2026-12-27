@@ -1,6 +1,6 @@
-import { Button } from "@zentrix/package-ui/components/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-ui/components/avatar";
-import { Separator } from "@zentrix/package-ui/components/separator";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
+import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
 import {
     Sheet,
     SheetContent,
@@ -9,7 +9,7 @@ import {
     SheetHeader,
     SheetTitle,
     SheetTrigger,
-} from "@zentrix/package-ui/components/sheet";
+} from "@zentrix/package-shadcn_ui/components/sheet";
 import { Menu } from "lucide-react";
 
 import { entryPoints, signupUrl } from "@/lib/entry-points";

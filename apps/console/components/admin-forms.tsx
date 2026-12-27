@@ -15,14 +15,14 @@ import {
     UserPlus,
 } from "lucide-react";
 
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { CellContainer } from "@zentrix/package-ui/components/nteract/cell/CellContainer";
-import { CodeMirrorEditor } from "@zentrix/package-ui/components/nteract/editor/codemirror-editor";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { CellContainer } from "@zentrix/package-nteract/components/cell/CellContainer";
+import { CodeMirrorEditor } from "@zentrix/package-nteract/components/editor/codemirror-editor";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import {
     Select,
     SelectContent,
@@ -30,9 +30,9 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@zentrix/package-ui/components/select";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
+} from "@zentrix/package-shadcn_ui/components/select";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import {
     createClassAction,
     importAccountCsvAction,

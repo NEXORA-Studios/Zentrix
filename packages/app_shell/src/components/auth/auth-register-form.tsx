@@ -3,13 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { Info } from "lucide-react";
 
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { AuthPasswordInput } from "./auth-password-input";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
 
 type AuthRegisterFormProps = {
     loginHref: string;

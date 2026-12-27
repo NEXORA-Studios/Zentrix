@@ -4,11 +4,11 @@ import { ArrowLeft } from "lucide-react";
 
 import { ApiClientError } from "@zentrix/package-api_client";
 import type { TeacherCourseDetail, TeacherCourseVersionSummary } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { LessonCheckForm, LessonForm } from "@/components/course-forms";
 import { TeacherLessonEditorTabs } from "@/components/teacher-lesson-editor-tabs";
 import { LessonPreviewTabs } from "@/components/lesson-preview-tabs";

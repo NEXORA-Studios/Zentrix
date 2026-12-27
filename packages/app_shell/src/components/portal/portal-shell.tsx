@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import BranchedMenu, { type BranchedMenuItem } from "@zentrix/package-ui/components/BranchedMenu";
+import BranchedMenu, { type BranchedMenuItem } from "@zentrix/package-shadcn_ui/components/BranchedMenu";
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -12,8 +12,8 @@ import {
     BreadcrumbList,
     BreadcrumbPage,
     BreadcrumbSeparator,
-} from "@zentrix/package-ui/components/breadcrumb";
-import { Separator } from "@zentrix/package-ui/components/separator";
+} from "@zentrix/package-shadcn_ui/components/breadcrumb";
+import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
 import {
     Sidebar,
     SidebarContent,
@@ -22,7 +22,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
     useSidebar,
-} from "@zentrix/package-ui/components/sidebar";
+} from "@zentrix/package-shadcn_ui/components/sidebar";
 
 import { PortalUserMenu } from "./portal-user-menu";
 import { ThemeToggle } from "../theme/theme-toggle";

@@ -14,7 +14,7 @@
 | 角色      | 学员（student）                                                      |
 | 开发端口  | 8401（`next dev -p 8401`）                                           |
 | 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                       |
-| 样式      | Tailwind v4 + `@zentrix/package-ui`（shadcn `base-nova`）                    |
+| 样式      | Tailwind v4 + `@zentrix/package-shadcn_ui`（shadcn `base-nova`）                    |
 | Markdown  | `react-markdown` + `remark-gfm`（`components/markdown-content.tsx`） |
 | 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/package-app_shell` 的 `ThemeProvider`    |
 

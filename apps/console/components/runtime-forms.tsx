@@ -3,12 +3,12 @@
 import { useActionState, useId, useState } from "react";
 import { Boxes, ShieldCheck, ShieldOff } from "lucide-react";
 
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
-import { CodeCell } from "@zentrix/package-ui/components/nteract/cell/CodeCell";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import { CodeCell } from "@zentrix/package-nteract/components/cell/CodeCell";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { StatusNotice } from "@/components/form-status";
 import { saveEnvironmentAction, setEnvironmentStatusAction } from "@/app/actions/runtime";
 

@@ -1,8 +1,8 @@
-import { Toaster } from "@zentrix/package-ui/components/toast";
+import { Toaster } from "@zentrix/package-shadcn_ui/components/toast";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { ThemeProvider } from "@zentrix/package-app_shell";
-import "@zentrix/package-ui/globals.css";
+import "@zentrix/package-shadcn_ui/globals.css";
 
 export const metadata: Metadata = {
     icons: {

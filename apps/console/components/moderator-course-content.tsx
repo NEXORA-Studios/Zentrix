@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { OfferingStatusForm } from "@/components/course-actions";

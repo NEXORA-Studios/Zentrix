@@ -153,7 +153,7 @@ export async function verifyEmailAction(_state: ResendState, formData: FormData)
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const token = String(formData.get("token") ?? "").trim();
     if (!EMAIL.test(email)) return { status: "error", message: "请填写有效的邮箱地址。" };
-    if (!/^\\d{6}$/.test(token)) return { status: "error", message: "请输入 6 位邮箱验证码。" };
+    if (!/^[0-9]{8}$/.test(token)) return { status: "error", message: "请输入 8 位邮箱验证码。" };
 
     const session = createRequestApi();
     try {
@@ -192,8 +192,8 @@ export async function resendConfirmationAction(_state: ResendState, formData: Fo
     if (!EMAIL.test(email)) return { status: "error", message: "请填写有效的邮箱地址。" };
     const session = createRequestApi();
     try {
-        const result = await session.api.auth.resendConfirmation({ email });
-        return { status: "ok", message: result.message };
+        await session.api.auth.resendConfirmation({ email });
+        redirect(`/auth/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error) {
         if (error instanceof ApiClientError) {
             return { status: "error", message: error.message || "发送失败，请稍后重试。" };

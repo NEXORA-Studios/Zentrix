@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { AuthCard } from "@zentrix/package-app_shell";
 import type { RolesOverview } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Button } from "@zentrix/package-ui/components/button";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { activateRoleAction, logoutAction } from "@/app/actions/auth";
 import { ButtonLink } from "@/components/button-link";

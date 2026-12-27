@@ -12,12 +12,12 @@ import {
 } from "lucide-react";
 
 import type { AdminOverview } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { formatDateTime, queueStatusLabel, serviceStatusLabel } from "@/lib/format";
 
 const SERVICE_LABELS: Record<string, string> = {

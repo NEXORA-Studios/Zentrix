@@ -3,12 +3,12 @@
 import { ChevronDown, FilePlus2, GraduationCap, UsersRound } from "lucide-react";
 
 import type { TeacherClassList, TeacherRegistrationKey } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-ui/components/collapsible";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Progress } from "@zentrix/package-ui/components/progress";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-shadcn_ui/components/collapsible";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
 import { CreateOfferingForm, OfferingRulesForm } from "@/components/class-forms";
 import { RegistrationKeys } from "@/components/registration-keys";
 import { classStatusLabel } from "@/lib/format";

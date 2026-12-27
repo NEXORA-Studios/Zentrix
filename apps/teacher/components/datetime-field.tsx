@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { Field, FieldDescription, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
+import { Field, FieldDescription, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/format";
 
 /**

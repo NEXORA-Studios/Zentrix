@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import type { Entitlement, PaymentOrder, Plan } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
-import { AlertDescription, AlertTitle } from "@zentrix/package-ui/components/alert";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
+import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { SubscriptionSettings } from "@/components/subscription-settings";
 import { requireTeacher } from "@/lib/teacher-session";

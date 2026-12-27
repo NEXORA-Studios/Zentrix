@@ -14,7 +14,7 @@
 | 角色      | 平台运维（console）                                                                  |
 | 开发端口  | 8403（`next dev -p 8403`）                                                           |
 | 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                                       |
-| 样式      | Tailwind v4 + shadcn 风格组件库 `@zentrix/package-ui`（`base-nova` style，中性色，RTL 预留） |
+| 样式      | Tailwind v4 + shadcn 风格组件库 `@zentrix/package-shadcn_ui`（`base-nova` style，中性色，RTL 预留） |
 | 字体      | `Inter`（`--font-sans`）                                                             |
 | 主题      | `@zentrix/package-app_shell` 的 `ThemeProvider`（next-themes，`class` 属性，亮/暗）          |
 

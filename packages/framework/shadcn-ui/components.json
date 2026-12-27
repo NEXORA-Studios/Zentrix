@@ -1,0 +1,27 @@
+{
+    "$schema": "https://ui.shadcn.com/schema.json",
+    "style": "base-nova",
+    "rsc": true,
+    "tsx": true,
+    "tailwind": {
+        "config": "",
+        "css": "src/styles/globals.css",
+        "baseColor": "neutral",
+        "cssVariables": true
+    },
+    "iconLibrary": "lucide",
+    "aliases": {
+        "components": "@zentrix/package-shadcn_ui/components",
+        "utils": "@zentrix/package-shadcn_ui/lib/utils",
+        "hooks": "@zentrix/package-shadcn_ui/hooks",
+        "lib": "@zentrix/package-shadcn_ui/lib",
+        "ui": "@zentrix/package-shadcn_ui/components"
+    },
+    "rtl": true,
+    "menuColor": "default",
+    "menuAccent": "subtle",
+    "registries": {
+        "@react-bits": "https://reactbits.dev/r/{name}.json",
+        "@nteract": "https://nteract-elements.vercel.app/r/{name}.json"
+    }
+}

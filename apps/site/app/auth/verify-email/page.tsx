@@ -16,7 +16,7 @@ export default async function VerifyEmailPage({
     return (
         <AuthCard
             title="验证邮箱"
-            description="输入确认邮件中的 6 位验证码，完成开放账户注册"
+            description="输入确认邮件中的 8 位验证码，完成开放账户注册"
             roleLabel="开放账户"
             footer="验证成功后，请使用注册邮箱和密码登录。"
             loginHref="/auth/login?mode=open"

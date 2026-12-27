@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 
 import { AuthPasswordInput } from "./auth-password-input";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 
 export type ChangePasswordFormState = {
     errorCode?: "current" | "mismatch" | "invalid" | "failed";

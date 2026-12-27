@@ -2,10 +2,10 @@ import Link from "next/link";
 import { ArrowRight, ClipboardCheck, Clock3 } from "lucide-react";
 
 import type { TeacherGradingList } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { buttonVariants } from "@zentrix/package-ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { cn } from "@zentrix/package-ui/lib/utils";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { decisionLabel, formatDateTime, testStatusLabel } from "@/lib/format";
 
 type Submission = TeacherGradingList["submissions"][number];

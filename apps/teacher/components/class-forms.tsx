@@ -4,13 +4,13 @@ import { useActionState, useId } from "react";
 import { AlertTriangle, CalendarClock, Save } from "lucide-react";
 
 import type { TeacherClassList } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-ui/components/select";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Button } from "@zentrix/package-ui/components/button";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { createOfferingAction, saveOfferingRulesAction } from "@/app/actions/teaching";
 import { DateTimeField } from "@/components/datetime-field";
 

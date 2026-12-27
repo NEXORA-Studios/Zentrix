@@ -3,7 +3,7 @@
 import { UsersRound } from "lucide-react";
 
 import type { AdminUserList } from "@zentrix/package-api_client/types";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { NewUsersTable } from "@/components/admin-forms";
 import { ModeratorAccounts } from "@/components/moderator-accounts";
 

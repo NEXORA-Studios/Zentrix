@@ -45,7 +45,7 @@ rootless 沙箱节点上；官网单独部署。
 | `apps/site`                                               | 官网、四端入口与统一认证（登录/注册/改密，端口 3000）            |
 | `apps/student` `apps/teacher` `apps/admin` `apps/console` | 四个 Next.js 应用（端口 8401 / 8402 / 8403 / 8404）              |
 | `apps/api`                                                | API 层（端口 8400）：唯一持有 service-role 的入口                |
-| `packages/ui`                                             | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
+| `packages/framework/shadcn-ui`                                             | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
 | `services/executor`                                       | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
 | `supabase/`                                               | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
 | `docs/`                                                   | 部署环境变量、许可说明                                           |
@@ -107,15 +107,19 @@ node services/executor/src/attest.mjs    # 在真实容器里实测隔离并写�
 
 ### 添加 UI 组件
 
-组件放在 `packages/ui`，各应用共用：
+通用组件放在 `packages/framework/shadcn-ui`，各应用共用。Notebook 组件放在 `packages/framework/nteract`，React Bits 组件放在 `packages/framework/react-bits`。
+
+三个目录均可作为 shadcn CLI 的工作目录；各自的 `components.json` 指定组件落点，共用 shadcn/ui 的全局样式。添加 registry 组件时，在对应目录运行 CLI，例如在 `packages/framework/react-bits` 下运行 `pnpm dlx shadcn@latest add @react-bits/JellyRadio-TS-TW --dry-run`。
+
+从 shadcn CLI 添加通用组件：
 
 ```bash
-cd packages/ui
+cd packages/framework/shadcn-ui
 pnpm dlx shadcn@latest add button
 ```
 
 ```tsx
-import { Button } from "@zentrix/package-ui/components/button";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
 ```
 
 ## 执行沙箱

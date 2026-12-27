@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 
 import type { AdminUserList } from "@zentrix/package-api_client/types";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-ui/components/empty";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-ui/components/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { AccountStatusForm, ResetPasswordForm, UserRolesForm } from "@/components/admin-forms";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { accountStatusLabel, formatDate, roleLabel } from "@/lib/format";

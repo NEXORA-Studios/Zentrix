@@ -4,18 +4,18 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, Save, Send } from "lucide-react";
 
 import type { TeacherLesson, TeacherTask } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-ui/components/alert";
-import { Badge } from "@zentrix/package-ui/components/badge";
-import { Button } from "@zentrix/package-ui/components/button";
-import { Checkbox } from "@zentrix/package-ui/components/checkbox";
+import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
+import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
+import { Button } from "@zentrix/package-shadcn_ui/components/button";
+import { Checkbox } from "@zentrix/package-shadcn_ui/components/checkbox";
 import { TeacherCodeCell } from "@/components/teacher-code-cell";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-ui/components/collapsible";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-ui/components/field";
-import { Input } from "@zentrix/package-ui/components/input";
-import { Spinner } from "@zentrix/package-ui/components/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-ui/components/tabs";
-import { Textarea } from "@zentrix/package-ui/components/textarea";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-shadcn_ui/components/collapsible";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-shadcn_ui/components/field";
+import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { Textarea } from "@zentrix/package-shadcn_ui/components/textarea";
 import {
     createCourseVersionAction,
     saveCourseAction,
