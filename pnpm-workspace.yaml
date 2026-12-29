@@ -77,3 +77,8 @@ allowBuilds:
   # React Bits uses browser WebGPU; do not run the optional Node adapter build scripts.
   '@vgpu/adapter-node': false
   webgpu: false
+
+# 为处理 Vunerbilities 而覆盖的依赖版本
+overrides:
+  "@modelcontextprotocol/server": 2.4.0
+  "katex": 0.18.2
