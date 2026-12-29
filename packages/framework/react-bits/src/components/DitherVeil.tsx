@@ -790,7 +790,11 @@ const DitherVeil = ({
           viewUniforms.uMatte.value = edge.matte;
           viewUniforms.uKey.value = edge.plain ? 1 : 0;
         }
-      } catch {}
+      } catch (error) {
+        // Cross-origin images may render but disallow canvas pixel reads.
+        if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+        viewUniforms.uKey.value = 0;
+      }
       introStart = performance.now();
       wake();
     };

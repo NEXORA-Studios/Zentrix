@@ -6,7 +6,7 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
+  useCallback,
   type ReactNode,
   type RefObject
 } from 'react';
@@ -151,11 +151,7 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
     );
   }, [text, splitBy]);
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  useIsomorphicLayoutEffect(() => {
+  const setup = useCallback(() => {
     const el = containerRef.current;
     const textEl = textRef.current;
     if (!el || !textEl) return;
@@ -313,9 +309,7 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
     return () => mm.revert();
   }, [
-    mounted,
     scrollContainerRef,
-    text,
     splitBy,
     effect,
     mode,
@@ -331,6 +325,15 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
     rotationEnd,
     wordAnimationEnd
   ]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!scrollContainerRef) return setup();
+  }, [scrollContainerRef, setup, text]);
+
+  // An ancestor scroller's ref attaches after descendant layout effects.
+  useEffect(() => {
+    if (scrollContainerRef) return setup();
+  }, [scrollContainerRef, setup, text]);
 
   return (
     <h2 ref={containerRef} className={`my-5 ${containerClassName}`} aria-label={text ?? undefined}>

@@ -42,7 +42,7 @@ export function ControllerWidget({ modelId, className }: WidgetComponentProps) {
     });
 
     // Poll gamepad state - only depends on index, modelId, sendUpdate to avoid loop restarts
-    const pollGamepad = useCallback(() => {
+    const pollGamepad = useCallback(function pollGamepad() {
         const gamepads = navigator.getGamepads();
         const gamepad = gamepads[index];
         const { connected, buttons, axes } = stateRef.current;

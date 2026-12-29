@@ -1,17 +1,26 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { ApiClientError } from "@zentrix/package-api_client";
 
 import { createRequestApi } from "@/lib/api";
+import { WORKSPACE_HEADER } from "@/lib/workspace";
 
 export type OrgRequestState = { status?: "ok" | "error"; message?: string };
 
-export async function createOrgRequestAction(_state: OrgRequestState, formData: FormData): Promise<OrgRequestState> {
-    const organizationId = String(formData.get("organizationId") ?? "");
-    const kind = String(formData.get("kind") ?? "");
+export async function createOrgRequestAction(
+    organizationId: string,
+    kind: "seat_purchase" | "invoice",
+    _state: OrgRequestState,
+    formData: FormData
+): Promise<OrgRequestState> {
     if (!organizationId || (kind !== "seat_purchase" && kind !== "invoice")) {
         return { status: "error", message: "申请信息不完整。" };
+    }
+    const selected = (await headers()).get(WORKSPACE_HEADER);
+    if (selected !== null && selected !== `org:${organizationId.toLowerCase()}`) {
+        return { status: "error", message: "申请必须归属当前工作空间。" };
     }
     const note = String(formData.get("note") ?? "").trim();
 

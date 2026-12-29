@@ -271,8 +271,12 @@ const PillNav = ({
   const pendingRef = useRef<boolean | null>(null);
   const [selected, setSelected] = useState(defaultActiveIndex);
   const [collapsed, setCollapsed] = useState(collapse === 'always');
-  const [open, setOpen] = useState(false);
+  const [open, setMenuOpen] = useState(false);
   const [panelShown, setPanelShown] = useState(false);
+  const setOpen = (next: boolean) => {
+    setMenuOpen(next);
+    if (next || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setPanelShown(next);
+  };
 
   const controlled = activeHref !== undefined;
   const activeIndex = controlled ? items.findIndex(item => item.href === activeHref) : selected;
@@ -289,7 +293,9 @@ const PillNav = ({
     stretch: clamp(stretch, 0, 1)
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const palette = THEMES[theme] ?? THEMES.dark;
   const vars: Record<string, string> = { ...palette, ...(SIZES[size] ?? SIZES.md) };
@@ -689,9 +695,10 @@ const PillNav = ({
     });
   }, [collapsed, joined]);
 
-  useEffect(() => {
-    if (!collapsed && open) setOpen(false);
-  }, [collapsed, open]);
+  if (!collapsed && (open || panelShown)) {
+    setMenuOpen(false);
+    setPanelShown(false);
+  }
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -722,10 +729,6 @@ const PillNav = ({
         );
       });
     } else {
-      if (reduce) {
-        setPanelShown(false);
-        return undefined;
-      }
       const morph = panel.animate([{ clipPath: end }, { clipPath: start }], {
         duration: 380,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -782,7 +785,6 @@ const PillNav = ({
 
   const toggle = () => {
     const next = !open;
-    if (next) setPanelShown(true);
     setOpen(next);
     onMenuToggle?.(next);
   };

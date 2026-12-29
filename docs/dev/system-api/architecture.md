@@ -3,12 +3,9 @@
 ## 拓扑
 
 ```text
-┌─────────────┐   ┌─────────────┐   ┌─────────────┐
-│  student    │   │  teacher    │   │  moderator  │   三个 Next.js 16 Web 应用
-│  :8401      │   │  :8402      │   │  :8403      │   （生产各自独立 Vercel 项目）
-└──────┬──────┘   └──────┬──────┘   └──────┬──────┘
-       │ Server Action / RSC （httpOnly cookie 会话 + JWT）  │
-       ▼                 ▼                      ▼
+site :3000 · student :8401 · teacher :8402 · admin :8403 · console :8404
+                        │ Server Action / RSC（共享 httpOnly cookie）
+                        ▼
 ┌──────────────────────────────────────────────────────┐
 │            apps/api  :8400  （统一 HTTP 入口）        │
 │    anon key + 用户 JWT(RLS) / service_role(特权)      │
@@ -31,16 +28,17 @@
                  └────────────────┘
 ```
 
-## 三个应用
+## 主站与四个子站
 
 | 应用           | 包名                   | 端口（开发） | 角色                                        | 职责                                                                     |
 | -------------- | ---------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------ |
+| `apps/site` | `@zentrix/app-site` | 3000 | 访客或已登录用户 | 官网、注册、验证码、登录、改密、角色激活、个人中心 |
 | `apps/student` | `@zentrix/app-student` | 8401         | `student`                                   | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看                    |
 | `apps/teacher` | `@zentrix/app-teacher` | 8402         | `teacher`                                   | 课程草稿/版本、班级安排、进度、批改与审核提交                            |
-| `apps/admin`   | `@zentrix/app-admin`   | 8403         | `admin` + `organization_members.is_manager` | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
-| `apps/console` | `@zentrix/app-console` | 8404         | `admin`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
+| `apps/admin`   | `@zentrix/app-admin`   | 8403         | `admin`（提交申请另需 `is_manager`） | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
+| `apps/console` | `@zentrix/app-console` | 8404         | `console`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
 
-三者共享 `packages/framework/shadcn-ui`（shadcn 组件）。原 `packages/app_shell`（`WorkspaceShell` 布局、`theme-provider`）已随各端 UI 一起移除，界面规格记录在 `apps/*/UI_SPEC.md`。其余代码相互独立。`packages/*` 不依赖任何 `next/*`，可被桌面端复用（见历史讨论）。
+Web 应用共享 `packages/api_client`。Admin 的 `/v1/organization/workbench` 不授予 `/v1/admin/*` 平台运维权限，后者由 Console 使用。
 
 ## 请求边界
 
@@ -64,15 +62,15 @@
 ### 3. Next.js → Postgres（三种路径）
 
 ```text
-Server Action
+Server Action / RSC → apps/api handler
    ├── supabase.rpc("xxx", {...})          ← 公共路径：走 SECURITY DEFINER 函数 + RLS
    ├── supabase.from("t").select(...)      ← 直查：仅选 RLS + 列级 grant 允许的列
-   └── admin.from("t").insert/update(...)  ← 服务端直写：仅 admin 端的审计/profiles 等
+   └── admin.from("t").insert/update(...)  ← 服务端直写：注册暂存、订单创建等
 ```
 
-- **RPC 优先**：所有带校验、副作用、跨表逻辑的写入都封装在 `public.*` 函数里（`security definer`，体内做 `auth.uid()` + `private.is_active_*()` 二次校验）。
+- **RPC 优先**：用户 RPC 多在函数体内校验身份；注册、角色与订阅等服务专用写入另见 [RPC 目录](./rpc-catalog.md)。
 - **直查**：只读页面用 `.from().select()` 读**已授予列**（见 [`database.md` 列级授权矩阵](./database.md#列级授权矩阵)）。`content_markdown`、`correct_answer`、`test_config` 等敏感列**不在** grant 中，只能经 RPC 读。
-- **服务端直写**：仅 `moderator` 的审计日志插入、`profiles.must_change_password` 清除、`execution-gate.ts` 读取节点状态；这些表/列对 `authenticated` 无 grant，靠 service_role 绕过 RLS。
+- **服务端特权**：API 使用 service_role 读写注册、组织、授权、订单及执行节点等数据。Web 应用不能直连。
 
 ### 4. 执行器 → Postgres
 
@@ -98,14 +96,14 @@ Server Action
 **关键不变量**：
 
 1. `service_role` key **绝不**进浏览器包（不放在 `NEXT_PUBLIC_*`），也**不在任何 Web 应用里**；仅 `apps/api` 服务端与 `services/executor` 持有。
-2. 所有 `public.*` 函数体内**重复校验** `auth.uid()` 与角色，授予角色只是第一道门。
+2. 服务专用 RPC 依赖 EXECUTE 授权与 API 的身份检查，不能假定每个函数都会复核 `auth.uid()`。
 3. `assessment_questions.correct_answer` / `test_config`、`lessons.content_markdown`、`tasks.notebook_template` / `test_config` 等"答案/内容"列对 `authenticated` **无 SELECT grant**，只能经 `get_*` / `teacher_get_*` RPC 读（RPC 对学生剥离答案/测试源）。
 4. 执行器沙箱是 fail-closed：节点未通过安全认证（`security_attested`、seccomp 摘要、rootless 等）则 `isExecutionAvailable` 返回 false，提交/运行被拒。
 
 ## 部署形态
 
-- **四个 Next.js 应用** → Vercel，各自独立项目，Root Directory 选 `apps/<name>`，打开 "Include files outside the root directory"（依赖 `packages/*`）。`apps/api` 的 service-role key 仅在服务端注入；Web 端只配 `ZENTRIX_API_URL`。
-- **Supabase** → 自托管（`/opt/zentrix/supabase/.env`），`DISABLE_SIGNUP=true`、`ENABLE_EMAIL_AUTOCONFIRM=true`，账号只由管理员经 `importAccountCsvAction` 创建。
+- **六个 Next.js 应用** → Vercel，各自独立项目，Root Directory 选 `apps/<name>`，打开 "Include files outside the root directory"（依赖 `packages/*`）。`apps/api` 的 service-role key 仅在服务端注入；Web 端配置 API 地址、共享 cookie 父域与站点入口。
+- **Supabase** → 自托管，开放账户目标配置 `DISABLE_SIGNUP=false`、`ENABLE_EMAIL_AUTOCONFIRM=false`；统一账户和 Console 开户另走 Auth 管理接口。
 - **执行器** → 独立节点（rootless Docker + seccomp），`SUPABASE_URL`（HTTPS）、`SUPABASE_SERVICE_ROLE_KEY`、`ZENTRIX_EXECUTION_NODE_KEY`。
 
 详见 [`docs/dev/deployment-env.md`](../deployment-env.md)。
@@ -114,8 +112,7 @@ Server Action
 
 为避免误解，以下是**当前未实现**的接口：
 
-- **对外公开 API / Webhook**：`apps/api` 仅供内部三个 Web 应用调用，不面向第三方，无 OAuth、无签名、无配额计费。
+- **第三方支付接入**：已预留 `POST /v1/payments/webhook/:provider`，当前仅注册 `manual`，拒绝回调；爱发电等待审核。
 - **Realtime**：`config.toml` 开启但代码未使用；前端用轮询。
 - **课程包导入/导出**：无 RPC、无 schema、无 UI、无 CLI。
-- **外部 API / Webhook**：无对外 HTTP 接口。
 - **GraphQL**：`config.toml` 暴露 `graphql_public` schema，但应用未使用。

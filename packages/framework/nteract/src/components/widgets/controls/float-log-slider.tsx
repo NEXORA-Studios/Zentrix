@@ -32,8 +32,10 @@ export function FloatLogSlider({ modelId, className }: WidgetComponentProps) {
 
     const currentExponent = valueToExponent(value);
 
-    const handleChange = (newValue: number[]) => {
-        const newExponent = Math.min(max, Math.max(min, newValue[0]));
+    const handleChange = (newValue: number | readonly number[]) => {
+        const next = typeof newValue === "number" ? newValue : newValue[0];
+        if (next === undefined) return;
+        const newExponent = Math.min(max, Math.max(min, next));
         const newActualValue = exponentToValue(newExponent);
         sendUpdate(modelId, { value: newActualValue });
     };
@@ -42,15 +44,15 @@ export function FloatLogSlider({ modelId, className }: WidgetComponentProps) {
     const formatValue = (v: number): string => {
         // Parse Python-style format spec (e.g., ".3g")
         const matchG = readoutFormat.match(/\.(\d+)g/);
-        if (matchG) {
+        if (matchG?.[1]) {
             return v.toPrecision(parseInt(matchG[1], 10));
         }
         const matchF = readoutFormat.match(/\.(\d+)f/);
-        if (matchF) {
+        if (matchF?.[1]) {
             return v.toFixed(parseInt(matchF[1], 10));
         }
         const matchE = readoutFormat.match(/\.(\d+)e/);
-        if (matchE) {
+        if (matchE?.[1]) {
             return v.toExponential(parseInt(matchE[1], 10));
         }
         return String(v);

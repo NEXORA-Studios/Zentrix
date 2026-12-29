@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -600,13 +601,14 @@ const GlassIcons = ({
     colorKey: colors.join('|')
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
-  useEffect(() => {
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    canvasRef.current = canvas;
+    if (!canvas) return;
     setLiquid(supportsLiquid());
-  }, []);
-
-  useEffect(() => {
     setMaps(buildMaps(tile, radius, edge));
   }, [tile, radius, edge]);
 
@@ -1068,7 +1070,7 @@ const GlassIcons = ({
         </svg>
       )}
 
-      <canvas ref={canvasRef} className={CANVAS} aria-hidden="true" />
+      <canvas ref={attachCanvas} className={CANVAS} aria-hidden="true" />
 
       {items.map((item, index) => {
         const Tag = (item.href ? 'a' : 'button') as 'a';

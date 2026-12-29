@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 export type TubeLayout = 'single' | 'outline';
 export type GlassShape = 'contour' | 'panel';
@@ -91,7 +91,8 @@ const sweepDistance = (
   z[0] = -1e20;
   z[1] = 1e20;
   f[0] = grid[offset];
-  for (let q = 1, k = 0, s = 0; q < length; q++) {
+  for (let q = 1, k = 0; q < length; q++) {
+    let s: number;
     f[q] = grid[offset + q * stride];
     const q2 = q * q;
     do {
@@ -1855,12 +1856,6 @@ const createSign = (canvas: HTMLCanvasElement, first: Look, onFail: () => void):
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, stage.color);
   };
 
-  const use = (name: Name) => {
-    const item = programs[name];
-    gl.useProgram(item.program);
-    return item;
-  };
-
   const bind = (item: Program, name: string, texture: WebGLTexture, slot: number) => {
     gl.activeTexture(gl.TEXTURE0 + slot);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -1985,7 +1980,7 @@ const createSign = (canvas: HTMLCanvasElement, first: Look, onFail: () => void):
       wake();
     };
     const face = `${look.fontStyle} ${look.fontWeight} 40px ${look.fontFamily}`;
-    let loaded = true;
+    let loaded: boolean;
     try {
       loaded = !document.fonts || document.fonts.check(face, look.text);
     } catch {
@@ -2019,7 +2014,8 @@ const createSign = (canvas: HTMLCanvasElement, first: Look, onFail: () => void):
   };
 
   const blur = (from: Target, key: string, sigma: number, width: number, height: number, unpack: boolean) => {
-    const item = use('blur');
+    const item = programs.blur;
+    gl.useProgram(item.program);
     const side = target(`${key}x`, width, from.height);
     const done = target(key, width, height);
     const span = sigma / (half[0] * 2);
@@ -2066,7 +2062,8 @@ const createSign = (canvas: HTMLCanvasElement, first: Look, onFail: () => void):
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.BLEND);
     if (tube.count) {
-      const item = use('tube');
+      const item = programs.tube;
+      gl.useProgram(item.program);
       bind(item, 'uStates', stateTexture, 0);
       bind(item, 'uNear', near.texture, 1);
       gl.uniformMatrix3fv(item.at('uTurn'), false, turn);
@@ -2107,7 +2104,8 @@ const createSign = (canvas: HTMLCanvasElement, first: Look, onFail: () => void):
       previous = sigma;
     });
     into(null);
-    const item = use('finish');
+    const item = programs.finish;
+    gl.useProgram(item.program);
     bind(item, 'uTubes', flat.texture, 0);
     for (let i = 0; i < 5; i++) bind(item, `uB${i}`, (targets.get(`b${i}`) as Target).texture, 1 + i);
     bind(item, 'uSheet', sheetTexture, 6);
@@ -2415,7 +2413,9 @@ const NeonText = ({
     dpr
   };
   const lookRef = useRef(look);
-  lookRef.current = look;
+  useLayoutEffect(() => {
+    lookRef.current = look;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

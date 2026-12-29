@@ -123,12 +123,12 @@ const CometDial: React.FC<CometDialProps> = ({
   const headRef = useRef<SVGGElement>(null);
   const comet = useRef<(SVGPathElement | null)[]>([]);
   const figure = useRef<HTMLSpanElement>(null);
-  const target = useRef(clamp(value ?? defaultValue, min, max));
+  const [initialReading] = useState(() => clamp(value ?? defaultValue, min, max));
+  const target = useRef(initialReading);
   const grip = useRef<Grip | null>(null);
   const unbind = useRef<(() => void) | null>(null);
   const loop = useRef<Loop>({ raf: 0, last: 0, v: 0, rPrev: null, text: '', valueText: '' });
-  const live = useRef<Live>({} as Live);
-  const reading = useMotionValue(target.current);
+  const reading = useMotionValue(initialReading);
 
   const range = Math.max(1e-9, max - min);
   const gap = 360 - sweep;
@@ -239,7 +239,9 @@ const CometDial: React.FC<CometDialProps> = ({
     }
     L.raf = moving ? requestAnimationFrame(tick) : 0;
   };
-  paintRef.current = paint;
+  useLayoutEffect(() => {
+    paintRef.current = paint;
+  });
 
   const localPoint = (cx: number, cy: number): [number, number] => {
     const b = (svgRef.current as SVGSVGElement).getBoundingClientRect();
@@ -276,8 +278,11 @@ const CometDial: React.FC<CometDialProps> = ({
     unbind.current = null;
     setDragging(false);
     try {
-      svgRef.current?.releasePointerCapture(e.pointerId);
-    } catch {}
+      svgRef.current?.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (!g.moved) {
       commit(target.current, true);
       return;
@@ -289,7 +294,10 @@ const CometDial: React.FC<CometDialProps> = ({
     commit(to, true, { velocity: v, bounce });
     launch(to, bounce, v);
   };
-  live.current = { move, up };
+  const live = useRef<Live>({ move, up });
+  useLayoutEffect(() => {
+    live.current = { move, up };
+  });
 
   const down = (e: React.PointerEvent<SVGSVGElement>) => {
     if (disabled || grip.current || e.button > 0) return;
@@ -298,8 +306,11 @@ const CometDial: React.FC<CometDialProps> = ({
     e.preventDefault();
     const svg = svgRef.current as SVGSVGElement;
     try {
-      svg.setPointerCapture(e.pointerId);
-    } catch {}
+      svg.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     svg.focus({ preventScroll: true });
     grip.current = { id: e.pointerId, at: null, hist: [], side: null, moved: false, x0: e.clientX, y0: e.clientY };
     const at = angleAt(e.clientX, e.clientY);
@@ -404,8 +415,8 @@ const CometDial: React.FC<CometDialProps> = ({
         aria-label={label}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuenow={target.current}
-        aria-valuetext={`${target.current}${unit}`}
+        aria-valuenow={initialReading}
+        aria-valuetext={`${initialReading}${unit}`}
         aria-disabled={disabled || undefined}
         onPointerDown={down}
         onKeyDown={key}

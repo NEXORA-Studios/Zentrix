@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
 const CARD =
   'group relative grid place-items-center w-[300px] h-[400px] overflow-hidden rounded-[var(--pixel-card-radius,24px)] isolate outline-none select-none [-webkit-tap-highlight-color:transparent] [&>:not(canvas):not([data-rim])]:relative [&>:not(canvas):not([data-rim])]:z-[1]';
@@ -186,7 +186,6 @@ export default function PixelCard({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
   const [active, setActive] = useState(false);
 
   const tone: Tone = theme === 'light' ? 'light' : 'dark';
@@ -194,7 +193,7 @@ export default function PixelCard({
   const palette = colors ? toList(colors) : preset.colors[tone];
   const focusOff = noFocus ?? preset.noFocus;
 
-  settingsRef.current = {
+  const settings: Settings = {
     colors: palette.length ? palette : preset.colors[tone],
     gap: Math.max(2, Number(gap ?? preset.gap) || preset.gap),
     speed: clamp(Number(speed ?? preset.speed) || 0, 0, 100),
@@ -212,6 +211,10 @@ export default function PixelCard({
     intro,
     introDelay: Math.max(0, introDelay)
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

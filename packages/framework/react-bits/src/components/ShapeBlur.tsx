@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 const ROOT = 'relative h-full w-full';
 const CANVAS = 'pointer-events-none absolute inset-0 block h-full w-full';
@@ -367,7 +367,9 @@ const ShapeBlur = ({
     idle
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const root = rootRef.current;
@@ -694,7 +696,7 @@ const ShapeBlur = ({
       image.crossOrigin = 'anonymous';
       image.onload = () => {
         if (!alive || request !== state.request) return;
-        let field: Float32Array | null = null;
+        let field: Float32Array | null;
         try {
           field = buildField(image);
         } catch {

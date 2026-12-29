@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 export interface RibbonsProps {
   colors?: string[];
@@ -210,21 +210,23 @@ export default function Ribbons({
 
   const palette = (colors?.length ? colors : DEFAULT_COLORS).slice(0, 12);
 
-  settingsRef.current = {
-    colors: palette.map(color => parseColor(color, [1, 1, 1, 1])),
-    back: parseColor(backgroundColor, [0, 0, 0, 0]),
-    thickness: Math.max(1, thickness),
-    length: clamp(length, 0.1, 5),
-    spread: Math.max(0, spread),
-    stiffness: clamp(stiffness, 0, 1),
-    bounce: clamp(bounce, 0, 1),
-    shape: SHAPES[shape] ?? 0,
-    wave: clamp(wave, 0, 1),
-    softness: clamp(softness, 0, 1),
-    fade,
-    opacity: clamp(opacity, 0, 1),
-    dpr
-  };
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      colors: palette.map(color => parseColor(color, [1, 1, 1, 1])),
+      back: parseColor(backgroundColor, [0, 0, 0, 0]),
+      thickness: Math.max(1, thickness),
+      length: clamp(length, 0.1, 5),
+      spread: Math.max(0, spread),
+      stiffness: clamp(stiffness, 0, 1),
+      bounce: clamp(bounce, 0, 1),
+      shape: SHAPES[shape] ?? 0,
+      wave: clamp(wave, 0, 1),
+      softness: clamp(softness, 0, 1),
+      fade,
+      opacity: clamp(opacity, 0, 1),
+      dpr
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;

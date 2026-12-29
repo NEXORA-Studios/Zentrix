@@ -15,8 +15,10 @@ import {
     UserPlus,
 } from "lucide-react";
 
+import Link from "next/link";
+import type { CreationTeacher } from "@/lib/class-creation";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
-import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
+import { Alert, AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { CellContainer } from "@zentrix/package-nteract/components/cell/CellContainer";
@@ -39,12 +41,10 @@ import {
     previewAccountCsvAction,
     resetPasswordAction,
     setAccountStatusAction,
-    setMembershipAction,
     setUserRolesAction,
     type ImportState,
 } from "@/app/actions/administration";
 import { StatusNotice } from "@/components/form-status";
-import type { MutationState } from "@/app/actions/types";
 import { roleLabel } from "@/lib/format";
 
 const TIMEZONES = [
@@ -198,13 +198,103 @@ export function AccountStatusForm({ userId, status, displayName }: { userId: str
 
 /* --------------------------------------------------------- 创建班级 */
 
-export function CreateClassForm() {
+export function CreateClassForm({ teachers }: { teachers?: CreationTeacher[] }) {
     const fieldId = useId();
     const [state, action, pending] = useActionState(createClassAction, {});
-
+    const [name, setName] = useState("");
+    const [timezone, setTimezone] = useState(TIMEZONES[0]);
+    const [teacherId, setTeacherId] = useState<string | null>(null);
+    const [workspace, setWorkspace] = useState<string | null>(null);
+    const teacher = teachers?.find((item) => item.userId === teacherId);
+    const options = [
+        { value: "personal", label: "教师个人工作空间" },
+        ...(teacher?.organizations ?? []).map((org) => ({ value: org.id, label: `组织 · ${org.name}（${org.id.slice(-8)}）` })),
+    ];
+    const selected = options.find((item) => item.value === workspace);
+    if (state.classId) {
+        return (
+            <form className="flex flex-col gap-3">
+                <StatusNotice status="saved" />
+                <p className="break-all">
+                    已创建「{state.name}」，由 {teacher?.name} 任教，固定归属：{selected?.label}。
+                </p>
+                <Link className="underline underline-offset-4" href={`/portal/classes/${state.classId}`}>
+                    管理新班级
+                </Link>
+            </form>
+        );
+    }
+    if (!teachers?.length) {
+        return (
+            <p role="status">
+                {teachers
+                    ? "暂无启用的教师，请先在用户管理中启用教师账号。"
+                    : "建班选项暂不可用，请刷新或联系管理员检查服务版本。"}
+            </p>
+        );
+    }
+    const teacherItems = teachers.map((item) => ({ value: item.userId, label: item.name }));
     return (
         <form action={action}>
             <FieldGroup className="gap-4">
+                <Field>
+                    <FieldLabel htmlFor={`${fieldId}-teacher`}>授课教师</FieldLabel>
+                    <Select
+                        items={teacherItems}
+                        name="teacherId"
+                        required
+                        disabled={pending}
+                        value={teacherId}
+                        onValueChange={(value) => {
+                            setTeacherId(value);
+                            setWorkspace(null);
+                        }}>
+                        <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-teacher`}>
+                            <SelectValue placeholder="选择已启用的教师" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {teacherItems.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>
+                                        {item.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field data-disabled={!teacher || pending}>
+                    <FieldLabel htmlFor={`${fieldId}-workspace`}>固定归属</FieldLabel>
+                    <Select
+                        items={options}
+                        name="workspace"
+                        required
+                        disabled={!teacher || pending}
+                        value={workspace}
+                        onValueChange={setWorkspace}>
+                        <SelectTrigger className="min-h-11 w-full" id={`${fieldId}-workspace`}>
+                            <SelectValue placeholder={teacher ? "选择个人或所属组织" : "请先选择教师"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                {options.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>
+                                        {item.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                    <FieldDescription>
+                        {teacher && !teacher.organizations.length && "该教师暂无所属组织。"}
+                        {workspace === "personal"
+                            ? "学员占用教师个人订阅席位。"
+                            : workspace
+                              ? "学员使用班级 Key 激活后将加入该组织，按账号计席。"
+                              : null}
+                        建班时会核验所选工作空间的授权。
+                    </FieldDescription>
+                </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-class-name`}>班级名称</FieldLabel>
@@ -213,6 +303,9 @@ export function CreateClassForm() {
                             id={`${fieldId}-class-name`}
                             maxLength={120}
                             name="name"
+                            value={name}
+                            disabled={pending}
+                            onChange={(event) => setName(event.target.value)}
                             placeholder="例如：2026 春季 · Python 入门"
                             required
                         />
@@ -220,7 +313,11 @@ export function CreateClassForm() {
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-class-timezone`}>班级时区</FieldLabel>
                         <Select
-                            defaultValue={TIMEZONES[0]}
+                            value={timezone}
+                            disabled={pending}
+                            onValueChange={(value) => {
+                                if (value) setTimezone(value);
+                            }}
                             items={TIMEZONES.map((zone) => ({ value: zone, label: zone }))}
                             name="timezone"
                             required>
@@ -239,8 +336,12 @@ export function CreateClassForm() {
                         </Select>
                     </Field>
                 </div>
-                <StatusNotice status={state.status} />
-                <Button className="min-h-11 w-fit" disabled={pending} type="submit">
+                {state.error && !pending && (
+                    <Alert role="alert" variant="destructive">
+                        <AlertDescription>{state.error}</AlertDescription>
+                    </Alert>
+                )}
+                <Button className="min-h-11 w-fit" disabled={pending || !teacher || !selected || !name.trim()} type="submit">
                     {pending ? (
                         <Spinner aria-hidden="true" data-icon="inline-start" />
                     ) : (

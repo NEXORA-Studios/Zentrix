@@ -126,10 +126,14 @@ const Shuffle: React.FC<ShuffleProps> = ({
   }, [onShuffleComplete]);
 
   useEffect(() => {
-    if ('fonts' in document) {
-      if (document.fonts.status === 'loaded') setFontsLoaded(true);
-      else document.fonts.ready.then(() => setFontsLoaded(true));
-    } else setFontsLoaded(true);
+    let active = true;
+    const ready = document.fonts?.ready ?? Promise.resolve();
+    void ready.then(() => {
+      if (active) setFontsLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const scrollTriggerStart = useMemo(() => {
@@ -225,11 +229,10 @@ const Shuffle: React.FC<ShuffleProps> = ({
           if (cell.wrap.parentNode) cell.wrap.parentNode.replaceChild(cell.orig, cell.wrap);
         });
         cells = [];
-        try {
-          splitRef.current?.revert();
-        } catch {}
+        const split = splitRef.current;
         splitRef.current = null;
         playingRef.current = false;
+        split?.revert();
       };
 
       const build = () => {

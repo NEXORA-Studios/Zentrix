@@ -1,12 +1,12 @@
 # 数据库：表、枚举、约束、RLS
 
-> 全部定义在 `supabase/migrations/*.sql`（最后一个迁移 `20261225120100_console_role_separation.sql`）。本表反映**最终态**。所有 `public.*` 表均 `enable row level security`。
+> 全部定义在 `supabase/migrations/*.sql`（最后一个迁移 `20261226140840_atomic_api_writes.sql`）。以下按仓库迁移描述，不代表远端已应用。下文旧 RLS 策略名和权限表中的 admin 特权指 `private.is_active_admin()`（现为 `console`），不是组织管理员。所有 `public.*` 表均 `enable row level security`。
 
 ## 枚举
 
 | 枚举                      | 值                                                                                        | 定义于           |
 | ------------------------- | ----------------------------------------------------------------------------------------- | ---------------- |
-| `app_role`                | `student`, `teacher`, `admin`                                                             | `20261115071047` |
+| `app_role`                | `student`, `teacher`, `admin`, `console` | `20261115071047`、`20261225120000` |
 | `account_status`          | `active`, `disabled`                                                                      | `20261115071047` |
 | `course_status`           | `draft`, `in_review`, `published`, `withdrawn`                                            | `20261115071047` |
 | `version_status`          | `draft`, `in_review`, `published`, `withdrawn`                                            | `20261115071047` |
@@ -23,7 +23,7 @@
 
 > `classes.status` 与 `managed_environments.status` / `execution_nodes.status` 是 `text` + `check`，非枚举。
 
-## 表清单（40 张）
+## 表清单（41 张）
 
 ### 账号与组织
 
@@ -37,23 +37,23 @@
 - `avatar_url text`（Vercel Blob 公开 URL，可空；`20261226010000_profile_avatar.sql`）
 - `role app_role`、`status account_status` default `active`
 - `must_change_password boolean` default `true`
-- `get_my_profile()` 返回 `email`、`contact_email`、`avatar_url`、`account_mode`、`created_at` 以及角色集合
+- `get_my_profile()` 返回 `email`、`contact_email`、`avatar_url`、`account_mode`（由 `email` 是否为空推导）、`created_at` 以及角色集合
 - `created_at` / `updated_at`
 
 #### `user_roles` / `trial_grants` / `subscription_members` / `registration_keys` / `registration_rate_limits`（20261221090000）
 
-- `user_roles`：PK `(user_id, role)` → `profiles`；`profiles.role` 为**主角色**，触发器 `profiles_sync_primary_user_role` 自动把主角色并入 `user_roles`；`get_my_profile().roles` 从该表聚合。角色语义：`student` 学员、`teacher` 教师、`admin` 组织管理员、`console` 平台运维（`20261225120000` 新增枚举，`20261225120100` 将历史平台管理员迁移为 `console`，并把现有 `organization_members.is_manager` 回填为 `admin` 角色；`private.is_active_admin()` 现按 `console` 判定）。
+- `user_roles`：PK `(user_id, role)` → `profiles`；`profiles.role` 为**主角色**，触发器 `profiles_sync_primary_user_role` 仅在已激活时把主角色并入 `user_roles`；`get_my_profile().roles` 从该表聚合。角色语义：`student` 学员、`teacher` 教师、`admin` 组织管理员、`console` 平台运维（`20261225120000` 新增枚举，`20261225120100` 将历史平台管理员迁移为 `console`，并把现有 `organization_members.is_manager` 回填为 `admin` 角色；`private.is_active_admin()` 现按 `console` 判定）。
 - `trial_grants`：`email` unique（小写）、`user_id` unique → `profiles`、`started_at`/`expires_at`；每邮箱仅一次 7 天试用。
-- `subscription_members`：`(subscription_id, user_id)` 席位占用，`removed_at` 释放；个人订阅的学员席位统计来源。
-- `registration_keys`：`class_id`、`created_by`、`code` unique（6–16 位大写字母数字）、`max_uses`、`used_count`、`expires_at`、`revoked_at`。
+- `subscription_members`：`(subscription_id, user_id)` 席位占用，`removed_at` 释放；教师激活时占本人席位，学员激活在找到教师个人订阅时占席，不等同于组织成员。
+- `registration_keys`：`class_id`、`created_by`、`code` 明文 unique（6–16 位大写字母数字）、`max_uses`、`used_count`、`expires_at`、`revoked_at`。
 - `profiles.role_activated`：默认 `true`；新注册账号先为 `false`（不写入 `user_roles`），激活角色时置 `true`。
 - `subscriptions.pause_reason`：`manual`/`org`，区分管理员手动暂停与组织优先自动暂停（`20261224170000`）。
 - `organization_members.removed_at`：成员移除时间，组织席位计数只统计 `removed_at is null`。
 - `organization_members.is_manager`：组织管理员标记（决定其在组织工作台中管理哪个组织），移除成员时触发器自动清为 `false`；平台运维通过 `admin_set_organization_manager` 设为 `true` 时同步授予 `admin` 角色，供组织管理端入口使用。
 - `organization_requests`：`organization_id`、`requested_by`、`kind(seat_purchase/invoice)`、`requested_seat_limit`、`invoice_title`、`tax_id`、`contact_email`、`note`、`status(pending/approved/rejected)`、`resolution_note`、`handled_by`、`handled_at`。
 - `role_activations`：`(user_id, role)` PK → `profiles`；`key_code`/`class_id`/`activated_at`；记录待激活角色及学员绑定的注册 Key。
-- `pending_registrations`：`user_id` PK → `auth.users`、`username`（`20261226040000` 起唯一）/`display_name`/`email`/`primary_role`/`key_code`；开放账户等待邮箱确认期间的暂存数据，确认后首次登录时完成开户并删除；注册前同时校验 `profiles.username` 与待确认注册用户名。
-- `registration_rate_limits`：`ip` PK、`window_started_at`、`attempts`；注册接口 5 次/小时/IP。
+- `pending_registrations`：`user_id` PK → `auth.users`、`username`（`20261226040000` 起唯一）/`display_name`/`email`/`primary_role`/`key_code`；开放账户等待邮箱确认期间的暂存数据，验证码确认时由 `server_complete_pending_registration` 完成开户并删除，已确认但无档案时登录补办；注册前同时校验 `profiles.username` 与待确认注册用户名。
+- `registration_rate_limits`：`ip` PK、`window_started_at`、`attempts`；注册与重发各 5 次/小时/IP，重发键加 `resend:` 前缀。
 - `profiles.email`：开放账户的真实登录邮箱（可在个人中心修改并同步 Auth；统一账户为 null），唯一索引 `profiles_email_unique_idx`；历史统一账户的 `@app.zentrix` 虚拟域已在 `20261226020000` 清理。
 - `execution_runs.max_runtime_seconds`：默认 60，试用账号由 `server_request_notebook_run` 写入 15，executor 按此限制沙箱超时。
 
@@ -72,7 +72,7 @@
 #### `subscriptions`（20261220120000）
 
 - PK `id`、`owner_type`（account/organization）、`owner_id`、`plan_code` → `plans`
-- `status`（trial/active/paused/expired/cancelled）、`billing_cycle`、`source`（manual/provider/legacy）
+- `status`（trial/active/paused/expired/cancelled）、`billing_cycle`、`source`（manual/provider/legacy/trial）
 - `started_at`、`current_period_end`（null = 不限期）、`paused_remaining_days`、`cancel_at_period_end`
 - 部分唯一索引 `subscriptions_live_owner_idx` on `(owner_type, owner_id) where status in ('trial','active','paused')`
 - 迁移时为既有 profiles 回填了 `legacy` 订阅（admin → `pro`，其余 → `standard`，无到期日）
@@ -81,7 +81,14 @@
 
 - PK `id`、`user_id` → `profiles`、`plan_code` → `plans`、`billing_cycle`（仅 monthly/yearly）
 - `provider`（默认 `manual`）、`external_order_id`、`amount_cents`、`currency`、`status`（pending/paid/cancelled）、`paid_at`
-- unique `(provider, external_order_id)`
+- unique `(provider, external_order_id)`；`20261226140840` 增加创建订单审计触发器 `private.audit_payment_order_creation()`；状态转换与收款开通由 `server_transition_payment_order` 处理。
+
+#### 读取与写入边界
+
+- `plans.features` 描述套餐，不直接授予 `console`。组织合同上限在 `organizations.seat_limit`，不是组织套餐的 `plans.seat_limit`。部分列表有限额，不能用当前页人数替代总数。
+- 组织成员移除触发 `private.clear_org_manager_on_remove()`；经理标记与 `user_roles.admin` 是两种记录。工作台优先读取一条经理关系，申请须核对具体组织。
+- 组织暂停保存 `paused_remaining_days` 和 `pause_reason`，不保存原状态。恢复、自然到期与续费限制见 [RPC 目录](./rpc-catalog.md)。
+- `20261226140840` 还引入待注册、资料、改密记录、角色、组织、订阅的服务专用事务 RPC；不跨 Auth 与数据库保证原子性。
 
 #### `classes`
 
@@ -292,7 +299,7 @@
 | `managed_environments, execution_nodes, runtime_settings, lesson_prerequisites, offering_lesson_rules, offering_task_rules, course_review_events`                                                                                            | 无 grant（仅 service_role；`course_review_events` 有 authenticated SELECT）            | —                                                                                                                                                          |
 | `plans, organizations, organization_members, subscriptions, payment_orders`                                                                                                                                                                  | 无 grant（仅 service_role；用户侧授权查询走 `get_my_entitlement()`）                   | —                                                                                                                                                          |
 
-> `notebook_workspaces`：authenticated 有 `INSERT (student_id, offering_id, task_id, document, revision, updated_at)` 与 `UPDATE (document, revision, updated_at)`——这是学生**唯一直接写表**的路径（乐观锁保存，见 [interaction-patterns.md](./interaction-patterns.md#notebook-保存)）。
+> `notebook_workspaces`：authenticated 有 `INSERT (student_id, offering_id, task_id, document, revision, updated_at)` 与 `UPDATE (document, revision, updated_at)`——这是学生**唯一直接写表**的路径（乐观锁保存，见 [interaction-patterns.md](./interaction-patterns.md#notebook-保存乐观锁)）。
 
 ## RLS 策略一览
 
@@ -344,6 +351,6 @@
 
 部分唯一索引：`submission_snapshots_one_pending_per_task` on `(student_id, task_id) where status in ('queued','running')`——保证同一学生同一任务最多一个进行中提交。
 
-## 无 RLS 的表
+## 启用 RLS 且无客户端策略的表
 
-`lesson_prerequisites` / `offering_lesson_rules` / `offering_task_rules` / `plans` / `organizations` / `organization_members` / `subscriptions` / `payment_orders` / `user_roles` / `trial_grants` / `subscription_members` / `registration_keys` / `registration_rate_limits` / `pending_registrations` / `role_activations` 启用 RLS 但**无策略**且对 `authenticated` 无 grant → 客户端不可见，仅 service_role 与 RPC 内部读。
+`lesson_prerequisites` / `offering_lesson_rules` / `offering_task_rules` / `plans` / `organizations` / `organization_members` / `organization_requests` / `subscriptions` / `payment_orders` / `user_roles` / `trial_grants` / `subscription_members` / `registration_keys` / `registration_rate_limits` / `pending_registrations` / `role_activations` 启用 RLS 但**无策略**且对 `authenticated` 无 grant → 客户端不可见，仅 service_role 与 RPC 内部读。

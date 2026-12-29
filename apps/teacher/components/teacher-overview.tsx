@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/teacher-link";
 import { ArrowRight, CircleAlert, ClipboardCheck, GraduationCap, LayoutDashboard, ServerCrash, UsersRound } from "lucide-react";
 
 import type { TeacherOverview } from "@zentrix/package-api_client/types";

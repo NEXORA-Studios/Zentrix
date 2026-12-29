@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 export interface GlowCursorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
   color?: string;
@@ -67,7 +67,7 @@ type Targets = {
 
 type Pass = {
   program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
+  bind: (texel: number[]) => Record<string, WebGLUniformLocation | null>;
 };
 
 const VERTEX = `#version 300 es
@@ -386,8 +386,7 @@ const GlowCursor = ({
 }: GlowCursorProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
-  settingsRef.current = {
+  const settings: Settings = {
     color: String(color),
     secondaryColor: secondaryColor ? String(secondaryColor) : '',
     intensity: Math.max(0, intensity),
@@ -403,6 +402,10 @@ const GlowCursor = ({
     maxDevicePixelRatio,
     enabled
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -421,8 +424,12 @@ const GlowCursor = ({
 
     const build = (source: string): Pass | null => {
       const fragment = compile(gl, gl.FRAGMENT_SHADER, source);
+      if (!fragment) return null;
       const program = gl.createProgram();
-      if (!fragment || !program) return null;
+      if (!program) {
+        gl.deleteShader(fragment);
+        return null;
+      }
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, fragment);
       gl.bindAttribLocation(program, 0, 'aPosition');
@@ -438,7 +445,14 @@ const GlowCursor = ({
         const info = gl.getActiveUniform(program, i);
         if (info) uniforms[info.name] = gl.getUniformLocation(program, info.name);
       }
-      return { program, uniforms };
+      return {
+        program,
+        bind(texel) {
+          gl.useProgram(program);
+          if (uniforms.uTexel) gl.uniform2f(uniforms.uTexel, texel[0], texel[1]);
+          return uniforms;
+        }
+      };
     };
 
     const passes = {
@@ -454,7 +468,11 @@ const GlowCursor = ({
       up: build(UP),
       display: build(DISPLAY)
     };
-    if (Object.values(passes).some(pass => !pass)) return undefined;
+    if (Object.values(passes).some(pass => !pass)) {
+      Object.values(passes).forEach(item => gl.deleteProgram(item?.program ?? null));
+      gl.deleteShader(vertexShader);
+      return undefined;
+    }
     const pass = passes as Record<keyof typeof passes, Pass>;
 
     const vao = gl.createVertexArray();
@@ -664,12 +682,6 @@ const GlowCursor = ({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const use = (pass: Pass, texel: number[]) => {
-      gl.useProgram(pass.program);
-      if (pass.uniforms.uTexel) gl.uniform2f(pass.uniforms.uTexel, texel[0], texel[1]);
-      return pass.uniforms;
-    };
-
     const bind = (unit: number, target: Target) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, target.texture);
@@ -688,7 +700,7 @@ const GlowCursor = ({
       strength: number,
       wide = radius
     ) => {
-      const u = use(pass.splat, pair.read.texel);
+      const u = pass.splat.bind(pair.read.texel);
       gl.uniform1i(u.uTarget, bind(0, pair.read));
       gl.uniform1f(u.uAspect, state.width / state.height);
       gl.uniform2f(u.uA, ax / state.width, 1 - ay / state.height);
@@ -779,17 +791,17 @@ const GlowCursor = ({
     const step = (s: Settings, dt: number) => {
       const { velocity, dye, pressure, divergence } = state.targets as Targets;
       if (!reduce) {
-        let u = use(pass.divergence, velocity.read.texel);
+        let u = pass.divergence.bind(velocity.read.texel);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         draw(divergence);
 
-        u = use(pass.scale, pressure.read.texel);
+        u = pass.scale.bind(pressure.read.texel);
         gl.uniform1i(u.uSource, bind(0, pressure.read));
         gl.uniform1f(u.uValue, 0.8);
         draw(pressure.write);
         pressure.swap();
 
-        u = use(pass.pressure, pressure.read.texel);
+        u = pass.pressure.bind(pressure.read.texel);
         gl.uniform1i(u.uDivergence, bind(1, divergence));
         for (let i = 0; i < PRESSURE_STEPS; i++) {
           gl.uniform1i(u.uPressure, bind(0, pressure.read));
@@ -797,13 +809,13 @@ const GlowCursor = ({
           pressure.swap();
         }
 
-        u = use(pass.gradient, velocity.read.texel);
+        u = pass.gradient.bind(velocity.read.texel);
         gl.uniform1i(u.uPressure, bind(0, pressure.read));
         gl.uniform1i(u.uVelocity, bind(1, velocity.read));
         draw(velocity.write);
         velocity.swap();
 
-        u = use(pass.advect, velocity.read.texel);
+        u = pass.advect.bind(velocity.read.texel);
         gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         gl.uniform1i(u.uSource, bind(0, velocity.read));
@@ -822,7 +834,7 @@ const GlowCursor = ({
       ];
       const { forward, back } = state.targets as Targets;
       if (reduce) {
-        const u = use(pass.advect, dye.read.texel);
+        const u = pass.advect.bind(dye.read.texel);
         gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
         gl.uniform1i(u.uVelocity, bind(0, velocity.read));
         gl.uniform1i(u.uSource, bind(1, dye.read));
@@ -832,7 +844,7 @@ const GlowCursor = ({
         dye.swap();
         return;
       }
-      let u = use(pass.advect, dye.read.texel);
+      let u = pass.advect.bind(dye.read.texel);
       gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
       gl.uniform1i(u.uVelocity, bind(0, velocity.read));
       gl.uniform1i(u.uSource, bind(1, dye.read));
@@ -842,7 +854,7 @@ const GlowCursor = ({
       gl.uniform1i(u.uSource, bind(1, forward));
       gl.uniform1f(u.uDt, -dt);
       draw(back);
-      u = use(pass.maccormack, dye.read.texel);
+      u = pass.maccormack.bind(dye.read.texel);
       gl.uniform2f(u.uVelocityTexel, velocity.read.texel[0], velocity.read.texel[1]);
       gl.uniform2f(u.uSourceTexel, dye.read.texel[0], dye.read.texel[1]);
       gl.uniform1i(u.uVelocity, bind(0, velocity.read));
@@ -865,12 +877,12 @@ const GlowCursor = ({
     const render = (s: Settings) => {
       const { dye, bloom } = state.targets as Targets;
       if (s.glow > 0) {
-        let u = use(pass.prefilter, bloom[0].texel);
+        let u = pass.prefilter.bind(bloom[0].texel);
         gl.uniform1i(u.uDye, bind(0, dye.read));
         gl.uniform2f(u.uDyeTexel, dye.read.texel[0], dye.read.texel[1]);
         setShade(u, s);
         draw(bloom[0]);
-        u = use(pass.down, bloom[0].texel);
+        u = pass.down.bind(bloom[0].texel);
         for (let i = 1; i < bloom.length; i++) {
           gl.uniform1i(u.uSource, bind(0, bloom[i - 1]));
           gl.uniform2f(u.uSourceTexel, bloom[i - 1].texel[0], bloom[i - 1].texel[1]);
@@ -878,7 +890,7 @@ const GlowCursor = ({
         }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
-        u = use(pass.up, bloom[0].texel);
+        u = pass.up.bind(bloom[0].texel);
         for (let i = bloom.length - 1; i > 0; i--) {
           gl.uniform1i(u.uSource, bind(0, bloom[i]));
           gl.uniform2f(u.uSourceTexel, bloom[i].texel[0], bloom[i].texel[1]);
@@ -886,7 +898,7 @@ const GlowCursor = ({
         }
         gl.disable(gl.BLEND);
       }
-      const u = use(pass.display, [1 / canvas.width, 1 / canvas.height]);
+      const u = pass.display.bind([1 / canvas.width, 1 / canvas.height]);
       gl.uniform1i(u.uDye, bind(0, dye.read));
       gl.uniform1i(u.uBloom, bind(1, bloom[0]));
       setShade(u, s);

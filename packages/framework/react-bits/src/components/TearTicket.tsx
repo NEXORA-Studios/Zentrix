@@ -250,6 +250,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
   const used = controlled ? torn : inner;
   const [grabbing, setGrabbing] = useState(false);
   const [instant, setInstant] = useState(used);
+  const [wasUsed, setWasUsed] = useState(used);
+  if (wasUsed !== used) {
+    setWasUsed(used);
+    if (!used) setInstant(false);
+  }
   const [fit, setFit] = useState(1);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -262,7 +267,9 @@ const TearTicket: React.FC<TearTicketProps> = ({
     [width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical]
   );
   const cfg = useRef<Cfg>({} as Cfg);
-  cfg.current = { geo, tearAngle, stretch, resistance, height, notch, reduce, onTear, controlled };
+  useLayoutEffect(() => {
+    cfg.current = { geo, tearAngle, stretch, resistance, height, notch, reduce, onTear, controlled };
+  });
   const sim = useRef<Sim>({
     raf: 0,
     last: 0,
@@ -522,7 +529,6 @@ const TearTicket: React.FC<TearTicketProps> = ({
       if (s.phase === 'idle' && stubRef.current) stubRef.current.style.visibility = 'hidden';
       return;
     }
-    setInstant(false);
     reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [used]);
@@ -552,8 +558,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
     const s = sim.current;
     if (disabled || used || e.button !== 0 || s.id !== null || s.phase === 'drop') return;
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (s.phase === 'return' && s.snapped.some(Boolean)) reset();
     const p = local(e);
     s.id = e.pointerId;
@@ -599,8 +608,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
     if (s.id !== e.pointerId) return;
     s.id = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     setGrabbing(false);
     if (cfg.current.reduce) {
       if (e.type === 'pointerup' && Math.hypot(s.point.x - s.start.x, s.point.y - s.start.y) > 28) tearNow();
@@ -751,7 +763,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
             className="pointer-events-none absolute inset-0 h-full w-full overflow-visible [&_path]:fill-none [&_path]:opacity-0 [&_path]:[stroke:var(--tt-bg)] [&_path]:[stroke-linecap:round]"
             aria-hidden="true"
           >
-            {geo.bridges.map((b, i) => (
+            {Array.from({ length: geo.bridges.length }, (_, i) => (
               <g key={i}>
                 <path
                   ref={el => {

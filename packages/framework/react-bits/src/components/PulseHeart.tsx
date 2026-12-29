@@ -87,13 +87,16 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
   const viaPointer = useRef(false);
   const shownRef = useRef(shown);
   const logical = useRef({ liked, count: total });
-  logical.current = { liked, count: total };
-  const cfg = useRef({ duration, dotSize, overshoot, beat, rollDuration });
-  cfg.current = { duration, dotSize, overshoot, beat, rollDuration };
-
-  useEffect(() => {
+  const [previousCount, setPreviousCount] = useState(count);
+  if (!Object.is(previousCount, count)) {
+    setPreviousCount(count);
     setTotal(count);
-  }, [count]);
+  }
+  const cfg = useRef({ duration, dotSize, overshoot, beat, rollDuration });
+  useLayoutEffect(() => {
+    logical.current = { liked, count: total };
+    cfg.current = { duration, dotSize, overshoot, beat, rollDuration };
+  });
 
   useEffect(() => {
     if (raf.current) return;

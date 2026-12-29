@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 
 interface ImageTrailProps {
@@ -251,20 +251,22 @@ export default function ImageTrail({
 }: ImageTrailProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const config = useRef<TrailConfig>({} as TrailConfig);
-  config.current = {
-    threshold,
-    lifetime,
-    appearScale,
-    zoom,
-    flash,
-    exitScale,
-    drift,
-    rotation,
-    sizeVariance,
-    alignToMotion,
-    stack,
-    tilt
-  };
+  useLayoutEffect(() => {
+    config.current = {
+      threshold,
+      lifetime,
+      appearScale,
+      zoom,
+      flash,
+      exitScale,
+      drift,
+      rotation,
+      sizeVariance,
+      alignToMotion,
+      stack,
+      tilt
+    };
+  });
 
   useEffect(() => {
     if (!containerRef.current) return;

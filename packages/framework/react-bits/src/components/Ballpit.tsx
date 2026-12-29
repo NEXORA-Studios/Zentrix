@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 const FOV = 50;
 const CAMERA_Z = 20;
@@ -327,7 +327,9 @@ const Ballpit = ({
   };
   type Settings = typeof settings;
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     window.clearTimeout(releaseRef.current);

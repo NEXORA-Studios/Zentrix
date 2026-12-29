@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type FlyingPostersItem = string | { image: string; link?: string; alt?: string };
 
@@ -214,11 +214,13 @@ const FlyingPosters = ({
     pageScroll
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const itemsRef = useRef(items);
-  itemsRef.current = items;
   const clickRef = useRef(onItemClick);
-  clickRef.current = onItemClick;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+    itemsRef.current = items;
+    clickRef.current = onItemClick;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

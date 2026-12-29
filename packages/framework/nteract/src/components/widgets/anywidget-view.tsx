@@ -374,7 +374,8 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
     useEffect(() => {
         // Wait for container, model, and _esm to be ready
         // Note: _esm may arrive in a comm_msg after the initial comm_open
-        if (!containerRef.current || !stableModelId || !esm) {
+        const node = containerRef.current;
+        if (!node || !stableModelId || !esm) {
             // Don't set error - just wait for _esm to arrive via comm_msg
             return;
         }
@@ -385,6 +386,7 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
         // Clear any previous error when we have _esm
         setError(null);
 
+        const container = node;
         // Capture esm value for use in async function (TypeScript narrowing)
         const esmCode = esm;
 
@@ -394,9 +396,7 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
         async function mount() {
             try {
                 // Clear any existing content
-                if (containerRef.current) {
-                    containerRef.current.innerHTML = "";
-                }
+                container.innerHTML = "";
 
                 // Inject CSS if provided
                 if (css) {
@@ -431,6 +431,7 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
                 if (typeof module.default === "function") {
                     // Factory pattern - call function to get widget definition
                     widgetDef = await (module.default as WidgetFactory)();
+                    if (isCancelled) return;
                 } else if (module.default) {
                     // Standard object pattern
                     widgetDef = module.default as WidgetLifecycle;
@@ -447,20 +448,24 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
                 // Call initialize if available
                 if (initialize) {
                     await initialize({ model: modelProxy });
+                    if (isCancelled) return;
                 }
 
                 // Call render
                 const result = await render({
                     model: modelProxy,
-                    el: containerRef.current!,
+                    el: container,
                 });
 
                 // Store cleanup if returned
                 if (typeof result === "function") {
-                    cleanupRef.current.widget = result;
+                    if (isCancelled) result();
+                    else cleanupRef.current.widget = result;
                 }
             } catch (err) {
-                if (!isCancelled) {
+                if (isCancelled) {
+                    console.error("[AnyWidgetView] Widget failed after unmount:", err);
+                } else {
                     setError(err instanceof Error ? err : new Error(String(err)));
                 }
             }
@@ -475,9 +480,7 @@ export function AnyWidgetView({ modelId, className }: AnyWidgetViewProps) {
             cleanupRef.current.css?.();
             cleanupRef.current = {};
             // Clear container on cleanup
-            if (containerRef.current) {
-                containerRef.current.innerHTML = "";
-            }
+            container.innerHTML = "";
             hasMountedRef.current = false;
         };
         // Only values that should trigger a full remount:

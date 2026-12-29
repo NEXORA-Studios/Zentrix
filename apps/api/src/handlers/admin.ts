@@ -18,15 +18,12 @@ import {
     asRows,
     bool,
     errors,
-    isoOrNull,
     list,
     mapDbError,
-    num,
     one,
     optionalText,
     optionalUuid,
     rawText,
-    record,
     text,
     uuid,
 } from "../http";
@@ -217,12 +214,42 @@ export async function users(ctx: AuthedContext): Promise<AdminUserList> {
     };
 }
 
-export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
+// Query granted roles, not the primary role or the paginated user-management list.
+async function classCreationTeachers(admin: SupabaseClient) {
+    const { data, error } = await admin
+        .from("profiles")
+        .select(
+            "user_id, username, display_name, user_roles!user_roles_user_id_fkey!inner(role), memberships:organization_members!organization_members_user_id_fkey(organization_id, organization:organizations!inner(name))"
+        )
+        .eq("status", "active")
+        .eq("user_roles.role", "teacher")
+        .is("memberships.removed_at", null)
+        .order("username");
+    if (error) throw mapDbError(error);
+    return asRows<{
+        user_id: string;
+        username: string;
+        display_name: string | null;
+        memberships: { organization_id: string; organization: { name: string } }[];
+    }>(data).map((teacher) => ({
+        userId: teacher.user_id,
+        name: teacher.display_name ? `${teacher.display_name}（${teacher.username}）` : teacher.username,
+        organizations: teacher.memberships.map((m) => ({ id: m.organization_id, name: m.organization.name })),
+    }));
+}
+
+export async function classes(ctx: AuthedContext) {
     const admin = ctx.principal.admin();
-    const [classResult, membershipResult, teacherResult] = await Promise.all([
-        admin.from("classes").select("id, name, timezone, status, created_at").order("created_at", { ascending: false }),
+    const [classResult, membershipResult, teacherResult, creationTeachers] = await Promise.all([
+        admin
+            .from("classes")
+            .select(
+                "id, name, timezone, status, created_at, workspace_type, personal_owner_id, organization_id, organization:organizations(name)"
+            )
+            .order("created_at", { ascending: false }),
         admin.from("class_memberships").select("class_id, student_id, assigned_at").is("removed_at", null),
         admin.from("class_teachers").select("class_id, teacher_id, assigned_at"),
+        ctx.url.searchParams.get("includeCreationTeachers") === "true" ? classCreationTeachers(admin) : undefined,
     ]);
     if (classResult.error) throw mapDbError(classResult.error);
     if (membershipResult.error) throw mapDbError(membershipResult.error);
@@ -230,7 +257,21 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
 
     const memberships = asRows<{ class_id: string; student_id: string; assigned_at: string }>(membershipResult.data);
     const teachers = asRows<{ class_id: string; teacher_id: string; assigned_at: string }>(teacherResult.data);
-    const memberIds = [...new Set([...memberships.map((item) => item.student_id), ...teachers.map((item) => item.teacher_id)])];
+    const classRows = asRows<{
+        id: string;
+        name: string;
+        timezone: string;
+        status: string;
+        created_at: string;
+        workspace_type: "legacy" | "personal" | "organization";
+        personal_owner_id: string | null;
+        organization_id: string | null;
+        organization: { name: string } | null;
+    }>(classResult.data);
+    const owners = classRows.flatMap((row) => (row.personal_owner_id ? [row.personal_owner_id] : []));
+    const memberIds = [
+        ...new Set([...owners, ...memberships.map((item) => item.student_id), ...teachers.map((item) => item.teacher_id)]),
+    ];
     const profileResult = memberIds.length
         ? await admin.from("profiles").select("user_id, username, display_name").in("user_id", memberIds)
         : { data: [], error: null };
@@ -254,9 +295,9 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
     };
 
     return {
-        classes: asRows<{ id: string; name: string; timezone: string; status: string; created_at: string }>(
-            classResult.data
-        ).map((row) => {
+        creationTeachers,
+        classes: classRows.map((row) => {
+            const owner = row.personal_owner_id ? profiles.get(row.personal_owner_id) : null;
             const classMemberships = memberships.filter((item) => item.class_id === row.id);
             const classTeachers = teachers.filter((item) => item.class_id === row.id);
             return {
@@ -265,6 +306,10 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
                 timezone: row.timezone,
                 status: row.status,
                 createdAt: row.created_at,
+                workspaceType: row.workspace_type,
+                personalOwnerId: row.personal_owner_id,
+                organizationId: row.organization_id,
+                workspaceName: row.organization?.name ?? owner?.username ?? row.personal_owner_id ?? row.organization_id,
                 studentIds: classMemberships.map((item) => item.student_id),
                 teacherIds: classTeachers.map((item) => item.teacher_id),
                 members: [
@@ -276,7 +321,7 @@ export async function classes(ctx: AuthedContext): Promise<AdminClassList> {
                         .filter((item): item is NonNullable<typeof item> => Boolean(item)),
                 ].sort((left, right) => left.displayName.localeCompare(right.displayName, "zh-CN")),
             };
-        }),
+        }) satisfies AdminClassList["classes"],
     };
 }
 
@@ -851,13 +896,35 @@ export async function resetPassword(ctx: AuthedContext) {
 }
 
 export async function createClass(ctx: AuthedContext) {
-    const body = await ctx.body<{ name?: unknown; timezone?: unknown }>();
-    const name = text(body.name, "name", { max: 120 });
-    const timezone = text(body.timezone, "timezone", { max: 64 });
-
-    const { error } = await ctx.principal.supabase.rpc("admin_create_class", { p_name: name, p_timezone: timezone });
+    const body = await ctx.body<Record<string, unknown>>();
+    const p_name = text(body.name, "name", { max: 120 });
+    const p_timezone = text(body.timezone, "timezone", { max: 64 });
+    const { supabase } = ctx.principal;
+    // Only the exact original payload may create a legacy class. Never retry a failed workspace RPC.
+    if (Object.keys(body).every((key) => key === "name" || key === "timezone")) {
+        const { error } = await supabase.rpc("admin_create_class", { p_name, p_timezone });
+        if (error) throw mapDbError(error);
+        return { status: "ok" as const };
+    }
+    const teacherId = uuid(body.teacherId, "teacherId");
+    if (body.workspaceType !== "personal" && body.workspaceType !== "organization")
+        throw errors.invalid("请选择建班工作空间。");
+    if (body.workspaceType === "personal" && body.organizationId !== null) throw errors.invalid("个人班级不能指定组织。");
+    const organizationId = body.workspaceType === "organization" ? uuid(body.organizationId, "organizationId") : null;
+    // The RPC rechecks the teacher, membership and subscription under lock as the Console user.
+    const { data, error } = await supabase.rpc("admin_create_class", {
+        p_name,
+        p_timezone,
+        p_teacher_id: teacherId,
+        p_workspace_type: body.workspaceType,
+        p_organization_id: organizationId,
+    });
+    if (error?.code === "55000") throw errors.conflict("所选工作空间没有有效授权，请检查订阅或选择其他工作空间。");
+    if (error?.code === "42501") throw errors.forbidden("请刷新后检查管理权限、教师状态和组织成员资格。");
+    if (error?.code === "22023") throw errors.invalid("请检查班级名称、时区和工作空间。");
     if (error) throw mapDbError(error);
-    return { status: "ok" as const };
+    if (!data) throw errors.internal("未返回班级编号");
+    return { status: "ok" as const, classId: String(data) };
 }
 
 export async function setMembership(ctx: AuthedContext) {
@@ -884,6 +951,13 @@ export async function setMembership(ctx: AuthedContext) {
                   p_assign: assign,
                   p_reason: reason,
               });
+    if (error?.code === "42501") throw errors.forbidden("请检查管理权限与目标账号的班级归属或组织成员资格。");
+    if (error?.code === "P0002") throw errors.notFound(assign ? "班级不存在。" : "班级或该分配记录不存在。");
+    if (error?.code === "55000" && assign) {
+        throw errors.conflict(
+            role === "teacher" ? "班级所在工作空间没有有效授权，暂不能加派教师。" : "暂不能添加学员，请检查班级授权和可用席位。"
+        );
+    }
     if (error) throw mapDbError(error);
     return { status: "ok" as const };
 }

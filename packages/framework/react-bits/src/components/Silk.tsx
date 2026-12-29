@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 export interface SilkProps {
   speed?: number;
@@ -303,8 +303,7 @@ const Silk = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
-  settingsRef.current = {
+  const settings: Settings = {
     speed,
     scale,
     color: String(color),
@@ -326,6 +325,10 @@ const Silk = ({
     paused,
     dpr
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

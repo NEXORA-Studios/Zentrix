@@ -1,5 +1,7 @@
 # Storage 桶与策略
 
+> 下文策略说明中的 admin 特权是历史命名 `private.is_active_admin()`，自 `20261225120100` 起要求 `console`，并非组织管理员。个人头像使用 Vercel Blob，不属于这些桶。
+
 > 定义于 `supabase/migrations/20261115130631_moderator_admin_storage.sql`。三个桶，全部 **private**（`public=false`），单文件上限 20 MiB（`file_size_limit=20971520`）。访问经 `storage.foldername(name)` 路径分段 + `private.*` 校验。
 
 ## 桶清单
@@ -68,14 +70,14 @@ submission/{submission_id}/{filename}
 
 ## 前端使用
 
-### 学生读课时附件（`apps/student/app/courses/[offeringId]/lessons/[lessonSlug]/page.tsx`）
+### 学生读课时附件（`apps/student/app/portal/courses/[offeringId]/lessons/[lessonSlug]/page.tsx` → `apps/api/src/handlers/student.ts`）
 ```ts
 const folder = `course/${versionId}/lesson/${lessonId}`;
 const { data: assetEntries } = await supabase.storage
     .from("course-content").list(folder, { limit: 50, offset: 0 });
 // 逐个 createSignedUrl(`${folder}/${file.name}`, 60) → 60 秒签名 URL
 ```
-- 用 SSR 客户端（带 cookie）`list` + `createSignedUrl(..., 60)`。
+- 用 API 用户客户端（Bearer JWT）`list` + `createSignedUrl(..., 60)`。
 - 签名 URL 60 秒过期；页面 RSC 渲染时生成，客户端直接 `<a href>` 下载。
 - 无上传 UI（学生只读）。
 

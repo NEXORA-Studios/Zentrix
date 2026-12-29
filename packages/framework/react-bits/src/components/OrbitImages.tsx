@@ -316,7 +316,7 @@ const createEngine = (
   const build = () => {
     const cfg = config.current;
     const path = root.querySelector<SVGPathElement>('[data-orbit-path]');
-    let length = 0;
+    let length: number;
     try {
       length = path ? path.getTotalLength() : 0;
     } catch {
@@ -624,8 +624,11 @@ const createEngine = (
       st.seek = null;
       st.glide = 0;
       try {
-        root.setPointerCapture(e.pointerId);
-      } catch {}
+        root.setPointerCapture?.(e.pointerId);
+      } catch (error) {
+        // The pointer may already be inactive after cancellation.
+        if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+      }
       root.setAttribute('data-dragging', '');
     }
     if (d.rate) st.manual = d.manual + (along - d.anchor) / d.rate;
@@ -642,8 +645,11 @@ const createEngine = (
     if (!d.active) return;
     root.removeAttribute('data-dragging');
     try {
-      root.releasePointerCapture(e.pointerId);
-    } catch {}
+      root.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     const now = performance.now();
     st.suppressUntil = now + 400;
     const s = d.samples;
@@ -851,8 +857,7 @@ export default function OrbitImages({
 
   const interactive = !!onItemClick;
 
-  const config = useRef<OrbitConfig>({} as OrbitConfig);
-  config.current = {
+  const settings: OrbitConfig = {
     baseWidth,
     rotation,
     duration,
@@ -873,6 +878,10 @@ export default function OrbitImages({
     intro,
     sources: items.map(item => item.src)
   };
+  const config = useRef(settings);
+  useIsomorphicLayoutEffect(() => {
+    config.current = settings;
+  });
 
   useIsomorphicLayoutEffect(() => {
     const engine = createEngine(rootRef.current as HTMLDivElement, config, setAspect);

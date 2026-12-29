@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { IsolatedFrame, type IsolatedFrameHandle } from "./isolated-frame";
 import { IsolatedRendererProvider } from "./isolated-renderer-context";
@@ -310,11 +310,17 @@ interface CommTestState {
     renderComplete: boolean;
 }
 
+// Tauri injects the parent API at document creation; it has no change events.
+const subscribeToHost = () => () => {};
+
 export function IsolationTest() {
     const iframeRef = useRef<HTMLIFrameElement>(null);
-    const [blobUrl, setBlobUrl] = useState<string | null>(null);
     const [testResult, setTestResult] = useState<IsolationTestResult | null>(null);
-    const [parentHasTauri, setParentHasTauri] = useState<boolean>(false);
+    const parentHasTauri = useSyncExternalStore(
+        subscribeToHost,
+        () => typeof (window as unknown as { __TAURI__?: unknown }).__TAURI__ !== "undefined",
+        () => false
+    );
     const [commState, setCommState] = useState<CommTestState>({
         iframeReady: false,
         pingCount: 0,
@@ -323,16 +329,13 @@ export function IsolationTest() {
         renderComplete: false,
     });
 
-    // Check if parent has Tauri (for comparison)
+    // Bind the URL to this frame for the lifetime of the effect.
     useEffect(() => {
-        setParentHasTauri(typeof (window as unknown as { __TAURI__?: unknown }).__TAURI__ !== "undefined");
-    }, []);
-
-    // Create blob URL on mount
-    useEffect(() => {
+        const frame = iframeRef.current;
+        if (!frame) return;
         const blob = new Blob([ISOLATION_TEST_HTML], { type: "text/html" });
         const url = URL.createObjectURL(blob);
-        setBlobUrl(url);
+        frame.src = url;
 
         return () => {
             URL.revokeObjectURL(url);
@@ -528,17 +531,14 @@ export function IsolationTest() {
             </div>
 
             {/* The actual isolated iframe */}
-            {blobUrl && (
-                <div className="overflow-hidden rounded border">
-                    <iframe
-                        ref={iframeRef}
-                        src={blobUrl}
-                        sandbox="allow-scripts"
-                        className="h-80 w-full bg-neutral-900"
-                        title="Isolation Test Frame"
-                    />
-                </div>
-            )}
+            <div className="overflow-hidden rounded border">
+                <iframe
+                    ref={iframeRef}
+                    sandbox="allow-scripts"
+                    className="h-80 w-full bg-neutral-900"
+                    title="Isolation Test Frame"
+                />
+            </div>
 
             {/* Sandbox attribute explanation */}
             <div className="space-y-2 text-xs text-muted-foreground">

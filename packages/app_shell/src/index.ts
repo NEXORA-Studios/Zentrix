@@ -1,5 +1,6 @@
 export { SignOutMenuItem } from "./components/portal/sign-out-menu-item";
 export { PortalUserMenu, type PortalUser } from "./components/portal/portal-user-menu";
+export { WorkspaceDisabledBanner } from "./components/portal/workspace-disabled-banner";
 export { PortalShell, type PortalShellProps } from "./components/portal/portal-shell";
 export { ThemeProvider } from "./components/theme/theme-provider";
 export { ThemeToggle } from "./components/theme/theme-toggle";

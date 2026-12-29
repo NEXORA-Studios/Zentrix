@@ -6,6 +6,7 @@ import {
   forwardRef,
   useContext,
   useEffect,
+  useLayoutEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -3367,7 +3368,8 @@ const createStage = () => {
     warming = null;
     const next = [glass, ...(lensed ? [loupe] : [])].find(item => !warmed.has(item));
     if (!next) return true;
-    use(next, { uSize: [1, 1] });
+    gl.useProgram(next.program);
+    setUniforms(next, { uSize: [1, 1] });
     paint(null, 0, 0, 1, 1);
     warmed.add(next);
     warming = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -3375,8 +3377,7 @@ const createStage = () => {
     return false;
   };
 
-  const use = ({ program, slots }: typeof glass, values: Record<string, number | number[] | Float32Array>) => {
-    gl.useProgram(program);
+  const setUniforms = ({ slots }: typeof glass, values: Record<string, number | number[] | Float32Array>) => {
     for (const [name, value] of Object.entries(values)) {
       const slot = slots.get(name) || null;
       if (typeof value === 'number') gl.uniform1f(slot, value);
@@ -3465,7 +3466,8 @@ const createStage = () => {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, easel);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, plate.sharp, 0);
-    use(blender, { uSize: [1, 1], uAlpha: alpha });
+    gl.useProgram(blender.program);
+    setUniforms(blender, { uSize: [1, 1], uAlpha: alpha });
     bind(blender, 'uSource', 0, low);
     bind(blender, 'uOther', 1, high);
     paint(easel, 0, 0, width, height);
@@ -3498,7 +3500,8 @@ const createStage = () => {
     resize(between, w, Math.ceil(height / 2 ** lod));
     resize(full, w, Math.ceil(height / 2 ** level));
     const sweep = (from: WebGLTexture | null, to: Target, axis: number[], detail: number) => {
-      use(frost, { uSize: [1, 1], uSigma: sigma / 2 ** lod, uAxis: axis, uLod: detail });
+      gl.useProgram(frost.program);
+      setUniforms(frost, { uSize: [1, 1], uSigma: sigma / 2 ** lod, uAxis: axis, uLod: detail });
       bind(frost, 'uSource', 0, from);
       paint(to.frame, 0, 0, to.w, to.h);
     };
@@ -3562,7 +3565,8 @@ const createStage = () => {
     work.canvas = source;
     upload(work, source);
     if (sigma > 0.2) soften(work, sigma, 'soft');
-    use(toner, { uSize: [1, 1], uTone: matrix, uShift: shift, uAlpha: alpha });
+    gl.useProgram(toner.program);
+    setUniforms(toner, { uSize: [1, 1], uTone: matrix, uShift: shift, uAlpha: alpha });
     bind(toner, 'uSource', 0, sigma > 0.2 ? work.soft!.texture : work.sharp);
     paint(null, 0, canvas.height - height, width, height);
     work.canvas = null;
@@ -3674,7 +3678,8 @@ const createStage = () => {
       forms.set([piece.radius, piece.presence, bevel * grow, bend * grow], i * 4);
       moods.set([veil, shade, short, solid], i * 4);
     });
-    use(glass, {
+    gl.useProgram(glass.program);
+    setUniforms(glass, {
       uSize: [view.w, view.h],
       uScale: scale,
       uLive: plate.sharp ? 1 : 0,
@@ -3797,7 +3802,8 @@ const createStage = () => {
     const pill = readColor(tint === 'auto' ? '#ffffff' : tint);
     const { m } = map;
     copy.items.forEach((item, i) => parts.set([item.x, item.y, item.w, item.h], i * 4));
-    use(loupe, {
+    gl.useProgram(loupe.program);
+    setUniforms(loupe, {
       uSize: [view.w, view.h],
       uScale: scale,
       uLive: plate.sharp ? 1 : 0,
@@ -3856,7 +3862,8 @@ const createStage = () => {
       widest = Math.max(widest, w, h);
     });
     resize(swatch, MAX_PIECES, 1);
-    use(probe, { uSize: [1, 1], uSpot: spots, uLod: Math.max(0, Math.log2((widest * plate.scale) / 5)) });
+    gl.useProgram(probe.program);
+    setUniforms(probe, { uSize: [1, 1], uSpot: spots, uLod: Math.max(0, Math.log2((widest * plate.scale) / 5)) });
     bind(probe, 'uPlate', 0, plate.sharp);
     paint(swatch.frame, 0, 0, MAX_PIECES, 1);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pixels);
@@ -3882,7 +3889,8 @@ const createStage = () => {
     gl.bindTexture(gl.TEXTURE_2D, glimpse);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    use(seen, {});
+    gl.useProgram(seen.program);
+    setUniforms(seen, {});
     bind(seen, 'uSource', 0, glimpse);
     paint(null, 0, 0, 1, 1);
     const stencil = (ctx: Context, mode: GlobalCompositeOperation) => {
@@ -4808,7 +4816,7 @@ const openFade = (sheet: Sheet, stage: Stage, list: Item[], item: Item): Fade | 
   const own = item.state.effects[item.state.effects.length - 1];
   const { alpha } = own;
   const missed = misses.count;
-  let low: WebGLTexture | null = null;
+  let low: WebGLTexture | null;
   try {
     own.alpha = 1;
     const high = stage.uploadEnd(paintPlate(sheet, list, area!, scale));
@@ -6611,7 +6619,9 @@ const GlassCanvas = ({ hostRef, pieces, look, backdrop, shape, showFps }: GlassC
   const sheetRef = useRef<Sheet | null>(null);
   const tracedRef = useRef<{ url: string; outline: Outline | null; flat?: boolean } | null>(null);
   const lookRef = useRef(look);
-  lookRef.current = look;
+  useLayoutEffect(() => {
+    lookRef.current = look;
+  });
 
   useEffect(
     () => () => {
@@ -6778,7 +6788,9 @@ const GlassSurface = forwardRef<HTMLDivElement, GlassSurfaceProps>(
     const [ink, setInk] = useState<Ink | null>(null);
     const settings = { borderRadius, tint, tintOpacity, elasticity, interactive, bare, adaptive: adaptive && !bare };
     const settingsRef = useRef(settings);
-    settingsRef.current = settings;
+    useLayoutEffect(() => {
+      settingsRef.current = settings;
+    });
     const material = { refraction, depth, zoom, dispersion, frost, saturation, brightness, shine, lightAngle, shadow };
     useImperativeHandle(ref, () => hostRef.current!, []);
 
@@ -6864,7 +6876,9 @@ export const GlassLens = ({
   const filled = Children.toArray(children).length > 0;
   const settings = { control, value, width, height, inset, tint, vibrant, filled, onChange };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     if (!holder) return undefined;

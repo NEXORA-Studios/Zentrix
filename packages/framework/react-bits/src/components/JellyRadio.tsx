@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import React, { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
     animate,
     motion,
@@ -56,7 +56,6 @@ interface Config {
     stagger: number;
     stiffness: number;
     reduce: boolean | null;
-    count: number;
 }
 
 const DEFAULT_ITEMS: JellyRadioItem[] = ["Off", "Low", "Medium", "High", "Max"];
@@ -112,29 +111,29 @@ const JellyRadio: React.FC<JellyRadioProps> = ({
     const groupRef = useRef<HTMLDivElement>(null);
     const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const widths = useRef<number[]>([]);
-    const mvs = useRef<ChipValues[]>([]);
-    const applied = useRef(at);
-    const cfg = useRef<Config>({} as Config);
-    cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length };
-    const [h, font, px] = SIZES[size] ?? SIZES.md;
-    const itemsKey = list.map((it) => it.value).join("|");
-
-    const mvFor = (i: number) => {
-        let mv = mvs.current[i];
-        if (!mv) {
-            mv = { x: motionValue(0), sx: motionValue(1), sy: motionValue(1) };
-            mvs.current[i] = mv;
-        }
+    const mvs = useMemo<ChipValues[]>(
+        () => Array.from({ length: list.length }, () => ({ x: motionValue(0), sx: motionValue(1), sy: motionValue(1) })),
+        [list.length]
+    );
+    const motionFor = (index: number) => {
+        const mv = mvs[index];
+        if (!mv) throw new Error("Missing motion values for JellyRadio option");
         return mv;
     };
+    const applied = useRef(at);
+    const cfg = useRef<Config>({} as Config);
+    useLayoutEffect(() => {
+        cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce };
+    });
+    const [h, font, px] = SIZES[size] ?? SIZES.md;
+    const itemsKey = list.map((it) => it.value).join("|");
 
     const apply = (sel: number, instant: boolean) => {
         const C = cfg.current;
         const group = groupRef.current;
         const rtl = group ? getComputedStyle(group).direction === "rtl" : false;
         const push = ((widths.current[sel] ?? 0) * C.swell) / 2 + C.barge;
-        for (let i = 0; i < C.count; i++) {
-            const mv = mvFor(i);
+        for (const [i, mv] of mvs.entries()) {
             const on = i === sel;
             const far = Math.abs(i - sel);
             const dir = Math.sign(i - sel) * (rtl ? -1 : 1);
@@ -176,10 +175,16 @@ const JellyRadio: React.FC<JellyRadioProps> = ({
         settle();
         const observer = new ResizeObserver(settle);
         if (groupRef.current) observer.observe(groupRef.current);
-        document.fonts?.ready.then(settle);
-        return () => observer.disconnect();
+        let active = true;
+        document.fonts?.ready.then(() => {
+            if (active) settle();
+        });
+        return () => {
+            active = false;
+            observer.disconnect();
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [itemsKey, size, gap, swell, barge, shrink]);
+    }, [itemsKey, mvs, size, gap, swell, barge, shrink]);
     useEffect(() => {
         if (applied.current === at) return;
         applied.current = at;
@@ -188,12 +193,12 @@ const JellyRadio: React.FC<JellyRadioProps> = ({
     }, [at]);
     useEffect(
         () => () =>
-            mvs.current.forEach((mv) => {
+            mvs.forEach((mv) => {
                 mv.x.destroy();
                 mv.sx.destroy();
                 mv.sy.destroy();
             }),
-        []
+        [mvs]
     );
 
     const commit = (i: number, instant: boolean) => {
@@ -249,7 +254,7 @@ const JellyRadio: React.FC<JellyRadioProps> = ({
             {list.map((it, i) => (
                 <Chip
                     key={it.value}
-                    mv={mvFor(i)}
+                    mv={motionFor(i)}
                     ref={(el) => {
                         chipRefs.current[i] = el;
                     }}

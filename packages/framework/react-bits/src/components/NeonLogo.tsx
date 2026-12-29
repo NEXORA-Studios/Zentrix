@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
 
 const FLOOR = 34;
 const MAX_RENDER_DIM = 2400;
@@ -375,7 +375,7 @@ const NeonLogo = ({
   const wakeRef = useRef<((next: Shape | null) => void) | null>(null);
   const releaseRef = useRef(0);
   const [generation, setGeneration] = useState(0);
-  const [shape, setShape] = useState<Shape | null>(null);
+  const shapeRef = useRef<Shape | null>(null);
   const palette = Array.isArray(colors) && colors.length ? colors.map(String) : DEFAULT_COLORS;
   const settings = {
     src: src || '',
@@ -398,18 +398,23 @@ const NeonLogo = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
-  const shapeRef = useRef(shape);
-  shapeRef.current = shape;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     let alive = true;
+    const applyShape = (next: Shape) => {
+      if (!alive) return;
+      shapeRef.current = next;
+      wakeRef.current?.(next);
+    };
     if (settings.src) {
       const image = new Image();
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
       image.onload = () => {
-        if (alive) setShape({ kind: 'image', image, key: settings.src });
+        applyShape({ kind: 'image', image, key: settings.src });
       };
       image.src = settings.src;
       return () => {
@@ -424,22 +429,20 @@ const NeonLogo = ({
     };
     const fonts = document.fonts;
     if (!fonts?.load) {
-      setShape(next);
+      applyShape(next);
       return undefined;
     }
     fonts
       .load(`${settings.fontWeight} 100px ${settings.fontFamily}`, settings.text || 'A')
       .catch(() => null)
-      .then(() => {
-        if (alive) setShape(next);
-      });
+      .then(() => applyShape(next));
     return () => {
       alive = false;
     };
   }, [settings.src, settings.text, settings.fontFamily, settings.fontWeight]);
 
   useEffect(() => {
-    wakeRef.current?.(shape);
+    wakeRef.current?.(shapeRef.current);
   });
 
   useEffect(() => {

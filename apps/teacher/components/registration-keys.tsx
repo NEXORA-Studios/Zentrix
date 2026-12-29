@@ -59,7 +59,7 @@ function CreateKeyForm({ classes }: { classes: TeacherClassList["classes"] }) {
                     </Field>
                 </div>
                 <FieldDescription>
-                    学员在学员端用这个 Key 注册并自动加入班级，同时占用一个账号席位（按北京时间设置有效期）。
+                    学员确认入班并激活角色后，按班级归属计入账号席位。有效期按北京时间设置。
                 </FieldDescription>
                 <div className="flex flex-wrap items-center gap-3">
                     <Button className="min-h-11 w-fit" disabled={pending} type="submit">
@@ -120,7 +120,7 @@ export function RegistrationKeys({ classes, keys }: { classes: TeacherClassList[
                     注册 Key
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                    生成注册 Key 发给学员，学员用它注册后自动入班。学员账号会占用当前订阅的账号席位。
+                    将 Key 发给学员。学员用 Key 注册后，还需在「管理角色 / 激活角色」确认入班并激活学员角色。
                 </p>
             </div>
 

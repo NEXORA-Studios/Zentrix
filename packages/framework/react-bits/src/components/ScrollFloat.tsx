@@ -2,11 +2,11 @@
 
 import React, {
   Children,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type CSSProperties,
   type ReactNode,
   type RefObject
@@ -129,11 +129,7 @@ const ScrollFloat: React.FC<ScrollFloatProps> = ({
     );
   }, [text, shiftStyle]);
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  useIsomorphicLayoutEffect(() => {
+  const setup = useCallback(() => {
     const el = containerRef.current;
     const textEl = textRef.current;
     if (!el || !textEl) return;
@@ -254,9 +250,7 @@ const ScrollFloat: React.FC<ScrollFloatProps> = ({
 
     return () => mm.revert();
   }, [
-    mounted,
     scrollContainerRef,
-    text,
     effect,
     splitBy,
     direction,
@@ -271,6 +265,19 @@ const ScrollFloat: React.FC<ScrollFloatProps> = ({
     stretch,
     smoothing
   ]);
+
+  // A parent scroller's ref can attach after this child's layout effects.
+  const cleanup = useRef<(() => void) | undefined>(undefined);
+  useIsomorphicLayoutEffect(() => {
+    cleanup.current = setup();
+    return () => {
+      cleanup.current?.();
+      cleanup.current = undefined;
+    };
+  }, [setup, text]);
+  useEffect(() => {
+    if (!cleanup.current && scrollContainerRef?.current) cleanup.current = setup();
+  }, [setup, text, scrollContainerRef]);
 
   return (
     <h2

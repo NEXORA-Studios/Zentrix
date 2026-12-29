@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
 
 const MAX_COLORS = 8;
 const MAX_PULSES = 3;
@@ -450,7 +450,9 @@ const LineSpiral = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     wakeRef.current?.();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 type Mode = 'stamp' | 'chain' | 'ribbon';
 
@@ -102,7 +102,9 @@ const TextCursor = ({
     keepUpright
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const layout =
     mode === 'ribbon' ? `${spacing}|${fontSize}|${fontWeight}|${fontFamily}` : mode === 'chain' ? maxPoints : 0;
 
@@ -133,7 +135,7 @@ const TextCursor = ({
     const take = (content: string) => {
       const element = pool.pop() || document.createElement('span');
       element.className = ITEM;
-      element.textContent = content;
+      element.replaceChildren(document.createTextNode(content));
       element.style.opacity = '0';
       layer.appendChild(element);
       return element;

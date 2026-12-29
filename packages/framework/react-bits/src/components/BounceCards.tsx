@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type BounceCardImage = string | { src: string; alt?: string };
 
@@ -119,9 +119,11 @@ export default function BounceCards({
     clickable: typeof onCardClick === 'function'
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const clickRef = useRef(onCardClick);
-  clickRef.current = onCardClick;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+    clickRef.current = onCardClick;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

@@ -416,9 +416,11 @@ export default function LiquidDrag({
   const latest = useRef(options);
   const count = items.length;
   const start = clamp(Math.round(initialIndex), 0, Math.max(0, count - 1));
-  const [index, setIndex] = useState(start);
-  const [fallback, setFallback] = useState(true);
   const playlist = JSON.stringify(items);
+  const [selection, setSelection] = useState({ playlist, start, index: start });
+  if (selection.playlist !== playlist || selection.start !== start) setSelection({ playlist, start, index: start });
+  const { index } = selection;
+  const [fallback, setFallback] = useState(true);
 
   useEffect(() => {
     latest.current = options;
@@ -450,7 +452,6 @@ export default function LiquidDrag({
     }
 
     let renderer = createRenderer(canvas, slides, refresh);
-    setIndex(start);
 
     function tick(now: number) {
       frame = 0;
@@ -523,7 +524,7 @@ export default function LiquidDrag({
       };
       if (next !== selected) {
         selected = next;
-        setIndex(next);
+        setSelection({ playlist, start, index: next });
         opts.onIndexChange?.(next);
       }
       refresh();
@@ -631,6 +632,8 @@ export default function LiquidDrag({
 
   if (!count) return null;
   const item = items[index] ?? items[start];
+  const previous = () => controls.current?.go(-1);
+  const next = () => controls.current?.go(1);
   const canDrag = draggable && count > 1;
 
   return (
@@ -645,7 +648,8 @@ export default function LiquidDrag({
         if (!keyboard || count < 2 || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
           e.preventDefault();
-          controls.current?.go(e.key === 'ArrowRight' ? 1 : -1);
+          if (e.key === 'ArrowRight') next();
+          else previous();
         }
       }}
       style={{
@@ -698,7 +702,7 @@ export default function LiquidDrag({
             className={`absolute top-[51%] grid aspect-square w-[clamp(30px,7.5cqh,48px)] -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-[linear-gradient(white,#eee)] p-0 text-[#333] shadow-[0_2px_4px_#0002,0_1px_1px_#0001] transition-transform before:absolute before:size-[max(44px,100%)] enabled:hover:scale-105 enabled:active:scale-[0.96] disabled:cursor-default disabled:opacity-40 ${step < 0 ? 'liquid-drag__prev left-[2.4%]' : 'liquid-drag__next right-[2.4%]'}`}
             aria-label={step < 0 ? 'Previous slide' : 'Next slide'}
             disabled={!loop && (index + step < 0 || index + step >= count)}
-            onClick={() => controls.current?.go(step)}
+            onClick={step < 0 ? previous : next}
           >
             <svg
               width="16"

@@ -215,8 +215,11 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
   });
   const grip = useRef<Grip | null>(null);
   const reduce = useRef(false);
-  const live = useRef<Live>({} as Live);
-  live.current = { liquidColor, disabled, viscosity, tilt, splash, width, height, value, onChange, unit };
+  const settings: Live = { liquidColor, disabled, viscosity, tilt, splash, width, height, value, onChange, unit };
+  const live = useRef(settings);
+  useLayoutEffect(() => {
+    live.current = settings;
+  });
 
   const paint = () => {
     const { x, slope, curl, seconds } = sim.current;
@@ -425,8 +428,11 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
     grip.current = g;
     sim.current.pull = pullAt(e.clientX, rect);
     try {
-      el.setPointerCapture(e.pointerId);
-    } catch {}
+      el.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (!g.band) {
       setLevel(levelAt(e.clientY, g));
       report();
@@ -445,8 +451,11 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     try {
-      root.current?.releasePointerCapture(e.pointerId);
-    } catch {}
+      root.current?.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (reason === 'escape' || reason === 'cancel') {
       setLevel(g.at);
       live.current.onChange?.(Math.round(g.at));

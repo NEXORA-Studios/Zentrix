@@ -10,11 +10,14 @@
  * (no allow-same-origin). See: https://github.com/runtimed/runt/issues/62
  */
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId } from "react";
+import { useWidgetDraft } from "../use-widget-draft";
 import { Label } from "@zentrix/package-shadcn_ui/components/label";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
+
+const EMPTY_OPTIONS: string[] = [];
 
 export function ComboboxWidget({ modelId, className }: WidgetComponentProps) {
     const { sendUpdate, sendCustom } = useWidgetStoreRequired();
@@ -22,19 +25,14 @@ export function ComboboxWidget({ modelId, className }: WidgetComponentProps) {
 
     // Subscribe to individual state keys
     const value = useWidgetModelValue<string>(modelId, "value") ?? "";
-    const options = useWidgetModelValue<string[]>(modelId, "options") ?? [];
+    const options = useWidgetModelValue<string[]>(modelId, "options") ?? EMPTY_OPTIONS;
     const placeholder = useWidgetModelValue<string>(modelId, "placeholder") ?? "Select or type...";
     const description = useWidgetModelValue<string>(modelId, "description");
     const disabled = useWidgetModelValue<boolean>(modelId, "disabled") ?? false;
     const ensureOption = useWidgetModelValue<boolean>(modelId, "ensure_option") ?? false;
     const continuousUpdate = useWidgetModelValue<boolean>(modelId, "continuous_update") ?? true;
 
-    const [inputValue, setInputValue] = useState(value);
-
-    // Sync input value when value changes from kernel
-    useEffect(() => {
-        setInputValue(value);
-    }, [value]);
+    const [inputValue, setInputValue] = useWidgetDraft(modelId, value);
 
     const handleChange = useCallback(
         (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,7 +45,7 @@ export function ComboboxWidget({ modelId, className }: WidgetComponentProps) {
                 }
             }
         },
-        [modelId, continuousUpdate, ensureOption, options, sendUpdate]
+        [modelId, continuousUpdate, ensureOption, options, sendUpdate, setInputValue]
     );
 
     const handleBlur = useCallback(() => {
@@ -60,7 +58,7 @@ export function ComboboxWidget({ modelId, className }: WidgetComponentProps) {
             }
         }
         sendCustom(modelId, { event: "submit" });
-    }, [modelId, continuousUpdate, ensureOption, options, inputValue, value, sendUpdate, sendCustom]);
+    }, [modelId, continuousUpdate, ensureOption, options, inputValue, value, sendUpdate, sendCustom, setInputValue]);
 
     return (
         <div className={cn("flex items-center gap-3", className)} data-widget-id={modelId} data-widget-type="Combobox">

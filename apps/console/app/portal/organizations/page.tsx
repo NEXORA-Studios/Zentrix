@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "组织管理 · 泽拓计划" };
 export default async function ModeratorOrganizationsPage() {
     const { api } = await requireAdmin();
 
+    let data;
     try {
-        const data = await api.admin.organizations();
-        return <ModeratorOrganizations data={data} />;
+        data = await api.admin.organizations();
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -28,4 +28,5 @@ export default async function ModeratorOrganizationsPage() {
             </div>
         );
     }
+    return <ModeratorOrganizations data={data} />;
 }

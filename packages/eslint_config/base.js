@@ -1,43 +1,36 @@
-import { createRequire } from "node:module";
-import babelParser from "@babel/eslint-parser";
 import js from "@eslint/js";
-import eslintConfigPrettier from "eslint-config-prettier";
-import onlyWarn from "eslint-plugin-only-warn";
-import turboPlugin from "eslint-plugin-turbo";
+import { defineConfig, globalIgnores } from "eslint/config";
+import prettier from "eslint-config-prettier/flat";
+import turbo from "eslint-plugin-turbo";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
-const require = createRequire(import.meta.url);
-
-/**
- * A shared ESLint configuration for the repository.
- *
- * @type {import("eslint").Linter.Config[]}
- */
-export const config = [
-    js.configs.recommended,
-    eslintConfigPrettier,
+export const config = defineConfig(
+    globalIgnores([
+        "**/.next/**",
+        "**/.turbo/**",
+        "**/dist/**",
+        "**/out/**",
+        "**/build/**",
+        "**/coverage/**",
+        "**/next-env.d.ts",
+    ]),
     {
-        languageOptions: {
-            parser: babelParser,
-            parserOptions: {
-                requireConfigFile: false,
-                babelOptions: {
-                    presets: [require.resolve("@babel/preset-typescript")],
-                },
-            },
-        },
-        plugins: {
-            turbo: turboPlugin,
-        },
+        files: ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}"],
+        extends: [js.configs.recommended],
+        languageOptions: { globals: globals.node, parserOptions: { ecmaFeatures: { jsx: true } } },
+        plugins: { turbo },
+        rules: { "turbo/no-undeclared-env-vars": "warn" },
+    },
+    {
+        files: ["**/*.{ts,tsx,mts,cts}"],
+        extends: [tseslint.configs.recommended],
         rules: {
-            "turbo/no-undeclared-env-vars": "warn",
+            "@typescript-eslint/no-unused-vars": [
+                "error",
+                { args: "all", argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
+            ],
         },
     },
-    {
-        plugins: {
-            onlyWarn,
-        },
-    },
-    {
-        ignores: ["dist/**"],
-    },
-];
+    prettier
+);

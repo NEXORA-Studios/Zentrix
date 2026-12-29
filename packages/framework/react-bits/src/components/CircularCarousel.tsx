@@ -418,7 +418,6 @@ const CircularCarousel = ({
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
   const readyRef = useRef(false);
-  readyRef.current = ready;
 
   const stateRef = useRef<CarouselState>({
     angle: 0,
@@ -468,10 +467,8 @@ const CircularCarousel = ({
     reduced
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
 
   const dragSign = layout.inward ? -1 : 1;
   const directionSign = (direction === 'right' ? 1 : -1) * dragSign;
@@ -482,9 +479,14 @@ const CircularCarousel = ({
   }, [directionSign]);
 
   const incomingRef = useRef(incoming);
-  incomingRef.current = incoming;
   const listRef = useRef(list);
-  listRef.current = list;
+  useLayoutEffect(() => {
+    readyRef.current = ready;
+    settingsRef.current = settings;
+    onChangeRef.current = onChange;
+    incomingRef.current = incoming;
+    listRef.current = list;
+  });
   const sourcesKey = incoming.map(item => item.src).join('|');
 
   useEffect(() => {
@@ -916,8 +918,11 @@ const CircularCarousel = ({
       state.velocity = 0;
       setDragging(true);
       try {
-        rootRef.current?.setPointerCapture(event.pointerId);
-      } catch {}
+        rootRef.current?.setPointerCapture?.(event.pointerId);
+      } catch (error) {
+        // The pointer may already be inactive after cancellation.
+        if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+      }
     }
     const perPixel = 180 / (Math.PI * s.radius * state.fit);
     state.angle = press.angle + (delta - press.origin) * perPixel * (s.layout.inward ? -1 : 1);

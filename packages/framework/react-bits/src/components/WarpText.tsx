@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Triangle, Texture, type OGLRenderingContext } from 'ogl';
 
 export type WarpTextLens = 'bulge' | 'pinch' | 'swirl';
@@ -387,7 +387,7 @@ const WarpText = ({
     intro
   });
   const contextRef = useRef<RuntimeContext | null>(null);
-  const [failed, setFailed] = useState(false);
+  const fallbackRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     propsRef.current = {
@@ -441,14 +441,12 @@ const WarpText = ({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || typeof window === 'undefined') return undefined;
+    const fallback = fallbackRef.current;
+    if (!container || !fallback || typeof window === 'undefined') return undefined;
+    fallback.style.display = 'none';
 
     let renderer: Renderer;
     let gl: OGLRenderingContext;
-    let program: Program;
-    let geometry: Triangle;
-    let mesh: Mesh;
-    let texture: Texture;
     let resizeObserver: ResizeObserver | null = null;
     let intersectionObserver: IntersectionObserver | null = null;
     let raf = 0;
@@ -480,7 +478,7 @@ const WarpText = ({
       gl = renderer.gl;
     } catch (error) {
       console.warn('WarpText: WebGL could not be initialized.', error);
-      setFailed(true);
+      fallback.style.display = 'flex';
       return undefined;
     }
 
@@ -494,7 +492,7 @@ const WarpText = ({
     canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
 
-    texture = new Texture(gl, {
+    const texture = new Texture(gl, {
       generateMipmaps: false,
       premultiplyAlpha: true,
       minFilter: gl.LINEAR,
@@ -503,8 +501,8 @@ const WarpText = ({
       wrapT: gl.CLAMP_TO_EDGE
     });
 
-    geometry = new Triangle(gl);
-    program = new Program(gl, {
+    const geometry = new Triangle(gl);
+    const program = new Program(gl, {
       vertex,
       fragment,
       transparent: true,
@@ -532,7 +530,7 @@ const WarpText = ({
         uClicks: { value: clicks }
       }
     });
-    mesh = new Mesh(gl, { geometry, program });
+    const mesh = new Mesh(gl, { geometry, program });
 
     const renderOnce = () => {
       if (disposed || contextLost) return;
@@ -612,7 +610,7 @@ const WarpText = ({
       contextLost = true;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      setFailed(true);
+      fallback.style.display = 'flex';
     };
 
     const onVisibility = (): void => {
@@ -720,7 +718,7 @@ const WarpText = ({
           program?.remove?.();
           gl.getExtension('WEBGL_lose_context')?.loseContext();
         } catch (error) {
-          void error;
+          console.warn('WarpText: WebGL cleanup failed.', error);
         }
       }
 
@@ -736,22 +734,22 @@ const WarpText = ({
       role="img"
       aria-label={text}
     >
-      {failed && (
-        <span
-          className="absolute inset-0 flex items-center justify-center whitespace-pre-line px-[7%] text-center"
-          aria-hidden="true"
-          style={{
-            color,
-            fontFamily,
-            fontWeight,
-            fontSize: getFontValue(fontSize),
-            letterSpacing: getFontValue(letterSpacing),
-            lineHeight
-          }}
-        >
-          {text}
-        </span>
-      )}
+      <span
+        ref={fallbackRef}
+        className="absolute inset-0 items-center justify-center whitespace-pre-line px-[7%] text-center"
+        aria-hidden="true"
+        style={{
+          display: 'none',
+          color,
+          fontFamily,
+          fontWeight,
+          fontSize: getFontValue(fontSize),
+          letterSpacing: getFontValue(letterSpacing),
+          lineHeight
+        }}
+      >
+        {text}
+      </span>
     </div>
   );
 };

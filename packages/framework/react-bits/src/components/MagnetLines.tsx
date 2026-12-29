@@ -122,11 +122,11 @@ interface Pulse {
 
 type Visit = (
   seen: number,
+  w: number,
   column: number,
   row: number,
   x: number,
   y: number,
-  w: number,
   screenX: number,
   screenY: number
 ) => void;
@@ -713,7 +713,7 @@ const MagnetLines = ({
               if (screenX < -margin || screenX > width + margin || screenY < -margin || screenY > height + margin)
                 continue;
             }
-            if (visit) visit(seen, column, row, x, y, w, screenX, screenY);
+            if (visit) visit(seen, w, column, row, x, y, screenX, screenY);
             seen += 1;
           }
         }
@@ -725,7 +725,7 @@ const MagnetLines = ({
       let slots: Int32Array | null = null;
       if (available > MAX_LINES) {
         const depths = new Float64Array(available);
-        scan((seen, column, row, x, y, w) => {
+        scan((seen, w) => {
           depths[seen] = w;
         });
         const order = nearestFirst(depths);
@@ -755,7 +755,7 @@ const MagnetLines = ({
       let deepest = 0;
       const bounds = [Infinity, Infinity, -Infinity, -Infinity];
       const span = [Infinity, Infinity, -Infinity, -Infinity];
-      scan((seen, column, row, x, y, w, screenX, screenY) => {
+      scan((seen, w, column, row, x, y, screenX, screenY) => {
         const index = slots ? slots[seen] : seen;
         if (index < 0) return;
         const distance = Math.hypot(screenX - origin[0], screenY - origin[1]);

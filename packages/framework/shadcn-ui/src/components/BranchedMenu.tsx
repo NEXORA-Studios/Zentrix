@@ -106,8 +106,6 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
     const navRef = useRef<HTMLElement>(null);
     const heads = useRef<(HTMLButtonElement | null)[]>([]);
     const markerRef = useRef<HTMLSpanElement>(null);
-    const latest = useRef<{ onSelect?: BranchedMenuProps["onSelect"]; onToggle?: BranchedMenuProps["onToggle"] }>({});
-    latest.current = { onSelect, onToggle };
 
     const activeSection = items.findIndex((it) => it.children?.some((kid) => kid.value === active));
     const markerShown = activeSection >= 0 && open.has(activeSection);
@@ -140,17 +138,15 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
 
     const select = (value: string, item: BranchedMenuChild | BranchedMenuItem) => {
         setActive(value);
-        latest.current.onSelect?.(value, item);
+        onSelect?.(value, item);
     };
     const toggle = (i: number) => {
-        setOpen((prev) => {
-            const next = new Set(prev);
-            const isOpen = !next.has(i);
-            if (isOpen) next.add(i);
-            else next.delete(i);
-            latest.current.onToggle?.(i, isOpen);
-            return next;
-        });
+        const next = new Set(open);
+        const isOpen = !next.has(i);
+        if (isOpen) next.add(i);
+        else next.delete(i);
+        setOpen(next);
+        onToggle?.(i, isOpen);
     };
 
     const r = Math.min(radius, rowHeight / 2 - 2);

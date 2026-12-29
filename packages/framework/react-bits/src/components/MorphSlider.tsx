@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Triangle, Program, Mesh, Texture } from 'ogl';
 import { gsap } from 'gsap';
@@ -584,7 +584,9 @@ export default function MorphSlider({
     overlayColor,
     loop
   });
-  optsRef.current = { transition, duration, ease, intensity, scale, aberration, drift, overlayColor, loop };
+  useLayoutEffect(() => {
+    optsRef.current = { transition, duration, ease, intensity, scale, aberration, drift, overlayColor, loop };
+  });
 
   useEffect(() => {
     if (!containerRef.current) return undefined;
@@ -634,7 +636,10 @@ export default function MorphSlider({
       if (active && el.setPointerCapture) {
         try {
           el.setPointerCapture(e.pointerId);
-        } catch {}
+        } catch (error) {
+          // The pointer may already have ended before capture changed.
+          if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+        }
       }
     };
     const onMove = (e: PointerEvent) => {
@@ -769,7 +774,7 @@ export default function MorphSlider({
           role="tablist"
           aria-label="Slides"
         >
-          {items.map((item, i) => (
+          {items.map((_, i) => (
             <button
               key={i}
               type="button"

@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -154,7 +155,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
   const dragged = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [popped, setPopped] = useState(-1);
-  const [live, setLive] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<Size[]>([]);
   const anchorRef = useRef<HTMLDivElement>(null);
   const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -170,7 +171,9 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     live: false
   });
   const latest = useRef<Latest>({} as Latest);
-  latest.current = { onSelect, onOpenChange, drift };
+  useLayoutEffect(() => {
+    latest.current = { onSelect, onOpenChange, drift };
+  });
   const popTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const list: Entry[] = items.map(item => (typeof item === 'string' ? { label: item, value: item } : item));
@@ -211,10 +214,11 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     w.bodies = [];
     w.drag = null;
     w.live = false;
-    setLive(false);
+    rootRef.current?.removeAttribute('data-live');
   }, []);
 
-  const startPhysics = useCallback(() => {
+  const positionsKey = pos.map(p => `${p.x},${p.y}`).join('|');
+  const startPhysics = useEffectEvent((startedAt: number) => {
     const w = world.current;
     if (w.engine) return;
     const els = pillRefs.current.slice(0, n);
@@ -231,8 +235,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
       bottom: -lift + Math.max(...w.sizes.map(s => s.h))
     };
     w.zone = zone;
-    w.bodies = els.map((el, i) => {
-      const { w: bw, h: bh } = w.sizes[i];
+    w.bodies = w.sizes.map(({ w: bw, h: bh }, i) => {
       const b = Bodies.rectangle(pos[i].x, pos[i].y + bh / 2, bw, bh, {
         chamfer: { radius: Math.min(bh / 2 - 1, 16) },
         restitution: 0.55,
@@ -261,8 +264,8 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     Composite.add(engine.world, [...w.bodies, ...walls]);
     w.live = true;
     w.last = 0;
-    w.t0 = performance.now();
-    setLive(true);
+    w.t0 = startedAt;
+    rootRef.current?.setAttribute('data-live', '');
     const tick = (now: number) => {
       const s = world.current;
       if (!s.engine) return;
@@ -288,8 +291,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
       s.raf = requestAnimationFrame(tick);
     };
     w.raf = requestAnimationFrame(tick);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n, spread, lift, pos.map(p => `${p.x},${p.y}`).join('|')]);
+  });
 
   const set = useCallback(
     (next: boolean) => {
@@ -308,9 +310,9 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
       stopPhysics();
       return;
     }
-    liveTimer.current = setTimeout(startPhysics, openDuration + (n - 1) * stagger + 80);
+    liveTimer.current = setTimeout(() => startPhysics(performance.now()), openDuration + (n - 1) * stagger + 80);
     return () => clearTimeout(liveTimer.current);
-  }, [open, physics, reduce, openDuration, stagger, n, startPhysics, stopPhysics]);
+  }, [open, physics, reduce, openDuration, stagger, n, spread, lift, positionsKey, stopPhysics]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,7 +366,10 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
   };
   const move = (e: PointerEvent<HTMLButtonElement>, i: number) => {
     const w = world.current;
@@ -393,7 +398,10 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     e.currentTarget.removeAttribute('data-drag');
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
   };
 
   const hover = trigger === 'hover';
@@ -402,7 +410,7 @@ const FolderFloat: React.FC<FolderFloatProps> = ({
     <div
       className={`group relative inline-block text-[13px] leading-none font-medium [width:var(--ff-w)] [padding-top:var(--ff-tab)] [font-family:inherit] ${className}`}
       data-open={open ? '' : undefined}
-      data-live={live ? '' : undefined}
+      ref={rootRef}
       data-physics={physics ? '' : undefined}
       data-trigger={trigger}
       onPointerEnter={

@@ -103,7 +103,9 @@ const waitForFonts = async (font: string): Promise<void> => {
 
   try {
     await document.fonts.load(font);
-  } catch {}
+  } catch (error) {
+    console.warn('ParticleText: using fallback fonts because the requested font failed to load.', error);
+  }
 
   await document.fonts.ready;
 };

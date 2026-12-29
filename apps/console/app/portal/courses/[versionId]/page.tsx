@@ -10,9 +10,9 @@ export default async function ModeratorVersionPage({ params }: { params: Promise
     const { versionId } = await params;
     const { api } = await requireAdmin();
 
+    let detail;
     try {
-        const detail = await api.admin.version(versionId);
-        return <ModeratorVersion detail={detail} />;
+        detail = await api.admin.version(versionId);
     } catch (cause) {
         if (cause instanceof ApiClientError && (cause.status === 404 || cause.code === "not_found")) notFound();
         return (
@@ -24,4 +24,5 @@ export default async function ModeratorVersionPage({ params }: { params: Promise
             </div>
         );
     }
+    return <ModeratorVersion detail={detail} />;
 }

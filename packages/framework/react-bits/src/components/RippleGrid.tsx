@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes } from 'react';
 
 export type RippleGridVariant = 'lines' | 'dots' | 'cross';
 export type RippleGridAutoRipple = 'center' | 'random' | 'none';
@@ -265,7 +265,9 @@ export const RippleGrid = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

@@ -39,6 +39,7 @@ export function DatePickerWidget({ modelId, className }: WidgetComponentProps) {
             const newValue = e.target.value;
             if (newValue) {
                 const [year, month, day] = newValue.split("-").map(Number);
+                if (year === undefined || month === undefined || day === undefined) return;
                 sendUpdate(modelId, { value: { year, month: month - 1, date: day } });
             } else {
                 sendUpdate(modelId, { value: null });

@@ -1,28 +1,49 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ChevronDown, FilePlus2, GraduationCap, UsersRound } from "lucide-react";
 
-import type { TeacherClassList, TeacherRegistrationKey } from "@zentrix/package-api_client/types";
-import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import type { TeacherClassList, TeacherRegistrationKey, TeacherWorkspace } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-shadcn_ui/components/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
 import { CreateOfferingForm, OfferingRulesForm } from "@/components/class-forms";
+import { ClassWorkspace } from "@/components/class-workspace";
 import { RegistrationKeys } from "@/components/registration-keys";
+import { TeacherQueryError } from "@/components/teacher-query-error";
+import { classWorkspaceId, teacherClassWorkspaceId } from "@/lib/workspace";
 import { classStatusLabel } from "@/lib/format";
 
 export function TeacherClasses({
     data,
     error,
     registrationKeys = [],
+    keyStatus,
+    keyNotice,
+    workspaces,
+    workspace,
 }: {
+    workspaces: TeacherWorkspace[];
+    workspace: string | undefined;
+    keyStatus: "ready" | "disabled" | "unavailable";
+    keyNotice: ReactNode;
     data: TeacherClassList;
     error?: string;
     registrationKeys?: TeacherRegistrationKey[];
 }) {
-    const classes = data.classes;
+    const names = new Map(workspaces.map((item) => [item.organizationId, item.name]));
+    const writable = new Set(workspaces.filter((item) => item.canCreate).map(classWorkspaceId));
+    const classes = data.classes.map((item) => ({
+        ...item,
+        canWrite: writable.has(teacherClassWorkspaceId(item)),
+        ownership:
+            item.workspaceType === "organization" && item.organizationId
+                ? `组织 · ${names.get(item.organizationId) ?? item.organizationId}`
+                : item.workspaceType === "personal"
+                  ? "个人工作空间"
+                  : "历史班级 · 归属待确认",
+    }));
     const learners = classes.reduce((total, item) => total + item.memberCount, 0);
 
     return (
@@ -60,14 +81,22 @@ export function TeacherClasses({
                 ) : null}
             </header>
 
-            {error ? (
-                <ToastAlert role="alert" variant="destructive">
-                    <AlertTitle>班级数据暂时无法读取</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
-                </ToastAlert>
-            ) : null}
+            {error ? <TeacherQueryError title="班级数据暂时无法读取">{error}</TeacherQueryError> : null}
 
-            {!error ? <RegistrationKeys classes={classes} keys={registrationKeys} /> : null}
+            {!error ? (
+                <>
+                    {workspaces.length > 0 ? <ClassWorkspace workspace={workspace} choices={workspaces} /> : null}
+                    {keyNotice}
+                    {keyStatus === "ready" ? (
+                        <RegistrationKeys
+                            classes={classes.filter((item) => item.canWrite).map((item) => ({ ...item, name: `${item.name} · ${item.ownership}` }))}
+                            keys={registrationKeys}
+                        />
+                    ) : keyStatus === "disabled" ? (
+                        <p className="text-sm text-muted-foreground">当前没有可管理注册 Key 的教学授权。</p>
+                    ) : null}
+                </>
+            ) : null}
 
             {classes.length === 0 && !error ? (
                 <Empty className="min-h-64 rounded-xl border border-dashed">
@@ -76,7 +105,7 @@ export function TeacherClasses({
                             <GraduationCap aria-hidden="true" />
                         </span>
                         <EmptyTitle>当前没有负责的班级</EmptyTitle>
-                        <EmptyDescription>管理员完成班级与教师分配后，班级会显示在这里。</EmptyDescription>
+                        <EmptyDescription>在有授权的工作空间创建班级，或联系管理员分配授课班级。</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             ) : null}
@@ -96,7 +125,8 @@ export function TeacherClasses({
                                             {classItem.name}
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
-                                            {classItem.memberCount} 名学员 · 班级时区: {classItem.timezone}
+                                            {classItem.ownership} · {classItem.memberCount} 名学员 · 班级时区:{" "}
+                                            {classItem.timezone}
                                         </p>
                                     </div>
                                 </div>
@@ -145,29 +175,38 @@ export function TeacherClasses({
                                         <ul className="flex flex-col">
                                             {classItem.offerings.map((offering) => (
                                                 <li key={offering.id}>
-                                                    <Collapsible>
-                                                        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y px-4 py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
-                                                            <span className="flex min-w-0 flex-col gap-0.5">
-                                                                <span className="truncate font-medium">{offering.name}</span>
-                                                                <span className="truncate text-xs text-muted-foreground">
-                                                                    {offering.versionTitle} · v{offering.versionNumber} ·
-                                                                    开放与截止设置
+                                                    {!classItem.canWrite ? (
+                                                        <p className="py-3">
+                                                            {offering.name} · {offering.versionTitle} · v
+                                                            {offering.versionNumber}
+                                                        </p>
+                                                    ) : (
+                                                        <Collapsible>
+                                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 border-y px-4 py-3 text-start transition-colors hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-180">
+                                                                <span className="flex min-w-0 flex-col gap-0.5">
+                                                                    <span className="truncate font-medium">
+                                                                        {offering.name}
+                                                                    </span>
+                                                                    <span className="truncate text-xs text-muted-foreground">
+                                                                        {offering.versionTitle} · v{offering.versionNumber} ·
+                                                                        开放与截止设置
+                                                                    </span>
                                                                 </span>
-                                                            </span>
-                                                            <ChevronDown
-                                                                aria-hidden="true"
-                                                                className="shrink-0 text-muted-foreground transition-transform"
-                                                            />
-                                                        </CollapsibleTrigger>
-                                                        <CollapsibleContent keepMounted>
-                                                            <div className="py-5">
-                                                                <OfferingRulesForm
-                                                                    classTimezone={classItem.timezone}
-                                                                    offering={offering}
+                                                                <ChevronDown
+                                                                    aria-hidden="true"
+                                                                    className="shrink-0 text-muted-foreground transition-transform"
                                                                 />
-                                                            </div>
-                                                        </CollapsibleContent>
-                                                    </Collapsible>
+                                                            </CollapsibleTrigger>
+                                                            <CollapsibleContent keepMounted>
+                                                                <div className="py-5">
+                                                                    <OfferingRulesForm
+                                                                        classTimezone={classItem.timezone}
+                                                                        offering={offering}
+                                                                    />
+                                                                </div>
+                                                            </CollapsibleContent>
+                                                        </Collapsible>
+                                                    )}
                                                 </li>
                                             ))}
                                         </ul>
@@ -175,30 +214,34 @@ export function TeacherClasses({
                                         <Empty className="min-h-32 rounded-lg border border-dashed">
                                             <EmptyHeader>
                                                 <EmptyTitle>此班级尚无课程安排</EmptyTitle>
-                                                <EmptyDescription>在下方选择已发布的课程版本创建安排。</EmptyDescription>
+                                                {classItem.canWrite && (
+                                                    <EmptyDescription>在下方选择已发布的课程版本创建安排。</EmptyDescription>
+                                                )}
                                             </EmptyHeader>
                                         </Empty>
                                     )}
 
-                                    <Collapsible className="mt-4 rounded-xl border border-dashed">
-                                        <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-medium [&[data-panel-open]>svg]:rotate-180">
-                                            <FilePlus2 aria-hidden="true" />
-                                            为班级创建课程安排
-                                            <ChevronDown
-                                                aria-hidden="true"
-                                                className="text-muted-foreground transition-transform"
-                                            />
-                                        </CollapsibleTrigger>
-                                        <CollapsibleContent keepMounted>
-                                            <div className="border-t p-5">
-                                                <CreateOfferingForm
-                                                    classId={classItem.id}
-                                                    defaultTimezone={classItem.timezone}
-                                                    versions={data.assignableVersions}
+                                    {classItem.canWrite && (
+                                        <Collapsible className="mt-4 rounded-xl border border-dashed">
+                                            <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-medium [&[data-panel-open]>svg]:rotate-180">
+                                                <FilePlus2 aria-hidden="true" />
+                                                为班级创建课程安排
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className="text-muted-foreground transition-transform"
                                                 />
-                                            </div>
-                                        </CollapsibleContent>
-                                    </Collapsible>
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent keepMounted>
+                                                <div className="border-t p-5">
+                                                    <CreateOfferingForm
+                                                        classId={classItem.id}
+                                                        defaultTimezone={classItem.timezone}
+                                                        versions={data.assignableVersions}
+                                                    />
+                                                </div>
+                                            </CollapsibleContent>
+                                        </Collapsible>
+                                    )}
                                 </div>
                             </div>
                         </section>

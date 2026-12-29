@@ -138,7 +138,9 @@ const PeekRating: React.FC<PeekRatingProps> = ({
     onPreview?.(index === null ? null : index + 1);
   };
   const setHoverRef = useRef(setHover);
-  setHoverRef.current = setHover;
+  useLayoutEffect(() => {
+    setHoverRef.current = setHover;
+  });
 
   const measure = () => {
     const row = rowRef.current;
@@ -184,8 +186,11 @@ const PeekRating: React.FC<PeekRatingProps> = ({
     if (!interactive || e.button !== 0 || st.current.pointerId !== null) return;
     rootRef.current?.removeAttribute('data-instant');
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     st.current.pointerId = e.pointerId;
     st.current.pressing = true;
     measure();

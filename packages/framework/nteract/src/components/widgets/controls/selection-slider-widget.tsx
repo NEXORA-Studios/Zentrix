@@ -16,8 +16,10 @@ export function SelectionSliderWidget({ modelId, className }: WidgetComponentPro
     const readout = useWidgetModelValue<boolean>(modelId, "readout") ?? true;
     const continuousUpdate = useWidgetModelValue<boolean>(modelId, "continuous_update") ?? true;
 
-    const handleChange = (newValue: number[]) => {
-        const newIndex = Math.round(newValue[0]);
+    const handleChange = (newValue: number | readonly number[]) => {
+        const next = typeof newValue === "number" ? newValue : newValue[0];
+        if (next === undefined) return;
+        const newIndex = Math.round(next);
         const clampedIndex = Math.min(options.length - 1, Math.max(0, newIndex));
         if (continuousUpdate || clampedIndex !== index) {
             sendUpdate(modelId, { index: clampedIndex });

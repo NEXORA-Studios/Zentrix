@@ -875,7 +875,10 @@ const createEngine = (
         st.velocity = 0;
         try {
           root.setPointerCapture(e.pointerId);
-        } catch {}
+        } catch (error) {
+          // The pointer may already have ended before capture changed.
+          if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+        }
         root.setAttribute('data-dragging', '');
       }
       const next = d.offset - (along - d.anchor) * d.scale;
@@ -897,7 +900,10 @@ const createEngine = (
     root.removeAttribute('data-dragging');
     try {
       root.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     const cfg = config.current;
     const now = performance.now();
     st.suppressUntil = now + 400;

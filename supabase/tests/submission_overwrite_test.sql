@@ -11,12 +11,15 @@ values
     ('00000000-0000-0000-0000-000000000801', 'overwrite-student', 'Overwrite Student', 'student', false),
     ('00000000-0000-0000-0000-000000000802', 'overwrite-teacher', 'Overwrite Teacher', 'teacher', false);
 
+insert into public.subscriptions(owner_type, owner_id, plan_code)
+values ('account', '00000000-0000-0000-0000-000000000801', 'standard');
+
 insert into public.classes (id, name, timezone) values ('10000000-0000-0000-0000-000000000801', 'Overwrite Class', 'Asia/Shanghai');
 insert into public.class_memberships (class_id, student_id) values ('10000000-0000-0000-0000-000000000801', '00000000-0000-0000-0000-000000000801');
 insert into public.class_teachers (class_id, teacher_id) values ('10000000-0000-0000-0000-000000000801', '00000000-0000-0000-0000-000000000802');
 insert into public.courses (id, slug, title, status, owner_id) values ('20000000-0000-0000-0000-000000000801', 'overwrite-course', 'Overwrite Course', 'published', '00000000-0000-0000-0000-000000000802');
 insert into public.course_versions (id, course_id, version_number, status, title, created_by, published_at)
-values ('30000000-0000-0000-0000-000000000W801', '20000000-0000-0000-0000-000000000801', 1, 'published', 'Overwrite v1', '00000000-0000-0000-0000-000000000802', now());
+values ('30000000-0000-0000-0000-000000000801', '20000000-0000-0000-0000-000000000801', 1, 'published', 'Overwrite v1', '00000000-0000-0000-0000-000000000802', now());
 insert into public.class_course_offerings (id, class_id, course_version_id, name, timezone)
 values ('40000000-0000-0000-0000-000000000801', '10000000-0000-0000-0000-000000000801', '30000000-0000-0000-0000-000000000801', 'Overwrite Offering', 'Asia/Shanghai');
 insert into public.tasks (id, course_version_id, slug, kind, title, required, position, environment_key, notebook_template, test_config)
@@ -128,7 +131,7 @@ select is(
 );
 select is(
     public.server_submit_notebook_snapshot('00000000-0000-0000-0000-000000000801', '40000000-0000-0000-0000-000000000801', '50000000-0000-0000-0000-000000000801', '80000000-0000-0000-0000-000000000804', '{"cells":[4]}'::jsonb),
-    (select submission_id from public.submission_snapshots where idempotency_key = '80000000-0000-0000-0000-000000000804' and student_id = '00000000-0000-0000-0000-000000000801'),
+    (select id from public.submission_snapshots where idempotency_key = '80000000-0000-0000-0000-000000000804' and student_id = '00000000-0000-0000-0000-000000000801'),
     'replaying the same idempotency key returns the existing submission'
 );
 select is(

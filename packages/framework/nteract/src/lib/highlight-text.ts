@@ -20,8 +20,7 @@ export function highlightTextInDom(container: HTMLElement, query: string): () =>
     }
 
     // Apply highlights in reverse order to preserve offsets
-    for (let i = matches.length - 1; i >= 0; i--) {
-        const m = matches[i];
+    for (const m of matches.reverse()) {
         try {
             const range = document.createRange();
             range.setStart(m.node, m.offset);

@@ -236,7 +236,9 @@ function PixelSwap({
     onComplete
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsoLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const setLayer = (index: number, visible: boolean, clip: string) => {
     const layer = layerRefs.current[index];
@@ -375,7 +377,9 @@ function PixelSwap({
     settingsRef.current.onComplete?.(to);
   };
   const requestRef = useRef(request);
-  requestRef.current = request;
+  useIsoLayoutEffect(() => {
+    requestRef.current = request;
+  });
 
   const ask = (next: boolean, point: Point | null) => {
     desiredRef.current = next;
@@ -385,7 +389,9 @@ function PixelSwap({
   };
 
   const launchRef = useRef(launch);
-  launchRef.current = launch;
+  useIsoLayoutEffect(() => {
+    launchRef.current = launch;
+  });
 
   useIsoLayoutEffect(() => {
     if (!intro || shownRef.current) return;

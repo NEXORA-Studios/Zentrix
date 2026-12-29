@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type StarBorderTheme = 'dark' | 'light';
 
@@ -169,9 +169,9 @@ const project = (shape: Shape, px: number, py: number) => {
   let offset = 0;
   shape.segments.forEach(segment => {
     if (segment.length > 0) {
-      let s = 0;
-      let x = 0;
-      let y = 0;
+      let s: number;
+      let x: number;
+      let y: number;
       if (segment.angle === null) {
         s = clamp((px - segment.x) * segment.dx + (py - segment.y) * segment.dy, 0, segment.length);
         x = segment.x + segment.dx * s;
@@ -240,7 +240,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     clickPulse
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

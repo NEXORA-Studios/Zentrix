@@ -16,19 +16,19 @@ const roles = [
     },
     {
         name: "教师端",
-        body: "建课与版本、安排班级、批改提交、看班级进度。",
+        body: "创建课程草稿、提交审核、安排已发布课程、批改提交和查看班级进度。",
         href: entryPoints.teacher,
         Icon: Presentation,
     },
     {
         name: "组织管理端",
-        body: "查看组织席位与订阅到期日、管理成员、提交席位增购与开票申请。",
+        body: "查看成员、席位与订阅到期日，提交增购和开票申请，跟踪处理进度。",
         href: entryPoints.admin,
         Icon: Building2,
     },
     {
         name: "平台运维端",
-        body: "全平台账号与班级、订阅与组织、课程审核、运行环境与审计记录。",
+        body: "仅供平台工作人员管理全平台账号与班级、审核发布课程、维护运行环境和查看审计记录。",
         href: entryPoints.console,
         Icon: ShieldCheck,
     },

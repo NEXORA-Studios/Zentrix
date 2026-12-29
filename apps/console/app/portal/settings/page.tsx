@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "系统设置与审计 · 泽拓计�
 export default async function ModeratorSettingsPage() {
     const { api } = await requireAdmin();
 
+    let data;
     try {
-        const data = await api.admin.settings();
-        return <ModeratorSettings data={data} />;
+        data = await api.admin.settings();
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -28,4 +28,5 @@ export default async function ModeratorSettingsPage() {
             </div>
         );
     }
+    return <ModeratorSettings data={data} />;
 }

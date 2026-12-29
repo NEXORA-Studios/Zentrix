@@ -310,7 +310,7 @@ const Masonry = ({
     onReorder
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  if (!ready && items.every(item => !needsMeasure(item) || measured[keyOf(item)])) setReady(true);
 
   const itemsKey = items.map(keyOf).join('\u0000');
 
@@ -329,12 +329,19 @@ const Masonry = ({
     [ordered, width, ready, columns, columnWidth, settings.gap, measured]
   );
   const layoutRef = useRef(layout);
-  layoutRef.current = layout;
   const orderedRef = useRef(ordered);
-  orderedRef.current = ordered;
   const params = { width, columns, columnWidth, gap: settings.gap, measured };
   const paramsRef = useRef(params);
-  paramsRef.current = params;
+  const itemsRef = useRef(items);
+  const measuredRef = useRef(measured);
+  useIsoLayoutEffect(() => {
+    settingsRef.current = settings;
+    layoutRef.current = layout;
+    orderedRef.current = ordered;
+    paramsRef.current = params;
+    itemsRef.current = items;
+    measuredRef.current = measured;
+  });
 
   useIsoLayoutEffect(() => {
     const root = rootRef.current;
@@ -345,18 +352,10 @@ const Masonry = ({
     return () => observer.disconnect();
   }, []);
 
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-  const measuredRef = useRef(measured);
-  measuredRef.current = measured;
-
   useEffect(() => {
     const known = measuredRef.current;
     const missing = itemsRef.current.filter(item => needsMeasure(item) && !known[keyOf(item)]);
-    if (!missing.length) {
-      setReady(true);
-      return undefined;
-    }
+    if (!missing.length) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
       if (!cancelled) setReady(true);
@@ -374,11 +373,6 @@ const Masonry = ({
       clearTimeout(timer);
     };
   }, [itemsKey]);
-
-  useEffect(() => {
-    if (ready) return;
-    if (items.every(item => !needsMeasure(item) || measured[keyOf(item)])) setReady(true);
-  }, [measured, ready, items]);
 
   const reduced = () =>
     typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
@@ -463,7 +457,7 @@ const Masonry = ({
     return bottom > top ? (top + bottom) / 2 : rect.height / 2;
   };
 
-  const flushReveals = () => {
+  const flushReveals = (now: number) => {
     engine.current.flush = 0;
     const s = settingsRef.current;
     const batch: { id: string; spring: Spring }[] = [];
@@ -474,7 +468,6 @@ const Masonry = ({
     pending.current.clear();
     if (!batch.length) return;
     batch.sort((a, b) => a.spring.ty - b.spring.ty || a.spring.tx - b.spring.tx);
-    const now = performance.now();
     const still = reduced() || s.animateFrom === 'none';
     const rootWidth = rootRef.current?.clientWidth ?? 0;
     const centerY = visibleCenter();
@@ -525,7 +518,9 @@ const Masonry = ({
   };
 
   const revealRef = useRef(requestReveal);
-  revealRef.current = requestReveal;
+  useIsoLayoutEffect(() => {
+    revealRef.current = requestReveal;
+  });
 
   const markLoaded = (id: string) => {
     loaded.current.add(id);
@@ -965,7 +960,9 @@ const Masonry = ({
     }
   }, [openId]);
 
-  if (openId) lastShownRef.current = openId;
+  useIsoLayoutEffect(() => {
+    if (openId) lastShownRef.current = openId;
+  }, [openId]);
   const isOpen = Boolean(openId);
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -1027,9 +1024,13 @@ const Masonry = ({
                 alt={item.alt ?? item.title ?? ''}
                 draggable={false}
                 decoding="async"
-                data-loaded={loaded.current.has(id) ? '' : undefined}
                 ref={image => {
-                  if (image?.complete && image.naturalWidth && !loaded.current.has(id)) markLoaded(id);
+                  if (!image) return;
+                  if (loaded.current.has(id)) image.dataset.loaded = '';
+                  else if (image.complete && image.naturalWidth) {
+                    image.dataset.loaded = '';
+                    markLoaded(id);
+                  }
                 }}
                 onLoad={() => markLoaded(id)}
                 onError={() => markLoaded(id)}

@@ -263,7 +263,9 @@ const CardNav = ({
     speed: clamp(speed, 0.2, 3)
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const palette = THEMES[theme] ?? THEMES.dark;
   const vars: Record<string, string> = {
@@ -294,7 +296,9 @@ const CardNav = ({
     onOpenChange?.(next);
   };
   const setOpenRef = useRef(setOpen);
-  setOpenRef.current = setOpen;
+  useLayoutEffect(() => {
+    setOpenRef.current = setOpen;
+  });
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -390,8 +394,9 @@ const CardNav = ({
     };
   }, [items.length, hasCta, narrow]);
 
+  if (open && !shown) setShown(true);
+
   useLayoutEffect(() => {
-    if (open) setShown(true);
     engineRef.current?.refresh();
     engineRef.current?.wake();
   }, [open]);

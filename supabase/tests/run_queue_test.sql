@@ -11,6 +11,10 @@ values
     ('00000000-0000-0000-0000-000000000601', 'run-student-a', 'Run Student A', 'student', false),
     ('00000000-0000-0000-0000-000000000602', 'run-student-b', 'Run Student B', 'student', false);
 
+insert into public.subscriptions(owner_type, owner_id, plan_code) values
+    ('account', '00000000-0000-0000-0000-000000000601', 'standard'),
+    ('account', '00000000-0000-0000-0000-000000000602', 'standard');
+
 insert into public.classes (id, name, timezone)
 values ('10000000-0000-0000-0000-000000000601', 'Run Class', 'Asia/Shanghai');
 

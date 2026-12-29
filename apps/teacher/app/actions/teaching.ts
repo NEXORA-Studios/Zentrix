@@ -1,8 +1,33 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError } from "@zentrix/package-api_client";
-import { requireTeacher } from "@/lib/teacher-session";
+import { ApiClientError, type TeacherWorkspaceTarget } from "@zentrix/package-api_client";
+import { requireTeacherWrite } from "@/lib/teacher-session";
+
+export async function createTeacherClassAction(
+    target: TeacherWorkspaceTarget,
+    _state: { message?: string; saved?: boolean },
+    formData: FormData
+) {
+    const name = String(formData.get("name") ?? "").trim();
+    const timezone = String(formData.get("timezone") ?? "").trim();
+    if (!name || !timezone) return { message: "请填写班级名称和时区。", saved: false };
+    const session = await requireTeacherWrite();
+    if (!session) return { message: "未确认有效的建班授权，请刷新后重试。", saved: false };
+    const { api } = session;
+    try {
+        await api.teacher.createClass({ ...target, name, timezone });
+    } catch (error) {
+        if (!(error instanceof ApiClientError)) throw error;
+        return {
+            message: [400, 403, 409].includes(error.status) ? error.message : "建班未确认，请刷新班级列表后再试。",
+            saved: false,
+        };
+    }
+    revalidatePath("/portal/classes");
+    revalidatePath("/portal");
+    return { message: `已创建班级「${name}」。`, saved: true };
+}
 
 export type TeacherMutationState = { status?: "saved" | "error" };
 
@@ -23,7 +48,9 @@ export async function createOfferingAction(_state: TeacherMutationState, formDat
     const timezone = String(formData.get("timezone") ?? "").trim();
     if (!classId || !versionId || !name || !timezone) return { status: "error" };
 
-    const { api } = await requireTeacher();
+    const session = await requireTeacherWrite();
+    if (!session) return { status: "error" };
+    const { api } = session;
     const result = await mutate(() => api.teacher.createOffering({ classId, versionId, name, timezone }));
     if (result.status === "saved") revalidatePath("/portal/classes");
     return result;
@@ -41,7 +68,9 @@ export async function saveOfferingRulesAction(_state: TeacherMutationState, form
     }
     if (!offeringId || !Array.isArray(lessonRules) || !Array.isArray(taskRules)) return { status: "error" };
 
-    const { api } = await requireTeacher();
+    const session = await requireTeacherWrite();
+    if (!session) return { status: "error" };
+    const { api } = session;
     const result = await mutate(() => api.teacher.saveOfferingRules(offeringId, { lessonRules, taskRules }));
     if (result.status === "saved") revalidatePath("/portal/classes");
     return result;
@@ -70,7 +99,9 @@ export async function gradeSubmissionAction(_state: TeacherMutationState, formDa
         return { status: "error" };
     }
 
-    const { api } = await requireTeacher();
+    const session = await requireTeacherWrite();
+    if (!session) return { status: "error" };
+    const { api } = session;
     const result = await mutate(() =>
         api.teacher.grade(submissionId, {
             rubric: rubric as Record<string, unknown>,
@@ -109,7 +140,9 @@ export async function createRegistrationKeyAction(
         return { status: "error", message: "请检查班级、可用次数和有效期。" };
     }
 
-    const { api } = await requireTeacher();
+    const session = await requireTeacherWrite();
+    if (!session) return { status: "error", message: "未确认有效的教学授权，请刷新后重试。" };
+    const { api } = session;
     try {
         const result = await api.teacher.createRegistrationKey({ classId, maxUses, expiresAt });
         revalidatePath("/portal/classes");
@@ -133,7 +166,9 @@ export async function revokeRegistrationKeyAction(
     const keyId = String(formData.get("keyId") ?? "");
     if (!keyId) return { status: "error", message: "缺少注册 Key。" };
 
-    const { api } = await requireTeacher();
+    const session = await requireTeacherWrite();
+    if (!session) return { status: "error", message: "未确认有效的教学授权，请刷新后重试。" };
+    const { api } = session;
     try {
         await api.teacher.revokeRegistrationKey(keyId);
         revalidatePath("/portal/classes");

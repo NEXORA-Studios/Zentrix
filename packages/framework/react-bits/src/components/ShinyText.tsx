@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 type Easing = 'smooth' | 'linear' | 'snappy';
@@ -111,11 +111,10 @@ const ShinyText = ({
 }: ShinyTextProps) => {
   const rootRef = useRef<HTMLSpanElement>(null);
   const glowRef = useRef<HTMLSpanElement>(null);
-  const settingsRef = useRef<Settings | null>(null);
   const syncRef = useRef<(() => void) | null>(null);
   const content = children ?? text;
 
-  settingsRef.current = {
+  const settings: Settings = {
     color,
     shineColor,
     speed: Math.max(0.1, speed),
@@ -133,6 +132,10 @@ const ShinyText = ({
     pauseOnHover,
     disabled
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     syncRef.current?.();

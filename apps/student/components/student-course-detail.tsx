@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/student-link";
 import { ArrowLeft, ArrowRight, BookOpenCheck, CalendarClock, CircleCheck, LockKeyhole, NotebookPen } from "lucide-react";
 
 import type { StudentCourseDetail } from "@zentrix/package-api_client/types";
@@ -27,6 +27,7 @@ function accessLabel(isOpen: boolean, opensAt: string | null, prerequisitesRemai
 }
 
 export function StudentCourseDetailPage({ course }: { course: StudentCourseDetail }) {
+    const readOnly = course.readOnly !== false;
     const lessons = [...course.lessons].sort((a, b) => a.position - b.position);
     const tasks = course.tasks;
 
@@ -42,7 +43,10 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
                     <p className="text-sm text-muted-foreground">
                         {course.className} · 第 {course.versionNumber} 版
                     </p>
-                    <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{course.versionTitle}</h1>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{course.versionTitle}</h1>
+                        {readOnly ? <Badge variant="outline">只读</Badge> : null}
+                    </div>
                     {course.versionDescription ? (
                         <p className="max-w-3xl text-sm leading-7 whitespace-pre-wrap text-muted-foreground">
                             {course.versionDescription}
@@ -110,7 +114,7 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
                                                         })
                                                     )}
                                                     href={href}>
-                                                    {lesson.completed ? "复习课时" : "开始学习"}
+                                                    {readOnly ? "查看课时" : lesson.completed ? "复习课时" : "开始学习"}
                                                     <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                                 </Link>
                                             ) : (

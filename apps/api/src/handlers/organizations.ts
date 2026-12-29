@@ -59,12 +59,19 @@ function mapRequests(rows: RequestRow[], nameOf: (userId: string) => string | nu
     }));
 }
 
+function exactMemberCount(count: number | null | undefined): number {
+    if (count == null || !Number.isSafeInteger(count) || count < 0) throw errors.internal("组织席位统计不可用");
+    return count;
+}
+
 export async function organizations(ctx: AuthedContext): Promise<AdminOrganizations> {
     const admin = ctx.principal.admin();
     const [orgResult, memberResult, planList, userResult, subResult, requestResult] = await Promise.all([
         admin
             .from("organizations")
-            .select("id, name, seat_limit, billing_contact, created_at")
+            // Count active members per organization, independently of the shared preview page.
+            .select("id, name, seat_limit, billing_contact, created_at, active_members:organization_members(count)")
+            .is("active_members.removed_at", null)
             .order("created_at", { ascending: false })
             .limit(200),
         admin.from("organization_members").select("organization_id, user_id, is_manager").is("removed_at", null).limit(2000),
@@ -127,9 +134,9 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
         seat_limit: number | null;
         billing_contact: string | null;
         created_at: string;
+        active_members: { count: number }[];
     }>(orgResult.data).map((row) => {
         const memberRows = membersByOrg.get(row.id) ?? [];
-        const memberIds = memberRows.map((member) => member.userId);
         const subscriptionRow = pick(subsByOrg.get(row.id));
         const status = subscriptionRow ? effectiveStatus(subscriptionRow) : null;
         return {
@@ -138,7 +145,7 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
             seatLimit: row.seat_limit,
             billingContact: row.billing_contact ?? "",
             createdAt: row.created_at,
-            seatsUsed: memberIds.length,
+            seatsUsed: exactMemberCount(row.active_members?.[0]?.count),
             subscription: subscriptionRow
                 ? {
                       planCode: subscriptionRow.plan_code,
@@ -268,35 +275,88 @@ export async function resolveOrganizationRequest(ctx: AuthedContext) {
     return { status: "ok" as const };
 }
 
+async function workbenchOrganizations(admin: SupabaseClient, userId: string): Promise<OrganizationWorkbench["organizations"]> {
+    const choices: OrganizationWorkbench["organizations"] = [];
+    // Read beyond the PostgREST row cap without an organization lookup per membership.
+    for (;;) {
+        const { data, count, error } = await admin
+            .from("organization_members")
+            .select("organization_id, is_manager, organization:organizations!inner(name)", { count: "exact" })
+            .eq("user_id", userId)
+            .is("removed_at", null)
+            .order("is_manager", { ascending: false })
+            .order("created_at", { ascending: true })
+            .order("organization_id")
+            .range(choices.length, choices.length + 199);
+        if (error) throw mapDbError(error);
+        const rows = asRows<{ organization_id: string; is_manager: boolean; organization: { name: string } }>(data);
+        for (const row of rows) {
+            choices.push({ id: row.organization_id, name: row.organization.name, isManager: row.is_manager });
+        }
+        if (!rows.length || choices.length >= exactMemberCount(count)) return choices;
+    }
+}
+
 export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkbench> {
     const principal = ctx.principal;
     const admin = principal.admin();
     const userId = principal.profile.user_id;
+    const query = (ctx.url.searchParams.get("memberQuery") ?? "").trim().slice(0, 80);
+    const requestedPage = Number(ctx.url.searchParams.get("memberPage"));
+    const pageSize = 25;
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
+    const selectedId = ctx.workspace ? ctx.workspace.slice(4) : ctx.url.searchParams.has("organizationId")
+        ? uuid(ctx.url.searchParams.get("organizationId"), "organizationId").toLowerCase()
+        : null;
+    const choices = await workbenchOrganizations(admin, userId);
+    const empty = {
+        organizations: choices,
+        organization: null,
+        isManager: false,
+        memberPagination: { page: 1, pageSize, query, total: 0 },
+        members: [],
+        requests: [],
+    };
 
-    const { data: membershipRows, error: membershipError } = await admin
-        .from("organization_members")
-        .select("organization_id, is_manager, created_at")
-        .eq("user_id", userId)
-        .is("removed_at", null)
-        .order("is_manager", { ascending: false })
-        .order("created_at", { ascending: true })
-        .limit(1);
-    if (membershipError) throw mapDbError(membershipError);
-    const membership = asRows<{ organization_id: string; is_manager: boolean | null }>(membershipRows)[0];
-    if (!membership) {
-        return { organization: null, isManager: false, members: [], requests: [] };
-    }
-    const organizationId = membership.organization_id;
-    const isManager = Boolean(membership.is_manager);
+    const membership = selectedId ? choices.find((choice) => choice.id === selectedId) : choices[0];
+    if (selectedId && !membership) throw errors.forbidden("当前账号不是该组织的有效成员");
+    if (!membership) return empty;
+    const { id: organizationId, isManager } = membership;
 
-    const [orgResult, memberResult, subResult, planList, requestResult] = await Promise.all([
-        admin.from("organizations").select("id, name, seat_limit, billing_contact").eq("id", organizationId).maybeSingle(),
-        admin
+    const fetchMembers = (pageNumber: number) => {
+        const offset = (pageNumber - 1) * pageSize;
+        const members = admin
             .from("organization_members")
-            .select("user_id, is_manager")
+            .select("user_id, is_manager, profile:profiles!inner(user_id, username, display_name, role, status)", {
+                count: "exact",
+            })
             .eq("organization_id", organizationId)
-            .is("removed_at", null)
-            .limit(2000),
+            .is("removed_at", null);
+        if (query) {
+            // Quote the PostgREST OR operands and escape LIKE wildcards in literal search text.
+            const literal = query.replace(/[\\%_*]/g, "\\$&").replace(/["\\]/g, "\\$&");
+            members.or(`username.ilike."%${literal}%",display_name.ilike."%${literal}%"`, { referencedTable: "profile" });
+        }
+        return members
+            .order("created_at", { ascending: false })
+            .order("user_id")
+            .range(offset, offset + pageSize - 1);
+    };
+    const requests = admin
+        .from("organization_requests")
+        .select(
+            "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at, requester:profiles!requested_by(username, display_name)"
+        )
+        .eq("organization_id", organizationId);
+    if (!isManager) requests.eq("requested_by", userId);
+    const [orgResult, initialMembers, subResult, planList, requestResult] = await Promise.all([
+        admin
+            .from("organizations")
+            .select("id, name, seat_limit, billing_contact, active_members:organization_members(count)")
+            .eq("id", organizationId)
+            .is("active_members.removed_at", null)
+            .maybeSingle(),
+        fetchMembers(page),
         admin
             .from("subscriptions")
             .select(SUBSCRIPTION_COLUMNS)
@@ -305,16 +365,12 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
             .order("created_at", { ascending: false })
             .limit(50),
         listPlans(admin),
-        admin
-            .from("organization_requests")
-            .select(
-                "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at"
-            )
-            .eq("organization_id", organizationId)
-            .order("created_at", { ascending: false })
-            .limit(100),
+        requests.order("created_at", { ascending: false }).limit(100),
     ]);
     if (orgResult.error) throw mapDbError(orgResult.error);
+    // A removal can invalidate a bookmarked last page (PostgREST returns HTTP 416).
+    const resetPage = page > 1 && (initialMembers.error?.code === "PGRST103" || initialMembers.data?.length === 0);
+    const memberResult = resetPage ? await fetchMembers(1) : initialMembers;
     if (memberResult.error) throw mapDbError(memberResult.error);
     if (subResult.error) throw mapDbError(subResult.error);
     if (requestResult.error) throw mapDbError(requestResult.error);
@@ -324,24 +380,21 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
         name: string;
         seat_limit: number | null;
         billing_contact: string | null;
+        active_members: { count: number }[];
     } | null;
-    if (!org) return { organization: null, isManager: false, members: [], requests: [] };
+    if (!org) return empty;
 
-    const memberRows = asRows<{ user_id: string; is_manager: boolean | null }>(memberResult.data);
-    const memberIds = memberRows.map((row) => row.user_id);
-    const { data: profileRows, error: profileError } = memberIds.length
-        ? await admin.from("profiles").select("user_id, username, display_name, role, status").in("user_id", memberIds)
-        : { data: [], error: null };
-    if (profileError) throw mapDbError(profileError);
-    const profileMap = new Map(
-        asRows<{
+    const memberRows = asRows<{
+        user_id: string;
+        is_manager: boolean | null;
+        profile: {
             user_id: string;
             username: string;
             display_name: string;
             role: string;
             status: string;
-        }>(profileRows).map((profile) => [profile.user_id, profile])
-    );
+        } | null;
+    }>(memberResult.data);
 
     const planNames = new Map(planList.map((plan) => [plan.code, plan.name]));
     const subscriptions = asRows<SubscriptionRow>(subResult.data);
@@ -349,15 +402,19 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
         subscriptions.find((row) => ["trial", "active", "paused"].includes(row.status)) ?? subscriptions[0] ?? null;
     const effective = activeSubscription ? effectiveStatus(activeSubscription) : null;
 
-    const requestRows = asRows<RequestRow>(requestResult.data).filter((row) => isManager || row.requested_by === userId);
+    const requestRows = asRows<RequestRow & { requester: { username: string; display_name: string } | null }>(
+        requestResult.data
+    ).filter((row) => isManager || row.requested_by === userId);
+    const profileMap = new Map(requestRows.map((row) => [row.requested_by, row.requester]));
 
     return {
+        organizations: choices,
         organization: {
             id: org.id,
             name: org.name,
             seatLimit: org.seat_limit,
             billingContact: org.billing_contact ?? "",
-            seatsUsed: memberRows.length,
+            seatsUsed: exactMemberCount(org.active_members?.[0]?.count),
             planCode: activeSubscription?.plan_code ?? null,
             planName: activeSubscription ? (planNames.get(activeSubscription.plan_code) ?? null) : null,
             status: effective,
@@ -365,9 +422,10 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
             readOnly: effective ? isReadOnlyStatus(effective) : true,
         },
         isManager,
+        memberPagination: { page: resetPage ? 1 : page, pageSize, query, total: exactMemberCount(memberResult.count) },
         members: memberRows
             .map((row) => {
-                const profile = profileMap.get(row.user_id);
+                const profile = row.profile;
                 if (!profile) return null;
                 return {
                     userId: profile.user_id,
@@ -397,7 +455,8 @@ export async function createWorkbenchRequest(ctx: AuthedContext) {
         contactEmail?: unknown;
         note?: unknown;
     }>();
-    const organizationId = uuid(body.organizationId, "organizationId");
+    const organizationId = uuid(body.organizationId, "organizationId").toLowerCase();
+    if (ctx.workspace !== undefined && ctx.workspace !== `org:${organizationId}`) throw errors.forbidden("申请必须归属当前工作空间");
     if (body.kind !== "seat_purchase" && body.kind !== "invoice") {
         throw errors.invalid("kind must be seat_purchase or invoice");
     }

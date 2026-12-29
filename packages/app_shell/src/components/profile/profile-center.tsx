@@ -81,12 +81,18 @@ export function ProfileCenter({
     const [preview, setPreview] = useState<string | null>(profile.avatar_url);
     const [removeAvatar, setRemoveAvatar] = useState(false);
 
-    useEffect(() => {
+    const [source, setSource] = useState(profile);
+    if (
+        source.display_name !== profile.display_name ||
+        source.email !== profile.email ||
+        source.avatar_url !== profile.avatar_url
+    ) {
+        setSource(profile);
         setDisplayName(profile.display_name);
         setEmail(profile.email ?? "");
         setPreview(profile.avatar_url);
         setRemoveAvatar(false);
-    }, [profile.display_name, profile.email, profile.avatar_url]);
+    }
 
     useEffect(() => {
         return () => {
@@ -234,7 +240,7 @@ export function ProfileCenter({
                                             />
                                         </div>
                                         <p className="text-xs leading-5 text-muted-foreground">
-                                            支持 PNG、JPEG、WebP、GIF，最大 2 MB。头像存储于 Vercel Blob。
+                                            支持 PNG、JPEG、WebP、GIF，最大 2 MB。
                                         </p>
                                     </div>
                                     <input name="removeAvatar" type="hidden" value={removeAvatar ? "true" : "false"} />
@@ -284,9 +290,7 @@ export function ProfileCenter({
                                                 readOnly
                                                 value={profile.username}
                                             />
-                                            <FieldDescription>
-                                                统一账户使用此 ID 登录，不可修改。
-                                            </FieldDescription>
+                                            <FieldDescription>统一账户使用此 ID 登录，不可修改。</FieldDescription>
                                         </Field>
                                     )}
                                 </FieldGroup>
@@ -300,17 +304,14 @@ export function ProfileCenter({
                                     </ToastAlert>
                                 ) : null}
 
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <Button className="min-h-11" disabled={pending} type="submit">
-                                        {pending ? (
-                                            <Spinner aria-hidden="true" data-icon="inline-start" />
-                                        ) : (
-                                            <Save aria-hidden="true" data-icon="inline-start" />
-                                        )}
-                                        {pending ? "正在保存…" : "保存资料"}
-                                    </Button>
-                                    <p className="text-xs text-muted-foreground">头像与资料会写入当前账号。</p>
-                                </div>
+                                <Button className="min-h-11 w-fit" disabled={pending} type="submit">
+                                    {pending ? (
+                                        <Spinner aria-hidden="true" data-icon="inline-start" />
+                                    ) : (
+                                        <Save aria-hidden="true" data-icon="inline-start" />
+                                    )}
+                                    {pending ? "正在保存…" : "保存资料"}
+                                </Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -320,9 +321,7 @@ export function ProfileCenter({
                             <CardHeader className="border-b py-5">
                                 <CardTitle>账号信息</CardTitle>
                                 <CardDescription>
-                                    {profile.account_mode === "open"
-                                        ? "开放账户使用邮箱登录。"
-                                        : "统一账户使用 ID 登录。"}
+                                    {profile.account_mode === "open" ? "开放账户使用邮箱登录。" : "统一账户使用 ID 登录。"}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="py-1">

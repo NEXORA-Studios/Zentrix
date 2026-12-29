@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type FC } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type FC } from 'react';
 
 export type GlitchMode = 'slices' | 'rgb' | 'scan' | 'noise';
 export type GlitchTrigger = 'always' | 'hover' | 'click';
@@ -178,7 +178,9 @@ const GlitchText: FC<GlitchTextProps> = ({
     burstDuration
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const safeMode: GlitchMode = MODES.includes(mode) ? mode : 'slices';
   const activeTrigger: GlitchTrigger =

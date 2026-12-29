@@ -8,7 +8,14 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { toast } from "@zentrix/package-shadcn_ui/components/toast";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@zentrix/package-shadcn_ui/components/card";
 import { Checkbox } from "@zentrix/package-shadcn_ui/components/checkbox";
 import { FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-shadcn_ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@zentrix/package-shadcn_ui/components/radio-group";
@@ -47,7 +54,17 @@ function updateAnswer(current: LessonCheckAnswers, questionId: string, value: Le
     return { ...current, [questionId]: value };
 }
 
-export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId: string; lessonSlug: string; check: Check }) {
+export function LessonCheckForm({
+    offeringId,
+    lessonSlug,
+    check,
+    readOnly = false,
+}: {
+    offeringId: string;
+    lessonSlug: string;
+    check: Check;
+    readOnly?: boolean;
+}) {
     const [answers, setAnswers] = useState<LessonCheckAnswers>({});
     const [state, setState] = useState<CheckState>({});
     const [pending, setPending] = useState(false);
@@ -62,7 +79,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
         const value = answers[question.id];
         return typeof value !== "string" || value.trim().length === 0;
     });
-    const canSubmit = !pending && executionReady && !missingCode;
+    const canSubmit = !readOnly && !pending && executionReady && !missingCode;
     const questionResults = run && "questions" in run ? run.questions : [];
     const currentQuestion = check.questions[activeQuestion];
     const answeredCount = check.questions.filter((question) => isAnswered(answers[question.id])).length;
@@ -91,7 +108,7 @@ export function LessonCheckForm({ offeringId, lessonSlug, check }: { offeringId:
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (pending) return;
+        if (pending || readOnly) return;
         if (!executionReady) {
             setState({ error: "unavailable" });
             toast.add({ id: "lesson-check-submit", title: errorCopy.unavailable, type: "warning" });

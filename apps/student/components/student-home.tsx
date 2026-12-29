@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { cache } from "react";
+import Link from "@/components/student-link";
 import { ArrowRight, BookOpenCheck, CalendarClock, CheckCircle2, CircleAlert, MessageSquareText, Sparkles } from "lucide-react";
 
 import type { StudentOverview } from "@zentrix/package-api_client/types";
@@ -9,7 +10,6 @@ import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Card, CardContent } from "@zentrix/package-shadcn_ui/components/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
-import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
 function formatDate(value: string, timezone: string) {
@@ -25,6 +25,9 @@ function formatDate(value: string, timezone: string) {
         return new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric" }).format(new Date(value));
     }
 }
+
+// Keep deadline filtering and labels consistent across renders of the same server request.
+const getRequestTime = cache(Date.now);
 
 function deadlineLabel(value: string, timezone: string, now: number) {
     const remaining = new Date(value).getTime() - now;
@@ -59,7 +62,7 @@ export function StudentHome({
     displayName: string;
     error?: string;
 }) {
-    const now = Date.now();
+    const now = getRequestTime();
     const courses = overview?.courses ?? [];
     const activeCourses = courses.filter((course) => course.offeringStatus === "active");
     const pendingTasks = (overview?.upcomingTasks ?? []).filter((task) => !task.dueAt || new Date(task.dueAt).getTime() >= now);

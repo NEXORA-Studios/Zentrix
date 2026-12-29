@@ -68,10 +68,11 @@ export default function ContextMeter({
     color: item.color ?? palette[i % palette.length]
   }));
   let total = 0;
-  const ends = data.map(item => {
+  const ends: number[] = [];
+  for (const item of data) {
     total += item.tokens;
-    return total / max;
-  });
+    ends.push(total / max);
+  }
   const current = hover >= 0 ? hover : focused >= 0 ? focused : pinned;
   const chosen = data[current];
   const percentage = (value: number) => {

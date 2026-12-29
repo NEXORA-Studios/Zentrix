@@ -2,6 +2,7 @@
 
 import React, {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -270,8 +271,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     t0: 0,
     audio: null
   });
-  const cfg = useRef<Cfg>({} as Cfg);
-  cfg.current = {
+  const config: Cfg = {
     attack,
     release,
     sensitivity,
@@ -287,6 +287,10 @@ const VoicePill: React.FC<VoicePillProps> = ({
     onStart,
     onStop
   };
+  const cfg = useRef(config);
+  useLayoutEffect(() => {
+    cfg.current = config;
+  });
 
   const frame = (now: number) => {
     const s = st.current;
@@ -309,7 +313,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     s.raf = s.listening ? requestAnimationFrame(frame) : 0;
   };
 
-  const begin = (kind: 'pointer' | 'key') => {
+  const begin = (kind: 'pointer' | 'key', startedAt: number) => {
     const s = st.current;
     const c = cfg.current;
     if (s.listening || disabled) return;
@@ -318,7 +322,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     s.tick = 0;
     s.acc = 0;
     s.env = 0;
-    s.startedAt = performance.now();
+    s.startedAt = startedAt;
     s.t0 = s.startedAt;
     s.last = s.startedAt;
     if (timeRef.current) timeRef.current.textContent = '0:00';
@@ -327,7 +331,6 @@ const VoicePill: React.FC<VoicePillProps> = ({
     if (!s.raf) s.raf = requestAnimationFrame(frame);
     c.onStart?.({ source: c.reactive });
     if (c.reactive === 'mic') {
-      const startedAt = s.startedAt;
       openMic(s).catch(() => {
         if (s.startedAt === startedAt) end('mic-denied');
       });
@@ -379,10 +382,12 @@ const VoicePill: React.FC<VoicePillProps> = ({
     s.downAt = performance.now();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     setPressed(true);
     s.ownPress = !s.listening;
-    if (!s.listening) begin('pointer');
+    if (!s.listening) begin('pointer', s.downAt);
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
     const s = st.current;
@@ -391,9 +396,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     s.pointerId = null;
     setPressed(false);
     if (s.sliding) settleSlide();
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (!s.listening) return;
     if (e.type !== 'pointerup') {
       end('cancel');
@@ -415,13 +418,13 @@ const VoicePill: React.FC<VoicePillProps> = ({
     if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
       e.preventDefault();
       if (st.current.listening) end('key');
-      else begin('key');
+      else begin('key', performance.now());
     }
   };
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     if (e.detail === 0 && st.current.pointerId === null && !(e.nativeEvent as globalThis.PointerEvent).pointerType) {
       if (st.current.listening) end('key');
-      else begin('key');
+      else begin('key', performance.now());
     }
   };
 

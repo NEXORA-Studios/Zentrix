@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 export type HyperspeedCurve = 'straight' | 'gentle' | 'winding' | 'hills' | 'racing' | 'deep';
@@ -587,9 +587,11 @@ const Hyperspeed = ({
     boosting
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const callbacksRef = useRef({ onBoostStart, onBoostEnd });
-  callbacksRef.current = { onBoostStart, onBoostEnd };
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+    callbacksRef.current = { onBoostStart, onBoostEnd };
+  });
 
   useEffect(() => {
     const container = containerRef.current;

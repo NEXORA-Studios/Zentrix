@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, GraduationCap, Plus, Trash2 } from "lucide-react";
 
@@ -30,7 +30,7 @@ import {
 } from "@zentrix/package-shadcn_ui/components/select";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
-import type { MutationState } from "@/app/actions/types";
+import { useMutationDialog } from "./use-mutation-dialog";
 import { setMembershipAction } from "@/app/actions/administration";
 import { StatusNotice } from "@/components/form-status";
 import { classStatusLabel, formatDate, roleLabel } from "@/lib/format";
@@ -40,9 +40,8 @@ type Member = ClassItem["members"][number];
 
 function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: AdminUserList }) {
     const fieldId = useId();
-    const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState("");
-    const [state, action, pending] = useActionState(setMembershipAction, {} as MutationState);
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setMembershipAction, () => setSelected(""));
 
     const options = [
         ...users.teachers
@@ -54,20 +53,8 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
     ];
     const [role, userId] = selected.split(":");
 
-    useEffect(() => {
-        if (state.status === "saved") {
-            setOpen(false);
-            setSelected("");
-        }
-    }, [state.status]);
-
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(nextOpen) => {
-                setOpen(nextOpen);
-                if (!nextOpen) setSelected("");
-            }}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger render={<Button size="lg" />}>
                 <Plus aria-hidden="true" data-icon="inline-start" />
                 添加成员
@@ -78,7 +65,7 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
                     <DialogDescription>选择教师或学员加入「{classItem.name}」；操作会记录审计原因。</DialogDescription>
                 </DialogHeader>
                 {options.length ? (
-                    <form action={action} className="flex flex-col gap-4">
+                    <form key={version} onSubmit={onSubmit} aria-busy={pending} className="flex flex-col gap-4">
                         <input name="classId" type="hidden" value={classItem.id} />
                         <input name="assign" type="hidden" value="true" />
                         <input name="role" type="hidden" value={role ?? ""} />
@@ -87,6 +74,7 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
                             <Field>
                                 <FieldLabel htmlFor={`${fieldId}-member`}>成员</FieldLabel>
                                 <Select
+                                    disabled={pending}
                                     items={options}
                                     onValueChange={(value) => setSelected(typeof value === "string" ? value : "")}
                                     value={selected === "" ? null : selected}>
@@ -108,6 +96,7 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
                                 <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
                                 <Input
                                     className="min-h-11"
+                                    disabled={pending}
                                     id={`${fieldId}-reason`}
                                     maxLength={2000}
                                     name="reason"
@@ -139,15 +128,10 @@ function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: Ad
 
 function RemoveMemberDialog({ classId, member }: { classId: string; member: Member }) {
     const fieldId = useId();
-    const [open, setOpen] = useState(false);
-    const [state, action, pending] = useActionState(setMembershipAction, {} as MutationState);
-
-    useEffect(() => {
-        if (state.status === "saved") setOpen(false);
-    }, [state.status]);
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setMembershipAction);
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger render={<Button size="lg" variant="destructive" />}>
                 <Trash2 aria-hidden="true" data-icon="inline-start" />
                 删除
@@ -157,7 +141,7 @@ function RemoveMemberDialog({ classId, member }: { classId: string; member: Memb
                     <DialogTitle>移除成员：{member.displayName}</DialogTitle>
                     <DialogDescription>移除后该成员将失去本班级访问权限。此操作需要填写审计原因。</DialogDescription>
                 </DialogHeader>
-                <form action={action} className="flex flex-col gap-4">
+                <form key={version} onSubmit={onSubmit} aria-busy={pending} className="flex flex-col gap-4">
                     <input name="classId" type="hidden" value={classId} />
                     <input name="assign" type="hidden" value="false" />
                     <input name="role" type="hidden" value={member.role} />
@@ -167,6 +151,7 @@ function RemoveMemberDialog({ classId, member }: { classId: string; member: Memb
                             <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
                             <Input
                                 className="min-h-11"
+                                disabled={pending}
                                 id={`${fieldId}-reason`}
                                 maxLength={2000}
                                 name="reason"

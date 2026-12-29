@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "订阅与账单 · 泽拓计划" };
 export default async function ModeratorSubscriptionsPage() {
     const { api } = await requireAdmin();
 
+    let data;
     try {
-        const data = await api.admin.subscriptions();
-        return <ModeratorSubscriptions data={data} />;
+        data = await api.admin.subscriptions();
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -28,4 +28,5 @@ export default async function ModeratorSubscriptionsPage() {
             </div>
         );
     }
+    return <ModeratorSubscriptions data={data} />;
 }

@@ -80,8 +80,7 @@ export default function GhostComplete({
   const reduce = useReducedMotion();
   const [draft, setDraft] = useState(defaultValue);
   const text = value ?? draft;
-  const [result, setResult] = useState<{ query: string; match: string } | null>(null);
-  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ query: string; match: string; delay: number } | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [end, setEnd] = useState(true);
   const [composing, setComposing] = useState(false);
@@ -102,40 +101,35 @@ export default function GhostComplete({
         : ''
       : suggestions.find(p => p.length > text.length && p.toLowerCase().startsWith(text.toLowerCase())) || '');
   const suffix = ready && candidate.toLowerCase().startsWith(text.toLowerCase()) ? candidate.slice(text.length) : '';
-  const busy = ready && pending && !carried;
+  const remote = !!suggest;
+  const requesting = ready && remote && !carried;
+  if (result && (!requesting || result.query !== text || result.delay !== delay)) setResult(null);
+  const busy = requesting && !result;
   const canUndo = undo?.after === text;
   const speed = reduce ? 0 : duration / 1000;
   const providers = useRef({ suggest, onError });
   useEffect(() => {
     providers.current = { suggest, onError };
   }, [suggest, onError]);
-  const remote = !!suggest;
   useEffect(() => {
-    if (!ready || !remote || carried) {
-      setPending(false);
-      setResult(null);
-      return;
-    }
+    if (!requesting) return;
     const job = new AbortController();
-    setPending(true);
     const timer = setTimeout(async () => {
       try {
         const match = await providers.current.suggest?.(text, job.signal);
-        if (!job.signal.aborted) setResult({ query: text, match: match || '' });
+        if (!job.signal.aborted) setResult({ query: text, match: match || '', delay });
       } catch (error) {
         if (!job.signal.aborted) {
-          setResult(null);
+          setResult({ query: text, match: '', delay });
           providers.current.onError?.(error);
         }
-      } finally {
-        if (!job.signal.aborted) setPending(false);
       }
     }, delay);
     return () => {
       clearTimeout(timer);
       job.abort();
     };
-  }, [text, ready, remote, carried, delay]);
+  }, [text, requesting, delay]);
 
   useLayoutEffect(() => {
     const el = input.current,

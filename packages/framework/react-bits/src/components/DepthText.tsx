@@ -105,7 +105,7 @@ const DepthText = ({
   const rotationRef = useRef<Rotation | null>(null);
   const motionRef = useRef<Motion>({ push: 0, velocity: 0, float: 0 });
   const introRef = useRef(intro ? 0 : 1);
-  const [introDone, setIntroDone] = useState(!intro);
+  const [initialGrow] = useState(intro ? 0 : 1);
 
   const safeLayers = clamp(Math.round(Number(layers) || 1), 2, MAX_LAYERS);
   const safeDepth = clamp(Number(depth) || 0, 0, 12);
@@ -184,7 +184,6 @@ const DepthText = ({
       motion.velocity = 0;
       motion.float = 0;
       applyGrow();
-      setIntroDone(true);
       current.x = baseRotation.x;
       current.y = baseRotation.y;
       applyTransform();
@@ -202,7 +201,6 @@ const DepthText = ({
 
       if (introRef.current < 1) {
         introRef.current = Math.min(1, introRef.current + delta / INTRO_MS);
-        if (introRef.current >= 1) setIntroDone(true);
       }
 
       if ((!canTrackPointer || !activePointer) && autoOrbit) {
@@ -368,7 +366,7 @@ const DepthText = ({
     transform: initialTransform,
     transformOrigin: '50% 50%',
     willChange: 'transform',
-    '--depth-text-grow': introDone ? 1 : 0
+    '--depth-text-grow': initialGrow
   };
 
   const textStyle: CSSProperties = {

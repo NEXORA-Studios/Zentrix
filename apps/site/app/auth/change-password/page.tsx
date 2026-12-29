@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard, ChangePasswordForm } from "@zentrix/package-app_shell";
-import type { AccountMode } from "@zentrix/package-api_client/types";
+import type { AccountMode, Profile } from "@zentrix/package-api_client/types";
 
 import { changePasswordAction } from "@/app/actions/auth";
 import { createRequestApi } from "@/lib/api";
@@ -18,7 +18,7 @@ export default async function ChangePasswordPage({
     const portal = isPortal(rawPortal) ? rawPortal : undefined;
     const mode: AccountMode = rawMode === "open" ? "open" : "unified";
 
-    let profile = null;
+    let profile: Profile | null;
     try {
         profile = await createRequestApi().profile();
     } catch {

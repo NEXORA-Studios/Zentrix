@@ -5,6 +5,7 @@ import * as organizations from "./handlers/organizations";
 import * as roles from "./handlers/roles";
 import * as subscriptions from "./handlers/subscriptions";
 import * as teacher from "./handlers/teacher";
+import * as workspaces from "./handlers/workspaces";
 import type { Route } from "./router";
 
 export const routes: Route[] = [
@@ -16,6 +17,7 @@ export const routes: Route[] = [
     { method: "POST", path: "v1/auth/refresh", kind: "public", handler: auth.refresh },
     { method: "POST", path: "v1/auth/logout", kind: "public", handler: auth.logout },
     { method: "GET", path: "v1/auth/me", kind: "public", handler: auth.me },
+    { method: "GET", path: "v1/auth/workspaces", kind: "public", handler: workspaces.directory },
     { method: "PATCH", path: "v1/auth/profile", kind: "public", handler: auth.updateProfile },
     { method: "POST", path: "v1/auth/password", kind: "public", handler: auth.changePassword },
 
@@ -120,6 +122,8 @@ export const routes: Route[] = [
         handler: teacher.saveLessonCheck,
     },
     { method: "POST", path: "v1/teacher/versions/:versionId/tasks", kind: "user", role: "teacher", handler: teacher.saveTask },
+    { method: "GET", path: "v1/teacher/workspaces", kind: "user", role: "teacher", handler: teacher.workspaces },
+    { method: "POST", path: "v1/teacher/classes", kind: "user", role: "teacher", handler: teacher.createClass },
     { method: "GET", path: "v1/teacher/classes", kind: "user", role: "teacher", handler: teacher.classes },
     { method: "POST", path: "v1/teacher/offerings", kind: "user", role: "teacher", handler: teacher.createOffering },
     {

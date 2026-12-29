@@ -5,15 +5,16 @@ import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/compone
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { ModeratorClasses } from "@/components/moderator-classes";
 import { requireAdmin } from "@/lib/admin-session";
+import type { ConsoleClassList } from "@/lib/class-creation";
 
 export const metadata: Metadata = { title: "班级管理 · 泽拓计划" };
 
 export default async function ModeratorClassesPage() {
     const { api } = await requireAdmin();
 
+    let data: ConsoleClassList;
     try {
-        const classes = await api.admin.classes();
-        return <ModeratorClasses classes={classes.classes} />;
+        data = await api.request<ConsoleClassList>("/v1/admin/classes?includeCreationTeachers=true");
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -28,4 +29,5 @@ export default async function ModeratorClassesPage() {
             </div>
         );
     }
+    return <ModeratorClasses classes={data.classes} creationTeachers={data.creationTeachers} />;
 }

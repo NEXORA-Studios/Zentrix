@@ -379,8 +379,7 @@ const Shredder = <T extends ShredderItem>({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const slotEls = useRef(new Map<string | number, HTMLLIElement>());
   const itemEls = useRef(new Map<string | number, HTMLDivElement>());
-  const cfg = useRef<Config<T>>({} as Config<T>);
-  cfg.current = {
+  const config: Config<T> = {
     items: sorted,
     height,
     inset,
@@ -400,6 +399,10 @@ const Shredder = <T extends ShredderItem>({
     onReorder,
     disabled
   };
+  const cfg = useRef(config);
+  useLayoutEffect(() => {
+    cfg.current = config;
+  });
   const sim = useRef<Sim<T>>({
     raf: 0,
     last: 0,
@@ -432,12 +435,7 @@ const Shredder = <T extends ShredderItem>({
     y: (e.clientY - m.top) / m.k
   });
 
-  const run = () => {
-    const s = sim.current;
-    if (s.raf) return;
-    s.last = performance.now();
-    s.raf = requestAnimationFrame(step);
-  };
+  const requestFrame = useRef<(() => void) | null>(null);
 
   const later = (ms: number, fn: () => void) => {
     const s = sim.current;
@@ -513,7 +511,7 @@ const Shredder = <T extends ShredderItem>({
       slot.style.transform = `translateY(${rec.y}px)`;
     });
     s.tops = next;
-    run();
+    requestFrame.current?.();
   };
 
   const reflow = (mutate: () => void, origin?: HTMLLIElement | null, entering?: Set<HTMLLIElement> | null) => {
@@ -615,7 +613,7 @@ const Shredder = <T extends ShredderItem>({
       strips: 0
     };
     collapse(f, s);
-    run();
+    requestFrame.current?.();
   };
 
   const grab = (d: Drag<T>, m: Metrics) => {
@@ -654,16 +652,16 @@ const Shredder = <T extends ShredderItem>({
       consumed: false,
       strips: n
     };
-    let settled = false;
-    const use = ({ tex, scale }: Texture) => {
-      if (settled) return;
-      settled = true;
+    const fallback = setTimeout(() => applyTexture(flat(d.W, d.H, d.fill)), 400);
+    s.timers.add(fallback);
+    const applyTexture = ({ tex, scale }: Texture) => {
+      if (!s.timers.delete(fallback)) return;
+      clearTimeout(fallback);
       f.tex = tex;
       f.ts = scale;
-      run();
+      requestFrame.current?.();
     };
-    d.snap.then(use, () => use(flat(d.W, d.H, d.fill)));
-    setTimeout(() => use(flat(d.W, d.H, d.fill)), 400);
+    void d.snap.then(applyTexture, () => applyTexture(flat(d.W, d.H, d.fill)));
     d.el.dataset.state = 'feed';
     s.feeds.push(f);
     for (let i = 0; i < n; i += 1) {
@@ -936,22 +934,36 @@ const Shredder = <T extends ShredderItem>({
       slit.toggleAttribute('data-hot', pulling || near);
       slit.style.transform = pulling ? `translate(${Math.sin(s.t * 140) * 0.5}px, ${Math.cos(s.t * 97) * 0.35}px)` : '';
     }
-    if (s.drag || s.feeds.length || moving) {
-      s.raf = requestAnimationFrame(step);
-    } else {
-      s.raf = 0;
-    }
+    return Boolean(s.drag || s.feeds.length || moving);
   };
 
-  const step = (now: number) => {
+  const tickRef = useRef(tick);
+  useLayoutEffect(() => {
+    tickRef.current = tick;
+  });
+  useLayoutEffect(() => {
     const s = sim.current;
-    try {
-      tick(now);
-    } catch (err) {
+    const step = (now: number) => {
+      try {
+        s.raf = tickRef.current(now) ? requestAnimationFrame(step) : 0;
+      } catch (error) {
+        s.raf = 0;
+        throw error;
+      }
+    };
+    requestFrame.current = () => {
+      if (s.raf) return;
+      s.last = performance.now();
+      s.raf = requestAnimationFrame(step);
+    };
+    return () => {
+      requestFrame.current = null;
+      cancelAnimationFrame(s.raf);
       s.raf = 0;
-      throw err;
-    }
-  };
+      s.timers.forEach(id => clearTimeout(id));
+      s.timers.clear();
+    };
+  }, []);
 
   const begin = (item: T, phase: Drag<T>['phase'], e: PointerEvent<HTMLDivElement> | null) => {
     const s = sim.current;
@@ -1014,14 +1026,16 @@ const Shredder = <T extends ShredderItem>({
       slot.style.marginBottom = '0px';
     }, slot);
     place(d, at(slot, m));
-    run();
+    requestFrame.current?.();
   };
 
   const onDown = (e: PointerEvent<HTMLDivElement>, item: T) => {
     if (e.button !== 0) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     begin(item, 'drag', e);
   };
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -1035,9 +1049,7 @@ const Shredder = <T extends ShredderItem>({
     const d = sim.current.drag;
     if (!d || d.id !== e.pointerId) return;
     d.id = null;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     const m = metrics();
     if (e.type !== 'pointerup') {
       d.j = d.from;
@@ -1047,7 +1059,7 @@ const Shredder = <T extends ShredderItem>({
     } else {
       drop(d);
     }
-    run();
+    requestFrame.current?.();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>, item: T) => {
     if (e.key !== 'Delete' && e.key !== 'Backspace') return;
@@ -1146,23 +1158,6 @@ const Shredder = <T extends ShredderItem>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAnimate]);
 
-  useEffect(() => {
-    const s = sim.current;
-    return () => {
-      cancelAnimationFrame(s.raf);
-      s.raf = 0;
-      s.timers.forEach(id => clearTimeout(id));
-      s.timers.clear();
-    };
-  }, []);
-
-  const keep =
-    <E extends HTMLElement>(map: { current: Map<string | number, E> }, key: string | number) =>
-    (el: E | null) => {
-      if (el) map.current.set(key, el);
-      else map.current.delete(key);
-    };
-
   return (
     <div
       ref={rootRef}
@@ -1187,11 +1182,17 @@ const Shredder = <T extends ShredderItem>({
         {sorted.map((item, index) => (
           <li
             key={item.id}
-            ref={keep(slotEls, item.id)}
+            ref={element => {
+              if (element) slotEls.current.set(item.id, element);
+              else slotEls.current.delete(item.id);
+            }}
             className="group/slot relative [margin-bottom:var(--sh-gap)] data-[active]:z-[2] data-[gone]:pointer-events-none"
           >
             <div
-              ref={keep(itemEls, item.id)}
+              ref={element => {
+                if (element) itemEls.current.set(item.id, element);
+                else itemEls.current.delete(item.id);
+              }}
               className="relative origin-center cursor-grab touch-none select-none rounded-[inherit] focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-[color-mix(in_srgb,var(--sh-ink)_46%,transparent)] [-webkit-user-select:none] group-data-[active]/slot:absolute group-data-[active]/slot:top-0 group-data-[active]/slot:end-0 group-data-[active]/slot:start-0 group-data-[active]/slot:[will-change:transform,filter] group-data-[active]/slot:[filter:drop-shadow(0_0_0_rgba(0,0,0,0))] group-data-[active]/slot:[transition:filter_240ms_ease] data-[state=drag]:cursor-grabbing data-[state=drag]:[filter:drop-shadow(0_14px_22px_rgba(0,0,0,0.22))]! data-[state=feed]:pointer-events-none data-[state=feed]:cursor-default group-data-[disabled]:cursor-default motion-reduce:group-data-[active]/slot:[transition:none]"
               tabIndex={disabled ? -1 : 0}
               aria-disabled={disabled || undefined}

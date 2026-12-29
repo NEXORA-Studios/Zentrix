@@ -793,7 +793,12 @@ const MagicBento = ({
     glow
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = settings;
+    cellRefs.current.length = items.length;
+    cardRefs.current.length = items.length;
+    starRefs.current.length = items.length;
+  });
 
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
@@ -1290,10 +1295,6 @@ const MagicBento = ({
   const accent = parseRgb(glowColor) ?? ink;
   const corner = Math.max(0, radius);
   const span = Math.max(1, cols);
-
-  cellRefs.current.length = items.length;
-  cardRefs.current.length = items.length;
-  starRefs.current.length = items.length;
 
   return (
     <div

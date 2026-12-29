@@ -141,10 +141,10 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
 
   const timerRef = useRef<HTMLSpanElement>(null);
   const dsRef = useRef(0);
-  const markRef = useRef<'done' | 'error'>('done');
-  const mark = status === 'working' ? markRef.current : status;
-  markRef.current = mark;
-  const [announce, setAnnounce] = useState(`${label}, in progress`);
+  const [mark, setMark] = useState<'done' | 'error'>(status === 'error' ? 'error' : 'done');
+  if (status !== 'working' && status !== mark) setMark(status);
+  const announcement = useRef<HTMLSpanElement>(null);
+  const [initialAnnouncement] = useState(`${label}, in progress`);
 
   const paint = (ds: number) => {
     dsRef.current = ds;
@@ -164,8 +164,10 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
   }, [status, elapsed]);
 
   useEffect(() => {
-    if (status === 'working') setAnnounce(`${label}, in progress`);
-    else setAnnounce(`${status === 'done' ? doneLabel : errorLabel}${showTimer ? ` ${spoken(dsRef.current)}` : ''}`);
+    if (!announcement.current) return;
+    announcement.current.textContent = status === 'working'
+      ? `${label}, in progress`
+      : `${status === 'done' ? doneLabel : errorLabel}${showTimer ? ` ${spoken(dsRef.current)}` : ''}`;
   }, [status, label, doneLabel, errorLabel, showTimer]);
 
   useLayoutEffect(() => {
@@ -254,7 +256,7 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
           0.0s
         </span>
       ) : null}
-      <span className="sr-only">{announce}</span>
+      <span ref={announcement} className="sr-only">{initialAnnouncement}</span>
     </span>
   );
 };

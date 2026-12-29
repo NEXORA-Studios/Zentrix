@@ -1,6 +1,6 @@
 'use client';
 
-import React, { isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import React, { isValidElement, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 
 export type GridMotionItem = React.ReactNode | { src: string; alt?: string };
 
@@ -149,7 +149,9 @@ const GridMotion = ({
     fade: clamp(fade, 0, 1)
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const layout = useMemo(() => {
     const { width, height } = size;

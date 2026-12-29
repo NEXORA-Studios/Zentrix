@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 const MAX_COLORS = 8;
 const BLOOM_LEVELS = 4;
@@ -409,9 +409,7 @@ const Lightfall = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
-  const [generation, setGeneration] = useState(0);
-  settingsRef.current = {
+  const settings: Settings = {
     colors: (Array.isArray(colors) && colors.length ? colors : ['#ffffff']).slice(0, MAX_COLORS).map(String),
     backgroundColor: String(backgroundColor),
     speed,
@@ -439,6 +437,11 @@ const Lightfall = ({
     paused,
     dpr
   };
+  const settingsRef = useRef(settings);
+  const [generation, setGeneration] = useState(0);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

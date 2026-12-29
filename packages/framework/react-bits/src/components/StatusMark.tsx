@@ -77,7 +77,9 @@ const StatusMark: React.FC<StatusMarkProps> = ({
   const travel = useMotionValue(0);
   const ringRef = useRef<SVGCircleElement>(null);
   const geo = useRef({ C, P });
-  geo.current = { C, P };
+  useLayoutEffect(() => {
+    geo.current = { C, P };
+  });
   const gen = useRef(0);
 
   const writeDash = () => {

@@ -2,6 +2,7 @@
 
 import React, {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -111,7 +112,9 @@ const FlipCard: React.FC<FlipCardProps> = ({
   const [dragging, setDragging] = useState(false);
   const shown = controlled ? flipped : inner;
   const shownRef = useRef(shown);
-  shownRef.current = shown;
+  useLayoutEffect(() => {
+    shownRef.current = shown;
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const grip = useRef<Grip | null>(null);
   const spin = useRef<AnimationPlaybackControls | null>(null);
@@ -175,8 +178,11 @@ const FlipCard: React.FC<FlipCardProps> = ({
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0 || grip.current) return;
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     spin.current?.stop();
     grip.current = {
       id: e.pointerId,
@@ -226,8 +232,11 @@ const FlipCard: React.FC<FlipCardProps> = ({
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     setDragging(false);
     if (e.pointerType === 'touch' || !rootRef.current?.matches(':hover')) rest();
     else if (!reduce) lift.set(hoverScale);

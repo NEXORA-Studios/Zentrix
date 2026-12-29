@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useCallback, useEffect, type CSSProperties } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect, type CSSProperties } from 'react';
 
 type Falloff = 'linear' | 'smooth' | 'sharp';
 
@@ -78,13 +78,15 @@ const LineSidebar = ({
   const smoothingRef = useRef(smoothing);
   const [activeIndex, setActiveIndex] = useState<number | null>(defaultActive);
 
-  activeRef.current = activeIndex;
-  smoothingRef.current = smoothing;
+  useLayoutEffect(() => {
+    activeRef.current = activeIndex;
+    smoothingRef.current = smoothing;
+  });
 
   // Single rAF loop that eases every item's --effect toward its target using
   // frame-rate independent exponential smoothing, so color, shift and scale
   // all move together without staggering CSS transitions.
-  const runFrame = useCallback((now: number) => {
+  const runFrame = useCallback(function frame(now: number) {
     const dt = Math.min((now - lastRef.current) / 1000, 0.05);
     lastRef.current = now;
     const tau = Math.max(smoothingRef.current, 1) / 1000;
@@ -105,7 +107,7 @@ const LineSidebar = ({
       if (!settled) moving = true;
     }
 
-    rafRef.current = moving ? requestAnimationFrame(runFrame) : null;
+    rafRef.current = moving ? requestAnimationFrame(frame) : null;
   }, []);
 
   const startLoop = useCallback(() => {

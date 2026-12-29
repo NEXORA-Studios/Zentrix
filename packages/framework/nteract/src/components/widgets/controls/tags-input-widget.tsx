@@ -15,11 +15,13 @@ import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 
+const EMPTY_VALUES: string[] = [];
+
 export function TagsInputWidget({ modelId, className }: WidgetComponentProps) {
     const { sendUpdate } = useWidgetStoreRequired();
 
     // Subscribe to individual state keys
-    const value = useWidgetModelValue<string[]>(modelId, "value") ?? [];
+    const value = useWidgetModelValue<string[]>(modelId, "value") ?? EMPTY_VALUES;
     const allowedTags = useWidgetModelValue<string[]>(modelId, "allowed_tags");
     const allowDuplicates = useWidgetModelValue<boolean>(modelId, "allow_duplicates") ?? true;
     const placeholder = useWidgetModelValue<string>(modelId, "placeholder") ?? "Add tag...";

@@ -1,6 +1,6 @@
 # RPC 与函数目录
 
-> 全部函数定义在 `supabase/migrations/*.sql`。所有 `public.*` 与 `private.*` 函数均为 `security definer` + `set search_path = ''`（除 `private.job_limit` / `private.task_requires_hidden_isolation` 为 `security invoker`）。授予角色只是第一道门，**函数体内必重复校验** `auth.uid()` / `auth.role()` / `private.is_active_*()`。
+> 以 `supabase/migrations/*.sql` 中最后一次定义为准。用户 RPC 常用 `security definer` 校验身份；服务专用函数还包括 `security invoker`，依赖 EXECUTE 授权及 API 的身份校验。历史权限表中的 admin 特权和 `admin_*` 操作对应平台 `console`，与组织角色 `admin` 不同。
 
 ## 错误码约定
 
@@ -16,14 +16,14 @@
 
 ## private.* 辅助函数
 
-全部 `security definer` + `stable`（除 `task_requires_hidden_isolation` 为 `immutable`、`security invoker`）。授予 `authenticated`（除 `job_limit` / `running_job_count` / `task_requires_hidden_isolation` 无 grant，仅内部调用）。
+下表为查询辅助函数。触发器及服务内部函数不是客户端 RPC；以各迁移的 `grant` / `revoke` 为准。
 
 | 函数                                            | 参数             | 返回    | 作用                                                                                                                                                   |
 | ----------------------------------------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `has_live_auth_session()`                       | —                | boolean | `auth.uid()` 非空且 `auth.sessions` 存在未过期会话；无 session_id 时退化为 JWT sub 存在                                                                |
 | `is_active_user()`                              | —                | boolean | `has_live_auth_session` 且 profile `status='active'` 且 `not must_change_password`                                                                     |
-| `is_active_admin()`                             | —                | boolean | 同上 + `role='admin'`                                                                                                                                  |
-| `is_active_teacher()`                           | —                | boolean | 同上 + `role='teacher'`                                                                                                                                |
+| `is_active_admin()`                             | —                | boolean | 同上 + 角色集合含 `console`（`20261225120100`）                                                                                                                                  |
+| `is_active_teacher()`                           | —                | boolean | 同上 + 角色集合含 `teacher`                                                                                                                                |
 | `has_class_role(p_class_id, p_role)`            | class, role      | boolean | 活跃用户 + 指定角色 + 在该班有 membership/teacher 记录                                                                                                 |
 | `can_access_class(p_class_id)`                  | class            | boolean | admin 或同班 teacher/student 且 class 未 disabled                                                                                                      |
 | `can_access_offering(p_offering_id)`            | offering         | boolean | admin / teacher（published + class 非 disabled）/ student（published + class 非 disabled + 可运行窗口）                                                |
@@ -31,6 +31,7 @@
 | `can_access_course_version(p_version_id)`       | version          | boolean | admin / 课程编辑 / published 且有可访问 offering                                                                                                       |
 | `can_edit_course(p_course_id)`                  | course           | boolean | admin 或课程编辑                                                                                                                                       |
 | `can_edit_draft_version(p_version_id)`          | version          | boolean | `is_active_teacher` + `can_edit_course` + version 为 draft                                                                                             |
+| `is_lesson_open_for(p_student_id, p_offering_id, p_lesson_id)` | student, offering, lesson | boolean | 服务端按指定学员判断课时开放条件 |
 | `is_lesson_open(p_offering_id, p_lesson_id)`    | offering, lesson | boolean | admin / 课程编辑 / teacher / student 且可用时间已到 + 前置已满足                                                                                       |
 | `is_task_open(p_offering_id, p_task_id)`        | offering, task   | boolean | admin / teacher / 课程编辑 / student 且可用时间已到                                                                                                    |
 | `can_submit_task(p_offering_id, p_task_id)`     | offering, task   | boolean | student + offering active + class active + kind=notebook + `is_task_open` + 未过截止 + 环境 active + 有达标节点（`20261129135634` 重定义，含安全门槛） |
@@ -46,15 +47,15 @@
 
 - **返回**：`table(user_id, username, display_name, email, contact_email, avatar_url, account_mode, role, roles public.app_role[], status, must_change_password, created_at)`（`roles` 自 20261221090000 起为多角色集合，含 `admin` 组织管理员与 `console` 平台运维；`avatar_url`/`created_at` 自 20261226010000 起返回；`contact_email`/`account_mode` 自 20261226020000 起返回）
 - **校验**：`has_live_auth_session()`
-- **用途**：登录后取当前用户档案；四端 `*-session.ts` 与 `loginAction` 都调它。
-- **注意**：不校验角色——角色匹配由 Server Action 做（`role !== "student"` → signOut + wrongRole）。
+- **用途**：登录后取当前用户档案；API 登录及会话校验使用，未激活账号 `roles` 可为空。
+- **注意**：RPC 不限制目标子站；API 登录传 `app` 时校验角色集合，子站再校验入口权限。
 
 ### `get_my_entitlement()`（`20261220120000`）
 
 - **返回**：`table(plan_code, plan_name, status, billing_cycle, source, current_period_end, cancel_at_period_end, seat_limit, features, read_only, subscription_id)`
-- **校验**：依赖 `auth.uid()`；优先级为组织订阅 > `subscription_members` 中的席位订阅 > 自有账号订阅；无订阅记录时返回 legacy 标准授权（可写、不限期）。
+- **校验**：依赖 `auth.uid()`；优先级为组织订阅 > `subscription_members` 中的席位订阅 > 自有账号订阅；旧版无订阅默认可写，`20261224170000` 起无记录返回 `expired`、`read_only=true`。
 - **到期惰性判定**：`trial/active` 且 `current_period_end <= now()` → `read_only=true`；`paused/expired/cancelled` → `read_only=true`。
-- **用途**：用户侧授权查询；`apps/api` 也可用 service_role 直接读取 `subscriptions`。
+- **用途**：用户侧授权查询；`apps/api` 的 `loadEntitlement` 独立读表，异常分支仍回落可写 `legacy`；两条路径都应回归历史组织订阅遮挡个人授权的情况。
 
 ### `get_lesson_content(p_offering_id, p_lesson_id)`
 
@@ -214,7 +215,7 @@
 | `admin_create_class(p_name, p_timezone)`                                | —    | uuid    | name 1–120、timezone 合法；审计 `class_created`                                                                                                                                   |
 | `admin_set_class_teacher(p_class_id, p_teacher_id, p_assign, p_reason)` | —    | void    | reason 必填；assign 时校验 teacher active；审计 `class_teacher_assigned/removed`                                                                                                  |
 | `admin_set_class_member(p_class_id, p_student_id, p_assign, p_reason)`  | —    | void    | reason 必填；assign 时校验 student active；审计 `class_student_assigned/removed`                                                                                                  |
-| `admin_set_user_status(p_user_id, p_status, p_reason)`                  | —    | integer | **不能禁用自己**；**不能修改其他管理员状态**（管理员之间只能重置密码）；reason 必填；保留至少一名启用管理员；更新 profile + **删 auth.sessions**；审计 `account_disabled/enabled` |
+| `admin_set_user_status(p_user_id, p_status, p_reason)`                  | —    | integer | **不能禁用自己**；**不能修改其他平台运维状态**；reason 必填；更新 profile + **删 auth.sessions**；审计 `account_disabled/enabled` |
 | `admin_mark_password_reset(p_user_id, p_reason)`                        | —    | integer | reason 必填；置 `must_change_password=true`；审计 `password_reset`（**不重设密码本身**，密码由 Server Action 用 `auth.admin.updateUserById` 设）                                  |
 | `admin_revoke_user_sessions(p_user_id)`                                 | —    | integer | **不能撤销自己**；删 auth.sessions；返回删除数                                                                                                                                    |
 
@@ -243,7 +244,7 @@
 - **返回**：`uuid`（run id）
 - **校验**：document object ≤10 MiB、cell_index null 或 0–1000
 - **业务**：联表校验 student active + membership + offering active + class active + task notebook + environment_key + 时间窗；环境须 active（`55000`）；有达标节点（cpu≥4/mem≥7680/disk≥24576/security_attested/seccomp/rootless/...）
-- **并发**：`running_job_count() < job_limit()`（≤8）；**同一学生最多 2 个进行中 run**
+- **并发**：入队时同一学生普通 Notebook 最多 2 个进行中 run；共享节点上限在领取时检查，试用更低（见下）。
 - **副作用**：插 `execution_runs`（queued）
 - **API**：`POST /v1/student/notebook/run` → service 客户端 `rpc(...)`；`55000` → `unavailable`
 
@@ -251,7 +252,7 @@
 
 - **返回**：`uuid`（submission id）
 - **校验**：同上联表 + document ≤10 MiB
-- **特殊（pytest 暂停）**：若 task 的 `test_config` 经 `task_requires_hidden_isolation` 为 true（pytest + hidden 用例）→ `raise 'pytest tasks are paused' using errcode='55000'`（`20261129163559`）
+- **隐藏 pytest**：`20261129163559` 曾暂停；后续按节点隔离认证检查，不再一律拒绝。
 - **幂等**：同 `(student_id, task_id, idempotency_key)` 已存在时直接返回其 submission id，不重置状态
 - **覆盖（`20261219190000`）**：同一学生同一任务若已有**未批改**（无 `grade_feedback`）且已终态（`completed`/`system_failure`）的提交，则原地覆盖该行：替换 `document_snapshot`、复位 `status='queued'`、刷新 `created_at`，并删除旧稿件的 `test_runs`；submission id 不变，教师批改链接保持有效。同一学生同一任务的多个历史未批改副本会一并清理。已存在 `grade_feedback` 的提交是不可变历史，再次提交会新建快照
 - **并发**：按 `(student_id, task_id)` 取事务级 advisory lock；提交进行中（`queued`/`running`）时插入触发部分唯一索引 `23505`
@@ -264,7 +265,7 @@
 - **校验**：`p_answers` object 且 1–5 个键、每个值是 ≤512 KiB 字符串；联表校验 student active + membership + offering active + class active + published version + `is_lesson_open`
 - **业务**：提交的题目必须与该检测的 python 题**完全一致**；每道 python 题都要有合法 `test_config`（mode io/pytest + tests 1–100）；pytest + hidden 用例仍需节点 `hidden_test_isolation_verified`
 - **环境**：`private.lesson_check_environment_key(version_id)`；环境须 active；有达标节点（cpu≥4/mem≥7680/disk≥24576/security_attested/seccomp/rootless/...）
-- **并发**：`running_job_count() < job_limit()`；同一学生最多 2 个进行中 check run
+- **并发**：`running_job_count() < job_limit()`；同一学生普通检测最多 2 个进行中 check run；试用另查跨队列配额
 - **副作用**：插 `lesson_check_runs`（queued，幂等键去重）
 - **API**：`POST /v1/student/lesson-check/run`；`55000` → `unavailable`
 
@@ -286,9 +287,9 @@
 
 - **返回**：`table(test_run_id, submission_id, attempt, student_id, offering_id, task_id, environment_key, document_snapshot, test_config, environment_category, environment_image_digest)` 或空
 - **并发**：`pg_advisory_xact_lock` 串行化；先回收过期租约（running 超 lease → system_failure）；worker 优先 tests，其次 checks，最后 runs
-- **校验**：`running_job_count() < job_limit()`；pytest+hidden 任务跳过（`task_requires_hidden_isolation`）
+- **校验**：`running_job_count() < job_limit()`；pytest+hidden 任务要求隔离认证（`task_requires_hidden_isolation`）
 - **副作用**：test_run → running + 设 lease_expires_at（5 分钟）+ 增 node.active_tests
-- **定义迁移**：最终态在 `20261129163559`（pause pytest）
+- **定义迁移**：`20261211170000`。`executor_attest_hidden_pytest(p_node_key, p_runner_digest, p_evidence)` 为 `service_role` 专用节点认证 RPC，返回 void（`20261211150000`）。
 
 ### `executor_claim_next_check(p_node_key)`
 
@@ -335,7 +336,7 @@
 
 ## 跨应用 RPC 使用矩阵
 
-| RPC                                                               | student                            | teacher          | moderator        | executor           |
+| RPC                                                               | student                            | teacher          | console          | executor           |
 | ----------------------------------------------------------------- | ---------------------------------- | ---------------- | ---------------- | ------------------ |
 | `get_my_profile`                                                  | ✅ session/login                   | ✅ session/login | ✅ session/login | —                  |
 | `get_lesson_content` / `get_task_content`                         | ✅ 课时/任务页                     | —                | —                | —                  |
@@ -368,24 +369,25 @@
 
 ### `server_complete_registration(p_user_id, p_username, p_display_name, p_email, p_primary_role, p_key_code=null)`（service_role）
 
-- 由 `POST /v1/auth/register`（统一账户即时创建；开放账户邮箱确认关闭时即时创建）或 `POST /v1/auth/login`（开放账户邮箱确认后首次登录，使用 `pending_registrations` 暂存数据）调用；校验用户名/邮箱唯一；只写入 `profiles(role_activated=false)` 与 `role_activations`，**不写入 `user_roles`、不激活角色、不消费 Key、不发试用**。
+- 由 `POST /v1/auth/register`（统一账户或 Auth 即时确认）直接调用；开放账户通常由验证码验证或已确认后登录补办，经 `server_complete_pending_registration` 调用；校验用户名/邮箱唯一；只写入 `profiles(role_activated=false)` 与 `role_activations`，**不写入 `user_roles`、不激活角色、不消费 Key、不发试用**。
 - **模式约束**：`p_primary_role='student'` 必须 `p_email IS NULL`（统一账户，profiles.email 留空，Auth 用 `username@app.zentrix`）；`p_primary_role='teacher'` 必须提供真实邮箱（开放账户，不能是 `@app.zentrix`）。
 - **教师**：仅写 `role_activations(teacher)`。
-- **学员**：`p_key_code` 必需且需通过 `for update` 校验（不存在/已撤销/过期/次数用尽抛 `22023`）；定位班级教师的有效（优先）或最近订阅并检查活跃席位（满员抛 `55000`）；写 `role_activations(student, key_code, class_id)`。
+- **学员**：`p_key_code` 必需且需通过 `for update` 校验（不存在/已撤销/过期/次数用尽抛 `22023`）；定位班级教师的一条个人订阅（优先 trial/active/paused，再按创建时间倒序），找到时检查活跃席位（满员抛 `55000`）；写 `role_activations(student, key_code, class_id)`。
 - 写审计 `account_registered`；返回 `jsonb{profile_id, role, activation_required:true, class_id}`。
 
 ### `server_activate_role(p_user_id, p_role)`（service_role）
 
 - 由 `POST /v1/roles/activate` 调用；锁定 `role_activations(user_id, role)` 并幂等处理。
-- **学员**：重新校验 Key 与席位；写 `class_memberships`、`subscription_members`、递增 `used_count`；更新 `profiles.role_activated=true`、`user_roles`、`role_activations.activated_at`；审计 `role_activated`。
+- **学员**：重新校验 Key 与席位；写 `class_memberships`，找到教师个人订阅时写 `subscription_members`，递增 `used_count`；更新 `profiles.role_activated=true`、`user_roles`、`role_activations.activated_at`；审计 `role_activated`。
 - **教师**：校验真实邮箱与 `trial_grants` 唯一性；写 `trial_grants`、7 天 `trial` 订阅与 owner `subscription_members`；更新 `profiles.role_activated=true`、`user_roles`、`role_activations.activated_at`；审计 `role_activated`。
 
 ### `server_consume_registration_attempt(p_ip, p_limit=5, p_window_seconds=3600)`（service_role）
 
-- 滑动窗口计数 `registration_rate_limits`；超过阈值返回 `false`（API 映射 429 `rate_limited`）。
+- 按窗口起点计数，过期后重置 `registration_rate_limits`；注册与重发分桶；超过阈值返回 `false`（API 映射 429 `rate_limited`）。
 
 ### 试用执行配额（修改 `server_request_notebook_run` / `server_request_lesson_check_run` / `executor_claim_next_run`）
 
+- 非试用：每名学员 Notebook 和检测分别最多 2 个进行中作业；未见普通账号每日 40 次硬限制。worker 默认并发 4 是节点参数，非个人额度。
 - 试用账号：跨 `execution_runs` 与 `lesson_check_runs` 同时最多 1 个 queued/running 作业、近 24 小时最多 10 次；超出抛 `55000`（API 映射为 `unavailable`）。
 - Notebook 单次运行：试用账号 `execution_runs.max_runtime_seconds = 15`（默认 60）；`executor_claim_next_run` 返回该列，executor 用其裁剪 `sandbox timeoutMs`。
 
@@ -411,7 +413,7 @@
 
 ### `server_sync_organization_pause(p_org_id)`（service_role）
 
-- 组织订阅授予/续期/到期/取消后同步：有 live 组织订阅时暂停成员个人订阅；否则恢复暂停原因为 `org` 的成员个人订阅（排除仍有其他有效组织订阅的账号）。
+- 组织订阅授予、续期或显式状态变更时调用。组织判定包含 `trial/active/paused`，自然到期读取不自动触发同步。恢复写 `active`，不会还原 `trial`，不可视为试用恢复已验收。
 
 ### `get_my_entitlement()`（更新）
 
@@ -425,8 +427,25 @@
 
 ### `admin_resolve_organization_request(p_request_id, p_approve, p_note)`（authenticated）
 
-- 管理员审批待处理申请：更新 `status`、`resolution_note`、`handled_by`、`handled_at`；`p_approve=true` 且类型为 `seat_purchase` 时同步更新 `organizations.seat_limit`。已处理的申请再次审批抛 `P0002`；审计 `organization_request_resolved`。
+- 管理员审批待处理申请：更新 `status`、`resolution_note`、`handled_by`、`handled_at`；`p_approve=true` 且类型为 `seat_purchase` 时同步更新 `organizations.seat_limit`。顺序重复处理抛 `P0002`；读取待处理申请时未加行锁，通过时未复核当前上限及已用量，不能保证并发幂等或避免旧申请降额；审计 `organization_request_resolved`。
 
-### `admin_set_organization_manager(p_org_id, p_user_id, p_is_manager, p_note)`（authenticated）
+### `admin_set_organization_manager(p_org_id, p_user_id, p_is_manager, p_reason)`（authenticated）
 
-- 管理员设置/取消组织成员的管理员标记；成员不存在或已移除抛 `P0002`；审计 `organization_manager_updated`。
+- Console 设置/取消经理标记；成员不存在或已移除抛 `P0002`。`20261225120100` 起设为真同时授予 `admin`，取消不自动撤销该角色；审计 `organization_manager_updated`。
+
+## API 原子写入（`20261226140840`）
+
+下列 `public.server_*` 为 PL/pgSQL、`security invoker`、`search_path=''`，撤销 public/anon/authenticated 执行权限，仅授予 `service_role`。API 先核验身份与权限；原子性限单次数据库事务，不跨 Auth、Blob 或支付服务。
+
+| 函数 | 返回 | 作用 |
+| --- | --- | --- |
+| `server_complete_pending_registration(p_user)` | void | 用 `DELETE … RETURNING` 取得待注册记录并调用开户 RPC，失败回滚；无待办不重复开户 |
+| `server_update_profile(p_user, p_name, p_email, p_avatar, p_fields)` | void | 更新档案和联系邮箱，审计变更字段 |
+| `server_record_password_change(p_user)` | void | 清强制改密标记并审计，不修改 Auth 密码 |
+| `server_set_user_roles(p_actor, p_user, p_roles, p_reason)` | void | 更新角色集合及主角色，禁止自改、空集合和撤销最后一名启用运维 |
+| `server_save_organization(p_actor, p_id, p_name, p_seats, p_contact, p_reason)` | uuid | 创建或编辑组织并审计 |
+| `server_grant_subscription(p_actor, p_owner_type, p_owner, p_plan, p_cycle, p_end, p_reason, p_provider=null)` | uuid | 核对套餐归属，开通或续期；更新已有暂停订阅会清除暂停信息，不能假定保留剩余时长 |
+| `server_update_subscription(p_actor, p_id, p_action, p_reason)` | void | `cancel`（未来到期则标记期末取消）、`expire`、`pause`、`resume`（恢复为 active） |
+| `server_transition_payment_order(p_actor, p_id, p_status, p_reason, p_paid_at=null)` | void | 锁订单，同一终态重复请求直接返回；收款时同事务授予个人订阅，冲突状态可抛 `23505` |
+
+本迁移还重定义 `admin_set_user_status`（停用调用 `private.release_user_seats`）。内部触发器：`private.sync_primary_user_role()` 同步已激活主角色；`private.clear_org_manager_on_remove()` 清移除成员的经理标记；`private.audit_payment_order_creation()` 记录订单创建审计。

@@ -6,7 +6,6 @@ import React, {
   useId,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -287,7 +286,9 @@ const PromptBar: React.FC<PromptBarProps> = ({
   const lastOpen = useRef<string | null>(null);
   const dictation = useRef(0);
   const latest = useRef<Latest>({});
-  latest.current = { onSend, onStop, onAttach, onDictate, onEffortChange };
+  useLayoutEffect(() => {
+    latest.current = { onSend, onStop, onAttach, onDictate, onEffortChange };
+  });
 
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -311,12 +312,10 @@ const PromptBar: React.FC<PromptBarProps> = ({
     ? 'at'
     : (token?.kind ?? (modelOpen ? 'model' : effortOpen && efforts.length ? 'effort' : null));
   const query = plusOpen ? '' : (token?.query ?? '');
-  const list = useMemo<Row[]>(() => {
-    if (open === 'at') return sources.filter(s => s.name.toLowerCase().includes(query));
-    if (open === 'slash') return commands.filter(c => c.name.replace(/^\//, '').toLowerCase().startsWith(query));
-    if (open === 'model') return models;
-    return [];
-  }, [open, query, sources, commands, models]);
+  let list: Row[] = [];
+  if (open === 'at') list = sources.filter(s => s.name.toLowerCase().includes(query));
+  else if (open === 'slash') list = commands.filter(c => c.name.replace(/^\//, '').toLowerCase().startsWith(query));
+  else if (open === 'model') list = models;
   const cursor = Math.min(active, Math.max(0, list.length - 1));
   const canSend = draft.trim().length > 0 || attachments.length > 0;
   const armed = busy || canSend;
@@ -326,12 +325,9 @@ const PromptBar: React.FC<PromptBarProps> = ({
   const maxed = efforts.length > 1 && effortIndex === efforts.length - 1;
 
   const [illuminated, setIlluminated] = useState(maxed);
+  if (illuminated !== maxed && (maxed || reduce)) setIlluminated(maxed);
   useEffect(() => {
-    if (illuminated === maxed) return;
-    if (maxed || reduce) {
-      setIlluminated(maxed);
-      return;
-    }
+    if (!illuminated || maxed || reduce) return;
     const timer = setTimeout(() => setIlluminated(false), LIGHT_DURATION);
     return () => clearTimeout(timer);
   }, [illuminated, maxed, reduce]);
@@ -341,7 +337,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
     setPlusOpen(false);
     setModelOpen(false);
     setEffortOpen(false);
-  }, []);
+  }, [setPlusOpen, setModelOpen, setEffortOpen]);
 
   useLayoutEffect(() => {
     if (open === 'effort') {
@@ -371,7 +367,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
       void glow.offsetHeight;
       glow.style.transition = '';
     }
-  }, [open, cursor, list]);
+  }, [open, cursor, query, sources, commands, models]);
   useEffect(() => {
     if (!open) lastOpen.current = null;
   }, [open]);

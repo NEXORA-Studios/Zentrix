@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 export interface MoltenMetalProps {
   colors?: string[];
@@ -327,7 +327,9 @@ export default function MoltenMetal({
     dpr: Math.max(0.5, dpr)
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

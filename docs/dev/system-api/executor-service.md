@@ -99,15 +99,15 @@ runWorker()
 ## 并发上限
 
 - `private.job_limit()` = `runtime_settings.execution.concurrent_job_limit`，clamp 1–8（默认 8）。
-- `private.running_job_count()` = running test_runs + running execution_runs。
+- `private.running_job_count()` = running test_runs + running execution_runs + running lesson_check_runs。
 - `executor_claim_next_test` / `executor_claim_next_run` 在 `running_job_count >= job_limit` 时返回空（不抛错）。
 - 自动测试另有上限 3（含在总数内）。
-- **学员 run**：同一学生最多 2 个进行中 `execution_runs`（RPC 内校验）。
+- **学员运行**：普通账号 Notebook、章节编程检测各最多 2 个 queued/running；试用账号两类合计并发 1、滚动 24 小时 10 次。`execution_runs.max_runtime_seconds` 将试用 Notebook 单次上限从 60 秒降到 15 秒，不是检测或提交测试的统一超时。节点 worker 默认 4 不代表账号配额。
 - **提交**：同一学生同一任务最多 1 个 queued/running `submission_snapshots`（部分唯一索引）。未批改的上一版提交在再次提交时被原地覆盖（同 id），已批改的提交保留为历史并新建快照。
 
-## 已暂停：隐藏 pytest
+## 隐藏 pytest：历史暂停与后续认证
 
-`20261129163559_pause_pytest_mode.sql`：
+`20261211150000` 至 `20261211170000` 引入 `executor_attest_hidden_pytest` 和认证后的条件提交、领取。是否实际可用还需核验节点。以下是旧迁移 `20261129163559_pause_pytest_mode.sql` 的行为，不代表当前所有节点：
 
 - `private.task_requires_hidden_isolation(test_config)` = mode=pytest 且有 hidden 用例。
 - `server_submit_notebook_snapshot` 对此类任务 `raise 'pytest tasks are paused' using errcode='55000'`——**提交时直接拒绝**。
@@ -117,9 +117,9 @@ runWorker()
 
 ## 负载测试脚本
 
-`scripts/load-runs.mjs`（`ZENTRIX_LOAD_TEST=1` 才跑）：用 service_role 直调 `server_request_notebook_run` 模拟 8 学员各 2 run，验证并发上限与队列排空。staging 实测：8 学员 16 runs，最多 4 并发容器，8.8s 排空，enqueue p50 68ms。
+`services/executor/scripts/load-runs.mjs`（`ZENTRIX_LOAD_TEST=1` 才跑）：用 service_role 直调 `server_request_notebook_run` 模拟 8 学员各 2 run，验证并发上限与队列排空。staging 实测：8 学员 16 runs，最多 4 并发容器，8.8s 排空，enqueue p50 68ms。
 
-## 未通过的生产门槛（截至当前）
+## 历史生产门槛（需按目标环境复核）
 
 见 `services/executor/README.md`：
 

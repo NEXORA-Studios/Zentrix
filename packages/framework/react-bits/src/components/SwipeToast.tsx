@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
@@ -107,9 +107,12 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
   const reason = useRef<SwipeToastCloseReason>('timeout');
   const leaving = useRef(false);
   const phaseRef = useRef(phase);
-  phaseRef.current = phase;
-  const latest = useRef<Latest>({} as Latest);
-  latest.current = { onClose, onAction, slideMs, inline };
+  const settings: Latest = { onClose, onAction, slideMs, inline };
+  const latest = useRef(settings);
+  useLayoutEffect(() => {
+    phaseRef.current = phase;
+    latest.current = settings;
+  });
 
   const y = useMotionValue(0);
   const fade = useMotionValue(1);
@@ -211,8 +214,11 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
       return;
     if (phaseRef.current === 'closing') rescue();
     try {
-      cardRef.current?.setPointerCapture(e.pointerId);
-    } catch {}
+      cardRef.current?.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     y.stop();
     drag.current = {
       id: e.pointerId,
@@ -245,8 +251,11 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
     drag.current = null;
     if (cardRef.current) delete cardRef.current.dataset.swiping;
     try {
-      cardRef.current?.releasePointerCapture(e.pointerId);
-    } catch {}
+      cardRef.current?.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     flags.current.interacting = false;
     const dy = y.get();
     const v = velocityOf(d.hist);

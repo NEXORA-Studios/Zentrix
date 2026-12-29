@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { extname } from "node:path";
 import test from "node:test";
+import { describeEntitlement } from "@zentrix/package-api_client/entitlement";
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -50,6 +51,27 @@ function subscription(overrides = {}) {
     };
 }
 
+test("only live open-ended grants display long-term validity", () => {
+    const now = new Date("2026-01-15T00:00:00Z");
+    const missing = resolveEntitlement(null, null, now);
+    for (const status of ["unsubscribed", "expired", "unavailable"]) {
+        const view = describeEntitlement({ ...missing, status });
+        assert.equal(view.label, status === "unavailable" ? "暂时无法获取" : "未开通");
+        assert.equal(view.hasPlan, false);
+        assert.equal(view.expiry, "—");
+    }
+    const display = (overrides) => describeEntitlement(resolveEntitlement(subscription(overrides), plan, now));
+    for (const status of ["trial", "expired", "cancelled", "paused", "active"]) {
+        const view = display({ status, current_period_end: null });
+        assert.equal(view.expiry, status === "active" ? "长期有效" : "—");
+    }
+    const expired = display({ current_period_end: "2026-01-01T00:00:00Z" });
+    assert.equal(expired.label, "已到期");
+    assert.match(expired.expiry, /2026/);
+    assert.equal(expired.note, null);
+    assert.equal(display({ status: "paused", paused_remaining_days: 5 }).expiry, "5 天");
+});
+
 test("effectiveStatus lazily expires trial and active subscriptions", () => {
     const now = new Date("2026-01-15T00:00:00.000Z");
     assert.equal(effectiveStatus(subscription({ current_period_end: "2026-02-01T00:00:00.000Z" }), now), "active");
@@ -87,8 +109,10 @@ test("resolveEntitlement fails closed without a subscription and keeps no-expiry
 
     const missing = resolveEntitlement(null, null, now);
     assert.equal(missing.readOnly, true);
-    assert.equal(missing.status, "expired");
-    assert.equal(missing.planCode, "standard");
+    assert.equal(missing.status, "unsubscribed");
+    assert.equal(missing.planCode, null);
+    assert.equal(missing.planName, null);
+    assert.deepEqual(missing.features, []);
 
     const manual = resolveEntitlement(
         subscription({ billing_cycle: "manual", current_period_end: null, source: "legacy" }),

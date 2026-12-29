@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes } from 'react';
 
 export type ElasticMeshMaterial = 'balloon' | 'chrome' | 'jelly' | 'clay';
 
@@ -561,7 +561,9 @@ const ElasticMesh = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const contentKey = `${settings.text}|${settings.src}|${settings.fontFamily}|${settings.fontWeight}`;
   const builtRef = useRef(contentKey);
 
@@ -839,7 +841,6 @@ const ElasticMesh = ({
       canvas2d.height = fh;
       const ctx = canvas2d.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
-      let drawn = false;
       if (s.src) {
         const image = new Image();
         image.crossOrigin = 'anonymous';
@@ -855,7 +856,6 @@ const ElasticMesh = ({
         const w = image.naturalWidth * fit;
         const h = image.naturalHeight * fit;
         ctx.drawImage(image, (fw - w) / 2, (fh - h) / 2, w, h);
-        drawn = true;
       } else {
         const family = s.fontFamily;
         const weight = s.fontWeight;
@@ -886,9 +886,8 @@ const ElasticMesh = ({
           const shift = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
           ctx.fillText(line, fw / 2 + shift, top + index * lineHeight * k);
         });
-        drawn = true;
       }
-      if (!drawn || token !== state.buildToken) return;
+      if (token !== state.buildToken) return;
 
       const pixels = ctx.getImageData(0, 0, fw, fh).data;
       const count = fw * fh;

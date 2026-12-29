@@ -7,9 +7,9 @@ import { requireAdmin } from "@/lib/admin-session";
 export default async function ModeratorRuntimePage() {
     const { api } = await requireAdmin();
 
+    let data;
     try {
-        const data = await api.admin.runtime();
-        return <ModeratorRuntime data={data} />;
+        data = await api.admin.runtime();
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -24,4 +24,5 @@ export default async function ModeratorRuntimePage() {
             </div>
         );
     }
+    return <ModeratorRuntime data={data} />;
 }

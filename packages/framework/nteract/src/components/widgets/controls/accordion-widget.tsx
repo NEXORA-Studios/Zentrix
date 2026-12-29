@@ -12,17 +12,15 @@ export function AccordionWidget({ modelId, className }: WidgetComponentProps) {
     const titles = useWidgetModelValue<string[]>(modelId, "_titles") ?? [];
     const selectedIndex = useWidgetModelValue<number | null>(modelId, "selected_index");
 
-    const handleValueChange = (value: string) => {
+    const handleValueChange = ([value]: readonly string[]) => {
         // Convert string value back to index (or null if collapsed)
-        const index = value !== "" ? parseInt(value, 10) : null;
+        const index = value !== undefined ? parseInt(value, 10) : null;
         sendUpdate(modelId, { selected_index: index });
     };
 
     return (
         <Accordion
-            type="single"
-            collapsible
-            value={selectedIndex !== null ? String(selectedIndex) : ""}
+            value={selectedIndex == null ? [] : [String(selectedIndex)]}
             onValueChange={handleValueChange}
             className={cn("w-full", className)}
             data-widget-id={modelId}

@@ -79,7 +79,9 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
   const resetRef = useRef<() => void>(() => {});
   const settings = { radius, duration, speed, scrambleChars, scrambleColor, effect, strength, trail, clickBurst };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const textKey = typeof children === 'string' ? children : undefined;
 
   const [fontsReady, setFontsReady] = useState(

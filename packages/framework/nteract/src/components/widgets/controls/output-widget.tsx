@@ -16,11 +16,14 @@
  * Python's `out.outputs` in sync with what's displayed.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useWidgetDraft } from "../use-widget-draft";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { type JupyterOutput, OutputArea } from "../../cell/OutputArea";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
+
+const EMPTY_OUTPUTS: JupyterOutput[] = [];
 
 interface OutputCustomMessage {
     method?: unknown;
@@ -41,21 +44,20 @@ function isJupyterOutput(value: unknown): value is JupyterOutput {
 
 export function OutputWidget({ modelId, className }: WidgetComponentProps) {
     const { store, sendUpdate } = useWidgetStoreRequired();
-    const stateOutputs = useWidgetModelValue<JupyterOutput[]>(modelId, "outputs") ?? [];
+    const stateOutputs = useWidgetModelValue<JupyterOutput[]>(modelId, "outputs") ?? EMPTY_OUTPUTS;
     const stateOutputsRef = useRef(stateOutputs);
     const shouldClearOnNextOutputRef = useRef(false);
-    const [renderedOutputs, setRenderedOutputs] = useState<JupyterOutput[]>(stateOutputs);
+    const [renderedOutputs, setRenderedOutputs] = useWidgetDraft(modelId, stateOutputs);
     const renderedOutputsRef = useRef(renderedOutputs);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         stateOutputsRef.current = stateOutputs;
-        renderedOutputsRef.current = stateOutputs;
-        setRenderedOutputs(stateOutputs);
-    }, [stateOutputs]);
-
-    useEffect(() => {
         renderedOutputsRef.current = renderedOutputs;
-    }, [renderedOutputs]);
+    }, [stateOutputs, renderedOutputs]);
+
+    useLayoutEffect(() => {
+        shouldClearOnNextOutputRef.current = false;
+    }, [modelId]);
 
     useEffect(() => {
         let replayingBufferedMessages = true;
@@ -100,7 +102,7 @@ export function OutputWidget({ modelId, className }: WidgetComponentProps) {
 
         replayingBufferedMessages = false;
         return unsubscribe;
-    }, [modelId, sendUpdate, store]);
+    }, [modelId, sendUpdate, store, setRenderedOutputs]);
 
     if (renderedOutputs.length === 0) {
         return null;

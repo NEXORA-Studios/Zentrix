@@ -59,14 +59,15 @@ export function CanvasWidget({ modelId, className }: WidgetComponentProps) {
         const unsubscribe = store.subscribeToCustomMessage(modelId, (content, buffers) => {
             const canvas = canvasRef.current;
             const ctx = ctxRef.current;
-            if (!canvas || !ctx || !buffers || buffers.length === 0) return;
+            const commandBuffer = buffers?.[0];
+            if (!canvas || !ctx || !buffers || !commandBuffer) return;
 
             // Chain command processing to maintain order
             processingRef.current = processingRef.current.then(async () => {
                 try {
                     // First buffer is the JSON-encoded commands
                     const metadata = content as { dtype: string };
-                    const typedArray = getTypedArray(buffers[0], metadata);
+                    const typedArray = getTypedArray(commandBuffer, metadata);
                     const jsonStr = new TextDecoder("utf-8").decode(typedArray);
                     const commands = JSON.parse(jsonStr);
 

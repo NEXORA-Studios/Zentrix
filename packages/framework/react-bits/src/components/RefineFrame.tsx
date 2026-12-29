@@ -343,13 +343,17 @@ const RefineFrame: React.FC<RefineFrameProps> = ({
   }, []);
 
   const [chip, setChip] = useState(showStatus);
+  const [previousStatus, setPreviousStatus] = useState({ displayStatus, showStatus, hideAfter });
+  if (
+    previousStatus.displayStatus !== displayStatus ||
+    previousStatus.showStatus !== showStatus ||
+    !Object.is(previousStatus.hideAfter, hideAfter)
+  ) {
+    setPreviousStatus({ displayStatus, showStatus, hideAfter });
+    setChip(showStatus);
+  }
   useEffect(() => {
-    if (!showStatus) {
-      setChip(false);
-      return undefined;
-    }
-    setChip(true);
-    if (displayStatus === 'complete' && hideAfter > 0) {
+    if (showStatus && displayStatus === 'complete' && hideAfter > 0) {
       const timer = setTimeout(() => setChip(false), hideAfter);
       return () => clearTimeout(timer);
     }

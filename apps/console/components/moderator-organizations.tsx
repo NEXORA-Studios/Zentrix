@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useId, useState } from "react";
+import { useMutationDialog } from "./use-mutation-dialog";
 import Link from "next/link";
 import { ArrowLeft, Building2, Plus, Trash2 } from "lucide-react";
 
@@ -136,27 +137,14 @@ function OrganizationForm({ organization }: { organization?: Org }) {
 
 function AddOrganizationMemberDialog({ organization, users }: { organization: Org; users: User[] }) {
     const fieldId = useId();
-    const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState("");
-    const [state, action, pending] = useActionState(setOrganizationMemberAction, {});
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setOrganizationMemberAction, () => setSelected(""));
     const options = users.filter(
         (user) => user.status === "active" && !organization.members.some((member) => member.userId === user.userId)
     );
 
-    useEffect(() => {
-        if (state.status === "saved") {
-            setOpen(false);
-            setSelected("");
-        }
-    }, [state.status]);
-
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(nextOpen) => {
-                setOpen(nextOpen);
-                if (!nextOpen) setSelected("");
-            }}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger render={<Button size="lg" />}>
                 <Plus aria-hidden="true" data-icon="inline-start" />
                 添加成员
@@ -169,7 +157,7 @@ function AddOrganizationMemberDialog({ organization, users }: { organization: Or
                     </DialogDescription>
                 </DialogHeader>
                 {options.length ? (
-                    <form action={action} className="flex flex-col gap-4">
+                    <form key={version} onSubmit={onSubmit} aria-busy={pending} className="flex flex-col gap-4">
                         <input name="organizationId" type="hidden" value={organization.id} />
                         <input name="assign" type="hidden" value="true" />
                         <input name="userId" type="hidden" value={selected} />
@@ -177,6 +165,7 @@ function AddOrganizationMemberDialog({ organization, users }: { organization: Or
                             <Field>
                                 <FieldLabel htmlFor={`${fieldId}-member`}>账号</FieldLabel>
                                 <Select
+                                    disabled={pending}
                                     items={options.map((user) => ({
                                         value: user.userId,
                                         label: `${user.displayName}（${user.username} · ${roleLabel(user.role)}）`,
@@ -201,6 +190,7 @@ function AddOrganizationMemberDialog({ organization, users }: { organization: Or
                                 <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
                                 <Input
                                     className="min-h-11"
+                                    disabled={pending}
                                     id={`${fieldId}-reason`}
                                     maxLength={2000}
                                     name="reason"
@@ -232,15 +222,10 @@ function AddOrganizationMemberDialog({ organization, users }: { organization: Or
 
 function RemoveOrganizationMemberDialog({ organizationId, member }: { organizationId: string; member: OrgMember }) {
     const fieldId = useId();
-    const [open, setOpen] = useState(false);
-    const [state, action, pending] = useActionState(setOrganizationMemberAction, {});
-
-    useEffect(() => {
-        if (state.status === "saved") setOpen(false);
-    }, [state.status]);
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setOrganizationMemberAction);
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger render={<Button size="lg" variant="destructive" />}>
                 <Trash2 aria-hidden="true" data-icon="inline-start" />
                 删除
@@ -250,7 +235,7 @@ function RemoveOrganizationMemberDialog({ organizationId, member }: { organizati
                     <DialogTitle>移除成员：{member.displayName}</DialogTitle>
                     <DialogDescription>移除后该账号将退出组织并释放席位。此操作需要填写审计原因。</DialogDescription>
                 </DialogHeader>
-                <form action={action} className="flex flex-col gap-4">
+                <form key={version} onSubmit={onSubmit} aria-busy={pending} className="flex flex-col gap-4">
                     <input name="organizationId" type="hidden" value={organizationId} />
                     <input name="userId" type="hidden" value={member.userId} />
                     <input name="assign" type="hidden" value="false" />
@@ -259,6 +244,7 @@ function RemoveOrganizationMemberDialog({ organizationId, member }: { organizati
                             <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
                             <Input
                                 className="min-h-11"
+                                disabled={pending}
                                 id={`${fieldId}-reason`}
                                 maxLength={2000}
                                 name="reason"
@@ -352,16 +338,11 @@ function GrantOrgSubscriptionForm({ orgId, plans }: { orgId: string; plans: Plan
 
 function OrganizationManagerDialog({ organizationId, member }: { organizationId: string; member: OrgMember }) {
     const fieldId = useId();
-    const [open, setOpen] = useState(false);
-    const [state, action, pending] = useActionState(setOrganizationManagerAction, {});
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setOrganizationManagerAction);
     const nextIsManager = !member.isManager;
 
-    useEffect(() => {
-        if (state.status === "saved") setOpen(false);
-    }, [state.status]);
-
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger render={<Button size="lg" variant={nextIsManager ? "outline" : "destructive"} />}>
                 {nextIsManager ? "设为管理员" : "取消管理员"}
             </DialogTrigger>
@@ -376,7 +357,7 @@ function OrganizationManagerDialog({ organizationId, member }: { organizationId:
                             : "取消组织管理员后，该账号将不能继续管理组织工作台。"}
                     </DialogDescription>
                 </DialogHeader>
-                <form action={action} className="flex flex-col gap-4">
+                <form key={version} onSubmit={onSubmit} aria-busy={pending} className="flex flex-col gap-4">
                     <input name="organizationId" type="hidden" value={organizationId} />
                     <input name="userId" type="hidden" value={member.userId} />
                     <input name="isManager" type="hidden" value={nextIsManager ? "true" : "false"} />
@@ -385,6 +366,7 @@ function OrganizationManagerDialog({ organizationId, member }: { organizationId:
                             <FieldLabel htmlFor={`${fieldId}-reason`}>操作原因</FieldLabel>
                             <Input
                                 className="min-h-11"
+                                disabled={pending}
                                 id={`${fieldId}-reason`}
                                 maxLength={2000}
                                 name="reason"
@@ -467,7 +449,7 @@ function ResolveRequestForm({ requestId }: { requestId: string }) {
 }
 
 export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
-    const { organizations, plans, users } = data;
+    const { organizations } = data;
     const pendingRequests = data.requests.filter((request) => request.status === "pending").length;
 
     return (

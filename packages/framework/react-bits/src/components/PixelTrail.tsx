@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 const TRAIL_SIZE = 512;
 const AGE_SIZE = 256;
@@ -321,26 +321,28 @@ export default function PixelTrail({
   const engineRef = useRef<Engine | null>(null);
   const settingsRef = useRef<Settings>(null as unknown as Settings);
 
-  settingsRef.current = {
-    gridSize: Math.max(1, gridSize),
-    trailSize: Math.max(0, trailSize),
-    maxAge: Math.max(1, maxAge),
-    interpolate,
-    ease: easingFunction || identityEase,
-    goo: gooeyFilter ? Math.max(0, gooeyFilter.strength ?? 2) : 0,
-    color: parseColor(color, [1, 1, 1]),
-    trailColor: trailColor ? parseColor(trailColor, [1, 1, 1]) : null,
-    shape: SHAPES[shape] ?? 0,
-    gap: Math.min(Math.max(gap, 0), 0.9),
-    decay: DECAYS[decay] ?? 0,
-    flow: Math.min(Math.max(flow, 0), 1),
-    gravity: Math.min(Math.max(gravity, -1), 1),
-    sparkle: Math.min(Math.max(sparkle, 0), 1),
-    clickBurst,
-    shine: Math.min(Math.max(shine, 0), 1),
-    glow: Math.min(Math.max(glow, 0), 1),
-    dpr
-  };
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      gridSize: Math.max(1, gridSize),
+      trailSize: Math.max(0, trailSize),
+      maxAge: Math.max(1, maxAge),
+      interpolate,
+      ease: easingFunction || identityEase,
+      goo: gooeyFilter ? Math.max(0, gooeyFilter.strength ?? 2) : 0,
+      color: parseColor(color, [1, 1, 1]),
+      trailColor: trailColor ? parseColor(trailColor, [1, 1, 1]) : null,
+      shape: SHAPES[shape] ?? 0,
+      gap: Math.min(Math.max(gap, 0), 0.9),
+      decay: DECAYS[decay] ?? 0,
+      flow: Math.min(Math.max(flow, 0), 1),
+      gravity: Math.min(Math.max(gravity, -1), 1),
+      sparkle: Math.min(Math.max(sparkle, 0), 1),
+      clickBurst,
+      shine: Math.min(Math.max(shine, 0), 1),
+      glow: Math.min(Math.max(glow, 0), 1),
+      dpr
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -461,7 +463,7 @@ export default function PixelTrail({
       const s = settingsRef.current;
       const x = point.x * TRAIL_SIZE;
       const y = (1 - point.y) * TRAIL_SIZE;
-      let intensity = 1;
+      let intensity: number;
       if (point.age < s.maxAge * 0.3) {
         intensity = s.ease(point.age / (s.maxAge * 0.3));
       } else {

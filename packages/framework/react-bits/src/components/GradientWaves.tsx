@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 
 export interface GradientWavesProps {
   horizonColor?: string;
@@ -356,7 +356,9 @@ export default function GradientWaves({
     dpr: Math.max(0.5, dpr)
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {

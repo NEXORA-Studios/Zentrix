@@ -22,6 +22,7 @@ export async function requestRunAction(_previous: RunRequestResult, formData: Fo
 
     const { api } = await requireStudent();
     try {
+        // Return the API result unchanged: an unavailable/error run can still have a committed draft revision.
         return await api.student.requestRun({
             offeringId,
             taskId,

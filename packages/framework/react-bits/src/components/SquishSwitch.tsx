@@ -2,6 +2,7 @@
 
 import React, {
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -86,7 +87,9 @@ const SquishSwitch: React.FC<SquishSwitchProps> = ({
   const trackRef = useRef<HTMLSpanElement>(null);
   const grip = useRef<Grip | null>(null);
   const onRef = useRef(on);
-  onRef.current = on;
+  useLayoutEffect(() => {
+    onRef.current = on;
+  });
   const skipClick = useRef(false);
   const autoId = useId();
   const buttonId = id ?? autoId;
@@ -143,7 +146,10 @@ const SquishSwitch: React.FC<SquishSwitchProps> = ({
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (!reduce) swell.set(1.09);
     setDragging(true);
   };
@@ -163,7 +169,10 @@ const SquishSwitch: React.FC<SquishSwitchProps> = ({
     grip.current = null;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (cancelled) commit(g.onAtPress);
     else if (!g.moved) commit(!onRef.current);
     skipClick.current = true;

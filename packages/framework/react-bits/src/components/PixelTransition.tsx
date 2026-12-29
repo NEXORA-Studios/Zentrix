@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type PixelTransitionPattern = 'random' | 'dither' | 'ripple' | 'wipe';
 export type PixelTransitionAnimation = 'pop' | 'grow' | 'fade';
@@ -86,7 +86,7 @@ function PixelTransition({
   const hoverRef = useRef(false);
   const focusRef = useRef(false);
   const pointerRef = useRef<string>('mouse');
-  const initialRef = useRef(active ? 1 : 0);
+  const [initial] = React.useState(active ? 1 : 0);
   const settings = {
     gridSize: clamp(Math.round(gridSize), 2, 80),
     pixelColor,
@@ -101,7 +101,9 @@ function PixelTransition({
     once
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const root = rootRef.current;
@@ -116,9 +118,9 @@ function PixelTransition({
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const state = {
       progress: 0,
-      base: initialRef.current,
-      goal: initialRef.current,
-      shown: initialRef.current,
+      base: initial,
+      goal: initial,
+      shown: initial,
       seed: 1,
       originX: 0.5,
       originY: 0.5,
@@ -328,7 +330,7 @@ function PixelTransition({
       controlRef.current = null;
       resizeObserver.disconnect();
     };
-  }, []);
+  }, [initial]);
 
   useEffect(() => {
     if (active === undefined) return;
@@ -408,10 +410,10 @@ function PixelTransition({
       onKeyDown={onKeyDown}
     >
       {padded && <div style={{ paddingTop: ratio }} />}
-      <div ref={firstRef} className={LAYER} style={{ visibility: initialRef.current === 0 ? undefined : 'hidden' }}>
+      <div ref={firstRef} className={LAYER} style={{ visibility: initial === 0 ? undefined : 'hidden' }}>
         {firstContent}
       </div>
-      <div ref={secondRef} className={LAYER} style={{ visibility: initialRef.current === 1 ? undefined : 'hidden' }}>
+      <div ref={secondRef} className={LAYER} style={{ visibility: initial === 1 ? undefined : 'hidden' }}>
         {secondContent}
       </div>
       <canvas ref={canvasRef} className={PIXELS} aria-hidden="true" />

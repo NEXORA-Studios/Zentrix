@@ -1,6 +1,8 @@
 import { randomInt } from "node:crypto";
 import type {
     TeacherClassList,
+    TeacherWorkspace,
+    TeacherCreateClassRequest,
     TeacherCourseDetail,
     TeacherCourseList,
     TeacherCourseVersionList,
@@ -29,7 +31,7 @@ import {
     uuid,
 } from "../http";
 import { optionalUuid } from "../http";
-import { assertWritable } from "../entitlements";
+import { checkCreation, courseLibrary, requireClass, requireResource, teacherClasses, teacherSelection } from "./teacher-scope";
 import type { AuthedContext } from "../router";
 
 interface SubmissionRow {
@@ -63,19 +65,8 @@ function requireSlug(value: unknown, field: string): string {
 /* ---------------------------------------------------------------- 读接口 */
 
 export async function overview(ctx: AuthedContext): Promise<TeacherOverview> {
-    const { supabase, profile } = ctx.principal;
-    const { data: assignmentData, error } = await supabase
-        .from("class_teachers")
-        .select("class_id, classes!inner(id, name, status)")
-        .eq("teacher_id", profile.user_id);
-    if (error) throw mapDbError(error);
-
-    const classes = asRows<{
-        classes: { id: string; name: string; status: string } | { id: string; name: string; status: string }[];
-    }>(assignmentData).flatMap((row) => {
-        const classInfo = one(row.classes);
-        return classInfo ? [classInfo] : [];
-    });
+    const { supabase } = ctx.principal;
+    const { classes } = await teacherClasses(ctx);
     const classIds = classes.map((item) => item.id);
 
     const [membershipResult, submissionResult] = await Promise.all([
@@ -88,13 +79,16 @@ export async function overview(ctx: AuthedContext): Promise<TeacherOverview> {
                   .select(
                       "id, student_id, task_id, offering_id, status, created_at, class_course_offerings!inner(class_id, name, timezone)"
                   )
+                  .in("class_course_offerings.class_id", classIds)
                   .in("status", ["completed", "queued", "running", "system_failure"])
                   .order("created_at", { ascending: false })
                   .limit(40)
             : Promise.resolve({ data: [] as SubmissionRow[], error: null }),
     ]);
 
-    const submissions = asRows<SubmissionRow>(submissionResult.data);
+    if (membershipResult.error) throw mapDbError(membershipResult.error);
+    if (submissionResult.error) throw mapDbError(submissionResult.error);
+    const submissions = scopedSubmissions(submissionResult.data, classIds);
     const submissionIds = submissions.map((row) => row.id);
     const studentIds = [...new Set(submissions.map((row) => row.student_id))];
     const taskIds = [...new Set(submissions.map((row) => row.task_id))];
@@ -168,6 +162,7 @@ export async function overview(ctx: AuthedContext): Promise<TeacherOverview> {
 }
 
 export async function courses(ctx: AuthedContext): Promise<TeacherCourseList> {
+    await courseLibrary(ctx);
     const { data, error } = await ctx.principal.supabase
         .from("courses")
         .select("id, slug, title, summary, status, updated_at")
@@ -240,6 +235,7 @@ interface RawCourseDetail {
 }
 
 export async function courseVersions(ctx: AuthedContext): Promise<TeacherCourseVersionList> {
+    await courseLibrary(ctx);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const { data, error } = await ctx.principal.supabase.rpc("teacher_list_course_versions", { p_course_id: courseId });
     if (error) throw mapDbError(error);
@@ -266,6 +262,7 @@ export async function courseVersions(ctx: AuthedContext): Promise<TeacherCourseV
 }
 
 export async function course(ctx: AuthedContext): Promise<TeacherCourseDetail> {
+    await courseLibrary(ctx);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const versionId = ctx.url.searchParams.has("versionId") ? uuid(ctx.url.searchParams.get("versionId"), "versionId") : null;
     const { data, error } = versionId
@@ -338,22 +335,90 @@ export async function course(ctx: AuthedContext): Promise<TeacherCourseDetail> {
     };
 }
 
-export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
-    const { supabase, profile } = ctx.principal;
-    const { data: assignmentData, error } = await supabase
-        .from("class_teachers")
-        .select("class_id, classes!inner(id, name, timezone, status, ended_at)")
-        .eq("teacher_id", profile.user_id);
-    if (error) throw mapDbError(error);
+export async function workspaces(ctx: AuthedContext): Promise<{ workspaces: TeacherWorkspace[] }> {
+    // This is a switcher: validate the current selection but list all creation targets.
+    await teacherSelection(ctx);
+    const admin = ctx.principal.admin();
+    const userId = ctx.principal.profile.user_id;
+    const { error: syncError } = await admin.rpc("server_sync_account_pause", { p_user: userId });
+    if (syncError) throw mapDbError(syncError);
 
-    const classes = asRows<{
-        classes:
-            | { id: string; name: string; timezone: string; status: string }
-            | { id: string; name: string; timezone: string; status: string }[];
-    }>(assignmentData).flatMap((row) => {
-        const classInfo = one(row.classes);
-        return classInfo ? [classInfo] : [];
+    // Effective entitlement can belong to a different workspace. Match both owner columns instead.
+    const now = new Date().toISOString();
+    const eligible = (ownerType: "account" | "organization") =>
+        admin
+            .from("subscriptions")
+            .select("owner_id")
+            .eq("owner_type", ownerType)
+            .in("status", ["active", "trial"])
+            .or(`current_period_end.is.null,current_period_end.gt.${now}`);
+    const personal = await eligible("account").eq("owner_id", userId).limit(1);
+    if (personal.error) throw mapDbError(personal.error);
+    const choices: TeacherWorkspace[] = [
+        { workspaceType: "personal", organizationId: null, name: "个人工作空间", canCreate: Boolean(personal.data?.length) },
+    ];
+    const batch = 100;
+    for (let offset = 0; ; offset += batch) {
+        const { data, error } = await admin
+            .from("organization_members")
+            .select("organization_id, organization:organizations!inner(name)")
+            .eq("user_id", userId)
+            .is("removed_at", null)
+            .order("organization_id")
+            .range(offset, offset + batch - 1);
+        if (error) throw mapDbError(error);
+        const memberships = asRows<{ organization_id: string; organization: { name: string } }>(data);
+        if (!memberships.length) break;
+        const ids = memberships.map((row) => row.organization_id);
+        const enabled = new Set<string>();
+        // Multiple subscriptions may share an owner; page by subscription, not by organization count.
+        for (let start = 0; ; start += batch) {
+            const result = await eligible("organization")
+                .in("owner_id", ids)
+                .order("id")
+                .range(start, start + batch - 1);
+            if (result.error) throw mapDbError(result.error);
+            const rows = asRows<{ owner_id: string }>(result.data);
+            for (const row of rows) enabled.add(row.owner_id);
+            if (rows.length < batch || enabled.size === ids.length) break;
+        }
+        for (const row of memberships) {
+            choices.push({
+                workspaceType: "organization",
+                organizationId: row.organization_id,
+                name: row.organization.name,
+                canCreate: enabled.has(row.organization_id),
+            });
+        }
+        if (memberships.length < batch) break;
+    }
+    return { workspaces: choices };
+}
+
+export async function createClass(ctx: AuthedContext) {
+    const body = await ctx.body<TeacherCreateClassRequest>();
+    if (body.workspaceType !== "personal" && body.workspaceType !== "organization") throw errors.invalid("请选择建班工作空间");
+    if (body.workspaceType === "personal" && body.organizationId !== null) throw errors.invalid("个人班级不能指定组织");
+    const organizationId = body.workspaceType === "organization" ? uuid(body.organizationId, "organizationId").toLowerCase() : null;
+    await checkCreation(ctx, organizationId ? `org:${organizationId}` : "personal");
+    // The authenticated RPC checks the current membership and workspace subscription atomically.
+    const { data, error } = await ctx.principal.supabase.rpc("teacher_create_class", {
+        p_name: text(body.name, "name", { max: 120 }),
+        p_timezone: text(body.timezone, "timezone", { max: 100 }),
+        p_workspace_type: body.workspaceType,
+        p_organization_id: organizationId,
     });
+    if (error?.code === "55000") throw errors.conflict("所选工作空间没有有效授权，请刷新后重试。");
+    if (error?.code === "42501") throw errors.forbidden("教师身份或组织成员资格已变更，请刷新后重试。");
+    if (error?.code === "22023") throw errors.invalid("请检查班级名称、时区和工作空间。");
+    if (error) throw mapDbError(error);
+    if (!data) throw errors.internal("未返回班级编号");
+    return { classId: String(data) };
+}
+
+export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
+    const { supabase } = ctx.principal;
+    const { classes, selected } = await teacherClasses(ctx);
     const classIds = classes.map((item) => item.id);
 
     const [membershipResult, offeringResult] = await Promise.all([
@@ -406,7 +471,7 @@ export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
         offeringIds.length
             ? supabase.from("notebook_workspaces").select("student_id, offering_id, task_id").in("offering_id", offeringIds)
             : Promise.resolve({ data: [] as { student_id: string; offering_id: string }[], error: null }),
-        supabase.rpc("teacher_list_assignable_versions"),
+        selected?.entitlement?.readOnly ? Promise.resolve({ data: [] }) : supabase.rpc("teacher_list_assignable_versions"),
     ]);
 
     const studentNames = new Map(
@@ -469,6 +534,9 @@ export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
             );
             return {
                 id: classInfo.id,
+                workspaceType: classInfo.workspace_type,
+                personalOwnerId: classInfo.personal_owner_id,
+                organizationId: classInfo.organization_id,
                 name: classInfo.name,
                 timezone: classInfo.timezone,
                 status: classInfo.status,
@@ -520,19 +588,31 @@ export async function classes(ctx: AuthedContext): Promise<TeacherClassList> {
     };
 }
 
+function scopedSubmissions(data: unknown, classIds: string[]) {
+    const allowed = new Set(classIds);
+    return asRows<SubmissionRow>(data).filter((row) => {
+        const offering = one(row.class_course_offerings);
+        return offering && allowed.has(offering.class_id);
+    });
+}
+
 export async function grading(ctx: AuthedContext): Promise<TeacherGradingList> {
+    const { classes } = await teacherClasses(ctx);
+    const classIds = classes.map((item) => item.id);
+    if (!classIds.length) return { submissions: [] };
     const { supabase } = ctx.principal;
     const { data, error } = await supabase
         .from("submission_snapshots")
         .select(
             "id, student_id, task_id, offering_id, status, created_at, class_course_offerings!inner(class_id, name, timezone)"
         )
+        .in("class_course_offerings.class_id", classIds)
         .in("status", ["completed", "queued", "running", "system_failure"])
         .order("created_at", { ascending: false })
         .limit(100);
     if (error) throw mapDbError(error);
 
-    const rows = asRows<SubmissionRow>(data);
+    const rows = scopedSubmissions(data, classIds);
     const submissionIds = rows.map((row) => row.id);
     const studentIds = [...new Set(rows.map((row) => row.student_id))];
     const taskIds = [...new Set(rows.map((row) => row.task_id))];
@@ -625,6 +705,8 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
     if (!row) throw errors.notFound("Submission not found");
 
     const offering = one(row.class_course_offerings);
+    if (!offering?.class_id) throw errors.notFound("Submission context not found");
+    await requireClass(ctx, offering.class_id, false);
     const [profileResult, taskResult, runsResult, gradesResult, workspaceResult] = await Promise.all([
         supabase.from("profiles").select("user_id, display_name").eq("user_id", row.student_id).maybeSingle(),
         supabase.rpc("teacher_get_submission_task", { p_submission_id: row.id }).maybeSingle(),
@@ -714,7 +796,7 @@ export async function submission(ctx: AuthedContext): Promise<TeacherSubmissionD
 /* ---------------------------------------------------------------- 写接口 */
 
 export async function createCourse(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const body = await ctx.body<{ slug?: unknown; title?: unknown; summary?: unknown }>();
     const slug = requireSlug(body.slug, "slug");
     const title = text(body.title, "title", { max: 180 });
@@ -731,7 +813,7 @@ export async function createCourse(ctx: AuthedContext) {
 }
 
 export async function saveCourse(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const body = await ctx.body<{
         title?: unknown;
@@ -759,7 +841,7 @@ export async function saveCourse(ctx: AuthedContext) {
 }
 
 export async function createVersion(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const body = await ctx.body<{ title?: unknown; description?: unknown }>();
     const title = text(body.title, "title", { max: 180 });
@@ -775,7 +857,7 @@ export async function createVersion(ctx: AuthedContext) {
 }
 
 export async function saveVersion(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<{ title?: unknown; description?: unknown }>();
     const title = text(body.title, "title", { max: 180 });
@@ -791,7 +873,7 @@ export async function saveVersion(ctx: AuthedContext) {
 }
 
 export async function saveLesson(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<{
         lessonId?: unknown;
@@ -825,7 +907,7 @@ export async function saveLesson(ctx: AuthedContext) {
 }
 
 export async function saveLessonCheck(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const lessonId = uuid(ctx.params.lessonId, "lessonId");
     const body = await ctx.body<{ title?: unknown; passingScore?: unknown; questions?: unknown }>();
@@ -845,7 +927,7 @@ export async function saveLessonCheck(ctx: AuthedContext) {
 }
 
 export async function saveTask(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const versionId = uuid(ctx.params.versionId, "versionId");
     const body = await ctx.body<Record<string, unknown>>();
 
@@ -893,7 +975,7 @@ export async function saveTask(ctx: AuthedContext) {
 }
 
 export async function submitCourse(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
+    await courseLibrary(ctx, true);
     const courseId = uuid(ctx.params.courseId, "courseId");
     const { error } = await ctx.principal.supabase.rpc("teacher_submit_course_for_review", { p_course_id: courseId });
     if (error) throw mapDbError(error);
@@ -901,9 +983,9 @@ export async function submitCourse(ctx: AuthedContext) {
 }
 
 export async function createOffering(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ classId?: unknown; versionId?: unknown; name?: unknown; timezone?: unknown }>();
     const classId = uuid(body.classId, "classId");
+    await requireClass(ctx, classId);
     const versionId = uuid(body.versionId, "versionId");
     const name = text(body.name, "name", { max: 120 });
     const timezone = text(body.timezone, "timezone", { max: 64 });
@@ -919,8 +1001,8 @@ export async function createOffering(ctx: AuthedContext) {
 }
 
 export async function saveOfferingRules(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const offeringId = uuid(ctx.params.offeringId, "offeringId");
+    await requireResource(ctx, "class_course_offerings", offeringId);
     const body = await ctx.body<{ lessonRules?: unknown; taskRules?: unknown }>();
     const lessonRules = list(body.lessonRules, "lessonRules", { max: 500 });
     const taskRules = list(body.taskRules, "taskRules", { max: 500 });
@@ -935,8 +1017,8 @@ export async function saveOfferingRules(ctx: AuthedContext) {
 }
 
 export async function grade(ctx: AuthedContext) {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const submissionId = uuid(ctx.params.submissionId, "submissionId");
+    await requireResource(ctx, "submission_snapshots", submissionId);
     const body = await ctx.body<{
         rubric?: unknown;
         manualScore?: unknown;
@@ -1010,14 +1092,30 @@ function mapRegistrationKey(row: RegistrationKeyRow): TeacherRegistrationKey {
 }
 
 export async function registrationKeys(ctx: AuthedContext): Promise<TeacherRegistrationKeyList> {
-    const { data, error } = await ctx.principal.supabase.rpc("teacher_list_registration_keys");
+    // Omitting the selector must not reveal codes hidden in a read-only workspace.
+    const allowed = ctx.workspace !== undefined || ctx.url.searchParams.has("workspace")
+        ? undefined
+        : new Set(
+              (await workspaces(ctx)).workspaces
+                  .filter((target) => target.canCreate)
+                  .map((target) => (target.workspaceType === "personal" ? "personal" : `org:${target.organizationId}`))
+          );
+    const { classes, selected } = await teacherClasses(ctx, allowed);
+    if (!classes.length || selected?.entitlement?.readOnly) return { keys: [] };
+    const ids = new Set(classes.map((item) => item.id));
+    const { data, error } = await ctx.principal.supabase.rpc("teacher_list_registration_keys").in("class_id", [...ids]);
     if (error) throw mapDbError(error);
-    return { keys: asRows<RegistrationKeyRow>(data).map(mapRegistrationKey) };
+    return {
+        keys: asRows<RegistrationKeyRow>(data)
+            .filter((row) => ids.has(row.class_id))
+            .map(mapRegistrationKey),
+    };
 }
 
 export async function createRegistrationKey(ctx: AuthedContext) {
     const body = await ctx.body<{ classId?: unknown; maxUses?: unknown; expiresAt?: unknown }>();
     const classId = uuid(body.classId, "classId");
+    await requireClass(ctx, classId);
     const maxUses =
         body.maxUses === undefined || body.maxUses === null
             ? 50
@@ -1041,6 +1139,7 @@ export async function createRegistrationKey(ctx: AuthedContext) {
 
 export async function revokeRegistrationKey(ctx: AuthedContext) {
     const keyId = uuid(ctx.params.keyId, "keyId");
+    await requireResource(ctx, "registration_keys", keyId);
     const { error } = await ctx.principal.supabase.rpc("teacher_revoke_registration_key", {
         p_key_id: keyId,
     });

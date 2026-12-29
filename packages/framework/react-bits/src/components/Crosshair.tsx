@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type CrosshairLineStyle = 'solid' | 'dashed' | 'dotted';
 
@@ -100,7 +100,9 @@ const Crosshair = ({
     hideCursor
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     wakeRef.current?.();
@@ -364,7 +366,7 @@ const Crosshair = ({
     const pick = (element: EventTarget | null): Element | null => {
       const s = settingsRef.current;
       if (s.targetEffect === 'none' || !(element instanceof Element)) return null;
-      let found: Element | null = null;
+      let found: Element | null;
       try {
         found = element.closest(s.targetSelector);
       } catch {

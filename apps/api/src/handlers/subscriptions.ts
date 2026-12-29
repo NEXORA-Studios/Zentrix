@@ -69,7 +69,7 @@ async function listPlans(admin: SupabaseClient): Promise<Plan[]> {
 
 /* ---------------------------------------------------------------- 用户侧 */
 
-export async function plans(ctx: PublicContext) {
+export async function plans() {
     const list = await listPlans(serviceClient());
     return { plans: list.filter((plan) => plan.isPublic) };
 }

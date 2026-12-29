@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { isDarkMode as detectDarkMode } from "../../lib/dark-mode";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { ErrorBoundary } from "../../lib/error-boundary";
@@ -247,7 +247,9 @@ export function OutputArea({
     const bridgeRef = useRef<CommBridgeManager | null>(null);
     const inDomOutputRef = useRef<HTMLDivElement>(null);
     const searchQueryRef = useRef(searchQuery);
-    searchQueryRef.current = searchQuery;
+    useLayoutEffect(() => {
+        searchQueryRef.current = searchQuery;
+    }, [searchQuery]);
 
     // Track dark mode state and observe changes
     const [darkMode, setDarkMode] = useState(() => detectDarkMode());

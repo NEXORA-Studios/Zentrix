@@ -32,7 +32,7 @@ const modes: { value: Mode; label: string }[] = [
 const modeNotes: Record<Mode, string> = {
     monthly: "按月付，随时可以停。也可以选年度订阅，省两个月。",
     yearly: "年付按 10 个月收，到期不自动续。",
-    organization: "按账号数报价，老师、管理员、学员都各算一个账号。",
+    organization: "按账号数报价，同一组织内一个账号兼任多个角色只计一席。",
 };
 
 const individualPlans = [
@@ -43,32 +43,32 @@ const individualPlans = [
         monthly: 49,
         yearly: 490,
         features: [
-            "整个平台，不限课程与班级数量",
-            "备课、课程版本与章节检测",
+            "课程版本与班级教学",
+            "备课、课程送审与章节检测",
             "Notebook 实训、自动测试与批改",
             "班级截止时间与学情",
         ],
     },
     {
         name: "专业授权",
-        tagline: "两个老师带同一个班，附管理端。",
+        tagline: "教学功能与标准授权相同，可容纳更多账号。",
         capacity: 16,
         monthly: 99,
         yearly: 990,
-        features: ["标准授权的全部内容", "管理端：多教师与班级管理", "课程审核与发布流程", "审计记录"],
+        features: ["课程版本与班级教学", "备课、课程送审与章节检测", "Notebook 实训、自动测试与批改", "班级截止时间与学情"],
     },
 ];
 
 const organizationPlans = [
     {
         name: "组织标准",
-        tagline: "功能和个人标准授权一样，按账号数开通。",
-        features: ["账号数不设固定上限", "统一付费与统一开票", "可按学期或学年结算", "账号集中管理"],
+        tagline: "标准教学功能，组织统一付费。",
+        features: ["席位与期限按合同约定", "组织管理员可查成员与订阅", "在线申请增购席位与开票", "平台协助调整成员与角色"],
     },
     {
         name: "组织专业",
-        tagline: "含管理端，适合教研组和多位教师协作的机构。",
-        features: ["个人专业授权的全部内容", "多位教师共用班级与课程", "课程审核与发布流程", "审计记录与账号集中管理"],
+        tagline: "目前教学功能和组织工作台与组织标准相同。",
+        features: ["席位与期限按合同约定", "组织管理员可查成员与订阅", "在线申请增购席位与开票", "平台协助调整成员与角色"],
     },
 ];
 
@@ -95,7 +95,7 @@ function organizationPlanToPlan(plan: (typeof organizationPlans)[number]): Plan 
         name: plan.name,
         tagline: plan.tagline,
         price: "按账号数报价",
-        note: "老师、管理员、学员都各算一个账号",
+        note: "教师、管理员、学员按账号计席",
         capacity: "按账号数",
         features: plan.features,
         cta: {

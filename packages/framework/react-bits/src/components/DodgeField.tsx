@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion } from 'motion/react';
 
 export type DodgeAxis = 'both' | 'x' | 'y';
@@ -107,8 +107,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
   const room = useRef({ x: 0, y: 0 });
   const raf = useRef(0);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const live = useRef<Live>({} as Live);
-  live.current = {
+  const settings: Live = {
     reach,
     radius,
     falloff,
@@ -121,6 +120,10 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
     inside,
     reduce
   };
+  const live = useRef(settings);
+  useLayoutEffect(() => {
+    live.current = settings;
+  });
 
   useEffect(() => {
     const field = fieldRef.current;

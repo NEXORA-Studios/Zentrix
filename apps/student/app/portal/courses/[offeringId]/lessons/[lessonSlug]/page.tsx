@@ -1,11 +1,10 @@
-import Link from "next/link";
+import Link from "@/components/student-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
 
 import type { StudentLessonDetail } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
-import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { Alert, AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import {
     Attachment,
     AttachmentContent,
@@ -84,11 +83,15 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
     } catch (error) {
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
-            <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <ToastAlert role="alert" variant="destructive">
+            <div className="mx-auto flex w-full flex-col gap-4 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+                <Link className={buttonVariants({ variant: "ghost", className: "w-fit" })} href={`/portal/courses/${offeringId}`}>
+                    <ArrowLeft aria-hidden="true" data-icon="inline-start" />
+                    返回课程
+                </Link>
+                <Alert role="alert" variant="destructive">
                     <AlertTitle>课程内容暂时无法读取</AlertTitle>
                     <AlertDescription>课程内容读取失败，请稍后刷新重试。</AlertDescription>
-                </ToastAlert>
+                </Alert>
             </div>
         );
     }
@@ -105,6 +108,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
         );
     }
 
+    const readOnly = lesson.readOnly !== false;
     const check = lesson.check;
 
     return (
@@ -122,6 +126,7 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{lesson.lesson.title}</h1>
+                    {readOnly ? <Badge variant="outline">只读</Badge> : null}
                     {lesson.completedAt ? (
                         <Badge variant="secondary">
                             <CheckCircle2 aria-hidden="true" data-icon="inline-start" />
@@ -196,7 +201,13 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
                             ) : null}
                         </div>
                         {check?.questions.length ? (
-                            <LessonCheckForm key={check.id} offeringId={offeringId} lessonSlug={lessonSlug} check={check} />
+                            <LessonCheckForm
+                                key={`${offeringId}:${check.id}`}
+                                readOnly={readOnly}
+                                offeringId={offeringId}
+                                lessonSlug={lessonSlug}
+                                check={check}
+                            />
                         ) : (
                             <Empty className="min-h-36 rounded-lg border border-dashed">
                                 <EmptyHeader>

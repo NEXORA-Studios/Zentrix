@@ -13,7 +13,7 @@ values
     ('00000000-0000-0000-0000-000000000508', 'authenticated', 'authenticated', 'queue-student-g@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb);
 insert into public.profiles (user_id, username, display_name, role, must_change_password)
 values
-    ('00000000-0000-0000-0000-000000000501', 'queue-admin', 'Queue Admin', 'admin', false),
+    ('00000000-0000-0000-0000-000000000501', 'queue-admin', 'Queue Admin', 'console', false),
     ('00000000-0000-0000-0000-000000000502', 'queue-student-a', 'Queue Student A', 'student', false),
     ('00000000-0000-0000-0000-000000000503', 'queue-student-b', 'Queue Student B', 'student', false),
     ('00000000-0000-0000-0000-000000000504', 'queue-student-c', 'Queue Student C', 'student', false),
@@ -21,6 +21,9 @@ values
     ('00000000-0000-0000-0000-000000000506', 'queue-student-e', 'Queue Student E', 'student', false),
     ('00000000-0000-0000-0000-000000000507', 'queue-student-f', 'Queue Student F', 'student', false),
     ('00000000-0000-0000-0000-000000000508', 'queue-student-g', 'Queue Student G', 'student', false);
+insert into public.subscriptions(owner_type, owner_id, plan_code)
+values ('account', '00000000-0000-0000-0000-000000000508', 'standard');
+
 insert into public.classes (id, name, timezone)
 values ('10000000-0000-0000-0000-000000000501', 'Queue Class', 'Asia/Shanghai');
 insert into public.class_memberships (class_id, student_id)

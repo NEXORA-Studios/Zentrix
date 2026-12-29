@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import * as THREE from 'three';
 
@@ -892,10 +892,9 @@ const Lanyard = ({
   style
 }: LanyardProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const settingsRef = useRef<Settings | null>(null);
   const applyRef = useRef<(() => void) | null>(null);
 
-  settingsRef.current = {
+  const settings: Settings = {
     frontImage,
     backImage,
     imageFit: imageFit === 'contain' ? 'contain' : 'cover',
@@ -917,6 +916,10 @@ const Lanyard = ({
     interactive,
     intro
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     applyRef.current?.();

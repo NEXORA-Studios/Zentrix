@@ -169,7 +169,9 @@ function getArg(metadata: unknown, buffers: DataView[]): Arg {
 
     if (typeof metadata === "object" && metadata !== null && "idx" in metadata) {
         const meta = metadata as { idx: number; dtype: string };
-        return new BufferArg(meta, buffers[meta.idx]);
+        const buffer = buffers[meta.idx];
+        if (!buffer) throw new Error(`Missing canvas buffer at index ${meta.idx}`);
+        return new BufferArg(meta, buffer);
     }
 
     throw new Error(`Could not process argument: ${JSON.stringify(metadata)}`);
@@ -315,7 +317,8 @@ function drawPolygonOrLineSegments(
         }
         start = stop;
         if (close) ctx.closePath();
-        fill ? ctx.fill() : ctx.stroke();
+        if (fill) ctx.fill();
+        else ctx.stroke();
     }
 }
 
@@ -443,7 +446,8 @@ function drawStyledPolygonOrLineSegments(
         }
         start = stop;
         if (close) ctx.closePath();
-        fill ? ctx.fill() : ctx.stroke();
+        if (fill) ctx.fill();
+        else ctx.stroke();
     }
     ctx.restore();
 }
@@ -793,12 +797,12 @@ export async function processCommands(
             // which is not yet supported. Silently skip.
             break;
 
-        default:
+        default: {
             // Fallback: try to call the method directly on the context
-            if (name && typeof (ctx as unknown as Record<string, unknown>)[name] === "function") {
-                (ctx as unknown as Record<string, (...a: unknown[]) => void>)[name](...args);
-            }
+            const method: unknown = name && Reflect.get(ctx, name);
+            if (typeof method === "function") Reflect.apply(method, ctx, args);
             break;
+        }
     }
 
     return result;

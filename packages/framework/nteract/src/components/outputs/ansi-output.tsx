@@ -136,13 +136,20 @@ function resolveAnsiStyle(entry: Anser.AnserJsonEntry): {
  * Backspace handling ported from ansi-to-react (originally from Jupyter Classic).
  */
 function fixBackspace(txt: string): string {
+    // Match non-overlapping pairs per pass, including adjacent backspaces.
     let result = txt;
-    let previous: string;
-    do {
-        previous = result;
-        // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional backspace (\x08) matching for terminal emulation
-        result = result.replace(/[^\n]\x08/gm, "");
-    } while (result.length < previous.length);
+    while (result.includes("\b")) {
+        let next = "";
+        for (let i = 0; i < result.length; i++) {
+            if (result[i] !== "\n" && result[i + 1] === "\b") {
+                i++;
+            } else {
+                next += result.charAt(i);
+            }
+        }
+        if (next.length === result.length) break;
+        result = next;
+    }
     return result;
 }
 

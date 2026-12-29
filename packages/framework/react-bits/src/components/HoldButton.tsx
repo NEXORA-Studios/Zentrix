@@ -127,7 +127,7 @@ const HoldButton: React.FC<HoldButtonProps> = ({
   };
 
   const motion = useRef<Motion>({ raf: 0, p: 0, from: 0, to: 0, start: 0 });
-  const drive = (to: number, duration: number, ease: (t: number) => number) => {
+  const drive = (to: number, duration: number, ease: (t: number) => number, onComplete?: () => void) => {
     const m = motion.current;
     cancelAnimationFrame(m.raf);
     m.from = m.p;
@@ -142,7 +142,7 @@ const HoldButton: React.FC<HoldButtonProps> = ({
         return;
       }
       m.raf = 0;
-      if (m.to === 1) complete();
+      onComplete?.();
     };
     m.raf = requestAnimationFrame(step);
   };
@@ -169,7 +169,7 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     gesture.current.start = performance.now();
     gesture.current.rect = button.getBoundingClientRect();
     go('holding', kind);
-    drive(1, holdTime, LINEAR);
+    drive(1, holdTime, LINEAR, complete);
     timers.current.complete = window.setTimeout(complete, holdTime + 100);
     return true;
   };
@@ -184,7 +184,9 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     if (!drifted && held < TAP_MS) onTap?.();
   };
   const releaseRef = useRef(release);
-  releaseRef.current = release;
+  useLayoutEffect(() => {
+    releaseRef.current = release;
+  });
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || !e.isPrimary || gesture.current.pointerId !== null) return;
@@ -192,7 +194,10 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     gesture.current.pointerId = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
   };
 
   const endPointer = (e: React.PointerEvent<HTMLButtonElement>, options?: ReleaseOptions) => {
@@ -200,7 +205,10 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     gesture.current.pointerId = null;
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      // The pointer may already have ended before capture changed.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     release(options);
   };
 

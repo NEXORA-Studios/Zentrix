@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 export type SwarmShape = 'dot' | 'streak' | 'square';
 export type SwarmIdle = 'roam' | 'gather' | 'hide';
@@ -250,7 +250,9 @@ const SwarmCursor = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -677,7 +679,7 @@ const SwarmCursor = ({
       const rect = container.getBoundingClientRect();
       const element = document.elementFromPoint(rect.left + pointer.x, rect.top + pointer.y);
       if (!element || !container.contains(element)) return null;
-      let match: Element | null = null;
+      let match: Element | null;
       try {
         match = element.closest(s.targets);
       } catch {

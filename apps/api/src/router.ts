@@ -1,3 +1,4 @@
+import { workspaceIdFromSegment } from "@zentrix/package-api_client/workspace-path";
 import type { Role } from "@zentrix/package-api_client/types";
 import { authenticate, authenticateRole, type Principal } from "./auth";
 import { ApiError, json, mapDbError, readBody } from "./http";
@@ -9,6 +10,7 @@ export interface PublicContext {
     request: Request;
     url: URL;
     params: Record<string, string>;
+    workspace?: string;
     body<T>(): Promise<T>;
 }
 
@@ -65,7 +67,7 @@ function errorResponse(error: unknown, request: Request): Response {
     return json({ error: { code: "internal", message: "Unexpected error" } }, 500);
 }
 
-export async function dispatch(request: Request, segments: string[]): Promise<Response> {
+export async function dispatch(request: Request, segments: string[], workspace?: string): Promise<Response> {
     const url = new URL(request.url);
     const method = request.method.toUpperCase() as Method;
     // catch-all 的 [...path] 不含文件夹名 ""v1""，这里补回完整路径做匹配。
@@ -82,6 +84,7 @@ export async function dispatch(request: Request, segments: string[]): Promise<Re
             request,
             url,
             params,
+            ...(workspace === undefined ? {} : { workspace }),
             body: <T>() => readBody<T>(request),
         };
 
@@ -107,6 +110,17 @@ export async function dispatch(request: Request, segments: string[]): Promise<Re
         return json({ error: { code: "invalid_request", message: `Method ${method} not allowed` } }, 405);
     }
     return json({ error: { code: "not_found", message: "Unknown endpoint" } }, 404);
+}
+
+export async function dispatchWorkspace(request: Request, segment: string, path: string[]): Promise<Response> {
+    const workspace = workspaceIdFromSegment(segment);
+    const area = path[0];
+    const query = new URL(request.url).searchParams;
+    if (!workspace || workspace === "platform" || !["teacher", "student", "organization"].includes(area ?? "") ||
+        (area === "organization" && (workspace === "personal" || query.has("organizationId"))) || query.has("workspace")) {
+        return json({ error: { code: "invalid_request", message: "Invalid workspace path" } }, 400);
+    }
+    return dispatch(request, path, workspace);
 }
 
 export { authenticate, authenticateRole };

@@ -183,8 +183,9 @@ export function serializeNotebook(draft: NotebookDraft) {
                     execution_count: null,
                 };
             }
-            const { outputs: _outputs, execution_count: _executionCount, ...markdownBase } = base;
-            return { ...markdownBase, id: cell.id, cell_type: cell.cellType, metadata: nextMetadata, source: cell.source };
+            delete base.outputs;
+            delete base.execution_count;
+            return { ...base, id: cell.id, cell_type: cell.cellType, metadata: nextMetadata, source: cell.source };
         }),
         metadata: isRecord(draft.base.metadata)
             ? draft.base.metadata

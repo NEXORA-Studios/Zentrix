@@ -9,29 +9,29 @@ import { Reveal } from "@/components/reveal";
 import { contactEmails } from "@/lib/entry-points";
 
 const tracks = [
-    { label: "账号数", individual: "标准 8 个 / 专业 16 个", organization: "按人数" },
+    { label: "账号数", individual: "标准 8 个 / 专业 16 个", organization: "按合同约定" },
     { label: "适合谁", individual: "一个人带小班", organization: "学校、机构、教研组" },
-    { label: "怎么付费", individual: "自助按月或按年", organization: "按账号数报价" },
-    { label: "账号管理", individual: "自己管自己的班", organization: "管理员统一管" },
-    { label: "管理端", individual: "专业授权包含", organization: "组织专业包含" },
+    { label: "怎么付费", individual: "教师下单，平台确认收款后开通", organization: "按账号数报价，签约后由平台开通" },
+    { label: "账号与席位", individual: "教师为授课班级生成注册 Key", organization: "组织管理员查成员，平台协助调整成员与角色" },
+    { label: "订阅服务", individual: "教师可查授权、下单续期", organization: "组织管理员可申请增购席位和开票" },
 ];
 
 const faq = [
     {
         question: "试用结束之后会怎样？",
-        answer: "注册后先获得 7 天标准授权，最多 1 位老师带 7 名学员，功能和付费后的标准授权一样。到期不会自动扣费，也不需要先填支付方式。",
+        answer: "激活教师角色后可试用 7 天，最多 1 位老师带 7 名学员。试用期间代码运行有次数和时长限制。到期不会自动扣费，继续使用可在教师端下单。",
     },
     {
         question: "一个账号能同时有几种身份？",
-        answer: "学员、教师、管理员可以同时拥有，随时切换，但只算一个账号。订阅是针对整个平台的，不按角色重复收费。",
+        answer: "一个账号可以有多个已授权的角色，在同一组织内只计一席。购买专业授权不会自动获得组织管理员或平台运维权限。",
     },
     {
         question: "学员怎么进班？",
-        answer: "老师生成一个注册 Key 发给学员。学员用这个 Key 注册时选择学生身份，进来就能看到自己班的课程和任务。",
+        answer: "老师为授课班级生成注册 Key。学员凭 Key 注册并登录，激活学员角色时通过 Key 和席位校验后入班。",
     },
     {
         question: "组织订阅怎么算钱？",
-        answer: "按账号数报价：老师、管理员、学员都各算一个账号。账号越多，人均越低；统一付费、统一开票，具体价格按人数和使用期限核算。",
+        answer: "按账号数和使用期限报价，席位上限以合同为准。组织统一付费，组织管理员可在工作台提交开票申请，由平台人工处理。",
     },
     {
         question: "可以随时取消吗？",
@@ -41,7 +41,7 @@ const faq = [
 
 export const metadata: Metadata = {
     title: "价格",
-    description: "订阅是针对整个平台的。个人月度 ¥49/月起，年度订阅按 10 个月收；组织订阅按账号数报价。注册即得 7 天试用。",
+    description: "个人月度 ¥49/月起，年度订阅按 10 个月收；组织订阅按账号数报价。激活教师角色后可试用 7 天。",
 };
 
 export default function PricingPage() {
@@ -53,7 +53,7 @@ export default function PricingPage() {
                         先用 7 天，再决定要不要订阅。
                     </h1>
                     <p className="animate-rise-in mt-4 max-w-2xl text-muted-foreground delay-75 motion-reduce:animate-none">
-                        订阅买的是整个平台，不按角色算：一个账号可以同时是学员、老师和管理员。选一种订阅方式，下面的价格和内容会跟着变。
+                        个人订阅按月或按年付费，组织订阅按账号数报价。同一订阅内，一个账号兼任多个角色也只计一席。
                     </p>
                 </div>
             </section>
@@ -71,7 +71,7 @@ export default function PricingPage() {
                     <div>
                         <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">两种授权的区别</h2>
                         <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-                            功能没有删减，区别在账号数量和谁来付费、谁来管账号。
+                            个人标准和专业的区别是账号上限。组织订阅按合同计席，两档均提供组织工作台。
                         </p>
                     </div>
                     <Card>
@@ -134,7 +134,7 @@ export default function PricingPage() {
                         <div>
                             <h2 className="text-2xl font-semibold tracking-tight">发票、授权与账单</h2>
                             <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                                这些不走自助流程，直接发邮件说明需求即可。
+                                组织管理员可在组织工作台申请开票。个人开票、合同和账单问题请发邮件联系平台。
                             </p>
                         </div>
                         <div className="flex flex-col gap-2">

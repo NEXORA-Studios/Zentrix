@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/teacher-link";
 import { ArrowRight, ClipboardCheck, Clock3 } from "lucide-react";
 
 import type { TeacherGradingList } from "@zentrix/package-api_client/types";

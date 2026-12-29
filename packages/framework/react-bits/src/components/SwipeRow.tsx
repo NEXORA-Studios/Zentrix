@@ -289,8 +289,11 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
       touch: e.pointerType === 'touch'
     };
     try {
-      surface.current?.setPointerCapture(e.pointerId);
-    } catch {}
+      surface.current?.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     unwatch.current?.();
     unwatch.current = watchWindow(live);
   };
@@ -319,8 +322,11 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
     unwatch.current = null;
     root.current?.removeAttribute('data-dragging');
     try {
-      surface.current?.releasePointerCapture(e.pointerId);
-    } catch {}
+      surface.current?.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     if (e.type === 'pointercancel') {
       setSpread(false);
       settle(open ? D : 0);
@@ -344,7 +350,9 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
     setOpen(target === D);
     settle(target, v);
   };
-  live.current = { move, up };
+  useLayoutEffect(() => {
+    live.current = { move, up };
+  });
 
   const act = (a: SwipeAction, e: React.MouseEvent<HTMLButtonElement>) => {
     if (phase !== 'idle') return;

@@ -65,6 +65,7 @@ export default function AgentGate({
     setSelected(next);
     onScopeChange?.(next);
   };
+  const [response, setResponse] = useState<AccessDecision>();
   const shouldFocus = useRef(false);
   useLayoutEffect(() => {
     if (!shouldFocus.current) return;
@@ -76,6 +77,7 @@ export default function AgentGate({
     )?.focus({ preventScroll: true });
   }, [settled]);
   const respond = (next: AccessDecision) => {
+    setResponse(next);
     shouldFocus.current = true;
     if (controlled === undefined) setLocal(next);
     onDecision?.(next, scope);
@@ -161,7 +163,7 @@ export default function AgentGate({
         <div className="flex-1 min-w-0 [overflow-wrap:anywhere]" role="status" aria-atomic="true">
           <motion.div
             key={decision ?? 'ask'}
-            initial={reduce || !shouldFocus.current ? false : { opacity: 0, y: 4 }}
+            initial={reduce || response !== decision ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={fade}
           >

@@ -1,12 +1,12 @@
 'use client';
 
-/* eslint-disable react/no-unknown-property */
 import {
   Suspense,
   useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -14,7 +14,7 @@ import {
   type Ref,
   type RefObject
 } from 'react';
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { applyProps, Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, useFBX, useGLTF } from '@react-three/drei';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import * as THREE from 'three';
@@ -167,8 +167,7 @@ const Exposure = ({ value }: { value: number }) => {
   const gl = useThree(state => state.gl);
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
-    gl.toneMapping = THREE.NeutralToneMapping;
-    gl.toneMappingExposure = value;
+    applyProps(gl, { toneMapping: THREE.NeutralToneMapping, toneMappingExposure: value });
     invalidate();
   }, [gl, value, invalidate]);
   return null;
@@ -183,13 +182,11 @@ const Refresh = () => {
 };
 
 const Lighting = ({ environment, intensity }: { environment: ModelViewerEnvironment; intensity: number }) => {
-  const previous = useRef(environment);
-  useEffect(() => {
-    previous.current = environment;
-  });
+  const [lighting, setLighting] = useState({ current: environment, previous: environment });
+  if (lighting.current !== environment) setLighting({ current: environment, previous: lighting.current });
   const fallback =
-    previous.current !== environment && previous.current !== 'none' ? (
-      <Environment preset={previous.current} environmentIntensity={intensity} />
+    lighting.previous !== environment && lighting.previous !== 'none' ? (
+      <Environment preset={lighting.previous} environmentIntensity={intensity} />
     ) : null;
   return (
     <Suspense fallback={fallback}>
@@ -201,46 +198,44 @@ const Lighting = ({ environment, intensity }: { environment: ModelViewerEnvironm
 
 const Stage = ({
   object,
-  settingsRef,
+  settings,
   visibleRef,
   onReady
 }: {
   object: THREE.Object3D;
-  settingsRef: RefObject<Settings>;
+  settings: Settings;
   visibleRef: RefObject<boolean>;
   onReady?: () => void;
 }) => {
-  const { camera, gl, size, invalidate } = useThree();
+  const { gl, invalidate } = useThree();
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const placeRef = useRef<THREE.Group>(null);
   const floatRef = useRef<THREE.Group>(null);
   const tiltRef = useRef<THREE.Group>(null);
   const spinRef = useRef<THREE.Group>(null);
   const fitRef = useRef<THREE.Group>(null);
   const bounds = useMemo(() => measure(object), [object]);
-  const motionRef = useRef<Motion | null>(null);
-
-  if (!motionRef.current) {
-    const s = settingsRef.current;
-    motionRef.current = {
-      yaw: toRadians(s.startAngle),
-      pitch: toRadians(s.tilt),
-      yawVelocity: 0,
-      pitchVelocity: 0,
-      zoom: 1,
-      zoomGoal: 1,
-      tiltX: 0,
-      tiltY: 0,
-      tiltGoalX: 0,
-      tiltGoalY: 0,
-      spinSpeed: 0,
-      idle: 0,
-      dragging: false,
-      intro: s.intro === 'none' ? 1 : 0,
-      clock: 0,
-      reset: null
-    };
-  }
-  const motion = motionRef.current;
+  const motionRef = useRef<Motion>({
+    yaw: toRadians(settings.startAngle),
+    pitch: toRadians(settings.tilt),
+    yawVelocity: 0,
+    pitchVelocity: 0,
+    zoom: 1,
+    zoomGoal: 1,
+    tiltX: 0,
+    tiltY: 0,
+    tiltGoalX: 0,
+    tiltGoalY: 0,
+    spinSpeed: 0,
+    idle: 0,
+    dragging: false,
+    intro: settings.intro === 'none' ? 1 : 0,
+    clock: 0,
+    reset: null
+  });
 
   useEffect(() => {
     if (announced.has(object)) return;
@@ -249,6 +244,7 @@ const Stage = ({
   }, [object, onReady]);
 
   useEffect(() => {
+    const motion = motionRef.current;
     const element = gl.domElement;
     const pointers = new Map<number, { x: number; y: number; t: number }>();
     let pinchStart = 0;
@@ -370,16 +366,16 @@ const Stage = ({
       element.removeEventListener('wheel', onWheel);
       element.removeEventListener('dblclick', onDoubleClick);
     };
-  }, [gl, invalidate, settingsRef, motion]);
+  }, [gl, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera, size }, delta) => {
     const place = placeRef.current;
     const floatGroup = floatRef.current;
     const tiltGroup = tiltRef.current;
     const spinGroup = spinRef.current;
     if (!place || !floatGroup || !tiltGroup || !spinGroup) return;
     const s = settingsRef.current;
-    const m = motion;
+    const m = motionRef.current;
     const dt = Math.min(delta, 0.05);
     m.clock += dt;
     m.idle += dt;
@@ -464,10 +460,10 @@ const Stage = ({
           </group>
         </group>
       </group>
-      {settingsRef.current.shadow && (
+      {settings.shadow && (
         <ContactShadows
           position={[0, -bounds.floor - 0.08, 0]}
-          opacity={settingsRef.current.shadowOpacity}
+          opacity={settings.shadowOpacity}
           scale={bounds.radius * 4}
           blur={2.6}
           far={bounds.floor * 2 + 0.5}
@@ -514,7 +510,8 @@ const ModelViewer = ({
   const invalidateRef = useRef<(() => void) | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const visibleRef = useRef(true);
-  const [ready, setReady] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const ready = loadedUrl === url;
   const settings: Settings = {
     autoRotate,
     autoRotateSpeed,
@@ -537,8 +534,6 @@ const ModelViewer = ({
     resetOnDoubleClick,
     reducedMotion: typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   };
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
   useImperativeHandle(
     ref,
@@ -547,10 +542,6 @@ const ModelViewer = ({
     }),
     []
   );
-
-  useEffect(() => {
-    setReady(false);
-  }, [url]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -564,9 +555,9 @@ const ModelViewer = ({
   }, []);
 
   const handleReady = useCallback(() => {
-    setReady(true);
+    setLoadedUrl(url);
     onModelLoaded?.();
-  }, [onModelLoaded]);
+  }, [url, onModelLoaded]);
 
   return (
     <div ref={containerRef} className={`relative ${className}`.trim()} style={{ width, height, ...style }}>
@@ -593,7 +584,7 @@ const ModelViewer = ({
           {url && (
             <Model url={url}>
               {object => (
-                <Stage object={object} settingsRef={settingsRef} visibleRef={visibleRef} onReady={handleReady} />
+                <Stage object={object} settings={settings} visibleRef={visibleRef} onReady={handleReady} />
               )}
             </Model>
           )}

@@ -18,7 +18,8 @@ export function FloatRangeSlider({ modelId, className }: WidgetComponentProps) {
     const readout = useWidgetModelValue<boolean>(modelId, "readout") ?? true;
     const readoutFormat = useWidgetModelValue<string>(modelId, "readout_format") ?? ".2f";
 
-    const handleChange = (newValue: number[]) => {
+    const handleChange = (newValue: number | readonly number[]) => {
+        if (typeof newValue === "number" || newValue[0] === undefined || newValue[1] === undefined) return;
         // Clamp to range (no integer rounding for floats)
         const clampedLower = Math.min(max, Math.max(min, newValue[0]));
         const clampedUpper = Math.min(max, Math.max(min, newValue[1]));
@@ -29,7 +30,7 @@ export function FloatRangeSlider({ modelId, className }: WidgetComponentProps) {
     const formatValue = (v: number): string => {
         // Parse Python-style format spec (e.g., ".2f")
         const match = readoutFormat.match(/\.(\d+)f/);
-        if (match) {
+        if (match?.[1]) {
             return v.toFixed(parseInt(match[1], 10));
         }
         return String(v);

@@ -9,8 +9,8 @@ import { signupUrl } from "@/lib/entry-points";
 const stages = [
     {
         title: "备课",
-        lead: "课程先存成草稿，确认后发布成版本。班级绑定的是版本，之后改课不会悄悄影响正在上课的班。",
-        teacher: "老师：把课排好，发一版。",
+        lead: "老师提交课程草稿，平台审核通过后发布为版本。班级绑定的是版本，之后改课不会悄悄影响正在上课的班。",
+        teacher: "老师：把课排好，提交审核。",
         points: [
             "章节与课时可以排序，标必修或选修",
             "每个课时后面都能挂章节检测题",
@@ -26,7 +26,7 @@ const stages = [
         points: [
             "Markdown 单元和代码单元混排",
             "一次性运行，输出按单元回传",
-            "两个人同时改，也不会互相覆盖",
+            "保存 Notebook 后可以继续编辑",
             "课程和任务按开放时间与截止时间出现",
             "换电脑、换系统，打开就能继续写",
         ],
@@ -64,11 +64,11 @@ const surroundings = [
     },
     {
         title: "账号",
-        body: "老师生成一个注册 Key，学员用它自己注册进来。角色是权限而不是账号类型：一个人可以同时是学员、老师和管理员。",
+        body: "授课老师生成注册 Key，学员凭 Key 注册，激活学员角色并通过校验后入班。一个账号可以拥有多个已授权的角色。",
     },
     {
         title: "权限",
-        body: "学员只能看到自己班的内容，老师只批改自己班的提交，管理员管账号、班级、课程审核与审计记录。",
+        body: "老师批改自己班的提交。组织管理员可查成员与席位、申请增购和开票。成员调整由平台协助，课程由平台审核发布。",
     },
 ];
 
@@ -86,8 +86,7 @@ export default function FeaturesPage() {
                         老师的四件事，在这一个页面里做完。
                     </h1>
                     <p className="animate-rise-in mt-4 max-w-2xl text-muted-foreground delay-75 motion-reduce:animate-none">
-                        下面按一节课的顺序排列。每一段都对应产品里已经能用的功能，不是排期里的占位。现在支持
-                        Python，语言范围会继续扩大。
+                        从备课到查看班级进度，下面按一节课的顺序介绍。目前支持 Python。
                     </p>
                 </div>
             </section>
@@ -142,10 +141,10 @@ export default function FeaturesPage() {
                     <Card>
                         <CardContent className="flex flex-col items-center gap-4 p-8 text-center sm:p-12">
                             <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                                注册之后，先建一个班试试。
+                                激活教师角色，先试试备课。
                             </h2>
                             <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-                                7 天标准授权：备课、发任务、看学员提交、批改、看进度。最多 1 位老师带 7 名学员。
+                                标准试用期为 7 天，最多 1 位老师带 7 名学员。需要安排授课班级时，可联系平台协助。
                             </p>
                             <div className="mt-2 flex flex-wrap justify-center gap-3">
                                 <ButtonLink href={signupUrl}>免费注册试用</ButtonLink>

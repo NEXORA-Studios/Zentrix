@@ -8,19 +8,9 @@ export default async function ModeratorUsersPage({ searchParams }: { searchParam
     const [{ q }, { api, profile }] = await Promise.all([searchParams, requireAdmin()]);
     const query = (q ?? "").trim().slice(0, 80);
 
+    let users, organizations;
     try {
-        const [users, organizations] = await Promise.all([api.admin.users(query || undefined), api.admin.organizations()]);
-        return (
-            <ModeratorUsers
-                currentUserId={profile.user_id}
-                organizations={organizations.organizations.map((organization) => ({
-                    id: organization.id,
-                    name: organization.name,
-                }))}
-                query={query || undefined}
-                users={users}
-            />
-        );
+        [users, organizations] = await Promise.all([api.admin.users(query || undefined), api.admin.organizations()]);
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -35,4 +25,15 @@ export default async function ModeratorUsersPage({ searchParams }: { searchParam
             </div>
         );
     }
+    return (
+        <ModeratorUsers
+            currentUserId={profile.user_id}
+            organizations={organizations.organizations.map((organization) => ({
+                id: organization.id,
+                name: organization.name,
+            }))}
+            query={query || undefined}
+            users={users}
+        />
+    );
 }

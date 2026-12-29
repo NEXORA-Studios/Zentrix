@@ -6,7 +6,8 @@
  * Maps to ipywidgets IntTextModel.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useWidgetDraft } from "../use-widget-draft";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import { Label } from "@zentrix/package-shadcn_ui/components/label";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
@@ -26,12 +27,7 @@ export function IntTextWidget({ modelId, className }: WidgetComponentProps) {
     const continuousUpdate = useWidgetModelValue<boolean>(modelId, "continuous_update") ?? false;
 
     // Local state for the input value (as string for editing)
-    const [localValue, setLocalValue] = useState(String(value));
-
-    // Sync local state when value changes from kernel
-    useEffect(() => {
-        setLocalValue(String(value));
-    }, [value]);
+    const [localValue, setLocalValue] = useWidgetDraft(modelId, String(value));
 
     const clampValue = useCallback(
         (val: number): number => {
@@ -60,7 +56,7 @@ export function IntTextWidget({ modelId, className }: WidgetComponentProps) {
                 }
             }
         },
-        [modelId, continuousUpdate, clampValue, sendUpdate]
+        [modelId, continuousUpdate, clampValue, sendUpdate, setLocalValue]
     );
 
     const handleBlur = useCallback(() => {
@@ -75,7 +71,7 @@ export function IntTextWidget({ modelId, className }: WidgetComponentProps) {
             // Reset to current value if invalid
             setLocalValue(String(value));
         }
-    }, [modelId, localValue, value, clampValue, sendUpdate]);
+    }, [modelId, localValue, value, clampValue, sendUpdate, setLocalValue]);
 
     const handleKeyDown = useCallback(
         (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -88,7 +84,7 @@ export function IntTextWidget({ modelId, className }: WidgetComponentProps) {
                 }
             }
         },
-        [modelId, localValue, clampValue, sendUpdate]
+        [modelId, localValue, clampValue, sendUpdate, setLocalValue]
     );
 
     return (

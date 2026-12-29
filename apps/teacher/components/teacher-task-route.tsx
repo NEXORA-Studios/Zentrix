@@ -14,6 +14,7 @@ import { TaskForm } from "@/components/course-forms";
 import { MarkdownContent } from "@/components/markdown-content";
 import { formatDateTime } from "@/lib/format";
 import { requireTeacher } from "@/lib/teacher-session";
+import { teacherAuthorization } from "@/lib/workspace";
 
 function JsonSection({ title, value }: { title: string; value: unknown }) {
     return (
@@ -37,7 +38,7 @@ export async function TeacherTaskRoute({
 }) {
     if (![courseId, versionId].every((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))
         notFound();
-    const { api } = await requireTeacher();
+    const { api, access } = await requireTeacher();
     let detail: TeacherCourseDetail;
     let versions: TeacherCourseVersionSummary[];
     try {
@@ -60,7 +61,7 @@ export async function TeacherTaskRoute({
     const task = taskId === "new" ? undefined : detail.tasks.find((item) => item.id === taskId || item.slug === taskId);
     if (taskId !== "new" && !task) notFound();
     const latestVersion = versions[0];
-    const editable = latestVersion?.id === versionId && detail.version.status === "draft";
+    const editable = teacherAuthorization(access, "personal") === "enabled" && latestVersion?.id === versionId && detail.version.status === "draft";
     if (taskId === "new" && !editable) notFound();
 
     const courseHref = `/portal/courses/${courseId}`;

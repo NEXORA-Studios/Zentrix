@@ -21,7 +21,7 @@ const faq = [
     },
     {
         question: "账号和班级怎么来？",
-        answer: "注册时选身份。老师注册后先建班，生成一个注册 Key 发给学员；学员用这个 Key 注册进来。同一个账号可以同时是学员、老师和管理员。",
+        answer: "老师验证邮箱并激活教师角色后，可为授课班级生成注册 Key。需要安排班级时可联系平台协助。学员凭 Key 注册并登录，激活学员角色并通过校验后入班。",
     },
     {
         question: "提交之后会发生什么？",
@@ -29,7 +29,7 @@ const faq = [
     },
     {
         question: "没有现成课程，怎么开始？",
-        answer: "平台自带一份示例课程，章节、检测和实训任务都有，可以直接改成自己的课；也可以从空白草稿一课一课搭。",
+        answer: "可以从空白课程草稿开始，编排章节、检测和实训任务。提交后由平台审核发布，再把发布的版本安排给授课班级。",
     },
 ];
 
@@ -56,7 +56,7 @@ export default function HomePage() {
                             </ButtonLink>
                         </div>
                         <p className="animate-rise-in mt-4 text-xs text-muted-foreground delay-200 motion-reduce:animate-none">
-                            不用准备服务器，也不用给学员装环境。现在支持 Python，后续会接入更多语言。
+                            不用准备服务器，也不用给学员装环境。现在支持 Python。
                         </p>
                     </div>
 
@@ -157,10 +157,10 @@ export default function HomePage() {
                 <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-start">
                     <div>
                         <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                            学员、老师、管理员，看的是同一份数据。
+                            不同角色，各有入口。
                         </h2>
                         <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-                            学员、教师、组织管理员、平台运维各有入口，背后是同一份课程和进度。一个账号可以同时拥有多种身份，不用为每个角色再注册一次；老师在教师端改的东西，学员端立刻能看到。
+                            一个账号可以拥有多个已授权的角色。学员和教师使用各自的教学入口，组织管理员在工作台查看成员和订阅。平台运维端仅供平台工作人员使用。
                         </p>
                     </div>
 
@@ -201,7 +201,7 @@ export default function HomePage() {
                             先开一个班，上完第一节课再决定。
                         </h2>
                         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-primary-foreground">
-                            注册后就能备课、把学员加进来、发第一个实训。不用装环境，也不用先准备服务器。
+                            激活教师角色后开始 7 天标准试用。先建一门课，编排章节和实训任务，不用自己准备服务器。
                         </p>
                         <div className="mt-7 flex flex-wrap justify-center gap-3">
                             <ButtonLink

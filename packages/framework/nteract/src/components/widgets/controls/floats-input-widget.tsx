@@ -15,11 +15,13 @@ import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import type { WidgetComponentProps } from "../widget-registry";
 import { useWidgetModelValue, useWidgetStoreRequired } from "../widget-store-context";
 
+const EMPTY_VALUES: number[] = [];
+
 export function FloatsInputWidget({ modelId, className }: WidgetComponentProps) {
     const { sendUpdate } = useWidgetStoreRequired();
 
     // Subscribe to individual state keys
-    const value = useWidgetModelValue<number[]>(modelId, "value") ?? [];
+    const value = useWidgetModelValue<number[]>(modelId, "value") ?? EMPTY_VALUES;
     const allowDuplicates = useWidgetModelValue<boolean>(modelId, "allow_duplicates") ?? true;
     const placeholder = useWidgetModelValue<string>(modelId, "placeholder") ?? "Add number...";
     const description = useWidgetModelValue<string>(modelId, "description");

@@ -17,9 +17,11 @@ export function IntSlider({ modelId, className }: WidgetComponentProps) {
     const orientation = useWidgetModelValue<"horizontal" | "vertical">(modelId, "orientation") ?? "horizontal";
     const readout = useWidgetModelValue<boolean>(modelId, "readout") ?? true;
 
-    const handleChange = (newValue: number[]) => {
+    const handleChange = (newValue: number | readonly number[]) => {
+        const next = typeof newValue === "number" ? newValue : newValue[0];
+        if (next === undefined) return;
         // Round to step and clamp to range
-        const v = Math.round(newValue[0] / step) * step;
+        const v = Math.round(next / step) * step;
         const clamped = Math.min(max, Math.max(min, v));
         sendUpdate(modelId, { value: clamped });
     };

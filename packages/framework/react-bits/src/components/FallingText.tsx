@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import Matter from 'matter-js';
 
 interface FallingTextProps {
@@ -138,7 +138,9 @@ const FallingText = ({
     restoreDelay
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const highlightKey = highlightWords.join('\u0000');
   const groups = useMemo(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 export interface MetallicPaintProps {
   imageSrc?: string;
@@ -641,9 +641,8 @@ export default function MetallicPaint({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
 
-  settingsRef.current = {
+  const settings: Settings = {
     tint: parseColor(color, [1, 1, 1, 1]),
     back: parseColor(backgroundColor, [0, 0, 0, 0]),
     density: clamp(density, 0.5, 12),
@@ -661,6 +660,10 @@ export default function MetallicPaint({
     paused,
     dpr
   };
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

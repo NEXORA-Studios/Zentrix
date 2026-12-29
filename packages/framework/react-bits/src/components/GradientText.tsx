@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 type Variant = 'linear' | 'flow' | 'conic';
@@ -62,16 +62,18 @@ export default function GradientText({
   const wakeRef = useRef<(() => void) | null>(null);
   const palette = colors.length > 1 ? colors : [colors[0] ?? '#ffffff', colors[0] ?? '#ffffff'];
 
-  settingsRef.current = {
-    colors: palette,
-    speed: Math.max(0.2, animationSpeed),
-    variant: VARIANTS.includes(variant as Variant) ? (variant as Variant) : 'linear',
-    angle: direction ? (ANGLES[direction] ?? angle) : angle,
-    scale: clamp(scale, 1, 6),
-    yoyo,
-    pauseOnHover,
-    followPointer
-  };
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      colors: palette,
+      speed: Math.max(0.2, animationSpeed),
+      variant: VARIANTS.includes(variant as Variant) ? (variant as Variant) : 'linear',
+      angle: direction ? (ANGLES[direction] ?? angle) : angle,
+      scale: clamp(scale, 1, 6),
+      yoyo,
+      pauseOnHover,
+      followPointer
+    };
+  });
 
   useEffect(() => {
     wakeRef.current?.();

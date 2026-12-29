@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/teacher-link";
 import { ArrowLeft, Clock3, Cpu, MessageSquareText, ServerCrash } from "lucide-react";
 
 import type { TeacherSubmissionDetail } from "@zentrix/package-api_client/types";
@@ -14,7 +14,7 @@ import { GradeSubmissionForm } from "@/components/grading-form";
 import { MarkdownContent } from "@/components/markdown-content";
 import { decisionLabel, formatDateTime, submissionStatusLabel, testStatusLabel } from "@/lib/format";
 
-export function TeacherSubmission({ detail }: { detail: TeacherSubmissionDetail }) {
+export function TeacherSubmission({ detail, readOnly }: { detail: TeacherSubmissionDetail; readOnly: boolean }) {
     const status = submissionStatusLabel(detail.status);
     const latestTest = detail.testRuns[0];
     const test = latestTest ? testStatusLabel(latestTest.status) : null;
@@ -203,7 +203,11 @@ export function TeacherSubmission({ detail }: { detail: TeacherSubmissionDetail 
                             </h2>
                             <p className="text-sm text-muted-foreground">按评分量规打分，并给出最终审核结论。</p>
                         </div>
-                        {canGrade ? (
+                        {readOnly ? (
+                            <p className="text-sm text-muted-foreground" role="status">
+                                暂不能评分。
+                            </p>
+                        ) : canGrade ? (
                             <GradeSubmissionForm
                                 autoScore={latestTest?.score ?? null}
                                 autoWeight={detail.task.autoTestWeight}

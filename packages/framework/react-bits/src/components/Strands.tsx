@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 interface StrandsProps {
   colors?: string[];
@@ -413,35 +413,37 @@ export default function Strands({
 }: StrandsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const propsRef = useRef<StrandsConfig>({} as StrandsConfig);
-  propsRef.current = {
-    colors,
-    count,
-    speed,
-    amplitude,
-    waviness,
-    thickness,
-    glow,
-    taper,
-    spread,
-    hueShift,
-    intensity,
-    saturation,
-    opacity,
-    scale,
-    glass,
-    refraction,
-    dispersion,
-    glassSize,
-    rim,
-    energy,
-    listening,
-    level,
-    interactive,
-    clickPulse,
-    intro,
-    lightMode,
-    maxDevicePixelRatio
-  };
+  useLayoutEffect(() => {
+    propsRef.current = {
+      colors,
+      count,
+      speed,
+      amplitude,
+      waviness,
+      thickness,
+      glow,
+      taper,
+      spread,
+      hueShift,
+      intensity,
+      saturation,
+      opacity,
+      scale,
+      glass,
+      refraction,
+      dispersion,
+      glassSize,
+      rim,
+      energy,
+      listening,
+      level,
+      interactive,
+      clickPulse,
+      intro,
+      lightMode,
+      maxDevicePixelRatio
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;

@@ -1,6 +1,13 @@
 # Server Actions 清单
 
-> 所有写入都经 Next.js Server Action（`"use server"`）。无 REST 路由。Action 调 RPC 或（管理员端）服务端直连表。每个 Action 先 `require<Role>()` 校验会话/角色。
+> Web Server Action 通过 `packages/api_client` 调 `apps/api` 的 HTTP 路由。下表的 RPC、Auth 和表操作描述 API 内部调用，不是 Web 直连。子站写入按角色校验；注册等公开操作例外。
+
+## 注册、授权与组织入口
+
+- `apps/site/app/actions/auth.ts`：`registerAction` → `/v1/auth/register`；`verifyEmailAction`、`resendConfirmationAction` 验证/重发；`loginAction`、`activateRoleAction`、`changePasswordAction`、`logoutAction` 统一会话。前后顺序见 [认证与会话](./auth-and-session.md)。
+- `apps/teacher/app/actions/teaching.ts`：`createRegistrationKeyAction`、`revokeRegistrationKeyAction`；同目录 `subscriptions.ts` 的 `createOrderAction` 提交人工订单。
+- `apps/admin/app/actions/organization.ts`：`createOrgRequestAction` 提交席位或开票申请，要求 `admin` 及目标组织管理员关系。
+- `apps/console/app/actions/organizations.ts`：`saveOrganizationAction`、`setOrganizationMemberAction`、`setOrganizationManagerAction`、`grantOrgSubscriptionAction`、`resolveOrganizationRequestAction`。同目录 `subscriptions.ts` 的 `grantSubscriptionAction`、`updateSubscriptionAction`、`confirmOrderAction`、`cancelOrderAction` 处理订阅与订单。均走 `console` 专用 `/v1/admin/*`。
 
 ## 通用模式
 
@@ -23,8 +30,8 @@
 
 | Action                          | 入参               | 调用                                           | 返回 / 行为                                                                                                 |
 | ------------------------------- | ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `loginAction(_state, formData)` | username, password | `signInWithPassword` → `rpc("get_my_profile")` | role≠student → `signOut`+`wrongRole`；must_change_password → redirect `/change-password`；否则 redirect `/` |
-| `signOutAction()`               | —                  | `signOut({scope:"local"})`                     | redirect `/login`                                                                                           |
+| `loginAction(_state, formData)` | username, password | `signInWithPassword` → `rpc("get_my_profile")` | 角色集合不含 student → `wrongRole`；强制改密跳主站 `/auth/change-password`，否则 redirect `/` |
+| `signOutAction()`               | —                  | `POST /v1/auth/logout` | 跳主站 `/auth/login`                                                                                           |
 
 ### `app/actions/change-password.ts`
 
@@ -94,7 +101,7 @@
 
 ## apps/console
 
-> 管理员页除 Action 外，RSC 中大量用 `admin.from(...)` 直查（`profiles`/`execution_nodes`/`managed_environments`/`runtime_settings`/`course_versions` 等），因为这些表对 `authenticated` 无 grant。
+> Console 通过 API 获取平台管理数据，不在 Web RSC 持有 service_role。
 
 ### `app/actions/auth.ts`
 
@@ -128,12 +135,12 @@
 | `setEnvironmentStatusAction(_state, formData)` | environmentKey, status(active/unverified/retired), reason                         | `admin_set_environment_status` | `/runtime`, `/settings` |
 | `updateRuntimeSettingAction(_state, formData)` | settingKey, settingValue(JSON), reason                                            | `admin_update_runtime_setting` | `/runtime`              |
 
-## RSC 直查（非 Action）
+## RSC 经 API 读取（非 Action）
 
-页面 RSC 中直接 `.from().select()` 的典型场景（仅选已 grant 列）：
+以下为 API handler 涉及的表：
 
 - **student**：`class_course_offerings`（含 `classes`/`course_versions` join）、`lessons`、`learning_records`、`tasks`、`class_memberships`、`execution_runs`、`grade_feedback`、`test_runs`、`submission_snapshots`、`notebook_workspaces`、`lesson_checks`。
 - **teacher**：`courses`、`course_versions`、`class_course_offerings`（join classes）、`class_memberships`/`class_teachers`、`learning_records`、`notebook_workspaces`、`submission_snapshots`、`test_runs`、`grade_feedback`、`profiles`。
-- **moderator**（多用 `admin` 客户端）：`profiles`、`classes`、`class_memberships`/`class_teachers`、`course_versions`/`courses`/`course_editors`、`managed_environments`、`execution_nodes`、`runtime_settings`、`course_review_events`、`audit_events`（插审计）。
+- **console**（API 侧特权客户端）：`profiles`、`classes`、`class_memberships`/`class_teachers`、`course_versions`/`courses`/`course_editors`、`managed_environments`、`execution_nodes`、`runtime_settings`、`course_review_events`、`audit_events`（插审计）。
 
-> moderator 的 `courses/[versionId]/page.tsx` 在 RSC 中用 `admin.from("audit_events").insert({...})` 写访问审计——这是少数在 RSC（非 Action）中写库的场景。
+> 课程版本访问审计在 API 层处理，不是 RSC 直接写库。

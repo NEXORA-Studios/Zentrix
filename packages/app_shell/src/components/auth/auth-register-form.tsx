@@ -13,7 +13,7 @@ import { Input } from "@zentrix/package-shadcn_ui/components/input";
 
 type AuthRegisterFormProps = {
     loginHref: string;
-    notice: string;
+    notice?: string;
     action?: (data: FormData) => Promise<{ message?: string; status?: "ok" | "error" }>;
     showEmail?: boolean;
     showDisplayName?: boolean;
@@ -134,7 +134,7 @@ export function AuthRegisterForm({
                             spellCheck={false}
                         />
                         <FieldDescription id="registration-key-hint">
-                            用老师生成的注册 Key 注册后，会自动加入对应班级。
+                            用老师发给你的注册 Key 创建账号。注册成功后，在「管理角色 / 激活角色」确认入班并激活学员角色。
                         </FieldDescription>
                     </Field>
                 ) : null}
@@ -177,13 +177,15 @@ export function AuthRegisterForm({
                     </Field>
                 </FieldGroup>
                 <FieldDescription id="password-hint">密码长度为 8–256 位。</FieldDescription>
-                <ToastAlert
-                    role={resultStatus === "error" ? "alert" : "status"}
-                    variant={resultStatus === "error" ? "destructive" : undefined}>
-                    <Info aria-hidden="true" />
-                    <AlertTitle>{message ? "注册提示" : action ? "账号注册" : "暂未开放自主注册"}</AlertTitle>
-                    <AlertDescription>{message ?? notice}</AlertDescription>
-                </ToastAlert>
+                {message || notice ? (
+                    <ToastAlert
+                        role={resultStatus === "error" ? "alert" : "status"}
+                        variant={resultStatus === "error" ? "destructive" : undefined}>
+                        <Info aria-hidden="true" />
+                        <AlertTitle>{message ? "注册提示" : action ? "账号注册" : "暂未开放自主注册"}</AlertTitle>
+                        <AlertDescription>{message ?? notice}</AlertDescription>
+                    </ToastAlert>
+                ) : null}
                 <Field>
                     <Button className="min-h-11" disabled={pending} type="submit">
                         {pending ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}

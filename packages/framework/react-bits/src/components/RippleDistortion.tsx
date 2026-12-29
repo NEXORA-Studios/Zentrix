@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Geometry, Triangle, Texture, RenderTarget } from 'ogl';
 
@@ -241,10 +241,13 @@ const RippleDistortion = ({
   style
 }: RippleDistortionProps) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const configRef = useRef<WaveConfig>({} as WaveConfig);
+  const settings: WaveConfig = { brushSize, spread, fade, spacing, clickStrength, trigger, enabled };
+  const configRef = useRef(settings);
   const uniformsRef = useRef<RippleUniforms | null>(null);
 
-  configRef.current = { brushSize, spread, fade, spacing, clickStrength, trigger, enabled };
+  useLayoutEffect(() => {
+    configRef.current = settings;
+  });
 
   useEffect(() => {
     const mount = mountRef.current;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -248,30 +248,32 @@ const BlobCursor = ({
   const settingsRef = useRef<Settings | null>(null);
   const applyRef = useRef<(() => void) | null>(null);
 
-  settingsRef.current = {
-    material: MATERIALS.includes(material) ? material : 'chrome',
-    color,
-    size: clamp(size, 12, 400),
-    morph: clamp(morph, 0, 1),
-    morphSpeed: clamp(morphSpeed, 0, 1),
-    depth: clamp(depth, 0, 1),
-    trail: clamp(Math.round(trail), 0, MAX_TRAIL),
-    lag: clamp(lag, 0, 1),
-    goo: clamp(goo, 0, 1),
-    stretch: clamp(stretch, 0, 1),
-    wobble: clamp(wobble, 0, 1),
-    drip: clamp(drip, 0, 1),
-    splash,
-    splashCount: clamp(Math.round(splashCount), 1, 32),
-    splashSpeed: clamp(splashSpeed, 0, 1),
-    splashSize: clamp(splashSize, 0, 1),
-    splashGravity: clamp(splashGravity, 0, 1),
-    regrow: clamp(regrow, 0, 1),
-    shine: clamp(shine, 0, 1),
-    shadow,
-    blend: BLENDS.includes(blend) ? blend : 'normal',
-    hideCursor
-  };
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      material: MATERIALS.includes(material) ? material : 'chrome',
+      color,
+      size: clamp(size, 12, 400),
+      morph: clamp(morph, 0, 1),
+      morphSpeed: clamp(morphSpeed, 0, 1),
+      depth: clamp(depth, 0, 1),
+      trail: clamp(Math.round(trail), 0, MAX_TRAIL),
+      lag: clamp(lag, 0, 1),
+      goo: clamp(goo, 0, 1),
+      stretch: clamp(stretch, 0, 1),
+      wobble: clamp(wobble, 0, 1),
+      drip: clamp(drip, 0, 1),
+      splash,
+      splashCount: clamp(Math.round(splashCount), 1, 32),
+      splashSpeed: clamp(splashSpeed, 0, 1),
+      splashSize: clamp(splashSize, 0, 1),
+      splashGravity: clamp(splashGravity, 0, 1),
+      regrow: clamp(regrow, 0, 1),
+      shine: clamp(shine, 0, 1),
+      shadow,
+      blend: BLENDS.includes(blend) ? blend : 'normal',
+      hideCursor
+    };
+  });
 
   useEffect(() => {
     applyRef.current?.();

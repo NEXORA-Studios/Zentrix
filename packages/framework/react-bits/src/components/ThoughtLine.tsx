@@ -76,7 +76,8 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
 }) => {
   const reduce = useReducedMotion();
   const [autoSettled, setAutoSettled] = useState(false);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(working || !collapsible || !collapseOnSettle);
+  if (!working && autoSettled) setAutoSettled(false);
   const isWorking = working && !autoSettled;
   const doneText = doneLabel || (showTimer ? 'Thought for' : 'Done thinking');
   const hasTrace = steps.length > 0;
@@ -95,16 +96,21 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
   const dsRef = useRef(0);
   const prevWorking = useRef(isWorking);
   const latest = useRef<{ onSettle?: (seconds: number) => void }>({});
-  latest.current = { onSettle };
-  const [announce, setAnnounce] = useState(label);
-
-  useEffect(() => {
-    if (working) setAutoSettled(false);
-  }, [working]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    latest.current = { onSettle };
+  });
+  const announcement = useRef<HTMLSpanElement>(null);
+  const [initialAnnouncement] = useState(label);
+  const [previous, setPrevious] = useState({ isWorking, collapsible, collapseOnSettle });
+  if (
+    previous.isWorking !== isWorking ||
+    previous.collapsible !== collapsible ||
+    previous.collapseOnSettle !== collapseOnSettle
+  ) {
+    setPrevious({ isWorking, collapsible, collapseOnSettle });
     if (isWorking || !collapsible) setOpen(true);
     else if (collapseOnSettle) setOpen(false);
-  }, [isWorking, collapseOnSettle, collapsible]);
+  }
 
   useEffect(() => {
     const glyphEl = glyphRef.current;
@@ -202,13 +208,13 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
   }, [isWorking, label, doneText, fontSize, showTimer, collapsible]);
 
   useEffect(() => {
-    if (isWorking) {
-      setAnnounce(label);
-      return;
+    if (announcement.current) {
+      announcement.current.textContent = isWorking ? label : showTimer ? `${doneText} ${spoken(dsRef.current)}` : doneText;
     }
-    setAnnounce(showTimer ? `${doneText} ${spoken(dsRef.current)}` : doneText);
-    latest.current.onSettle?.(dsRef.current / 10);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isWorking, label, showTimer, doneText]);
+
+  useEffect(() => {
+    if (!isWorking) latest.current.onSettle?.(dsRef.current / 10);
   }, [isWorking]);
 
   const toggle = hasTrace && collapsible;
@@ -271,8 +277,8 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
           <HugeiconsIcon icon={ArrowDown01Icon} size="1em" strokeWidth={2.2} />
         </span>
       ) : null}
-      <span className="sr-only" role="status">
-        {announce}
+      <span ref={announcement} className="sr-only" role="status">
+        {initialAnnouncement}
       </span>
     </>
   );

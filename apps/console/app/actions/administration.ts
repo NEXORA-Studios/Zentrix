@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@zentrix/package-api_client";
 import type { MutationState, ResetPasswordState } from "@/app/actions/types";
 import { requireAdmin } from "@/lib/admin-session";
+import { creationError, creationRequest, type CreateClassState } from "@/lib/class-creation";
 
 export type ImportRow = {
     rowNumber: number;
@@ -64,20 +65,19 @@ export async function importAccountCsvAction(_state: ImportState, formData: Form
     return { imported: result.imported, credentials: result.credentials };
 }
 
-export async function createClassAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {
-    const name = String(formData.get("name") ?? "").trim();
-    const timezone = String(formData.get("timezone") ?? "").trim();
-    if (!name || name.length > 120 || !timezone) return { status: "error" as const };
-
+export async function createClassAction(_state: CreateClassState, formData: FormData): Promise<CreateClassState> {
     const { api } = await requireAdmin();
+    const body = creationRequest(formData);
+    if (!body) return { error: creationError(400) };
     try {
-        await api.admin.createClass({ name, timezone });
+        const result = await api.request<{ classId: string }>("/v1/admin/classes", { method: "POST", body });
+        revalidatePath("/portal/classes");
+        if (!result?.classId) return { error: creationError(500) };
+        return { classId: result.classId, name: body.name };
     } catch (error) {
-        if (error instanceof ApiClientError) return { status: "error" as const };
+        if (error instanceof ApiClientError) return { error: creationError(error.status) };
         throw error;
     }
-    revalidatePath("/portal/classes");
-    return { status: "saved" as const };
 }
 
 export async function setMembershipAction(_state: { status?: "saved" | "error" }, formData: FormData): Promise<MutationState> {

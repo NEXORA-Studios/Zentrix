@@ -1258,7 +1258,9 @@ const Folder = ({
   );
 
   const setOpenRef = useRef(setOpen);
-  setOpenRef.current = setOpen;
+  useIsomorphicLayoutEffect(() => {
+    setOpenRef.current = setOpen;
+  });
 
   const rgb = parseColor(color);
   const paper = parseColor(paperColor);
@@ -1266,35 +1268,38 @@ const Folder = ({
   const insideTop = rgbString(mixRgb(rgb, [0, 0, 0], 0.08));
   const insideBottom = rgbString(backTone);
 
+  const depth = Math.round(Math.max(g.w, g.h) * 5);
   const settingsRef = useRef<Settings>(null as unknown as Settings);
-  settingsRef.current = {
-    open: isOpen,
-    layout,
-    openOn,
-    peek,
-    intro,
-    draggable,
-    zoomOnClick,
-    closeOnOutsideClick,
-    onItemClick,
-    onItemDrop,
-    tilt: clamp(tilt, 0, 1.5),
-    bounce: clamp(bounce, 0, 1),
-    speed: clamp(speed, 0.2, 3),
-    frost: clamp(frost, 0, 1),
-    count,
-    entries,
-    glass,
-    light: theme === 'light',
-    tint: rgb,
-    insideTop,
-    insideBottom,
-    insideTone: [mixRgb(rgb, [0, 0, 0], 0.08).map(v => v / 255), backTone.map(v => v / 255)],
-    content: `${mode}|${scale}|${paperColor}|${color}|${g.tabX}|${g.tabW}`,
-    depth: Math.round(Math.max(g.w, g.h) * 5),
-    view,
-    g
-  };
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = {
+      open: isOpen,
+      layout,
+      openOn,
+      peek,
+      intro,
+      draggable,
+      zoomOnClick,
+      closeOnOutsideClick,
+      onItemClick,
+      onItemDrop,
+      tilt: clamp(tilt, 0, 1.5),
+      bounce: clamp(bounce, 0, 1),
+      speed: clamp(speed, 0.2, 3),
+      frost: clamp(frost, 0, 1),
+      count,
+      entries,
+      glass,
+      light: theme === 'light',
+      tint: rgb,
+      insideTop,
+      insideBottom,
+      insideTone: [mixRgb(rgb, [0, 0, 0], 0.08).map(v => v / 255), backTone.map(v => v / 255)],
+      content: `${mode}|${scale}|${paperColor}|${color}|${g.tabX}|${g.tabW}`,
+      depth,
+      view,
+      g
+    };
+  });
 
   useEffect(() => {
     const root = rootRef.current;
@@ -2235,7 +2240,7 @@ const Folder = ({
     '--folder-doc-w': `${g.docW}px`,
     '--folder-doc-h': `${g.docH}px`,
     '--folder-frost': `${(1.5 + clamp(frost, 0, 1) * 10) * scale}px`,
-    '--folder-depth': `${settingsRef.current.depth}px`,
+    '--folder-depth': `${depth}px`,
     '--folder-scale': scale,
     width: 'var(--folder-w)',
     height: 'calc(var(--folder-tab-h) + var(--folder-h))',

@@ -7,16 +7,15 @@ export function applyBufferPaths(
         return data;
     }
 
-    for (let i = 0; i < bufferPaths.length && i < buffers.length; i++) {
-        const path = bufferPaths[i];
+    for (const [i, path] of bufferPaths.entries()) {
         const buffer = buffers[i];
-
-        if (path.length === 0) continue;
+        if (buffer === undefined) break;
+        const finalKey = path.at(-1);
+        if (finalKey === undefined) continue;
 
         // Navigate to the parent object
         let current: Record<string, unknown> = data;
-        for (let j = 0; j < path.length - 1; j++) {
-            const key = path[j];
+        for (const key of path.slice(0, -1)) {
             if (current[key] === undefined || current[key] === null) {
                 current[key] = {};
             }
@@ -24,7 +23,6 @@ export function applyBufferPaths(
         }
 
         // Set the buffer at the final key
-        const finalKey = path[path.length - 1];
         current[finalKey] = buffer;
     }
 
@@ -49,7 +47,8 @@ export function extractBuffers(data: Record<string, unknown>, bufferPaths: strin
     const buffers: ArrayBuffer[] = [];
 
     for (const path of bufferPaths) {
-        if (path.length === 0) {
+        const finalKey = path.at(-1);
+        if (finalKey === undefined) {
             buffers.push(new ArrayBuffer(0));
             continue;
         }
@@ -58,8 +57,7 @@ export function extractBuffers(data: Record<string, unknown>, bufferPaths: strin
         let current: Record<string, unknown> = data;
         let found = true;
 
-        for (let j = 0; j < path.length - 1; j++) {
-            const key = path[j];
+        for (const key of path.slice(0, -1)) {
             if (current[key] === undefined || current[key] === null || typeof current[key] !== "object") {
                 found = false;
                 break;
@@ -68,7 +66,6 @@ export function extractBuffers(data: Record<string, unknown>, bufferPaths: strin
         }
 
         if (found) {
-            const finalKey = path[path.length - 1];
             const value = current[finalKey];
 
             if (value instanceof ArrayBuffer) {
@@ -98,8 +95,8 @@ export function extractBuffers(data: Record<string, unknown>, bufferPaths: strin
 export function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     let binary = "";
-    for (let i = 0; i < bytes.byteLength; i++) {
-        binary += String.fromCharCode(bytes[i]);
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
     }
     return btoa(binary);
 }

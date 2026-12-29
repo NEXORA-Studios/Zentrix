@@ -3,7 +3,7 @@ import { ErrorBoundary } from "../../lib/error-boundary";
 import { WidgetErrorFallback } from "../../lib/widget-error-fallback";
 import { AnyWidgetView, isAnyWidget } from "./anywidget-view";
 import { useLayoutStyles } from "./use-layout-styles";
-import { getWidgetComponent } from "./widget-registry";
+import { WIDGET_REGISTRY } from "./widget-registry";
 import type { WidgetModel } from "./widget-store";
 import { useWasWidgetClosed, useWidgetModel } from "./widget-store-context";
 
@@ -81,7 +81,7 @@ export function WidgetView({ modelId, className }: WidgetViewProps) {
         renderedWidget = <AnyWidgetView modelId={modelId} className={className} />;
     } else {
         // Check for built-in widget component
-        const WidgetComponent = getWidgetComponent(model.modelName);
+        const WidgetComponent = WIDGET_REGISTRY[model.modelName];
         if (WidgetComponent) {
             renderedWidget = <WidgetComponent modelId={modelId} className={className} />;
         } else {

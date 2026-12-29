@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import * as THREE from 'three';
 
 export type PaperCrumpleState = 'flat' | 'holding' | 'crumpled' | 'creased';
@@ -293,6 +293,25 @@ function createPaperPath(
   return { samples, creased };
 }
 
+type RendererStatus = 'loading' | 'ready' | 'error';
+
+function createRendererStatus() {
+  let status: RendererStatus = 'loading';
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => status,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    setStatus(next: RendererStatus) {
+      if (status === next) return;
+      status = next;
+      listeners.forEach(listener => listener());
+    }
+  };
+}
+
 const PaperCrumple = ({
   src,
   alt = 'Crumplable image',
@@ -336,7 +355,8 @@ const PaperCrumple = ({
   const hitRef = useRef<HTMLButtonElement>(null);
   const resetRef = useRef<(() => void) | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [{ subscribe, getSnapshot, setStatus }] = useState(createRendererStatus);
+  const status = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const options = useRef({
     releaseBehavior,
     crumpleAmount,
@@ -351,20 +371,22 @@ const PaperCrumple = ({
     onStateChange,
     onError
   });
-  options.current = {
-    releaseBehavior,
-    crumpleAmount,
-    crumpleDuration,
-    releaseDuration,
-    creaseStrength,
-    draggable,
-    dragRotation,
-    dragRadius,
-    returnToOrigin,
-    disabled,
-    onStateChange,
-    onError
-  };
+  useLayoutEffect(() => {
+    options.current = {
+      releaseBehavior,
+      crumpleAmount,
+      crumpleDuration,
+      releaseDuration,
+      creaseStrength,
+      draggable,
+      dragRotation,
+      dragRadius,
+      returnToOrigin,
+      disabled,
+      onStateChange,
+      onError
+    };
+  });
 
   useEffect(() => {
     const root = rootRef.current,
@@ -1141,6 +1163,7 @@ const PaperCrumple = ({
       renderer.dispose();
     };
   }, [
+    setStatus,
     src,
     backSrc,
     width,

@@ -5,7 +5,8 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\""
+        "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json}\"",
+        "lint": "node --test tests/*.test.mjs && eslint --max-warnings=0"
     },
     "exports": {
         "./base": "./base.js",
@@ -13,14 +14,12 @@
         "./react-internal": "./react-internal.js"
     },
     "devDependencies": {
-        "@babel/core": "catalog:babel",
-        "@babel/eslint-parser": "catalog:babel",
-        "@babel/preset-typescript": "catalog:babel",
         "@eslint/js": "catalog:eslint",
         "@next/eslint-plugin-next": "catalog:next",
         "eslint": "catalog:eslint",
         "eslint-config-prettier": "catalog:eslint",
-        "eslint-plugin-only-warn": "catalog:eslint",
+        "typescript": "catalog:eslint",
+        "typescript-eslint": "catalog:eslint",
         "eslint-plugin-react-hooks": "catalog:eslint",
         "eslint-plugin-turbo": "catalog:turbo",
         "globals": "catalog:eslint"

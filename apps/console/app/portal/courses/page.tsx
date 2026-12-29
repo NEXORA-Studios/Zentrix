@@ -7,9 +7,9 @@ import { requireAdmin } from "@/lib/admin-session";
 export default async function ModeratorCoursesPage() {
     const { api } = await requireAdmin();
 
+    let data;
     try {
-        const data = await api.admin.courses();
-        return <ModeratorCourses data={data} />;
+        data = await api.admin.courses();
     } catch (cause) {
         const message =
             cause instanceof ApiClientError && (cause.status === 0 || cause.status >= 500 || cause.code === "unavailable")
@@ -24,4 +24,5 @@ export default async function ModeratorCoursesPage() {
             </div>
         );
     }
+    return <ModeratorCourses data={data} />;
 }

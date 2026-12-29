@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BillingCycle, Entitlement, Plan, SubscriptionSource, SubscriptionStatus } from "@zentrix/package-api_client/types";
-import { asRows, errors } from "./http";
+import { errors } from "./http";
 
 export interface SubscriptionRow {
     id: string;
@@ -30,7 +30,7 @@ export interface PlanRow {
     is_public: boolean;
 }
 
-export const LIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ["trial", "active", "paused"];
+export const LIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ["trial", "active"];
 
 const FALLBACK_PLAN: Plan = {
     code: "standard",
@@ -80,8 +80,7 @@ export function isReadOnlyStatus(status: SubscriptionStatus): boolean {
 }
 
 /**
- * 无订阅记录的历史账号按 legacy 标准授权处理（可写、无到期日），
- * 与迁移回填的 legacy 订阅行为一致。
+ * 无订阅记录时只读。
  */
 export function resolveEntitlement(
     subscription: SubscriptionRow | null,
@@ -89,19 +88,18 @@ export function resolveEntitlement(
     now: Date = new Date()
 ): Entitlement {
     if (!subscription) {
-        const fallbackPlan = plan ?? FALLBACK_PLAN;
         return {
-            planCode: fallbackPlan.code,
-            planName: fallbackPlan.name,
-            status: "expired",
+            planCode: null,
+            planName: null,
+            status: "unsubscribed",
             billingCycle: "manual",
             source: "legacy",
             currentPeriodEnd: null,
             cancelAtPeriodEnd: false,
-            seatLimit: fallbackPlan.seatLimit,
+            seatLimit: null,
             seatsUsed: 0,
             daysRemaining: null,
-            features: fallbackPlan.features,
+            features: [],
             readOnly: true,
             subscriptionId: null,
             pauseReason: null,
@@ -120,7 +118,7 @@ export function resolveEntitlement(
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
         seatLimit: selectedPlan.seatLimit,
         seatsUsed: 0,
-        daysRemaining: daysUntil(subscription.current_period_end, now),
+        daysRemaining: status === "paused" ? subscription.paused_remaining_days : daysUntil(subscription.current_period_end, now),
         features: selectedPlan.features,
         readOnly: isReadOnlyStatus(status),
         subscriptionId: subscription.id,
@@ -129,119 +127,60 @@ export function resolveEntitlement(
     };
 }
 
-function legacyEntitlement(): Entitlement {
-    return resolveEntitlement(null, null);
+// null 表示合同不限席；统计不可用时客户端应隐藏数字，不能据此判断权限。
+type EntitlementWithSeatStats = Entitlement & { seatStatsUnavailable?: boolean };
+
+type SeatOwner = Pick<SubscriptionRow, "owner_type" | "owner_id" | "id">;
+
+async function loadSeatsUsed(admin: SupabaseClient, subscription: SeatOwner): Promise<number> {
+    const org = subscription.owner_type === "organization";
+    const { count, error } = await admin
+        .from(org ? "organization_members" : "subscription_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq(org ? "organization_id" : "subscription_id", org ? subscription.owner_id : subscription.id)
+        .is("removed_at", null);
+    if (error) throw error;
+    if (count == null) throw new Error("Missing exact seat count");
+    return count;
 }
 
-/**
- * 读取账号生效授权：组织订阅优先于个人订阅（组织订阅存在时个人订阅即使暂停也会被跳过）。
- * 表尚未迁移时退回 legacy 授权，避免阻断已有部署。
- */
-const SUBSCRIPTION_SELECT =
-    "id, owner_type, owner_id, plan_code, status, billing_cycle, source, started_at, current_period_end, paused_remaining_days, pause_reason, cancel_at_period_end, created_at";
-
-function pickSubscription(rows: SubscriptionRow[]): SubscriptionRow | null {
-    if (!rows.length) return null;
-    const live = rows.find((row) => LIVE_SUBSCRIPTION_STATUSES.includes(row.status));
-    if (live) return live;
-    const sorted = [...rows].sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
-    return sorted[0] ?? rows[0] ?? null;
+async function loadContractLimit(admin: SupabaseClient, organizationId: string): Promise<number | null> {
+    const { data, error } = await admin.from("organizations").select("seat_limit").eq("id", organizationId).maybeSingle();
+    if (error) throw error;
+    if (data?.seat_limit === undefined) throw new Error("Missing organization seat limit");
+    return data.seat_limit;
 }
 
-async function loadSeatsUsed(admin: SupabaseClient, subscription: SubscriptionRow): Promise<number> {
-    try {
-        if (subscription.owner_type === "organization") {
-            const { count, error } = await admin
-                .from("organization_members")
-                .select("user_id", { count: "exact", head: true })
-                .eq("organization_id", subscription.owner_id)
-                .is("removed_at", null);
-            if (!error) return count ?? 0;
-        } else {
-            const { count, error } = await admin
-                .from("subscription_members")
-                .select("user_id", { count: "exact", head: true })
-                .eq("subscription_id", subscription.id)
-                .is("removed_at", null);
-            if (!error) return count ?? 0;
-        }
-    } catch {
-        // ignore and fall back to 0
-    }
-    return 0;
+async function withSeatStats(
+    admin: SupabaseClient,
+    subscription: SeatOwner,
+    entitlement: Entitlement
+): Promise<EntitlementWithSeatStats> {
+    const [usage, limit] = await Promise.allSettled([
+        loadSeatsUsed(admin, subscription),
+        subscription.owner_type === "organization" ? loadContractLimit(admin, subscription.owner_id) : entitlement.seatLimit,
+    ]);
+    const result: EntitlementWithSeatStats = { ...entitlement };
+    if (usage.status === "fulfilled") result.seatsUsed = usage.value;
+    else console.error("[api] seat count unavailable", usage.reason);
+    if (limit.status === "fulfilled") result.seatLimit = limit.value;
+    else console.error("[api] organization seat limit unavailable", limit.reason);
+    if (usage.status === "rejected" || limit.status === "rejected") result.seatStatsUnavailable = true;
+    return result;
 }
 
 /**
  * 读取账号生效授权：组织订阅 > 席位订阅 > 自有账号订阅。
  * 订阅状态不再限定为 live：expired/cancelled 会作为只读授权返回；完全没有任何订阅时也 fail-closed 只读。
- * 表尚未迁移时退回旧的 legacy 可写行为，避免阻断已有部署。
+ * 在同一事务内恢复自然到期后的个人授权并选择有效订阅；查询失败时只读。
  */
-export async function loadEntitlement(admin: SupabaseClient, userId: string): Promise<Entitlement> {
+export async function loadEntitlement(admin: SupabaseClient, userId: string): Promise<EntitlementWithSeatStats> {
     try {
-        const { data: memberships, error: membershipError } = await admin
-            .from("organization_members")
-            .select("organization_id")
-            .eq("user_id", userId)
-            .is("removed_at", null)
-            .limit(20);
-        if (membershipError) throw membershipError;
+        const { data, error } = await admin.rpc("server_effective_subscription", { p_user: userId }).maybeSingle();
+        if (error) throw error;
+        const subscription = data as SubscriptionRow | null;
 
-        const orgIds = (memberships ?? []).map((row) => (row as { organization_id: string }).organization_id);
-        let subscription: SubscriptionRow | null = null;
-
-        if (orgIds.length) {
-            const { data, error } = await admin
-                .from("subscriptions")
-                .select(SUBSCRIPTION_SELECT)
-                .eq("owner_type", "organization")
-                .in("owner_id", orgIds)
-                .order("created_at", { ascending: false })
-                .limit(20);
-            if (error) throw error;
-            subscription = pickSubscription(asRows<SubscriptionRow>(data));
-        }
-
-        if (!subscription) {
-            const { data: memberRows, error: memberError } = await admin
-                .from("subscription_members")
-                .select("subscription_id")
-                .eq("user_id", userId)
-                .is("removed_at", null)
-                .limit(20);
-            if (memberError) throw memberError;
-            const subIds = (memberRows ?? []).map((row) => (row as { subscription_id: string }).subscription_id);
-            if (subIds.length) {
-                const { data, error } = await admin
-                    .from("subscriptions")
-                    .select(SUBSCRIPTION_SELECT)
-                    .in("id", subIds)
-                    .order("created_at", { ascending: false })
-                    .limit(20);
-                if (error) throw error;
-                subscription = pickSubscription(asRows<SubscriptionRow>(data));
-            }
-        }
-
-        if (!subscription) {
-            const { data, error } = await admin
-                .from("subscriptions")
-                .select(SUBSCRIPTION_SELECT)
-                .eq("owner_type", "account")
-                .eq("owner_id", userId)
-                .order("created_at", { ascending: false })
-                .limit(20);
-            if (error) throw error;
-            subscription = pickSubscription(asRows<SubscriptionRow>(data));
-        }
-
-        if (!subscription) {
-            const { data: fallbackPlan } = await admin
-                .from("plans")
-                .select("code, name, tier, price_monthly_cents, price_yearly_cents, currency, seat_limit, features, is_public")
-                .eq("code", "standard")
-                .maybeSingle();
-            return resolveEntitlement(null, fallbackPlan ? mapPlanRow(fallbackPlan as PlanRow) : null);
-        }
+        if (!subscription) return resolveEntitlement(null, null);
 
         const { data: planRow, error: planError } = await admin
             .from("plans")
@@ -249,22 +188,38 @@ export async function loadEntitlement(admin: SupabaseClient, userId: string): Pr
             .eq("code", subscription.plan_code)
             .maybeSingle();
         if (planError) throw planError;
-        const seatsUsed = await loadSeatsUsed(admin, subscription);
         const entitlement = resolveEntitlement(subscription, planRow ? mapPlanRow(planRow as PlanRow) : null);
-        return { ...entitlement, seatsUsed };
+        return withSeatStats(admin, subscription, entitlement);
     } catch (error) {
-        const code = (error as { code?: string } | null)?.code;
-        if (code === "42P01" || code === "PGRST205" || code === "PGRST204") {
-            return {
-                ...resolveEntitlement(null, null),
-                readOnly: false,
-                status: "active",
-                source: "legacy",
-            };
-        }
         console.error("[api] entitlement lookup failed", error);
-        return { ...resolveEntitlement(null, null), readOnly: false, status: "active", source: "legacy" };
+        return unavailableEntitlement();
     }
+}
+
+export function unavailableEntitlement(): Entitlement {
+    return { ...resolveEntitlement(null, null), status: "unavailable" };
+}
+
+export const WORKSPACE_SUBSCRIPTION_COLUMNS =
+    "id, owner_id, owner_type, plan_code, status, billing_cycle, source, started_at, current_period_end, paused_remaining_days, pause_reason, cancel_at_period_end, created_at, plan:plans(code,name,tier,price_monthly_cents,price_yearly_cents,currency,seat_limit,features,is_public)";
+
+export type WorkspaceSubscription = SubscriptionRow & { plan: PlanRow | null };
+
+// Rows arrive newest first (created_at, id). Prefer live grants, then the
+// account's frozen grant, then history, without comparing unrelated owners.
+export function workspaceEntitlement(rows: WorkspaceSubscription[], now: Date): Entitlement {
+    const selected =
+        rows.find((row) => LIVE_SUBSCRIPTION_STATUSES.includes(effectiveStatus(row, now))) ??
+        rows.find((row) => row.owner_type === "account" && row.status === "paused") ??
+        rows[0];
+    if (!selected) return resolveEntitlement(null, null);
+    if (!selected.plan) return unavailableEntitlement();
+    return resolveEntitlement(selected, mapPlanRow(selected.plan), now);
+}
+
+export function personalSeatStats(admin: SupabaseClient, userId: string, entitlement: Entitlement) {
+    if (!entitlement.subscriptionId) return entitlement;
+    return withSeatStats(admin, { owner_type: "account", owner_id: userId, id: entitlement.subscriptionId }, entitlement);
 }
 
 /** 按套餐权益做功能门（如 course_review / audit_log）。 */
@@ -280,7 +235,7 @@ export async function assertFeature(admin: SupabaseClient, userId: string, featu
 export async function assertWritable(admin: SupabaseClient, userId: string): Promise<Entitlement> {
     const entitlement = await loadEntitlement(admin, userId);
     if (entitlement.readOnly) {
-        throw errors.forbidden("订阅已到期或已暂停，当前账号为只读模式");
+        throw errors.forbidden("当前账号为只读模式，请检查授权状态");
     }
     return entitlement;
 }
@@ -292,22 +247,25 @@ export function hasFeature(entitlement: Entitlement, feature: string): boolean {
 export function addBillingPeriod(from: Date, cycle: BillingCycle): Date | null {
     if (cycle === "manual") return null;
     const next = new Date(from.getTime());
-    if (cycle === "monthly") next.setUTCMonth(next.getUTCMonth() + 1);
-    else next.setUTCFullYear(next.getUTCFullYear() + 1);
+    // 先定位目标月最后一天，再取原日期和月底的较小值，避免 JS 自动溢出到下个月。
+    const months = cycle === "monthly" ? 1 : 12;
+    next.setUTCMonth(from.getUTCMonth() + months + 1, 0);
+    next.setUTCDate(Math.min(from.getUTCDate(), next.getUTCDate()));
     return next;
 }
 
 /**
  * 续期：从「现在」和「既有到期日」中较晚者起算一个周期；
- * 人工开通且未给到期日时返回 null（不限期）。
+ * 暂停续费传入冻结的剩余毫秒数，替代过时的原到期日；人工开通且未给到期日时返回 null（不限期）。
  */
 export function computePeriodEnd(
     cycle: BillingCycle,
     now: Date = new Date(),
-    existingEnd: string | null = null
+    existingEnd: string | null = null,
+    pausedRemainingMs?: number | null
 ): string | null {
     if (cycle === "manual") return null;
-    const existing = existingEnd ? Date.parse(existingEnd) : NaN;
+    const existing = pausedRemainingMs === undefined ? Date.parse(existingEnd ?? "") : now.getTime() + (pausedRemainingMs ?? 0);
     const base = Number.isFinite(existing) && existing > now.getTime() ? new Date(existing) : now;
     return addBillingPeriod(base, cycle)?.toISOString() ?? null;
 }

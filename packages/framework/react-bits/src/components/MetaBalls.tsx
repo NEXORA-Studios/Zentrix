@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 
 type Variant = 'solid' | 'outline' | 'contour';
 type Motion = 'orbit' | 'drift' | 'lava';
@@ -247,7 +247,9 @@ const MetaBalls = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
   const introRef = useRef(intro);
   const engineRef = useRef<{ refresh: () => void } | null>(null);
 
@@ -305,7 +307,7 @@ const MetaBalls = ({
     };
     let phase = 0;
     let clock = 0;
-    let introAt = introRef.current && !reduced ? 0 : -1;
+    const introAt = introRef.current && !reduced ? 0 : -1;
     let visible = true;
     let raf = 0;
     let last = 0;

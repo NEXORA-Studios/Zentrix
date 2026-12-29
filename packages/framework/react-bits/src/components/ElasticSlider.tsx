@@ -245,7 +245,9 @@ function ElasticSlider({
     onChangeEnd
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsoLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const snap = (raw: number) => {
     const s = settingsRef.current;
@@ -422,13 +424,15 @@ function ElasticSlider({
   };
 
   const snapRef = useRef(snap);
-  snapRef.current = snap;
   const bumpRef = useRef(bump);
-  bumpRef.current = bump;
   const commitRef = useRef(commit);
-  commitRef.current = commit;
   const goalRef = useRef(refreshGoal);
-  goalRef.current = refreshGoal;
+  useIsoLayoutEffect(() => {
+    snapRef.current = snap;
+    bumpRef.current = bump;
+    commitRef.current = commit;
+    goalRef.current = refreshGoal;
+  });
 
   useIsoLayoutEffect(() => {
     const m = motion.current;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, { useEffect, useEffectEvent, useLayoutEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Archive02Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons';
 
@@ -89,10 +89,12 @@ const FuseButton: React.FC<FuseButtonProps> = ({
   const anim = useRef<Animation | null>(null);
   const pause = useRef({ hover: false, hidden: false, canHoverPause: false });
   const lastInput = useRef<'pointer' | 'keyboard'>('pointer');
-  const windowRef = useRef(undoWindow);
+  const [armedWindow, setArmedWindow] = useState(undoWindow);
   const [seconds, setSeconds] = useState(Math.ceil(undoWindow / 1000));
   const latest = useRef<Latest>({ commitOn, settle });
-  latest.current = { onCommit, onUndo, onFuseEnd, onPhaseChange, commitOn, settle };
+  useLayoutEffect(() => {
+    latest.current = { onCommit, onUndo, onFuseEnd, onPhaseChange, commitOn, settle };
+  });
   const statusId = useId();
   const preset = SIZES[size] || SIZES.md;
 
@@ -113,12 +115,12 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     }
   };
 
-  const light = (from = 0) => {
+  const light = (duration: number, from = 0) => {
     const el = fuse === 'timer' ? timerRef.current : fuse === 'outline' ? rimRef.current : lineRef.current;
     if (!el) return;
     anim.current?.cancel();
     const a = el.animate(fuse === 'outline' || fuse === 'timer' ? OUTLINE : LINE, {
-      duration: windowRef.current,
+      duration,
       easing: 'linear',
       fill: 'forwards'
     });
@@ -137,11 +139,11 @@ const FuseButton: React.FC<FuseButtonProps> = ({
 
   const arm = () => {
     if (disabled || phase !== 'idle') return;
-    windowRef.current = undoWindow;
+    setArmedWindow(undoWindow);
     setSeconds(Math.ceil(undoWindow / 1000));
     pause.current.canHoverPause = false;
     pause.current.hover = false;
-    light();
+    light(undoWindow);
     if (commitOn === 'press') onCommit?.('press');
     go('armed');
   };
@@ -161,10 +163,10 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     if (phase !== 'armed' || fuse !== 'timer') return;
     const interval = window.setInterval(() => {
       const elapsed = Number(anim.current?.currentTime ?? 0);
-      setSeconds(Math.max(1, Math.ceil((windowRef.current - elapsed) / 1000)));
+      setSeconds(Math.max(1, Math.ceil((armedWindow - elapsed) / 1000)));
     }, 100);
     return () => window.clearInterval(interval);
-  }, [phase, fuse]);
+  }, [phase, fuse, armedWindow]);
 
   useEffect(() => {
     const inside = rootRef.current?.contains(document.activeElement);
@@ -184,11 +186,13 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     };
   }, []);
 
-  useEffect(() => {
+  const transferFuse = useEffectEvent(() => {
     const a = anim.current;
     if (!a || phase !== 'armed') return;
-    light(Number(a.currentTime) || 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    light(armedWindow, Number(a.currentTime) || 0);
+  });
+  useEffect(() => {
+    transferFuse();
   }, [fuse]);
 
   useEffect(() => {
@@ -362,7 +366,7 @@ const FuseButton: React.FC<FuseButtonProps> = ({
         {phase === 'idle'
           ? ''
           : phase === 'armed'
-            ? 'Press Escape to undo within ' + windowRef.current / 1000 + ' seconds.'
+            ? 'Press Escape to undo within ' + armedWindow / 1000 + ' seconds.'
             : doneLabel}
       </span>
     </span>

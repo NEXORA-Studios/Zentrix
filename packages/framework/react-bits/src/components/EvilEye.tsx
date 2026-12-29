@@ -226,13 +226,11 @@ export default function EvilEye({
     container.addEventListener('mousemove', onMouseMove);
     container.addEventListener('mouseleave', onMouseLeave);
 
-    let program: Program;
+    renderer.setSize(container.offsetWidth, container.offsetHeight);
 
     function resize() {
       renderer.setSize(container.offsetWidth, container.offsetHeight);
-      if (program) {
-        program.uniforms.uResolution.value = [gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height];
-      }
+      program.uniforms.uResolution.value = [gl.canvas.width, gl.canvas.height, gl.canvas.width / gl.canvas.height];
     }
     let resizePending = false;
     const onResize = () => {
@@ -241,10 +239,9 @@ export default function EvilEye({
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
     window.addEventListener('resize', onResize);
-    resize();
 
     const geometry = new Triangle(gl);
-    program = new Program(gl, {
+    const program = new Program(gl, {
       vertex: vertexShader,
       fragment: fragmentShader,
       uniforms: {

@@ -85,7 +85,9 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
   const pointerId = useRef<number | null>(null);
   const lastAmp = useRef(0);
   const latest = useRef(value);
-  latest.current = value;
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
 
   const target = useMotionValue(pct);
   const w0 = SETTLE / Math.max(glide, 0.01);
@@ -124,7 +126,9 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
     lastAmp.current = amp;
   };
   const paintRef = useRef(paint);
-  paintRef.current = paint;
+  useLayoutEffect(() => {
+    paintRef.current = paint;
+  });
   const run = useCallback(() => paintRef.current(), []);
   const schedule = useCallback(() => frame.render(run, false, true), [run]);
   useMotionValueEvent(head, 'change', schedule);
@@ -153,8 +157,11 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
     if (disabled || e.button !== 0 || pointerId.current !== null) return;
     pointerId.current = e.pointerId;
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     rootRef.current?.removeAttribute('data-instant');
     handleRef.current?.focus({ preventScroll: true });
     commitFromX(e.clientX);
@@ -165,8 +172,11 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
   const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerId !== pointerId.current) return;
     try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // The pointer may already be inactive after cancellation.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     pointerId.current = null;
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -193,9 +203,12 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
     commit(clean);
   };
 
-  const barNodes = useMemo(() => {
+  useLayoutEffect(() => {
     barEls.current.length = bars;
     crestEls.current.length = bars;
+  }, [bars]);
+
+  const barNodes = useMemo(() => {
     return Array.from({ length: bars }, (_, i) => (
       <span
         key={i}

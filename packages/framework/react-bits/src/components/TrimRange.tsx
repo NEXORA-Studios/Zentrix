@@ -131,12 +131,20 @@ export default function TrimRange({
     },
     [stop]
   );
-  useEffect(() => {
-    stop();
+  const [preview, setPreview] = useState({ start, finish, playable, audioBuffer, disabled });
+  if (
+    !Object.is(preview.start, start) ||
+    !Object.is(preview.finish, finish) ||
+    preview.playable !== playable ||
+    preview.audioBuffer !== audioBuffer ||
+    preview.disabled !== disabled
+  ) {
+    setPreview({ start, finish, playable, audioBuffer, disabled });
     setPlaying(false);
     setCursor(null);
     setUnavailable(false);
-  }, [start, finish, playable, audioBuffer, disabled, stop]);
+  }
+  useEffect(() => stop, [preview, stop]);
 
   const toggle = () => {
     if (disabled || !playable || finish <= start) return;

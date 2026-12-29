@@ -6,6 +6,7 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { TeacherCoursePage } from "@/components/teacher-course-page";
 import { requireTeacher } from "@/lib/teacher-session";
+import { teacherAuthorization } from "@/lib/workspace";
 
 export async function TeacherCourseVersionRoute({
     courseId,
@@ -19,7 +20,7 @@ export async function TeacherCourseVersionRoute({
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseId)) notFound();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(versionId)) notFound();
 
-    const { api } = await requireTeacher();
+    const { api, access } = await requireTeacher();
     let detail: TeacherCourseDetail;
     let versions: TeacherCourseVersionSummary[];
     try {
@@ -42,5 +43,6 @@ export async function TeacherCourseVersionRoute({
     const currentVersion = versions[0];
     const canEdit = currentVersion?.id === versionId && detail.version.status === "draft";
     if (mode === "edit" && !canEdit) notFound();
-    return <TeacherCoursePage detail={detail} versions={versions} mode={mode} />;
+    const canWrite = teacherAuthorization(access, "personal") === "enabled";
+    return <TeacherCoursePage detail={detail} versions={versions} mode={mode} canWrite={canWrite} />;
 }

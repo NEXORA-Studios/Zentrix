@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 export interface LightPillarProps {
   topColor?: string;
@@ -319,28 +319,30 @@ const LightPillar = ({
   const wakeRef = useRef<(() => void) | null>(null);
   const settingsRef = useRef<Settings>(null as unknown as Settings);
   const [generation, setGeneration] = useState(0);
-  settingsRef.current = {
-    topColor: String(topColor),
-    bottomColor: String(bottomColor),
-    intensity: Math.max(0, intensity),
-    rotationSpeed,
-    flow,
-    interactive,
-    clickPulse,
-    glowAmount: Math.max(0, glowAmount),
-    bloom: Math.max(0, bloom),
-    pillarWidth: Math.max(0.05, pillarWidth),
-    pillarHeight,
-    pillarRotation,
-    twist,
-    detail: Math.round(clamp(detail, 1, 6)),
-    noiseIntensity: Math.max(0, noiseIntensity),
-    fade: clamp(fade, 0, 1),
-    intro,
-    scale: clamp(resolution ?? QUALITY[quality] ?? QUALITY.high, MIN_SCALE, 2),
-    lightMode,
-    paused
-  };
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      topColor: String(topColor),
+      bottomColor: String(bottomColor),
+      intensity: Math.max(0, intensity),
+      rotationSpeed,
+      flow,
+      interactive,
+      clickPulse,
+      glowAmount: Math.max(0, glowAmount),
+      bloom: Math.max(0, bloom),
+      pillarWidth: Math.max(0.05, pillarWidth),
+      pillarHeight,
+      pillarRotation,
+      twist,
+      detail: Math.round(clamp(detail, 1, 6)),
+      noiseIntensity: Math.max(0, noiseIntensity),
+      fade: clamp(fade, 0, 1),
+      intro,
+      scale: clamp(resolution ?? QUALITY[quality] ?? QUALITY.high, MIN_SCALE, 2),
+      lightMode,
+      paused
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;

@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { siteProfileUrl } from "@zentrix/package-api_client/server";
 
-export default function StudentProfileRedirect() {
-    redirect(siteProfileUrl("student"));
+import { requireStudent } from "@/lib/student-session";
+
+export default async function StudentProfileRedirect() {
+    const { workspace } = await requireStudent();
+    redirect(siteProfileUrl("student", workspace?.id));
 }

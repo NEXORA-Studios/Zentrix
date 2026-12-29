@@ -8,8 +8,16 @@ import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from "@zentrix/package-shadcn_ui/components/pagination";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
@@ -41,26 +49,30 @@ function formatDateTime(value: string | null): string {
     }).format(date);
 }
 
-function SeatRequestForm({ organizationId, currentSeatLimit }: { organizationId: string; currentSeatLimit: number | null }) {
+function SeatRequestForm({ organization }: { organization: NonNullable<OrganizationWorkbench["organization"]> }) {
     const fieldId = useId();
-    const [state, action, pending] = useActionState(createOrgRequestAction, {});
+    const [state, action, pending] = useActionState(createOrgRequestAction.bind(null, organization.id, "seat_purchase"), {});
+    const { seatLimit, seatsUsed } = organization;
+    if (seatLimit === null) return <p>当前组织席位不限，无需增购。</p>;
+    const minimum = Math.max(seatLimit + 1, seatsUsed);
+    if (minimum > 100000) return <p>在线申请最多支持 100000 席。如需增购，请联系平台管理员。</p>;
     return (
         <form action={action}>
             <FieldGroup className="gap-3">
-                <input name="organizationId" type="hidden" value={organizationId} />
-                <input name="kind" type="hidden" value="seat_purchase" />
                 <Field>
                     <FieldLabel htmlFor={`${fieldId}-seat-limit`}>目标席位上限</FieldLabel>
                     <Input
+                        aria-describedby={`${fieldId}-seat-help`}
                         className="min-h-11"
-                        defaultValue={currentSeatLimit ? currentSeatLimit + 10 : 50}
+                        defaultValue={Math.min(100000, Math.max(minimum, seatLimit + 10))}
                         id={`${fieldId}-seat-limit`}
                         max={100000}
-                        min={1}
+                        min={minimum}
                         name="requestedSeatLimit"
                         required
                         type="number"
                     />
+                    <FieldDescription id={`${fieldId}-seat-help`}>填写增购后的总席位数，至少 {minimum} 席。</FieldDescription>
                 </Field>
                 <Field>
                     <FieldLabel htmlFor={`${fieldId}-seat-note`}>备注（可选）</FieldLabel>
@@ -88,12 +100,10 @@ function SeatRequestForm({ organizationId, currentSeatLimit }: { organizationId:
 
 function InvoiceRequestForm({ organizationId, billingContact }: { organizationId: string; billingContact: string }) {
     const fieldId = useId();
-    const [state, action, pending] = useActionState(createOrgRequestAction, {});
+    const [state, action, pending] = useActionState(createOrgRequestAction.bind(null, organizationId, "invoice"), {});
     return (
         <form action={action}>
             <FieldGroup className="gap-3">
-                <input name="organizationId" type="hidden" value={organizationId} />
-                <input name="kind" type="hidden" value="invoice" />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor={`${fieldId}-invoice-title`}>发票抬头</FieldLabel>
@@ -146,7 +156,9 @@ function InvoiceRequestForm({ organizationId, billingContact }: { organizationId
     );
 }
 
-export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
+export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbench; showMembers: boolean }) {
+    const { page, pageSize, query, total } = data.memberPagination;
+    const pageCount = Math.ceil(total / pageSize);
     const org = data.organization;
     if (!org) {
         return (
@@ -163,6 +175,9 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
             </Card>
         );
     }
+    const workspace = `org:${org.id}`;
+    const pageHref = (target: number, memberQuery = query) =>
+        `${workspacePath("/portal", workspace)}?${new URLSearchParams({ memberPage: String(target), memberQuery })}#members`;
     const status = org.status ? (STATUS_LABELS[org.status] ?? { label: org.status, tone: "secondary" as const }) : null;
 
     return (
@@ -174,7 +189,6 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
                         {org.name}
                         {data.isManager ? <Badge variant="default">组织管理员</Badge> : <Badge variant="outline">成员</Badge>}
                         {status ? <Badge variant={status.tone}>{status.label}</Badge> : <Badge variant="outline">未订阅</Badge>}
-                        {org.readOnly ? <Badge variant="outline">只读</Badge> : null}
                     </CardTitle>
                     <CardDescription>
                         席位 {org.seatsUsed} / {org.seatLimit ?? "不限"} · 账单联系人：{org.billingContact || "未填写"}
@@ -182,13 +196,13 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
                 </CardHeader>
             </Card>
 
-            <Tabs className="min-w-0 gap-6" defaultValue="overview">
+            <Tabs key={String(showMembers)} className="min-w-0 gap-6" defaultValue={showMembers ? "members" : "overview"}>
                 <TabsList aria-label="组织工作台" className="min-h-11 w-full max-w-full flex-wrap" variant="line">
                     <TabsTrigger className="min-h-11 px-4" value="overview">
                         概况与申请
                     </TabsTrigger>
                     <TabsTrigger className="min-h-11 px-4" value="members">
-                        成员（{data.members.length}）
+                        成员（{org.seatsUsed}）
                     </TabsTrigger>
                     <TabsTrigger className="min-h-11 px-4" value="requests">
                         申请记录（{data.requests.length}）
@@ -239,7 +253,7 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
                                         <CardDescription>提交目标席位上限，管理员确认后更新组织席位。</CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <SeatRequestForm currentSeatLimit={org.seatLimit} organizationId={org.id} />
+                                        <SeatRequestForm organization={org} />
                                     </CardContent>
                                 </Card>
                                 <Card>
@@ -261,7 +275,38 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
                     </div>
                 </TabsContent>
 
-                <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="members">
+                <TabsContent className="flex min-w-0 flex-col gap-4 data-hidden:hidden" keepMounted value="members">
+                    <form id="members" action={`${workspacePath("/portal", workspace)}#members`} method="get" role="search" className="flex flex-wrap items-end gap-2">
+                        <Field className="min-w-44 flex-1">
+                            <FieldLabel htmlFor="member-query">按用户名或显示名称查找成员</FieldLabel>
+                            <Input
+                                key={query}
+                                className="min-h-11"
+                                id="member-query"
+                                name="memberQuery"
+                                type="search"
+                                maxLength={80}
+                                defaultValue={query}
+                            />
+                        </Field>
+                        <Button className="min-h-11" type="submit">
+                            搜索
+                        </Button>
+                        {query ? (
+                            <Button
+                                className="min-h-11"
+                                nativeButton={false}
+                                render={<a href={pageHref(1, "")} />}
+                                variant="outline">
+                                清除搜索
+                            </Button>
+                        ) : null}
+                    </form>
+                    {total > 0 ? (
+                        <p className="text-sm text-muted-foreground" role="status">
+                            共 {total} 名{query ? "匹配的" : ""}成员，第 {page} / {pageCount} 页
+                        </p>
+                    ) : null}
                     {data.members.length ? (
                         <ul className="flex flex-col divide-y rounded-xl border">
                             {data.members.map((member) => (
@@ -278,8 +323,39 @@ export function OrgWorkbench({ data }: { data: OrganizationWorkbench }) {
                             ))}
                         </ul>
                     ) : (
-                        <p className="text-sm text-muted-foreground">暂无成员。</p>
+                        <p className="text-sm text-muted-foreground" role="status">
+                            {query ? "没有匹配的成员，请更换关键词或清除搜索。" : "暂无成员。"}
+                        </p>
                     )}
+                    {pageCount > 1 ? (
+                        <Pagination aria-label="成员分页">
+                            <PaginationContent>
+                                {page > 1 ? (
+                                    <PaginationItem>
+                                        <PaginationPrevious
+                                            aria-label="上一页"
+                                            className="min-h-11 min-w-11"
+                                            href={pageHref(page - 1)}
+                                            text="上一页"
+                                        />
+                                    </PaginationItem>
+                                ) : null}
+                                <PaginationItem>
+                                    第 {page} / {pageCount} 页
+                                </PaginationItem>
+                                {page < pageCount ? (
+                                    <PaginationItem>
+                                        <PaginationNext
+                                            aria-label="下一页"
+                                            className="min-h-11 min-w-11"
+                                            href={pageHref(page + 1)}
+                                            text="下一页"
+                                        />
+                                    </PaginationItem>
+                                ) : null}
+                            </PaginationContent>
+                        </Pagination>
+                    ) : null}
                 </TabsContent>
 
                 <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="requests">

@@ -2,6 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { ApiClientError, createApiClient } from "./client";
 import type { ApiClient } from "./client";
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import type { AppKey, Profile, Session } from "./types";
 
 /** 会话 cookie 名；主站与四个子站共用。 */
@@ -137,8 +138,9 @@ export function siteChangePasswordUrl(portal: AppKey): string {
     return `${siteBaseUrl()}/auth/change-password?portal=${encodeURIComponent(portal)}`;
 }
 
-/** 子站个人中心统一在主站；带 portal 便于主站提供返回入口。 */
-export function siteProfileUrl(portal?: AppKey): string {
-    const query = portal ? `?portal=${encodeURIComponent(portal)}` : "";
-    return `${siteBaseUrl()}/profile${query}`;
+/** 子站个人中心统一在主站；保留来源端和工作区，便于返回。 */
+export function siteProfileUrl(portal?: AppKey, workspace?: string): string {
+    const params = new URLSearchParams();
+    if (portal) params.set("portal", portal);
+    return `${siteBaseUrl()}${workspacePath("/profile", workspace)}${params.size ? `?${params}` : ""}`;
 }

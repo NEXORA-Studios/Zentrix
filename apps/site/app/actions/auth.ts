@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { AuthLoginState, ChangePasswordFormState } from "@zentrix/package-app_shell";
 import { ApiClientError } from "@zentrix/package-api_client";
-import type { AccountMode, AppKey } from "@zentrix/package-api_client/types";
+import type { AccountMode, AppKey, Profile } from "@zentrix/package-api_client/types";
 
 import { createRequestApi } from "@/lib/api";
 import { allowedPortals, isPortal, portalUrl } from "@/lib/portals";
@@ -253,7 +253,7 @@ export async function changePasswordAction(
 
     // 只有显式带 portal 参数时才直接进入对应子站；否则回主站中转页选择入口。
     if (isPortal(rawPortal)) {
-        let profile = null;
+        let profile: Profile | null;
         try {
             profile = await session.profile();
         } catch {

@@ -5,20 +5,14 @@
 ## 登录
 
 ```text
-浏览器 ──form POST──▶ Next.js loginAction(student)
-  └─ createClient()（SSR，带 cookie）
-     ├─ auth.signInWithPassword({email:"${username}@app.zentrix", password})
-     │    └─ GoTrue 验证 → 返回 session → Web 写 httpOnly cookie（zentrix.session）
-     ├─ rpc("get_my_profile")
-     │    └─ private.has_live_auth_session() → profiles 行
-     ├─ 校验 profile.user_id === user.id && status==='active'
-     ├─ role !== 'student' → auth.signOut() → return {errorCode:'wrongRole'}
-     └─ must_change_password === true → redirect('/change-password')
-                                    else → redirect('/')
+浏览器 → 主站 loginAction → POST /v1/auth/login
+  └─ apps/api：按 mode 解析用户名或邮箱，signInWithPassword
+     ├─ get_my_profile；已确认且缺档时补办待注册，再取档案
+     ├─ 核对 user_id、active 和可选 app 对应角色
+     └─ 主站写共享 cookie → 强制改密 / 角色激活 / 子站入口
 ```
 
-- GoTrue 成功即写 cookie；但若角色不符，Action 主动 `signOut` 清掉。
-- 三端 loginAction 结构相同，仅 role 比较值不同。
+开放账户以邮箱验证码确认，统一账户使用班级 Key；开户不等于角色激活。教师激活时发放试用，学员激活时入班并消耗 Key。详见[认证与会话](./auth-and-session.md)。下文 RPC 和数据库客户端操作均经 API 或执行器执行。
 
 ## 课时浏览
 
@@ -105,6 +99,8 @@
 - 保存与运行/提交解耦：保存只写 `notebook_workspaces`，不触发执行。
 
 ## 代码运行
+
+普通账号按学员每类并发 2；试用账号跨 Notebook 与章节编程检测合计并发 1、近 24 小时 10 次，Notebook 单次 15 秒。节点并发另计。
 
 ```text
 浏览器 ──"运行"──▶ requestRunAction
@@ -249,7 +245,7 @@
   └─ revalidatePath(/users, /)
 ```
 
-> 导入支持 student/teacher/admin；`admin` 行必须带 `organization_id`，组织成员关系在同一 RPC 事务内写入。平台运维（`console`）账号仍只能由 `pnpm setup:seed` 用 `ZENTRIX_SEED_ADMIN_*` 环境变量创建或复用。
+> 导入支持 student/teacher/admin；`admin` 行必须带 `organization_id`，组织成员关系在同一 RPC 事务内写入。平台运维（`console`）不在导入角色内；可经 `pnpm setup:seed` 引导首个运维账号，已有账号还可由有权限的运维调整角色。
 
 ## 会话过期与刷新
 
@@ -262,7 +258,7 @@ Server Action / RSC 任意调用 → createRequestApi().api.*（Bearer access to
   └─ 401 → onUnauthorized → 再刷新一次并重试
 ```
 
-- refresh token 失效 → `/v1/auth/refresh` 返回 401 → `require*()` 清 cookie 并 redirect `/login`。
+- refresh token 失效 → `/v1/auth/refresh` 返回 401 → `require*()` 回主站 `/auth/login`。
 - `admin_set_user_status(disabled)` / `admin_revoke_user_sessions` 删 `auth.sessions` → 下次请求 refresh 失效 → 强制登出。
 
 ## 错误传播总结

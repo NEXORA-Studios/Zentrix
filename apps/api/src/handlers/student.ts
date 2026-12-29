@@ -21,7 +21,7 @@ import type {
     SubmitNotebookResult,
 } from "@zentrix/package-api_client/types";
 import { isExecutionAvailable } from "../execution-gate";
-import { assertWritable } from "../entitlements";
+import { learningWorkspace, studentWriteAccess, type LearningClassScope } from "./student-scope";
 import { asRows, errors, mapDbError, num, one, optionalNum, record, uuid } from "../http";
 import { normalizeNotebook, persistNotebook } from "../notebook";
 import type { AuthedContext } from "../router";
@@ -113,13 +113,105 @@ function progressOf(completed: number, total: number): number {
     return total ? Math.round((completed / total) * 100) : 0;
 }
 
-async function loadOfferings(ctx: AuthedContext): Promise<OfferingRow[]> {
+type StudentClass = LearningClassScope & { name: string; timezone: string; status: string };
+
+function selectedWorkspace(ctx: AuthedContext) {
+    if (ctx.workspace !== undefined) return ctx.workspace;
+    const values = ctx.url.searchParams.getAll("workspace");
+    if (!values.length) return undefined;
+    if (values.length !== 1 || !values[0]) throw errors.invalid("Invalid workspace");
+    const id = values[0];
+    if (id === "personal") return id;
+    if (!id.startsWith("org:")) throw errors.invalid("Invalid student workspace");
+    return `org:${uuid(id.slice(4), "workspace").toLowerCase()}`;
+}
+
+// RLS may also grant teacher visibility. Always require this student's own current enrollment.
+async function studentClasses(ctx: AuthedContext, workspace: string | undefined, classId?: string) {
+    const { supabase, profile } = ctx.principal;
+    if (!profile.roles.includes("student")) throw errors.forbidden();
+    const query = supabase
+        .from("class_memberships")
+        .select("assigned_at, classes!inner(id, name, timezone, status, workspace_type, personal_owner_id, organization_id)")
+        .eq("student_id", profile.user_id)
+        .is("removed_at", null);
+    if (classId) query.eq("class_id", classId);
+    if (workspace === "personal") query.in("classes.workspace_type", ["personal", "legacy"]);
+    else if (workspace) query.eq("classes.organization_id", workspace.slice(4));
+    const { data, error } = await query.order("assigned_at", { ascending: false });
+    if (error) throw mapDbError(error);
+    const rows = asRows<{ assigned_at: string; classes: StudentClass | StudentClass[] }>(data).flatMap((row) => {
+        const info = one(row.classes);
+        const id = info && learningWorkspace(info);
+        return info && id && (!classId || info.id === classId) && (!workspace || id === workspace)
+            ? [{ info, assignedAt: row.assigned_at }]
+            : [];
+    });
+    const organizationIds = [...new Set(rows.flatMap((row) => row.info.organization_id ?? []))];
+    const active = new Set<string>();
+    for (let offset = 0; offset < organizationIds.length; offset += 100) {
+        const { data, error } = await ctx.principal
+            .admin()
+            .from("organization_members")
+            .select("organization_id")
+            .eq("user_id", profile.user_id)
+            .is("removed_at", null)
+            .in("organization_id", organizationIds.slice(offset, offset + 100));
+        if (error) throw mapDbError(error);
+        for (const row of data) active.add(row.organization_id);
+    }
+    const allowed = rows.filter(({ info }) => info.organization_id === null || active.has(info.organization_id));
+    if (!classId && workspace && workspace !== "personal" && !allowed.length) throw errors.forbidden();
+    return allowed;
+}
+
+async function enrolledOffering(ctx: AuthedContext, offeringId: string) {
+    const id = selectedWorkspace(ctx);
+    const { data, error } = await ctx.principal.supabase
+        .from("class_course_offerings")
+        .select(DETAIL_OFFERING_SELECT)
+        .eq("id", offeringId)
+        .maybeSingle();
+    if (error) throw mapDbError(error);
+    const offering = data as OfferingRow | null;
+    if (!offering) throw errors.notFound("Course not found");
+    const [enrollment] = await studentClasses(ctx, id, offering.class_id);
+    if (!enrollment) throw errors.notFound("Course not found");
+    return { offering, info: enrollment.info };
+}
+
+async function authorizedOffering(ctx: AuthedContext, offeringId: string, write = false) {
+    const { offering, info } = await enrolledOffering(ctx, offeringId);
+    const { profile, admin } = ctx.principal;
+    const readOnly = !(await studentWriteAccess(admin(), profile)(info));
+    if (write && readOnly) throw errors.forbidden("当前课程为只读模式");
+    return { offering, readOnly };
+}
+
+type ListedOffering = OfferingRow & { readOnly: boolean };
+
+async function loadOfferings(ctx: AuthedContext): Promise<ListedOffering[]> {
+    const classes = await studentClasses(ctx, selectedWorkspace(ctx));
+    if (!classes.length) return [];
     const { data, error } = await ctx.principal.supabase
         .from("class_course_offerings")
         .select(OFFERING_SELECT)
+        .in(
+            "class_id",
+            classes.map(({ info }) => info.id)
+        )
         .order("started_at", { ascending: false });
     if (error) throw mapDbError(error);
-    return asRows<OfferingRow>(data);
+    const byId = new Map(classes.map(({ info }) => [info.id, info]));
+    const offerings = asRows<OfferingRow>(data).filter((offering) => byId.has(offering.class_id));
+    const { admin, profile } = ctx.principal;
+    const canWrite = studentWriteAccess(admin(), profile);
+    const writableByClass = new Map<string, boolean>();
+    for (const classId of new Set(offerings.map((offering) => offering.class_id))) {
+        const info = byId.get(classId);
+        if (info) writableByClass.set(classId, await canWrite(info));
+    }
+    return offerings.map((offering) => ({ ...offering, readOnly: writableByClass.get(offering.class_id) !== true }));
 }
 
 function summarizeCourses({
@@ -127,7 +219,7 @@ function summarizeCourses({
     lessons,
     records,
 }: {
-    offerings: OfferingRow[];
+    offerings: ListedOffering[];
     lessons: LessonRow[];
     records: RecordRow[];
 }): StudentCourseSummary[] {
@@ -149,6 +241,7 @@ function summarizeCourses({
             versionNumber: version?.version_number ?? 0,
             timezone: offering.timezone,
             offeringStatus: offering.status,
+            readOnly: offering.readOnly,
             requiredLessons: required.length,
             completedLessons: done,
             progress: progressOf(done, required.length),
@@ -186,11 +279,15 @@ export async function overview(ctx: AuthedContext): Promise<StudentOverview> {
                   .in("course_version_id", versionIds)
                   .order("due_at", { ascending: true })
             : Promise.resolve({ data: [] as TaskRow[], error: null }),
-        supabase
-            .from("grade_feedback")
-            .select("id, score, decision, feedback, created_at, submission_snapshots!inner(task_id, offering_id)")
-            .order("created_at", { ascending: false })
-            .limit(3),
+        offeringIds.length
+            ? supabase
+                  .from("grade_feedback")
+                  .select("id, score, decision, feedback, created_at, submission_snapshots!inner(task_id, offering_id)")
+                  .eq("submission_snapshots.student_id", profile.user_id)
+                  .in("submission_snapshots.offering_id", offeringIds)
+                  .order("created_at", { ascending: false })
+                  .limit(3)
+            : Promise.resolve({ data: [] }),
     ]);
 
     const lessons = asRows<LessonRow>(lessonResult.data);
@@ -204,7 +301,7 @@ export async function overview(ctx: AuthedContext): Promise<StudentOverview> {
     const now = Date.now();
     const upcomingTasks: StudentTaskSummary[] = tasks
         .map((task) => ({ task, offering: activeByVersion.get(task.course_version_id) }))
-        .filter((item): item is { task: TaskRow; offering: OfferingRow } => Boolean(item.offering))
+        .filter((item): item is { task: TaskRow; offering: ListedOffering } => Boolean(item.offering))
         .filter(({ task }) => !task.available_from || new Date(task.available_from).getTime() <= now)
         .filter(({ task }) => !task.due_at || new Date(task.due_at).getTime() > now)
         .slice(0, 5)
@@ -246,7 +343,7 @@ export async function overview(ctx: AuthedContext): Promise<StudentOverview> {
     const feedback: StudentFeedbackSummary[] = feedbackRows.flatMap((row) => {
         const submission = one(row.submission_snapshots as { task_id?: string; offering_id?: string } | null);
         const task = submission?.task_id ? taskIndex.get(submission.task_id) : undefined;
-        if (!task || !submission?.offering_id) return [];
+        if (!task || !submission?.offering_id || !offeringIndex.has(submission.offering_id)) return [];
         return [
             {
                 id: row.id,
@@ -300,14 +397,7 @@ export async function course(ctx: AuthedContext): Promise<StudentCourseDetail> {
     const offeringId = uuid(ctx.params.offeringId, "offeringId");
     const { supabase, profile } = ctx.principal;
 
-    const { data: offeringData, error: offeringError } = await supabase
-        .from("class_course_offerings")
-        .select(DETAIL_OFFERING_SELECT)
-        .eq("id", offeringId)
-        .maybeSingle();
-    if (offeringError) throw mapDbError(offeringError);
-    const offering = offeringData as OfferingRow | null;
-    if (!offering) throw errors.notFound("Course not found");
+    const { offering, readOnly } = await authorizedOffering(ctx, offeringId);
 
     const [{ data: lessonData }, { data: lessonAccess }, { data: taskAccess }, { data: recordData }] = await Promise.all([
         supabase
@@ -342,6 +432,7 @@ export async function course(ctx: AuthedContext): Promise<StudentCourseDetail> {
         versionTitle: version?.title ?? offering.name,
         versionDescription: version?.description ?? "",
         versionNumber: version?.version_number ?? 0,
+        readOnly,
         progress: progressOf(completed.size, lessons.length),
         lessons: lessons.map((lesson) => {
             const access = accessByLesson.get(lesson.id);
@@ -434,14 +525,7 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
     const lessonSlug = ctx.params.lessonSlug ?? "";
     const { supabase, profile } = ctx.principal;
 
-    const { data: offeringData, error: offeringError } = await supabase
-        .from("class_course_offerings")
-        .select(DETAIL_OFFERING_SELECT)
-        .eq("id", offeringId)
-        .maybeSingle();
-    if (offeringError) throw mapDbError(offeringError);
-    const offering = offeringData as OfferingRow | null;
-    if (!offering) throw errors.notFound("Course not found");
+    const { offering, readOnly } = await authorizedOffering(ctx, offeringId);
 
     const { data: lessonData } = await supabase
         .from("lessons")
@@ -480,6 +564,7 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
             position: lessonRow.position,
             required: lessonRow.required,
         },
+        readOnly,
         isOpen: access.is_open,
         opensAt: access.opens_at,
         prerequisitesRemaining: access.prerequisites_remaining,
@@ -547,15 +632,16 @@ export async function lesson(ctx: AuthedContext): Promise<StudentLessonDetail> {
         )
     ).filter((file): file is { name: string; url: string } => file !== null);
 
-    await supabase.from("learning_records").upsert(
-        {
-            student_id: profile.user_id,
-            offering_id: offeringId,
-            lesson_id: lessonRow.id,
-            last_accessed_at: new Date().toISOString(),
-        },
-        { onConflict: "student_id,offering_id,lesson_id" }
-    );
+    if (!readOnly)
+        await supabase.from("learning_records").upsert(
+            {
+                student_id: profile.user_id,
+                offering_id: offeringId,
+                lesson_id: lessonRow.id,
+                last_accessed_at: new Date().toISOString(),
+            },
+            { onConflict: "student_id,offering_id,lesson_id" }
+        );
 
     return {
         ...base,
@@ -586,14 +672,7 @@ export async function task(ctx: AuthedContext): Promise<StudentTaskDetail> {
     const taskSlug = ctx.params.taskSlug ?? "";
     const { supabase, profile } = ctx.principal;
 
-    const { data: offeringData, error: offeringError } = await supabase
-        .from("class_course_offerings")
-        .select(DETAIL_OFFERING_SELECT)
-        .eq("id", offeringId)
-        .maybeSingle();
-    if (offeringError) throw mapDbError(offeringError);
-    const offering = offeringData as OfferingRow | null;
-    if (!offering) throw errors.notFound("Course not found");
+    const { offering, readOnly } = await authorizedOffering(ctx, offeringId);
 
     const { data: taskData } = await supabase
         .from("tasks")
@@ -616,6 +695,7 @@ export async function task(ctx: AuthedContext): Promise<StudentTaskDetail> {
         className: classInfo?.name ?? offering.name,
         courseTitle: version?.title ?? offering.name,
         timezone: offering.timezone,
+        readOnly,
         isOpen: access.is_open,
     };
     const taskBase = {
@@ -718,43 +798,23 @@ export async function task(ctx: AuthedContext): Promise<StudentTaskDetail> {
 }
 
 export async function classes(ctx: AuthedContext): Promise<StudentClassList> {
-    const { supabase, profile } = ctx.principal;
-    const { data, error } = await supabase
-        .from("class_memberships")
-        .select("id, assigned_at, class_id, classes!inner(id, name, timezone, status)")
-        .eq("student_id", profile.user_id)
-        .is("removed_at", null)
-        .order("assigned_at", { ascending: false });
-    if (error) throw mapDbError(error);
-
     return {
-        classes: asRows<{
-            assigned_at: string;
-            classes:
-                | { id: string; name: string; timezone: string; status: string }
-                | { id: string; name: string; timezone: string; status: string }[];
-        }>(data).flatMap((row) => {
-            const classInfo = one(row.classes);
-            if (!classInfo) return [];
-            return [
-                {
-                    id: classInfo.id,
-                    name: classInfo.name,
-                    timezone: classInfo.timezone,
-                    status: classInfo.status,
-                    assignedAt: row.assigned_at,
-                },
-            ];
-        }),
+        classes: (await studentClasses(ctx, selectedWorkspace(ctx))).map(({ info, assignedAt }) => ({
+            id: info.id,
+            name: info.name,
+            timezone: info.timezone,
+            status: info.status,
+            assignedAt,
+        })),
     };
 }
 
 /* ---------------------------------------------------------------- 写接口 */
 
 export async function saveNotebook(ctx: AuthedContext): Promise<SaveNotebookResult> {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; taskId?: unknown; document?: unknown; expectedRevision?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
+    await authorizedOffering(ctx, offeringId, true);
     const taskId = uuid(body.taskId, "taskId");
     const expectedRevision = num(body.expectedRevision, "expectedRevision", { min: 0, integer: true });
     record(body.document, "document");
@@ -772,7 +832,6 @@ export async function saveNotebook(ctx: AuthedContext): Promise<SaveNotebookResu
 }
 
 export async function requestRun(ctx: AuthedContext): Promise<RunRequestResult> {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{
         offeringId?: unknown;
         taskId?: unknown;
@@ -783,6 +842,7 @@ export async function requestRun(ctx: AuthedContext): Promise<RunRequestResult> 
     const offeringId = uuid(body.offeringId, "offeringId");
     const taskId = uuid(body.taskId, "taskId");
     const revision = num(body.revision, "revision", { min: 0, integer: true });
+    await authorizedOffering(ctx, offeringId, true);
     const cellIndex = optionalNum(body.cellIndex, "cellIndex", { min: 0, max: 1000 });
     record(body.document, "document");
 
@@ -796,28 +856,40 @@ export async function requestRun(ctx: AuthedContext): Promise<RunRequestResult> 
         expectedRevision: revision,
     });
     if (persisted.status !== "saved") return { status: "error" };
-    if (!(await isExecutionAvailable(admin(), persisted.environmentKey))) return { status: "unavailable" };
-
-    const { data, error } = await admin().rpc("server_request_notebook_run", {
-        p_student_id: profile.user_id,
-        p_offering_id: offeringId,
-        p_task_id: taskId,
-        p_idempotency_key: randomUUID(),
-        p_document: persisted.document,
-        p_cell_index: cellIndex,
-    });
-    if (error) return { status: error.code === "55000" ? "unavailable" : "error" };
-    return { status: "queued", runId: String(data), revision: persisted.revision };
+    const savedRevision = persisted.revision;
+    try {
+        const execution = admin();
+        if (!(await isExecutionAvailable(execution, persisted.environmentKey))) {
+            return { status: "unavailable", revision: savedRevision };
+        }
+        const { data, error } = await execution.rpc("server_request_notebook_run", {
+            p_student_id: profile.user_id,
+            p_offering_id: offeringId,
+            p_task_id: taskId,
+            p_idempotency_key: randomUUID(),
+            p_document: persisted.document,
+            p_cell_index: cellIndex,
+        });
+        if (error || typeof data !== "string" || !data) {
+            return { status: error?.code === "55000" ? "unavailable" : "error", revision: savedRevision };
+        }
+        return { status: "queued", runId: data, revision: savedRevision };
+    } catch (error) {
+        console.error("[api] Notebook run queue request failed", error);
+        return { status: "error", revision: savedRevision };
+    }
 }
 
 export async function runStatus(ctx: AuthedContext): Promise<RunStatus> {
     const runId = uuid(ctx.params.runId, "runId");
     const { data, error } = await ctx.principal.supabase
         .from("execution_runs")
-        .select("status, result")
+        .select("status, result, offering_id")
+        .eq("student_id", ctx.principal.profile.user_id)
         .eq("id", runId)
         .maybeSingle();
     if (error || !data) return { status: "unknown" };
+    await enrolledOffering(ctx, data.offering_id);
 
     const row = data as { status: string; result: unknown };
     if (row.status === "queued" || row.status === "running") return { status: row.status };
@@ -845,7 +917,6 @@ export async function runStatus(ctx: AuthedContext): Promise<RunStatus> {
 }
 
 export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebookResult> {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{
         offeringId?: unknown;
         taskId?: unknown;
@@ -858,6 +929,7 @@ export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebook
     record(body.document, "document");
 
     const { supabase, profile, admin } = ctx.principal;
+    await authorizedOffering(ctx, offeringId, true);
     const { data: pending, error: pendingError } = await supabase
         .from("submission_snapshots")
         .select("id")
@@ -892,9 +964,9 @@ export async function submitNotebook(ctx: AuthedContext): Promise<SubmitNotebook
 }
 
 export async function submitLessonCheck(ctx: AuthedContext): Promise<LessonCheckResult> {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown; runId?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
+    await authorizedOffering(ctx, offeringId, true);
     const checkId = uuid(body.checkId, "checkId");
     const answers = record(body.answers, "answers");
     const runId = body.runId === undefined || body.runId === null ? null : uuid(body.runId, "runId");
@@ -960,9 +1032,9 @@ function readCheckReason(value: unknown): string | undefined {
 
 /** 入队编程题判分；执行环境与节点校验在数据库事务内完成。 */
 export async function requestLessonCheckRun(ctx: AuthedContext): Promise<LessonCheckRunRequestResult> {
-    await assertWritable(ctx.principal.admin(), ctx.principal.profile.user_id);
     const body = await ctx.body<{ offeringId?: unknown; checkId?: unknown; answers?: unknown }>();
     const offeringId = uuid(body.offeringId, "offeringId");
+    await authorizedOffering(ctx, offeringId, true);
     const checkId = uuid(body.checkId, "checkId");
     const answers = programmingAnswers(body.answers);
 
@@ -989,10 +1061,12 @@ export async function lessonCheckRunStatus(ctx: AuthedContext): Promise<LessonCh
     const runId = uuid(ctx.params.runId, "runId");
     const { data, error } = await ctx.principal.supabase
         .from("lesson_check_runs")
-        .select("status, result")
+        .select("status, result, offering_id")
+        .eq("student_id", ctx.principal.profile.user_id)
         .eq("id", runId)
         .maybeSingle();
     if (error) throw mapDbError(error);
+    if (data) await enrolledOffering(ctx, data.offering_id);
 
     const row = data as { status: string; result: unknown } | null;
     if (!row) return { status: "unknown" };

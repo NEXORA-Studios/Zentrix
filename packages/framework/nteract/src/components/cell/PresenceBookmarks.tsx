@@ -51,8 +51,10 @@ export function PresenceBookmarks({ users, limit = 5, className, renderUserConte
     return (
         <div className={cn("flex items-center", className)} data-slot="presence-bookmarks">
             {visibleUsers.map((user, index) => (
-                <HoverCard key={user.id} openDelay={200} closeDelay={100}>
+                <HoverCard key={user.id}>
                     <HoverCardTrigger
+                        delay={200}
+                        closeDelay={100}
                         render={
                             <button
                                 type="button"

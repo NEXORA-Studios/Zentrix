@@ -16,10 +16,10 @@ export function ToggleButtonsWidget({ modelId, className }: WidgetComponentProps
     const tooltips = useWidgetModelValue<string[]>(modelId, "tooltips") ?? [];
 
     // Convert index to string value for ToggleGroup
-    const value = index !== null && index !== undefined && index >= 0 ? String(index) : undefined;
+    const value = index !== null && index !== undefined && index >= 0 ? [String(index)] : [];
 
-    const handleValueChange = (newValue: string) => {
-        if (newValue === "") {
+    const handleValueChange = ([newValue]: readonly string[]) => {
+        if (newValue === undefined) {
             // Deselection - ToggleButtons typically require a selection
             return;
         }
@@ -32,7 +32,7 @@ export function ToggleButtonsWidget({ modelId, className }: WidgetComponentProps
     return (
         <div className={cn("flex items-center gap-3", className)} data-widget-id={modelId} data-widget-type="ToggleButtons">
             {description && <Label className="shrink-0 text-sm">{description}</Label>}
-            <ToggleGroup type="single" value={value} onValueChange={handleValueChange} disabled={disabled} variant="outline">
+            <ToggleGroup value={value} onValueChange={handleValueChange} disabled={disabled} variant="outline">
                 {options.map((option, idx) => (
                     <ToggleGroupItem key={idx} value={String(idx)} title={tooltips[idx] || undefined} disabled={disabled}>
                         {icons[idx] && <span className="me-1">{icons[idx]}</span>}

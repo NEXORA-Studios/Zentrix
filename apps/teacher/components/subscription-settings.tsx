@@ -3,6 +3,7 @@
 import { useActionState, useId } from "react";
 import { AlertTriangle, CheckCircle2, CreditCard, ReceiptText } from "lucide-react";
 
+import { describeEntitlement } from "@zentrix/package-api_client/entitlement";
 import type { Entitlement, PaymentOrder, Plan } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
@@ -14,14 +15,6 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { createOrderAction } from "@/app/actions/subscriptions";
 import { formatDateTime } from "@/lib/format";
-
-const STATUS_LABELS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
-    trial: { label: "试用中", tone: "secondary" },
-    active: { label: "生效中", tone: "default" },
-    paused: { label: "已暂停", tone: "outline" },
-    expired: { label: "已到期", tone: "destructive" },
-    cancelled: { label: "已取消", tone: "destructive" },
-};
 
 const CYCLE_LABELS: Record<string, string> = { monthly: "按月", yearly: "按年", manual: "人工" };
 const ORDER_STATUS: Record<string, string> = { pending: "待确认", paid: "已支付", cancelled: "已取消" };
@@ -124,10 +117,7 @@ export function SubscriptionSettings({
     plans: Plan[];
     orders: PaymentOrder[];
 }) {
-    const status = STATUS_LABELS[entitlement.status] ?? {
-        label: entitlement.status,
-        tone: "secondary" as const,
-    };
+    const status = describeEntitlement(entitlement);
 
     return (
         <Card aria-labelledby="subscription-title" className="gap-0 py-0">
@@ -143,29 +133,30 @@ export function SubscriptionSettings({
                     <div className="flex flex-col gap-1">
                         <dt className="text-sm text-muted-foreground">当前套餐</dt>
                         <dd className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                            {entitlement.planName}
+                            {status.planName}
                             <Badge variant={status.tone}>{status.label}</Badge>
                             {entitlement.readOnly ? <Badge variant="destructive">只读</Badge> : null}
                         </dd>
                     </div>
                     <div className="flex flex-col gap-1">
-                        <dt className="text-sm text-muted-foreground">到期时间</dt>
+                        <dt className="text-sm text-muted-foreground">{status.expiryLabel}</dt>
                         <dd className="text-sm font-medium">
-                            {entitlement.currentPeriodEnd ? (formatDateTime(entitlement.currentPeriodEnd) ?? "—") : "不限期"}
-                            {entitlement.daysRemaining !== null ? ` · 剩余 ${entitlement.daysRemaining} 天` : ""}
-                            {entitlement.cancelAtPeriodEnd ? "（到期后取消续期）" : ""}
+                            {status.expiry}
+                            {status.note ? ` · ${status.note}` : ""}
                         </dd>
                     </div>
                     <div className="flex flex-col gap-1">
                         <dt className="text-sm text-muted-foreground">计费周期</dt>
                         <dd className="text-sm font-medium">
-                            {CYCLE_LABELS[entitlement.billingCycle] ?? entitlement.billingCycle}
+                            {status.hasPlan ? CYCLE_LABELS[entitlement.billingCycle] ?? entitlement.billingCycle : "—"}
                         </dd>
                     </div>
                     <div className="flex flex-col gap-1">
                         <dt className="text-sm text-muted-foreground">账号席位</dt>
                         <dd className="text-sm font-medium">
-                            {entitlement.seatsUsed} / {entitlement.seatLimit ?? "按合同"}
+                            {!status.hasPlan ? "—" : entitlement.seatStatsUnavailable
+                                ? "统计暂不可用"
+                                : `${entitlement.seatsUsed} / ${entitlement.seatLimit ?? "不限"}`}
                         </dd>
                     </div>
                 </dl>
@@ -174,7 +165,7 @@ export function SubscriptionSettings({
                     <ToastAlert role="status" variant="destructive">
                         <AlertTriangle aria-hidden="true" />
                         <AlertDescription>
-                            订阅已到期或已暂停，当前账号为只读模式：可查看既有内容，不能新建、编辑、提交或运行。请联系管理员续期：
+                            {status.reason}。当前账号为只读模式，可查看既有内容，不能新建、编辑、提交或运行。如需帮助，请联系管理员：
                             <a className="underline" href="mailto:1913532130@qq.com">
                                 1913532130@qq.com
                             </a>

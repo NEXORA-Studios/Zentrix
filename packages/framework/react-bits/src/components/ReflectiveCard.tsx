@@ -743,8 +743,10 @@ const ReflectiveCard = ({
     intro
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
-  errorRef.current = onWebcamError;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+    errorRef.current = onWebcamError;
+  });
 
   useEffect(() => {
     wakeRef.current?.();

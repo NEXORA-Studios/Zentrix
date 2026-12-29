@@ -105,9 +105,15 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
-  const [cursorAngle, setCursorAngle] = useState(45);
+  const [cursorAngle, setCursorAngle] = useState(animated ? 110 : 45);
   const [edgeProximity, setEdgeProximity] = useState(0);
-  const [sweepActive, setSweepActive] = useState(false);
+  const [sweepActive, setSweepActive] = useState(animated);
+  const [previousAnimated, setPreviousAnimated] = useState(animated);
+  if (animated !== previousAnimated) {
+    setPreviousAnimated(animated);
+    setSweepActive(animated);
+    if (animated) setCursorAngle(110);
+  }
 
   const getCenterOfElement = useCallback((el: HTMLElement) => {
     const { width, height } = el.getBoundingClientRect();
@@ -150,8 +156,6 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
     if (!animated) return;
     const angleStart = 110;
     const angleEnd = 465;
-    setSweepActive(true);
-    setCursorAngle(angleStart);
 
     const animations = [
       animateValue({ duration: 500, onUpdate: v => setEdgeProximity(v / 100) }),
@@ -169,7 +173,6 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
 
     return () => {
       animations.forEach(cancel => cancel());
-      setSweepActive(false);
     };
   }, [animated]);
 

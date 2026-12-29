@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 
 type HoloPreset = 'bursts' | 'stars' | 'shards' | 'cosmos' | 'rainbow' | 'swirl' | 'glitter' | 'gold';
@@ -373,28 +373,28 @@ export default function HoloCard({
   const [flipped, setFlipped] = useState(false);
   const flippable = Boolean(backImage);
 
-  settingsRef.current = {
-    preset: Math.max(0, PRESETS.indexOf(preset)),
-    intensity: clamp(intensity, 0, 1),
-    scale: clamp(scale, 0.25, 4),
-    edgeSparkle: clamp(edgeSparkle, 0, 1),
-    frame: clamp(frame, 0, 20) / 100,
-    glare: clamp(glare, 0, 1),
-    foil: parseColor(foilColor),
-    radius: Math.max(0, radius),
-    tiltMax: clamp(tiltMax, 0, 45),
-    hoverScale: clamp(hoverScale, 0.8, 1.3),
-    idle
-  };
-  flipRef.current = flippable && flipped;
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      preset: Math.max(0, PRESETS.indexOf(preset)),
+      intensity: clamp(intensity, 0, 1),
+      scale: clamp(scale, 0.25, 4),
+      edgeSparkle: clamp(edgeSparkle, 0, 1),
+      frame: clamp(frame, 0, 20) / 100,
+      glare: clamp(glare, 0, 1),
+      foil: parseColor(foilColor),
+      radius: Math.max(0, radius),
+      tiltMax: clamp(tiltMax, 0, 45),
+      hoverScale: clamp(hoverScale, 0.8, 1.3),
+      idle
+    };
+  });
+  useLayoutEffect(() => {
+    flipRef.current = flippable && flipped;
+  });
 
   useEffect(() => {
     wakeRef.current?.();
   });
-
-  useEffect(() => {
-    loadRef.current?.(image);
-  }, [image]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -628,7 +628,6 @@ export default function HoloCard({
       };
       img.src = src;
     };
-    loadRef.current(image);
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
@@ -652,8 +651,11 @@ export default function HoloCard({
         gl.deleteProgram(program);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    loadRef.current?.(image);
+  }, [image]);
 
   const track = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch' && e.type === 'pointermove' && !e.buttons) return;

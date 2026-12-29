@@ -12,6 +12,9 @@
     "exports": {
         ".": "./src/index.ts",
         "./types": "./src/types.ts",
+        "./entitlement": "./src/entitlement.ts",
+        "./workspace-path": "./src/workspace-path.ts",
+        "./workspace-proxy": "./src/workspace-proxy.ts",
         "./server": "./src/server.ts"
     },
     "devDependencies": {

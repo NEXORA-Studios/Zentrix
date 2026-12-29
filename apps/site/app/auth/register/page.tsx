@@ -40,7 +40,7 @@ export default async function RegisterPage({
             description={
                 mode === "unified"
                     ? "使用老师提供的注册 Key 创建统一账户，无需邮箱"
-                    : "使用自己的邮箱创建开放账户，验证邮箱后获得 7 天标准授权（最多 1 位老师 + 7 名学员）"
+                    : "使用邮箱注册并验证。首次开通个人教学授权时可试用 7 天（最多 1 位老师 + 7 名学员）"
             }
             roleLabel={mode === "unified" ? "学员端" : "教师端"}
             footer={
@@ -65,7 +65,7 @@ export default async function RegisterPage({
                     defaultRegistrationKey={registrationKey}
                     hiddenFields={[{ name: "mode", value: "unified" }]}
                     loginHref="/auth/login?mode=unified"
-                    notice="填写老师发给你的注册 Key，无需邮箱；注册后可直接用用户名登录。"
+                    notice="注册不需要邮箱。确认入班并激活学员角色后，即可进入学员端。"
                     showDisplayName
                     showRegistrationKey
                 />
@@ -74,7 +74,7 @@ export default async function RegisterPage({
                     action={registerAction}
                     hiddenFields={[{ name: "mode", value: "open" }]}
                     loginHref="/auth/login?mode=open"
-                    notice="填写邮箱并输入邮件中的 8 位验证码完成验证，注册即开通 7 天标准授权。"
+                    notice="验证邮箱后，登录并在「管理角色 / 激活角色」激活教师角色。已有个人教学授权的账号不会重复开启试用。"
                     showDisplayName
                     showEmail
                 />

@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(30);
 
 -- Fixtures: one offering with a programming check and an objective-only check.
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
@@ -11,6 +11,9 @@ insert into public.profiles (user_id, username, display_name, role, must_change_
 values
     ('00000000-0000-0000-0000-000000000701', 'check-student-a', 'Check Student A', 'student', false),
     ('00000000-0000-0000-0000-000000000702', 'check-student-b', 'Check Student B', 'student', false);
+
+insert into public.subscriptions(owner_type, owner_id, plan_code)
+values ('account', '00000000-0000-0000-0000-000000000701', 'standard');
 
 insert into public.classes (id, name, timezone)
 values ('10000000-0000-0000-0000-000000000701', 'Check Class', 'Asia/Shanghai');
@@ -110,10 +113,12 @@ select lives_ok(
     $$select public.server_request_lesson_check_run('00000000-0000-0000-0000-000000000701', '40000000-0000-0000-0000-000000000701', '60000000-0000-0000-0000-000000000701', '70000000-0000-0000-0000-000000000702', '{"80000000-0000-0000-0000-000000000702":"print(1)"}'::jsonb)$$,
     'the same idempotency key is accepted'
 );
+set local role postgres;
 select is(
     (select count(*)::int from public.lesson_check_runs where student_id = '00000000-0000-0000-0000-000000000701'),
     1, 'idempotency key does not create a second check run'
 );
+set local role service_role;
 select lives_ok(
     $$select public.server_request_lesson_check_run('00000000-0000-0000-0000-000000000701', '40000000-0000-0000-0000-000000000701', '60000000-0000-0000-0000-000000000701', '70000000-0000-0000-0000-000000000703', '{"80000000-0000-0000-0000-000000000702":"print(1)"}'::jsonb)$$,
     'a second in-flight check run is allowed'
@@ -147,10 +152,12 @@ select lives_ok(
     $$insert into pg_temp.claimed_checks select check_run_id, answers, questions, environment_image_digest from public.executor_claim_next_check('check-node')$$,
     'worker leases the queued check run'
 );
+set local role postgres;
 select is(
     (select status::text from public.lesson_check_runs where id = (select check_run_id from pg_temp.claimed_checks limit 1)),
     'running', 'leased check run is marked running'
 );
+set local role service_role;
 select is(
     (select active_tests from public.execution_nodes where node_key = 'check-node'),
     1, 'node reserves one test slot for the check'
@@ -165,10 +172,12 @@ select lives_ok(
     $$select public.executor_finish_check('check-node', (select check_run_id from pg_temp.claimed_checks limit 1), 'completed', '{"questions":{"80000000-0000-0000-0000-000000000702":{"score":100,"public_tests":[{"name":"Test 1","passed":true}]}}}'::jsonb)$$,
     'worker records a completed check run'
 );
+set local role postgres;
 select is(
     (select status::text from public.lesson_check_runs where id = (select check_run_id from pg_temp.claimed_checks limit 1)),
     'completed', 'completed check run keeps its result'
 );
+set local role service_role;
 select is(
     (select active_tests from public.execution_nodes where node_key = 'check-node'),
     0, 'finishing a check releases the node slot'
@@ -237,6 +246,36 @@ select is(
     ) ->> 'passed')::boolean),
     true, 'objective-only check can pass'
 );
+
+-- Check both execution RPCs against the same organization class while an
+-- unrelated personal trial exists. Keep the legacy fixture for the original flows.
+reset role;
+insert into public.organizations(id,name) values ('a0000000-0000-0000-0000-000000000701','Check organization');
+insert into public.organization_members(organization_id,user_id) values
+    ('a0000000-0000-0000-0000-000000000701','00000000-0000-0000-0000-000000000701');
+insert into public.subscriptions(owner_type,owner_id,plan_code) values
+    ('organization','a0000000-0000-0000-0000-000000000701','org_standard');
+update public.subscriptions set status = 'trial', source = 'trial'
+where owner_type = 'account' and owner_id = '00000000-0000-0000-0000-000000000701';
+insert into public.subscription_members(subscription_id,user_id)
+select id,owner_id from public.subscriptions where owner_type = 'account' and owner_id = '00000000-0000-0000-0000-000000000701';
+insert into public.classes(id,name,timezone,workspace_type,organization_id) values
+    ('10000000-0000-0000-0000-000000000703','Check organization class','UTC','organization','a0000000-0000-0000-0000-000000000701');
+insert into public.class_memberships(class_id,student_id) values
+    ('10000000-0000-0000-0000-000000000703','00000000-0000-0000-0000-000000000701');
+insert into public.class_course_offerings(id,class_id,course_version_id,name,timezone) values
+    ('40000000-0000-0000-0000-000000000703','10000000-0000-0000-0000-000000000703','30000000-0000-0000-0000-000000000701','Check organization course','UTC');
+select set_config('request.jwt.claim.role','service_role',true);
+select public.server_request_notebook_run(
+    '00000000-0000-0000-0000-000000000701','40000000-0000-0000-0000-000000000703','90000000-0000-0000-0000-000000000701',
+    'a0000000-0000-0000-0000-000000000702','{"cells":[]}',null);
+select is((select r.max_runtime_seconds from public.execution_runs r
+    where r.idempotency_key = 'a0000000-0000-0000-0000-000000000702'), 60,
+    'organization Notebook run has the organization runtime limit');
+select lives_ok($$select public.server_request_lesson_check_run(
+    '00000000-0000-0000-0000-000000000701','40000000-0000-0000-0000-000000000703','60000000-0000-0000-0000-000000000701',
+    'a0000000-0000-0000-0000-000000000703','{"80000000-0000-0000-0000-000000000702":"print(1)"}')$$,
+    'organization check run is not restricted by an unrelated trial or Notebook');
 
 select * from finish();
 rollback;

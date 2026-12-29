@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface InfiniteMenuItem {
   image: string;
@@ -247,11 +247,13 @@ const InfiniteMenu = ({
     theme: theme === 'light' ? 'light' : 'dark'
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const itemsRef = useRef(items);
-  itemsRef.current = items;
   const callbacksRef = useRef({ onActiveChange, onItemClick });
-  callbacksRef.current = { onActiveChange, onItemClick };
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+    itemsRef.current = items;
+    callbacksRef.current = { onActiveChange, onItemClick };
+  });
 
   useEffect(() => {
     const root = rootRef.current;

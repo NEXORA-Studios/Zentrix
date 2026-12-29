@@ -16,9 +16,10 @@ export function SelectionRangeSliderWidget({ modelId, className }: WidgetCompone
     const readout = useWidgetModelValue<boolean>(modelId, "readout") ?? true;
     const continuousUpdate = useWidgetModelValue<boolean>(modelId, "continuous_update") ?? true;
 
-    const [lowIndex, highIndex] = index;
+    const [lowIndex = 0, highIndex = 0] = index;
 
-    const handleChange = (newValue: number[]) => {
+    const handleChange = (newValue: number | readonly number[]) => {
+        if (typeof newValue === "number" || newValue[0] === undefined || newValue[1] === undefined) return;
         const newLow = Math.round(newValue[0]);
         const newHigh = Math.round(newValue[1]);
         const clampedLow = Math.min(options.length - 1, Math.max(0, newLow));

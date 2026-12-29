@@ -215,7 +215,6 @@ export default function Stack({
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
   const orderRef = useRef(order);
-  const valuesRef = useRef(new Map<number, CardValues>());
   const elementsRef = useRef(new Map<number, HTMLDivElement>());
   const flyingRef = useRef(new Map<number, { turned: boolean }>());
   const dragRef = useRef<DragState | null>(null);
@@ -225,16 +224,14 @@ export default function Stack({
   const actionsRef = useRef<Actions | null>(null);
   const listenersRef = useRef<Listeners | null>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
 
   if (order.length !== count || order.some(index => index >= count)) {
     const next = order.filter(index => index < count);
     for (let index = 0; index < count; index++) if (!next.includes(index)) next.push(index);
-    orderRef.current = next;
     setOrder(next);
   }
 
-  settingsRef.current = {
+  const settings: Settings = {
     layout: shape,
     visible: clamp(Math.round(visible), 1, Math.max(count, 1)),
     spread: clamp(spread, 0, 2),
@@ -247,37 +244,41 @@ export default function Stack({
     reduceMotion: !!reduceMotion
   };
 
-  const valuesFor = (index: number): CardValues => {
-    let values = valuesRef.current.get(index);
-    if (!values) {
-      const s = settingsRef.current!;
-      const position = Math.max(0, orderRef.current.indexOf(index));
-      const start = placement(
-        s.layout,
-        s.reduceMotion ? Math.min(position, s.visible - 1) : 0,
-        index,
-        s.spread,
-        s.depth
-      );
-      values = {
-        x: motionValue(start.x),
-        y: motionValue(start.y),
-        rotate: motionValue(start.rotate),
-        scale: motionValue(start.scale),
-        tiltX: motionValue(0),
-        tiltY: motionValue(0),
-        spin: motionValue(0),
-        lift: motionValue(1),
-        grabX: motionValue(0.5),
-        grabY: motionValue(0.5),
-        z: motionValue(s.count - position),
-        opacity: motionValue(position < s.visible ? 1 : 0),
-        shade: motionValue(0)
-      };
-      valuesRef.current.set(index, values);
-    }
-    return values;
+  const createValues = (index: number): CardValues => {
+    const s = settings;
+    const position = order.includes(index) ? order.indexOf(index) : index;
+    const start = placement(
+      s.layout,
+      s.reduceMotion ? Math.min(position, s.visible - 1) : 0,
+      index,
+      s.spread,
+      s.depth
+    );
+    return {
+      x: motionValue(start.x),
+      y: motionValue(start.y),
+      rotate: motionValue(start.rotate),
+      scale: motionValue(start.scale),
+      tiltX: motionValue(0),
+      tiltY: motionValue(0),
+      spin: motionValue(0),
+      lift: motionValue(1),
+      grabX: motionValue(0.5),
+      grabY: motionValue(0.5),
+      z: motionValue(s.count - position),
+      opacity: motionValue(position < s.visible ? 1 : 0),
+      shade: motionValue(0)
+    };
   };
+  const [groups, setGroups] = useState(() => Array.from({ length: count }, (_, i) => createValues(i)));
+  let cardValues = groups;
+  if (groups.length < count) {
+    cardValues = groups.slice();
+    while (cardValues.length < count) cardValues.push(createValues(cardValues.length));
+    setGroups(cardValues);
+  }
+  const valuesRef = useRef(cardValues);
+  const valuesFor = (index: number) => valuesRef.current[index];
 
   const springFor = (
     s: Settings,
@@ -569,13 +570,16 @@ export default function Stack({
     }
   };
 
-  actionsRef.current = { placeAll, sendToBack, onMove, onUp };
-  if (!listenersRef.current) {
-    listenersRef.current = {
+  useIsomorphicLayoutEffect(() => {
+    onChangeRef.current = onChange;
+    settingsRef.current = settings;
+    valuesRef.current = cardValues;
+    actionsRef.current = { placeAll, sendToBack, onMove, onUp };
+    listenersRef.current ??= {
       move: (event: PointerEvent) => actionsRef.current!.onMove(event),
       up: (event: PointerEvent) => actionsRef.current!.onUp(event)
     };
-  }
+  });
 
   useIsomorphicLayoutEffect(() => {
     orderRef.current = order;
@@ -601,7 +605,6 @@ export default function Stack({
 
   useEffect(() => {
     aliveRef.current = true;
-    const values = valuesRef.current;
     const listeners = listenersRef.current!;
     return () => {
       aliveRef.current = false;
@@ -609,7 +612,7 @@ export default function Stack({
       window.removeEventListener('pointermove', listeners.move);
       window.removeEventListener('pointerup', listeners.up);
       window.removeEventListener('pointercancel', listeners.up);
-      values.forEach(group => Object.values(group).forEach(value => value.stop()));
+      valuesRef.current.forEach(group => Object.values(group).forEach(value => value.stop()));
     };
   }, []);
 
@@ -629,7 +632,7 @@ export default function Stack({
       onMouseLeave={() => setHovered(false)}
     >
       {items.map((card, index) => {
-        const values = valuesFor(index);
+        const values = cardValues[index];
         const isTop = order[0] === index;
         return (
           <motion.div

@@ -275,8 +275,11 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine
     };
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     setHeld(true);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -332,8 +335,11 @@ const SlingButton: React.FC<SlingButtonProps> = ({
     grip.current = null;
     if (guideRef.current) guideRef.current.style.opacity = '0';
     try {
-      padRef.current?.releasePointerCapture(pointerId);
-    } catch {}
+      padRef.current?.releasePointerCapture?.(pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     const d = Math.hypot(px.get(), py.get());
     const p = d / ARM;
     const { ux, uy } = dir.current;

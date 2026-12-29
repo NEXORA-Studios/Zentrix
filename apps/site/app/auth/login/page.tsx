@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard, AuthLoginForm } from "@zentrix/package-app_shell";
-import type { AccountMode } from "@zentrix/package-api_client/types";
+import type { AccountMode, Profile } from "@zentrix/package-api_client/types";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
@@ -29,7 +29,7 @@ export default async function LoginPage({
     const portal = isPortal(rawPortal) ? rawPortal : undefined;
     const mode: AccountMode = rawMode === "open" ? "open" : "unified";
 
-    let profile = null;
+    let profile: Profile | null;
     try {
         profile = await createRequestApi().profile();
     } catch {

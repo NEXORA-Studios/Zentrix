@@ -31,7 +31,7 @@ export async function submitCheckAction(
     const { api } = await requireStudent();
     try {
         const result = await api.student.submitLessonCheck({ offeringId, checkId, answers, runId });
-        revalidatePath(`/portal/courses/${offeringId}/lessons/${lessonSlug}`);
+        revalidatePath(`/portal/courses/${offeringId}/lessons/${encodeURIComponent(lessonSlug)}`);
         return { result };
     } catch (error) {
         if (error instanceof ApiClientError) {

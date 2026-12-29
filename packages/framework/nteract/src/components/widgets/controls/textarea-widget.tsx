@@ -6,7 +6,8 @@
  * Maps to ipywidgets TextareaModel.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useWidgetDraft } from "../use-widget-draft";
 import { Label } from "@zentrix/package-shadcn_ui/components/label";
 import { Textarea } from "@zentrix/package-shadcn_ui/components/textarea";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
@@ -25,12 +26,7 @@ export function TextareaWidget({ modelId, className }: WidgetComponentProps) {
     const continuousUpdate = useWidgetModelValue<boolean>(modelId, "continuous_update") ?? true;
 
     // Local state for non-continuous updates
-    const [localValue, setLocalValue] = useState(value);
-
-    // Sync local state when value changes from kernel
-    useEffect(() => {
-        setLocalValue(value);
-    }, [value]);
+    const [localValue, setLocalValue] = useWidgetDraft(modelId, value);
 
     const handleChange = useCallback(
         (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -41,7 +37,7 @@ export function TextareaWidget({ modelId, className }: WidgetComponentProps) {
                 sendUpdate(modelId, { value: newValue });
             }
         },
-        [modelId, continuousUpdate, sendUpdate]
+        [modelId, continuousUpdate, sendUpdate, setLocalValue]
     );
 
     const handleBlur = useCallback(() => {

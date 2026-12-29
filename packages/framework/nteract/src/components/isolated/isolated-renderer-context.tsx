@@ -54,18 +54,8 @@ export function IsolatedRendererProvider({ children, basePath, loader }: Isolate
     }));
 
     useEffect(() => {
-        if (bundleCache) {
-            // Already loaded, update state if needed
-            if (state.isLoading) {
-                setState({
-                    rendererCode: bundleCache.rendererCode,
-                    rendererCss: bundleCache.rendererCss,
-                    isLoading: false,
-                    error: null,
-                });
-            }
-            return;
-        }
+        // A shared load may have finished between initial render and subscription.
+        if (bundleCache && !state.isLoading) return;
 
         let cancelled = false;
 
@@ -86,11 +76,6 @@ export function IsolatedRendererProvider({ children, basePath, loader }: Isolate
                     }),
                 ]).then(([js, css]) => ({ rendererCode: js, rendererCss: css }));
             } else {
-                const error = new Error(
-                    "IsolatedRendererProvider requires either 'basePath' or 'loader' prop. " +
-                        "See: https://elements.nteract.io/docs/outputs/isolated-frame#setup"
-                );
-                setState((s) => ({ ...s, isLoading: false, error }));
                 return;
             }
         }
@@ -120,7 +105,8 @@ export function IsolatedRendererProvider({ children, basePath, loader }: Isolate
         };
     }, [basePath, loader, state.isLoading]);
 
-    return <IsolatedRendererContext.Provider value={state}>{children}</IsolatedRendererContext.Provider>;
+    const value = !basePath && !loader && !loadingPromise && !bundleCache ? MISSING_SOURCE_STATE : state;
+    return <IsolatedRendererContext.Provider value={value}>{children}</IsolatedRendererContext.Provider>;
 }
 
 // Default state when no provider is present (e.g., during SSR)
@@ -129,6 +115,15 @@ const NO_PROVIDER_STATE: IsolatedRendererContextValue = {
     rendererCss: undefined,
     isLoading: true,
     error: null,
+};
+
+const MISSING_SOURCE_STATE: IsolatedRendererContextValue = {
+    ...NO_PROVIDER_STATE,
+    isLoading: false,
+    error: new Error(
+        "IsolatedRendererProvider requires either 'basePath' or 'loader' prop. " +
+            "See: https://elements.nteract.io/docs/outputs/isolated-frame#setup"
+    ),
 };
 
 /**

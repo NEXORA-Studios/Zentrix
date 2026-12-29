@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 
 export type GridScanLineStyle = 'solid' | 'dashed' | 'dotted';
 
@@ -573,7 +573,9 @@ export const GridScan = ({
     dpr
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1053,7 +1055,7 @@ export const GridScan = ({
         const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
         const detect = async () => {
           if (stopped) return;
-          let result = null;
+          let result;
           try {
             result = await faceapi.detectSingleFace(video, options);
           } catch {

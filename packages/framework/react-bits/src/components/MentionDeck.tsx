@@ -96,9 +96,7 @@ export default function MentionDeck({
     else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight)
       panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight;
   }, [open, active, term]);
-  useEffect(() => {
-    if (disabled) setExpanded(false);
-  }, [disabled]);
+  if (disabled && expanded) setExpanded(false);
   const edit = (text: string) => {
     setQuery(text);
     setIndex(0);

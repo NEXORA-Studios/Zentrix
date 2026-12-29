@@ -18,7 +18,7 @@ import {
     useContext,
     useEffect,
     useMemo,
-    useRef,
+    useState,
     useSyncExternalStore,
 } from "react";
 import { createCanvasManagerRouter } from "./canvas-manager-subscriptions";
@@ -63,11 +63,7 @@ interface WidgetStoreProviderProps {
  */
 export function WidgetStoreProvider({ children, sendMessage = () => {} }: WidgetStoreProviderProps) {
     // Create store once and keep it stable across renders
-    const storeRef = useRef<WidgetStore | null>(null);
-    if (!storeRef.current) {
-        storeRef.current = createWidgetStore();
-    }
-    const store = storeRef.current;
+    const [store] = useState(createWidgetStore);
 
     // Use the comm router hook for message handling
     const { handleMessage, sendUpdate, sendCustom, closeComm } = useCommRouter({

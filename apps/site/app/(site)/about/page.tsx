@@ -8,7 +8,7 @@ import { contactEmails, signupUrl } from "@/lib/entry-points";
 
 const paragraphs = [
     "带一门编程课，常常要开四个窗口：课程在一个站点、代码在另一个运行器、提交躺在表格里、谁做到第几课得课后一个个问。每换一次工具，就多一次对不上的机会。",
-    "ZENTRIX 把这几件事放进同一套数据：课程发布成版本，班级绑定版本，实训提交进同一个队列，评分和反馈落回学员的任务页。老师在教师端改的东西，学员端立刻能看到。",
+    "ZENTRIX 把这几件事放进同一套数据：课程经平台审核后发布为版本，班级绑定版本，实训提交进同一个队列，评分和反馈落回学员的任务页。",
 ];
 
 const principles = [
@@ -41,7 +41,7 @@ const notDoing = [
     },
     {
         title: "不按角色重复收费",
-        body: "订阅是针对整个平台的。一个账号同时是学员、老师和管理员，也只算一次。",
+        body: "同一组织内，一个账号即使拥有多个已授权的角色，也只计一席。",
     },
     {
         title: "不做长期绑定",
@@ -122,7 +122,7 @@ export default function AboutPage() {
                             <div>
                                 <h2 className="text-2xl font-semibold tracking-tight">先上一节课，再说别的</h2>
                                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                                    注册后有 7 天标准授权，够备完课、发一个实训、批一批提交。有问题直接写信。
+                                    激活教师角色后可试用 7 天，从课程草稿和实训任务开始。有问题直接写信。
                                 </p>
                             </div>
                             <div className="flex flex-col gap-2 sm:min-w-48">

@@ -43,8 +43,10 @@ export function CollaboratorAvatars({ users, currentUserId, limit = 3, className
     return (
         <AvatarGroup data-slot="collaborator-avatars" className={className}>
             {visibleUsers.map((user) => (
-                <HoverCard key={user.id} openDelay={200} closeDelay={100}>
+                <HoverCard key={user.id}>
                     <HoverCardTrigger
+                        delay={200}
+                        closeDelay={100}
                         render={
                             <Avatar
                                 size={size}
@@ -72,8 +74,10 @@ export function CollaboratorAvatars({ users, currentUserId, limit = 3, className
                 </HoverCard>
             ))}
             {overflowCount > 0 && (
-                <HoverCard openDelay={200} closeDelay={100}>
+                <HoverCard>
                     <HoverCardTrigger
+                        delay={200}
+                        closeDelay={100}
                         render={
                             <AvatarGroupCount className="cursor-pointer transition-transform hover:z-10 hover:scale-110" />
                         }>

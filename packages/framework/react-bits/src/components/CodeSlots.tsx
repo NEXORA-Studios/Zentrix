@@ -1,6 +1,15 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react';
 import {
   animate,
   motion,
@@ -117,7 +126,6 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
   const [slots, setSlots] = useState(() => toSlots(value ?? defaultValue, length));
   const [active, setActive] = useState(() => firstEmptyOf(slots));
   const [focused, setFocused] = useState(false);
-  const [veiled, setVeiled] = useState(status === 'success');
   const activeMv = useMotionValue(active);
   const openMv = useMotionValue(status === 'success' ? 1 : 0);
   const checkMv = useMotionValue(status === 'success' ? 1 : 0);
@@ -127,11 +135,30 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
   const statusRef = useRef(status);
   const emitted = useRef(digitsOf(value ?? defaultValue).slice(0, length));
   const slotsRef = useRef(slots);
-  slotsRef.current = slots;
   const live = useRef<Live>({} as Live);
-  live.current = { settle, bounce, cascade, reduce };
+  useLayoutEffect(() => {
+    live.current = { settle, bounce, cascade, reduce };
+  });
 
-  const mvs = useMemo(() => Array.from({ length }, (_, i) => motionValue(slotsRef.current[i] ? 1 : 0)), [length]);
+  const view = slots.length === length ? slots : Array.from({ length }, (_, i) => slots[i] ?? '');
+  const [mvs, setMvs] = useState(() => slots.map(slot => motionValue(slot ? 1 : 0)));
+  if (mvs.length !== view.length) setMvs(view.map(slot => motionValue(slot ? 1 : 0)));
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const stopOpen = openMv.on('change', notify);
+      const stopCheck = checkMv.on('change', notify);
+      return () => {
+        stopOpen();
+        stopCheck();
+      };
+    },
+    [openMv, checkMv]
+  );
+  const veiled = useSyncExternalStore(
+    subscribe,
+    () => openMv.get() !== 0 || checkMv.get() !== 0,
+    () => status === 'success'
+  );
   const shake = useMotionValue(0);
   const pitch = slotSize + gap;
   const height = Math.round(slotSize * 1.18);
@@ -305,6 +332,10 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
     inputRef.current?.focus();
   };
 
+  const notifyResize = useEffectEvent((code: string) => onChange?.(code));
+  const notifyComplete = useEffectEvent((code: string) => onComplete?.(code));
+  const clearAfterError = useEffectEvent(() => commit(Array.from({ length }, () => '')));
+
   useLayoutEffect(() => {
     glide.current.clear();
     target.current = [];
@@ -315,10 +346,9 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
     const code = next.join('');
     if (code !== emitted.current) {
       emitted.current = code;
-      onChange?.(code);
+      notifyResize(code);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [length]);
+  }, [length, jumpActive]);
 
   useLayoutEffect(() => {
     if (value === undefined) return;
@@ -345,9 +375,8 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
     slotsRef.current = next;
     setSlots(next);
     moveActive(firstEmptyOf(next), [...landing, ...leaving]);
-    if (!isFull(prev) && isFull(next)) onComplete?.(clean);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, length]);
+    if (!isFull(prev) && isFull(next)) notifyComplete(clean);
+  }, [value, length, land, drive, mvs, moveActive]);
 
   useLayoutEffect(() => {
     const success = status === 'success';
@@ -356,10 +385,8 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
     if (reduce || (openMv.get() === goal && checkMv.get() === goal)) {
       openMv.jump(goal);
       checkMv.jump(goal);
-      setVeiled(success);
       return;
     }
-    setVeiled(true);
     const check = animate(
       checkMv,
       goal,
@@ -370,8 +397,7 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
     const merge = animate(openMv, goal, {
       duration: success ? 0.34 : 0.22,
       ease: success ? [0.4, 0, 0.2, 1] : EASE_OUT,
-      delay: success ? 0 : 0.04,
-      onComplete: () => setVeiled(success)
+      delay: success ? 0 : 0.04
     });
     return () => {
       merge.stop();
@@ -398,7 +424,7 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
       () => {
         draining.current = false;
         filled.forEach(i => mvs[i]?.jump(0));
-        commit(Array.from({ length }, () => ''));
+        clearAfterError();
       },
       hold + (reduce ? 0 : (filled.length - 1) * cascade + settle * 1000)
     );
@@ -409,13 +435,11 @@ const CodeSlots: React.FC<CodeSlotsProps> = ({
       draining.current = false;
       mvs.forEach((mv, i) => mv.jump(slotsRef.current[i] ? 1 : 0));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, length]);
+  }, [status, length, drive, jumpActive, mvs, shake]);
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
-  const view = slots.length === length ? slots : Array.from({ length }, (_, i) => slots[i] ?? '');
   const editing = focused && !busy && !veiled && status === 'idle';
   const showCaret = caret && editing && !view[active];
 

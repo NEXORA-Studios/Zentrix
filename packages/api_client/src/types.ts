@@ -151,7 +151,9 @@ export type RunStatus =
     | { status: "resource_limit"; reason: string }
     | { status: "system_failure"; reason: string };
 
-export type RunRequestResult = { status: "queued" | "unavailable" | "error"; runId?: string; revision?: number };
+export type RunRequestResult =
+    | { status: "queued"; runId: string; revision: number }
+    | { status: "unavailable" | "error"; runId?: never; revision?: number };
 
 export type SubmitNotebookRequest = {
     offeringId: string;
@@ -174,6 +176,7 @@ export interface StudentCourseSummary {
     versionNumber: number;
     timezone: string;
     offeringStatus: string;
+    readOnly: boolean;
     requiredLessons: number;
     completedLessons: number;
     progress: number;
@@ -236,6 +239,7 @@ export interface StudentTaskOutline {
 }
 
 export interface StudentCourseDetail {
+    readOnly: boolean;
     offeringId: string;
     offeringName: string;
     className: string;
@@ -267,6 +271,7 @@ export interface LessonCheckQuestion {
 export type LessonCheckAnswers = Record<string, string | string[] | boolean>;
 
 export interface StudentLessonDetail {
+    readOnly: boolean;
     offeringId: string;
     offeringName: string;
     className: string;
@@ -291,6 +296,7 @@ export interface StudentLessonDetail {
 }
 
 export interface StudentTaskDetail {
+    readOnly: boolean;
     offeringId: string;
     offeringName: string;
     className: string;
@@ -475,9 +481,18 @@ export interface TeacherCourseDetail {
     validation: { hasRequiredLesson: boolean; hasAllChecks: boolean; hasRequiredTask: boolean };
 }
 
+export type TeacherWorkspaceTarget =
+    { workspaceType: "personal"; organizationId: null } | { workspaceType: "organization"; organizationId: string };
+
+export type TeacherWorkspace = TeacherWorkspaceTarget & { name: string; canCreate: boolean };
+export type TeacherCreateClassRequest = TeacherWorkspaceTarget & { name: string; timezone: string };
+
 export interface TeacherClassList {
     classes: {
         id: string;
+        workspaceType: "legacy" | "personal" | "organization";
+        organizationId: string | null;
+        personalOwnerId: string | null;
         name: string;
         timezone: string;
         status: string;
@@ -733,20 +748,30 @@ export interface Plan {
 }
 
 export interface Entitlement {
-    planCode: string;
-    planName: string;
-    status: SubscriptionStatus;
+    planCode: string | null;
+    planName: string | null;
+    status: SubscriptionStatus | "unsubscribed" | "unavailable";
     billingCycle: BillingCycle;
     source: SubscriptionSource;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
     seatLimit: number | null;
     seatsUsed: number;
+    seatStatsUnavailable?: boolean;
     daysRemaining: number | null;
     features: string[];
     readOnly: boolean;
     subscriptionId: string | null;
     pauseReason: "manual" | "org" | null;
+}
+
+export interface AccountWorkspace {
+    id: string;
+    kind: "personal" | "organization" | "platform";
+    name: string;
+    portals: AppKey[];
+    entitlement: Entitlement | null;
+    isManager: boolean;
 }
 
 export interface EntitlementResult {
@@ -938,7 +963,15 @@ export interface ResolveOrganizationRequestInput {
     note: string | null;
 }
 
+export interface OrganizationWorkbenchQuery {
+    organizationId?: string;
+    memberPage?: number;
+    memberQuery?: string;
+}
+
 export interface OrganizationWorkbench {
+    organizations: { id: string; name: string; isManager: boolean }[];
+    memberPagination: { page: number; pageSize: number; total: number; query: string };
     organization: {
         id: string;
         name: string;
@@ -966,6 +999,8 @@ export interface OrganizationWorkbench {
 export interface PendingRoleActivation {
     role: "student" | "teacher";
     detail: string;
+    confirmation?: string;
+    previewUnavailable?: boolean;
 }
 
 export interface RolesOverview {
@@ -975,11 +1010,14 @@ export interface RolesOverview {
 
 export interface ActivateRoleRequest {
     role: "student" | "teacher";
+    confirmation?: string;
 }
 
 export interface ActivateRoleResult {
     status: "activated";
     role: Role;
+    /** Teacher only: expiry of a newly issued trial; null when reusing the existing grant. */
+    trialExpiresAt?: string | null;
 }
 
 /* ------------------------------------------------------------ 写操作入参 */

@@ -17,7 +17,8 @@ export function IntRangeSlider({ modelId, className }: WidgetComponentProps) {
     const orientation = useWidgetModelValue<"horizontal" | "vertical">(modelId, "orientation") ?? "horizontal";
     const readout = useWidgetModelValue<boolean>(modelId, "readout") ?? true;
 
-    const handleChange = (newValue: number[]) => {
+    const handleChange = (newValue: number | readonly number[]) => {
+        if (typeof newValue === "number" || newValue[0] === undefined || newValue[1] === undefined) return;
         // Round to step and clamp to range
         const lower = Math.round(newValue[0] / step) * step;
         const upper = Math.round(newValue[1] / step) * step;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
@@ -258,8 +258,11 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
     grip.current = { id: e.pointerId, grab: local(e.clientX) - x.get(), moved: false, hist: [] };
     setHeld(true);
     try {
-      trackRef.current?.setPointerCapture(e.pointerId);
-    } catch {}
+      trackRef.current?.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     unwatch.current?.();
     const onMove = (ev: PointerEvent) => ev.isTrusted && live.current.move(ev);
     const onUp = (ev: PointerEvent) => ev.isTrusted && live.current.up(ev);
@@ -291,14 +294,19 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
     grip.current = null;
     unwatch.current?.();
     try {
-      trackRef.current?.releasePointerCapture(e.pointerId);
-    } catch {}
+      trackRef.current?.releasePointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     setHeld(false);
     if (disabled || e.type === 'pointercancel') goHome(0);
     else if (x.get() >= TRAVEL && g.moved) commit(false);
     else if (g.moved) goHome(velocityOf(g.hist));
   };
-  live.current = { move, up };
+  useLayoutEffect(() => {
+    live.current = { move, up };
+  });
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (disabled || phase === 'pending' || phase === 'done') return;

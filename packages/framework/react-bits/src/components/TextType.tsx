@@ -2,7 +2,6 @@
 
 import {
   type ElementType,
-  createElement,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -276,6 +275,19 @@ const TextType = ({
     return () => observer.disconnect();
   }, [Component]);
 
+  const [completed, setCompleted] = useState<{ sentence: string; index: number } | null>(null);
+  if (isVisible && isDeleting && shown === 0) {
+    setCompleted({ sentence: textArray[index], index });
+    setSelected(0);
+    setIsDeleting(false);
+    setTextIndex((index + 1) % textArray.length);
+  }
+  useEffect(() => {
+    if (!completed) return;
+    onSentenceCompleteRef.current?.(completed.sentence, completed.index);
+    lastTypo.current = -1;
+  }, [completed]);
+
   useEffect(() => {
     if (!isVisible) return;
 
@@ -334,12 +346,6 @@ const TextType = ({
       } else {
         wait(deletingSpeed, () => setCount(shown - 1));
       }
-    } else {
-      onSentenceCompleteRef.current?.(textArray[index], index);
-      lastTypo.current = -1;
-      setSelected(0);
-      setIsDeleting(false);
-      setTextIndex((index + 1) % textArray.length);
     }
 
     return () => clearTimeout(timeout);
@@ -405,32 +411,28 @@ const TextType = ({
   const hideCursor = hideCursorWhileTyping && typing;
   const customCursorColor = cursorColor && cursorColor !== 'currentColor' ? { color: cursorColor } : undefined;
 
-  return createElement(
-    Component,
-    {
-      ref: containerRef,
-      className: `relative inline-block whitespace-pre-wrap ${className}`,
-      ...props
-    },
-    <span className="sr-only">{prefix + textArray.join(' ')}</span>,
-    <span aria-hidden="true">
-      {prefix ? <span style={{ color: prefixColor }}>{prefix}</span> : null}
-      {reverseMode && caret}
-      <span style={{ color }}>{reverseMode ? [...mistyped, ...correct] : [...correct, ...mistyped]}</span>
-      {!reverseMode && caret}
-    </span>,
-    showCursor && (
-      <span
-        ref={cursorRef}
-        aria-hidden="true"
-        className={`pointer-events-none absolute left-0 top-0 whitespace-pre transition-opacity duration-200 will-change-transform ${hideCursor ? 'opacity-0' : ''} ${cursorClassName}`}
-        style={customCursorColor}
-      >
-        <span ref={blinkRef} className={cursorStyle === 'character' ? 'ml-1 inline-block' : 'inline-block'}>
-          {cursorStyle === 'character' ? cursorCharacter : <span className={SHAPES[cursorStyle] ?? SHAPES.bar} />}
-        </span>
+  return (
+    <Component ref={containerRef} className={`relative inline-block whitespace-pre-wrap ${className}`} {...props}>
+      <span className="sr-only">{prefix + textArray.join(' ')}</span>
+      <span aria-hidden="true">
+        {prefix ? <span style={{ color: prefixColor }}>{prefix}</span> : null}
+        {reverseMode && caret}
+        <span style={{ color }}>{reverseMode ? [...mistyped, ...correct] : [...correct, ...mistyped]}</span>
+        {!reverseMode && caret}
       </span>
-    )
+      {showCursor && (
+        <span
+          ref={cursorRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 top-0 whitespace-pre transition-opacity duration-200 will-change-transform ${hideCursor ? 'opacity-0' : ''} ${cursorClassName}`}
+          style={customCursorColor}
+        >
+          <span ref={blinkRef} className={cursorStyle === 'character' ? 'ml-1 inline-block' : 'inline-block'}>
+            {cursorStyle === 'character' ? cursorCharacter : <span className={SHAPES[cursorStyle] ?? SHAPES.bar} />}
+          </span>
+        </span>
+      )}
+    </Component>
   );
 };
 

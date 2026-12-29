@@ -128,7 +128,7 @@ function setupManagerRouting(store: WidgetStore, managerId: string): () => void 
     let currentTarget: string | null = null;
 
     return store.subscribeToCustomMessage(managerId, (content, buffers) => {
-        if (!buffers || buffers.length === 0) return;
+        if (!buffers?.[0]) return;
 
         try {
             const metadata = content as { dtype: string };

@@ -1,11 +1,11 @@
-import Link from "next/link";
+import Link from "@/components/student-link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock3, LockKeyhole } from "lucide-react";
 
 import type { StudentTaskDetail } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
-import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
+import { Alert, AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-shadcn_ui/components/collapsible";
@@ -239,24 +239,29 @@ function TaskActivity({ detail }: { detail: StudentTaskDetail }) {
 
 export default async function NotebookTaskPage({ params }: { params: Promise<{ offeringId: string; taskSlug: string }> }) {
     const { offeringId, taskSlug } = await params;
-    const { api } = await requireStudent();
+    const { api, workspace } = await requireStudent();
     let detail: StudentTaskDetail;
     try {
         detail = await api.student.task(offeringId, taskSlug);
     } catch (error) {
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
-            <div className="mx-auto w-full px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <ToastAlert role="alert" variant="destructive">
+            <div className="mx-auto flex w-full flex-col gap-4 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
+                <Link className={buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" })} href={`/portal/courses/${offeringId}`}>
+                    <ArrowLeft aria-hidden="true" data-icon="inline-start" />
+                    返回课程
+                </Link>
+                <Alert role="alert" variant="destructive">
                     <AlertTitle>实训暂时无法读取</AlertTitle>
                     <AlertDescription>实训资料读取失败，请稍后刷新重试。</AlertDescription>
-                </ToastAlert>
+                </Alert>
             </div>
         );
     }
 
     if (!detail.isOpen) return <TaskClosed task={detail.task} offeringId={offeringId} timezone={detail.timezone} />;
 
+    const readOnly = detail.readOnly !== false;
     const dueAt = formatDate(detail.task.dueAt, detail.timezone);
     return (
         <div className="mx-auto flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
@@ -284,7 +289,7 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
                         </p>
                     </div>
                     <Badge variant={detail.executionAvailable ? "secondary" : "outline"}>
-                        {detail.executionAvailable ? "在线运行可用" : "在线运行暂不可用"}
+                        {readOnly ? "只读" : detail.executionAvailable ? "在线运行可用" : "在线运行暂不可用"}
                     </Badge>
                 </div>
             </header>
@@ -296,6 +301,8 @@ export default async function NotebookTaskPage({ params }: { params: Promise<{ o
             {detail.workspace ? (
                 <div className="hidden md:block">
                     <NotebookEditor
+                        key={`${workspace?.id ?? "legacy"}:${offeringId}:${detail.task.id}`}
+                        readOnly={readOnly}
                         offeringId={offeringId}
                         taskId={detail.task.id}
                         taskSlug={detail.task.slug}

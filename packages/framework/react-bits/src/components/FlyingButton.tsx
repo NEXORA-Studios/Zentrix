@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
@@ -848,7 +849,7 @@ function createEngine({ root, canvas, button, cursor, ramp, props }: EngineArgs)
     if (floatOk) {
       try {
         sim = createSim(gl);
-      } catch (err) {
+      } catch {
         sim = null;
       }
     }
@@ -1715,7 +1716,9 @@ function createEngine({ root, canvas, button, cursor, ramp, props }: EngineArgs)
     root.dataset.dragging = '';
     try {
       root.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     aim();
   };
 
@@ -1723,9 +1726,7 @@ function createEngine({ root, canvas, button, cursor, ramp, props }: EngineArgs)
     s.drag = null;
     s.press = null;
     delete root.dataset.dragging;
-    try {
-      root.releasePointerCapture(e.pointerId);
-    } catch {}
+    if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
     s.phase = 'hover';
     s.pt = 0;
     s.alt = s.y;
@@ -2218,7 +2219,6 @@ export default function FlyingButton({
   const cursorRef = useRef<SVGSVGElement>(null);
   const rampRef = useRef<SVGSVGElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const propsRef = useRef<EngineProps>({} as EngineProps);
   const light = theme === 'light';
   const dims = SIZES[size as Size] || SIZES.medium;
   const thrust = thrustColor || (light ? '#4f8cff' : '#8ec5ff');
@@ -2233,7 +2233,7 @@ export default function FlyingButton({
         jetCount === 1 ? 50 : 50 + spread * 100 * ((2 * k) / (jetCount - 1) - 1)
       )
     : [];
-  propsRef.current = {
+  const engineProps: EngineProps = {
     size,
     altitude,
     hoverTime,
@@ -2250,6 +2250,10 @@ export default function FlyingButton({
     theme,
     onClick
   };
+  const propsRef = useRef(engineProps);
+  useLayoutEffect(() => {
+    propsRef.current = engineProps;
+  });
 
   useEffect(() => {
     if (!rootRef.current || !canvasRef.current || !buttonRef.current) return;

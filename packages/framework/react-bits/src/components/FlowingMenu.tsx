@@ -152,9 +152,9 @@ function FlowingMenu({
     rest: 0
   });
   const cursor = useRef<{ x: number; y: number | null; t: number; vx: number }>({ x: 0, y: null, t: 0, vx: 0 });
-  const engine = useRef<{ raf: number; last: number; timers: ReturnType<typeof setTimeout>[]; touched: boolean }>({
+  const engine = useRef<{ raf: number; last: number | null; timers: ReturnType<typeof setTimeout>[]; touched: boolean }>({
     raf: 0,
-    last: 0,
+    last: null,
     timers: [],
     touched: false
   });
@@ -179,7 +179,9 @@ function FlowingMenu({
     onItemClick
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useIsoLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   const marqueeAt = (index: number) => {
     if (!marquees.current[index]) marquees.current[index] = { x: 0, part: 0, spin: 0, covered: false };
@@ -274,7 +276,7 @@ function FlowingMenu({
     const b = band.current;
     const c = cursor.current;
     const reduced = prefersReduced();
-    const elapsed = clamp((now - loop.last) / 1000, 0, 1 / 20);
+    const elapsed = loop.last === null ? 0 : clamp((now - loop.last) / 1000, 0, 1 / 20);
     loop.last = now;
     let busy = false;
 
@@ -361,7 +363,8 @@ function FlowingMenu({
   const kick = () => {
     const loop = engine.current;
     if (loop.raf || typeof window === 'undefined') return;
-    loop.last = performance.now();
+    // Start each run on the RAF clock so idle time never advances the springs.
+    loop.last = null;
     loop.raf = requestAnimationFrame(frame);
   };
 
@@ -476,7 +479,9 @@ function FlowingMenu({
     kick();
   };
   const measureRef = useRef(measure);
-  measureRef.current = measure;
+  useIsoLayoutEffect(() => {
+    measureRef.current = measure;
+  });
 
   useIsoLayoutEffect(() => {
     measureRef.current();
@@ -498,9 +503,11 @@ function FlowingMenu({
   });
 
   const goToRef = useRef(goTo);
-  goToRef.current = goTo;
   const releaseRef = useRef(release);
-  releaseRef.current = release;
+  useIsoLayoutEffect(() => {
+    goToRef.current = goTo;
+    releaseRef.current = release;
+  });
 
   useIsoLayoutEffect(() => {
     if (!intro || prefersReduced()) return undefined;
@@ -566,7 +573,7 @@ function FlowingMenu({
     if (event.pointerType === 'touch') return;
     stopIntro();
     const c = cursor.current;
-    const now = performance.now();
+    const now = event.timeStamp;
     const gap = (now - c.t) / 1000;
     if (gap > 0 && gap < 0.1) {
       const instant = (event.clientX - c.x) / gap;

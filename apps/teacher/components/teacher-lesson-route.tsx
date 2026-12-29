@@ -10,10 +10,10 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { LessonCheckForm, LessonForm } from "@/components/course-forms";
-import { TeacherLessonEditorTabs } from "@/components/teacher-lesson-editor-tabs";
 import { LessonPreviewTabs } from "@/components/lesson-preview-tabs";
 import { MarkdownContent } from "@/components/markdown-content";
 import { requireTeacher } from "@/lib/teacher-session";
+import { teacherAuthorization } from "@/lib/workspace";
 import { formatDateTime } from "@/lib/format";
 
 export async function TeacherLessonRoute({
@@ -27,7 +27,7 @@ export async function TeacherLessonRoute({
 }) {
     if (![courseId, versionId].every((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))
         notFound();
-    const { api } = await requireTeacher();
+    const { api, access } = await requireTeacher();
     let detail: TeacherCourseDetail;
     let versions: TeacherCourseVersionSummary[];
     try {
@@ -51,7 +51,7 @@ export async function TeacherLessonRoute({
         lessonId === "new" ? undefined : detail.lessons.find((item) => item.id === lessonId || item.slug === lessonId);
     if (lessonId !== "new" && !lesson) notFound();
     const latestVersion = versions[0];
-    const editable = latestVersion?.id === versionId && detail.version.status === "draft";
+    const editable = teacherAuthorization(access, "personal") === "enabled" && latestVersion?.id === versionId && detail.version.status === "draft";
     if (lessonId === "new" && !editable) notFound();
 
     const courseHref = `/portal/courses/${courseId}`;
@@ -119,7 +119,7 @@ export async function TeacherLessonRoute({
                                         <ul className="flex flex-col gap-2">
                                             {question.options.map((option) => (
                                                 <li className="rounded-md border px-3 py-2 text-sm" key={option.id}>
-                                                    {option.id}　{option.label}
+                                                    {option.id}&#x3000;{option.label}
                                                 </li>
                                             ))}
                                         </ul>

@@ -143,17 +143,19 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
     textScale: 0.115,
     spotlight: false
   });
-  settingsRef.current = {
-    fillScale,
-    parallax,
-    drift,
-    hoverZoom,
-    brightness,
-    saturation,
-    grayscale,
-    textScale,
-    spotlight
-  };
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = {
+      fillScale,
+      parallax,
+      drift,
+      hoverZoom,
+      brightness,
+      saturation,
+      grayscale,
+      textScale,
+      spotlight
+    };
+  });
 
   const place = useCallback(() => {
     const root = rootRef.current;

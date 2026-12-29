@@ -24,6 +24,9 @@ import {
     useSidebar,
 } from "@zentrix/package-shadcn_ui/components/sidebar";
 
+import { canLeavePortal } from "./before-portal-leave";
+import { matchPortalMenu } from "./match-portal-menu";
+import { WorkspaceSwitcher, type WorkspacePicker } from "./workspace-switcher";
 import { PortalUserMenu } from "./portal-user-menu";
 import { ThemeToggle } from "../theme/theme-toggle";
 
@@ -33,6 +36,7 @@ export type PortalShellProps = {
     children: ReactNode;
     roleLabel: string;
     menu: BranchedMenuItem[];
+    workspacePicker?: WorkspacePicker;
     user: { displayName: string; username: string; roleLabel: string; avatarUrl?: string | null };
     logoSrc: string;
     homeHref?: string;
@@ -59,6 +63,7 @@ function PortalFrame({
     children,
     roleLabel,
     menu,
+    workspacePicker,
     user,
     logoSrc,
     homeHref = "/portal",
@@ -69,14 +74,12 @@ function PortalFrame({
     const pathname = usePathname();
     const router = useRouter();
     const { setOpenMobile } = useSidebar();
+    const hasWorkspacePicker = workspacePicker && workspacePicker.options.length > 0;
     const entries = menu.flatMap(
         (group) => group.children ?? (group.value ? [{ value: group.value, label: group.label }] : [])
     );
-    const current = entries
-        .filter((item) => pathname === item.value || pathname.startsWith(`${item.value}/`))
-        .sort((left, right) => right.value.length - left.value.length)[0];
+    const { current, isDetailRoute } = matchPortalMenu(entries, pathname);
     const group = menu.find((item) => item.children?.some((child) => child.value === current?.value));
-    const isDetailRoute = Boolean(current && current.value !== pathname);
     const detailLabel = detailLabels.find((item) => pathname.includes(item.match))?.label ?? "课程目录";
     const crumbs: { label: string; href?: string }[] = [
         { label: roleLabel, href: homeHref },
@@ -97,7 +100,7 @@ function PortalFrame({
                 跳至主要内容
             </a>
             <Sidebar aria-label={`${roleLabel}侧栏`}>
-                <SidebarHeader className="p-5">
+                <SidebarHeader className={hasWorkspacePicker ? "px-5 pt-5 pb-0" : "p-5"}>
                     <Link
                         className="flex min-h-11 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                         href={homeHref}
@@ -108,8 +111,13 @@ function PortalFrame({
                             <span className="text-xs text-muted-foreground">/ {roleLabel}</span>
                         </span>
                     </Link>
+                    {hasWorkspacePicker && (
+                        <div className="-mx-2 mt-1 border-y border-sidebar-border py-3">
+                            <WorkspaceSwitcher {...workspacePicker} />
+                        </div>
+                    )}
                 </SidebarHeader>
-                <SidebarContent className="px-5 py-5">
+                <SidebarContent className={hasWorkspacePicker ? "px-5 pt-3 pb-5" : "px-5 py-5"}>
                     <BranchedMenu
                         activeValue={current?.value ?? pathname}
                         ariaLabel={`${roleLabel}主导航`}
@@ -123,6 +131,7 @@ function PortalFrame({
                         width={240}
                         onSelect={(value) => {
                             if (!entries.some((entry) => entry.value === value)) return;
+                            if (value !== pathname && !canLeavePortal(document)) return;
                             router.push(value);
                             setOpenMobile(false);
                         }}

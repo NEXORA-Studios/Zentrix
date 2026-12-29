@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/student-link";
 import { BookOpen, CheckCircle2, GraduationCap, LibraryBig } from "lucide-react";
 
 import type { StudentCourseSummary } from "@zentrix/package-api_client/types";

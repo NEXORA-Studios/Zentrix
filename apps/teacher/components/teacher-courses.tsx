@@ -25,9 +25,11 @@ export function TeacherCourses({
     courses,
     error,
     notice,
+    readOnly,
 }: {
     courses: TeacherCourseSummary[];
     error?: string;
+    readOnly: boolean;
     notice?: string;
 }) {
     const counts = STATUS_ORDER.map((status) => ({
@@ -48,7 +50,7 @@ export function TeacherCourses({
                         维护章节、检测与 Notebook 实训，提交审核后由平台管理员发布。
                     </p>
                 </div>
-                <Dialog>
+                {!readOnly ? <Dialog>
                     <DialogTrigger
                         render={
                             <Button size="lg">
@@ -64,7 +66,7 @@ export function TeacherCourses({
                         </DialogHeader>
                         <CreateCourseForm />
                     </DialogContent>
-                </Dialog>
+                </Dialog> : null}
             </header>
 
             {error ? (

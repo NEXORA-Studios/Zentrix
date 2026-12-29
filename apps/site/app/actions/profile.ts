@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ApiClientError } from "@zentrix/package-api_client";
 import type { ProfileUpdateState } from "@zentrix/package-app_shell";
 
+import type { Profile } from "@zentrix/package-api_client/types";
 import { createRequestApi } from "@/lib/api";
 
 export async function updateProfileAction(
@@ -12,7 +13,7 @@ export async function updateProfileAction(
     formData: FormData
 ): Promise<ProfileUpdateState> {
     const session = createRequestApi();
-    let profile = null;
+    let profile: Profile | null;
     try {
         profile = await session.profile();
     } catch {

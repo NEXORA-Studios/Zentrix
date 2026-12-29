@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes } from 'react';
 
 export interface ThreadsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
   color?: string | [number, number, number];
@@ -268,7 +268,9 @@ const Threads = ({
     paused
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const container = containerRef.current;

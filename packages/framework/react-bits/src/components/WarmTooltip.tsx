@@ -99,7 +99,6 @@ interface GroupState {
   instant: boolean;
   warmUntil: number;
   warm: boolean;
-  swap: Swap;
   closeTimer: Timer;
   leaveTimer: Timer;
   warmTimer: Timer;
@@ -159,6 +158,8 @@ const anchorOf = (rect: DOMRect, side: WarmTooltipSide, gap: number): [number, n
 };
 
 const layoutOf = (x: number, y: number, width: number, height: number, side: WarmTooltipSide) => {
+  // Motion computes initial transforms even when the portal is not mounted.
+  if (typeof window === 'undefined') return { X: x, Y: y };
   if (horizontal(side)) {
     const X = clamp(x - width / 2, MARGIN, Math.max(MARGIN, window.innerWidth - MARGIN - width));
     return { X, Y: side === 'top' ? y - height : y };
@@ -192,6 +193,7 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
   const reduce = useReducedMotion();
   const id = useId();
   const [current, setCurrent] = useState<Payload | null>(null);
+  const [transition, setTransition] = useState({ swap: { dir: 0, across: false }, instant: false });
   const [state, setState] = useState<Phase>('closed');
   const st = useRef<GroupState>({
     state: 'closed',
@@ -200,7 +202,6 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
     instant: false,
     warmUntil: -Infinity,
     warm: false,
-    swap: { dir: 0, across: false },
     closeTimer: undefined,
     leaveTimer: undefined,
     warmTimer: undefined
@@ -271,23 +272,25 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
     notify();
   };
 
-  api.current.show = (payload: Payload, mode: Mode) => {
+  const show = (payload: Payload, mode: Mode) => {
     clearTimeout(st.current.closeTimer);
     clearTimeout(st.current.leaveTimer);
     const prev = st.current.current;
     const fresh = st.current.state === 'closed';
+    let swap: Swap;
     if (prev && prev.id !== payload.id && mode !== 'instant' && !reduce && travel > 0) {
       const [px, py] = anchorOf(prev.trigger.getBoundingClientRect(), prev.side, prev.gap);
       const [nx, ny] = anchorOf(payload.trigger.getBoundingClientRect(), payload.side, payload.gap);
       const across = !horizontal(payload.side);
-      st.current.swap = { dir: Math.sign(across ? ny - py : nx - px) || 1, across };
+      swap = { dir: Math.sign(across ? ny - py : nx - px) || 1, across };
     } else {
-      st.current.swap = { dir: 0, across: !horizontal(payload.side) };
+      swap = { dir: 0, across: !horizontal(payload.side) };
     }
     st.current.mode = fresh ? mode : mode === 'instant' ? 'instant' : 'move';
     st.current.instant = mode === 'instant';
     st.current.current = payload;
     st.current.state = 'open';
+    setTransition({ swap, instant: st.current.instant });
     setCurrent(payload);
     setState('open');
     notify();
@@ -311,7 +314,7 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
     st.current.closeTimer = setTimeout(finishClose, closeMs);
   };
 
-  api.current.hide = (tooltipId: string, instant?: boolean) => {
+  const hide = (tooltipId: string, instant?: boolean) => {
     const c = st.current.current;
     if (!c || c.id !== tooltipId || st.current.state !== 'open') return;
     clearTimeout(st.current.leaveTimer);
@@ -321,6 +324,10 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
     }
     st.current.leaveTimer = setTimeout(() => beginClose(false), GRACE);
   };
+
+  useLayoutEffect(() => {
+    api.current = { show, hide };
+  });
 
   const group = useMemo(
     () => ({
@@ -446,16 +453,16 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
                 className="absolute inset-0 rounded-[var(--wt-radius)] [background:var(--wt-surface)] [color:var(--wt-ink)] [box-shadow:inset_0_1px_0_light-dark(#ffffff20,transparent),0_0_0_1px_light-dark(#0000000a,transparent),0_2px_3px_#00000014,0_6px_16px_-4px_#00000036] [transform-origin:var(--wt-origin)] contrast-more:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--wt-ink)_40%,transparent)]"
                 style={{ transform: pop, opacity: presence, filter: blur }}
               >
-                <AnimatePresence initial={false} custom={st.current.swap}>
+                <AnimatePresence initial={false} custom={transition.swap}>
                   <motion.span
                     key={current.id}
                     className="absolute inset-0 flex items-center justify-center"
-                    custom={st.current.swap}
+                    custom={transition.swap}
                     variants={LAYER}
                     initial="enter"
                     animate="show"
                     exit="exit"
-                    transition={{ duration: reduce || st.current.instant || !travel ? 0 : SWAP, ease: EASE_OUT }}
+                    transition={{ duration: reduce || transition.instant || !travel ? 0 : SWAP, ease: EASE_OUT }}
                   >
                     <span
                       ref={el => {
@@ -566,13 +573,16 @@ const Trigger: React.FC<TriggerProps> = ({
     setFuse('idle');
   };
 
+  if (disabled && pressing) setPressing(false);
+  if (disabled && fuse !== 'idle') setFuse('idle');
+
   useEffect(() => {
-    if (disabled) {
-      cancelPress();
-      hide(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled]);
+    if (!disabled) return;
+    clearTimeout(t.current.open);
+    clearTimeout(t.current.press);
+    t.current.press0 = null;
+    group.hide(id, true);
+  }, [disabled, group, id]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -614,8 +624,11 @@ const Trigger: React.FC<TriggerProps> = ({
             return;
           }
           try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {}
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          } catch (error) {
+            // The pointer may already be inactive after cancellation.
+            if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+          }
           t.current.press0 = { x: e.clientX, y: e.clientY, id: e.pointerId };
           setPressing(true);
           setFuse('arming');
@@ -665,7 +678,7 @@ const Trigger: React.FC<TriggerProps> = ({
       style={
         {
           '--wt-ink': inkColor,
-          '--wt-fuse-ms': `${t.current.press0 ? longPress : coldDelay}ms`,
+          '--wt-fuse-ms': `${pressing ? longPress : coldDelay}ms`,
           '--wt-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
         } as CSSProperties
       }

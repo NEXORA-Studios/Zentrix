@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowDown, ArrowUp, Check, Play, RefreshCw, Save, Trash2 } from "lucide-react";
 
@@ -28,8 +28,16 @@ import { readRunStatusAction, requestRunAction } from "@/app/actions/run";
 import { saveNotebookAction } from "@/app/actions/notebook";
 import { reloadNotebookAction } from "@/app/actions/reload-notebook";
 import { submitNotebookAction } from "@/app/actions/submission";
+import {
+    acknowledgeNotebookPersistence,
+    draftStateAfterEdit,
+    matchesNotebookDraft,
+    resolveRunOutputs,
+    updateRunCounts,
+    type SaveState,
+} from "@/lib/notebook-editor-state";
+import { installNotebookLeaveGuard } from "@/lib/notebook-navigation";
 
-type SaveState = "saved" | "dirty" | "saving" | "failed" | "conflict";
 type RunState = ApiRunStatus["status"] | "idle" | "unavailable";
 
 function sourceText(source: string | string[]) {
@@ -207,12 +215,13 @@ function runLabel(status: RunState) {
 }
 
 export function NotebookEditor({
+    readOnly = false,
     offeringId,
     taskId,
     taskSlug,
     initialDocument,
     initialRevision,
-    executionAvailable,
+    executionAvailable: available,
     hasPendingSubmission,
     instructionsContent,
     taskActivityContent,
@@ -220,6 +229,7 @@ export function NotebookEditor({
     offeringId: string;
     taskId: string;
     taskSlug: string;
+    readOnly?: boolean;
     initialDocument: NotebookDocument;
     initialRevision: number;
     executionAvailable: boolean;
@@ -227,72 +237,113 @@ export function NotebookEditor({
     instructionsContent: ReactNode;
     taskActivityContent: ReactNode;
 }) {
+    const executionAvailable = available && !readOnly;
     const router = useRouter();
     const [document, setDocument] = useState(initialDocument);
     const [revision, setRevision] = useState(initialRevision);
-    const [saveState, setSaveState] = useState<SaveState>("saved");
+    const documentRef = useRef(initialDocument);
+    const revisionRef = useRef(initialRevision);
+    const savedRef = useRef(JSON.stringify(initialDocument));
+    const [saveState, renderSaveState] = useState<SaveState>("saved");
+    const saveStateRef = useRef<SaveState>("saved");
+    const savingRef = useRef(false);
+    const startingRunRef = useRef(false);
+    const submittingRef = useRef(false);
+    const setSaveState = useCallback((next: SaveState) => {
+        saveStateRef.current = next;
+        renderSaveState(next);
+    }, []);
+    const markPersisted = useCallback(
+        (result: { revision?: number }, serializedSnapshot: string) => {
+            const persisted = acknowledgeNotebookPersistence(result, serializedSnapshot, JSON.stringify(documentRef.current));
+            if (!persisted) return;
+            revisionRef.current = persisted.revision;
+            savedRef.current = persisted.saved;
+            setRevision(persisted.revision);
+            setSaveState(persisted.state);
+        },
+        [setSaveState]
+    );
+
     const [, submitAction, submitting] = useActionState<SubmitNotebookResult, FormData>(
         async (previous, data) => {
-            const submission = submitNotebookAction(previous, data).then((result) => {
-                if (result.status === "error" || result.status === "unavailable") throw new Error(result.status);
-                return result;
-            });
-            toast.promise(submission, {
-                loading: "正在提交实训…",
-                success: (result) =>
-                    result.status === "queued" ? "已提交最新一版实训，请等待评分结果。" : "此实训正在评分，请耐心等待。",
-                error: (error) =>
-                    error instanceof Error && error.message === "unavailable"
-                        ? "当前暂时无法提交实训，请稍后重试。"
-                        : "提交未完成，请检查截止时间并重试。",
-            });
-            let result: SubmitNotebookResult;
+            submittingRef.current = true;
+            const snapshot = documentRef.current;
+            const serializedSnapshot = JSON.stringify(snapshot);
+            const expectedRevision = revisionRef.current;
             try {
-                result = await submission;
-            } catch (error) {
-                result = { status: error instanceof Error && error.message === "unavailable" ? "unavailable" : "error" };
+                if (saveStateRef.current !== "saved") return { status: "error" };
+                data.set("revision", String(expectedRevision));
+                data.set("document", serializedSnapshot);
+                const submission = submitNotebookAction(previous, data).then((result) => {
+                    if (result.status === "error" || result.status === "unavailable") throw new Error(result.status);
+                    return result;
+                });
+                toast.promise(submission, {
+                    loading: "正在提交实训…",
+                    success: (result) =>
+                        result.status === "queued" ? "已提交最新一版实训，请等待评分结果。" : "此实训正在评分，请耐心等待。",
+                    error: (error) =>
+                        error instanceof Error && error.message === "unavailable"
+                            ? "当前暂时无法提交实训，请稍后重试。"
+                            : "提交未完成，请检查截止时间并重试。",
+                });
+                let result: SubmitNotebookResult;
+                try {
+                    result = await submission;
+                } catch (error) {
+                    result = { status: error instanceof Error && error.message === "unavailable" ? "unavailable" : "error" };
+                }
+                // Submit can persist before failing to enqueue. Only adopt a read-back of
+                // the submitted snapshot, never mark the current mutable draft as saved.
+                const workspace = await reloadNotebookAction(offeringId, taskSlug).catch(() => null);
+                if (workspace && workspace.revision > expectedRevision && matchesNotebookDraft(workspace.document, snapshot)) {
+                    markPersisted(workspace, serializedSnapshot);
+                }
+                router.refresh();
+                return result;
+            } finally {
+                submittingRef.current = false;
             }
-            const workspace = await reloadNotebookAction(offeringId, taskSlug);
-            if (
-                workspace &&
-                JSON.stringify(workspace.document.cells.map((cell) => cell.source)) ===
-                    JSON.stringify(documentRef.current.cells.map((cell) => cell.source))
-            ) {
-                revisionRef.current = workspace.revision;
-                setRevision(workspace.revision);
-                savedRef.current = JSON.stringify(documentRef.current);
-            }
-            router.refresh();
-            return result;
         },
         { status: "error" }
     );
     const [runState, setRunState] = useState<RunState>("idle");
-    const [runOutputs, setRunOutputs] = useState<RunOutput[]>([]);
+    const [runOutputs, setRunOutputs] = useState<ReadonlyMap<string, RunOutput>>(() => new Map());
+    const [runCounts, setRunCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
     const [focusedCellId, setFocusedCellId] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("instructions");
-    const [runId, setRunId] = useState<string>();
+    const [activeRun, setActiveRun] = useState<{ id: string; cells: NotebookCell[] }>();
     const [startingRun, setStartingRun] = useState(false);
-    const saveRef = useRef<() => Promise<boolean>>(async () => false);
-    const documentRef = useRef(document);
-    const revisionRef = useRef(initialRevision);
-    const savedRef = useRef(JSON.stringify(initialDocument));
-    const savingRef = useRef(false);
-    documentRef.current = document;
+    const runPending = runState === "queued" || runState === "running";
+
+    useEffect(
+        () => installNotebookLeaveGuard(
+            () => saveStateRef.current,
+            () => {
+                setActiveTab("notebook");
+                toast.add({
+                    id: "notebook-leave",
+                    title: "Notebook 还有未保存的修改，请先保存或解决冲突，再退出登录。",
+                    type: "error",
+                });
+            }
+        ),
+        []
+    );
 
     const save = useCallback(
         async (notify = false) => {
-            if (savingRef.current) return false;
+            if (
+                readOnly || savingRef.current || startingRunRef.current || submittingRef.current ||
+                saveStateRef.current === "conflict"
+            ) return;
             const snapshot = documentRef.current;
             const serialized = JSON.stringify(snapshot);
-            if (serialized === savedRef.current) {
-                setSaveState("saved");
-                return true;
-            }
+            if (serialized === savedRef.current && saveStateRef.current === "saved") return;
 
             savingRef.current = true;
             setSaveState("saving");
-            let savedSnapshot = false;
             try {
                 const resultPromise = saveNotebookAction(offeringId, taskId, snapshot, revisionRef.current).then((result) => {
                     if (result.status !== "saved") throw new Error(result.status);
@@ -301,7 +352,8 @@ export function NotebookEditor({
                 if (notify) {
                     toast.promise(resultPromise, {
                         loading: "正在保存草稿…",
-                        success: "草稿已保存",
+                        success: () =>
+                            JSON.stringify(documentRef.current) === serialized ? "草稿已保存" : "已保存上一版，最新修改仍待保存。",
                         error: (error) =>
                             error instanceof Error && error.message === "conflict"
                                 ? "草稿在其他标签页中发生变化，请重新载入已保存版本。"
@@ -309,16 +361,7 @@ export function NotebookEditor({
                     });
                 }
                 const result = await resultPromise;
-                if (result.status === "saved") {
-                    revisionRef.current = result.revision;
-                    savedRef.current = serialized;
-                    setRevision(result.revision);
-                    setSaveState(JSON.stringify(documentRef.current) === serialized ? "saved" : "dirty");
-                    savedSnapshot = true;
-                    return true;
-                }
-                setSaveState(result.status === "conflict" ? "conflict" : "failed");
-                return false;
+                markPersisted(result, serialized);
             } catch (error) {
                 const conflict = error instanceof Error && error.message === "conflict";
                 setSaveState(conflict ? "conflict" : "failed");
@@ -331,29 +374,27 @@ export function NotebookEditor({
                         type: "error",
                     });
                 }
-                return false;
             } finally {
                 savingRef.current = false;
-                if (savedSnapshot && JSON.stringify(documentRef.current) !== savedRef.current) {
-                    setSaveState("dirty");
-                    queueMicrotask(() => void saveRef.current());
-                }
             }
         },
-        [offeringId, taskId]
+        [offeringId, taskId, readOnly, markPersisted, setSaveState]
     );
-    saveRef.current = save;
+
+    const setNotebookCells = useCallback((cells: NotebookCell[]) => {
+        const next = { ...documentRef.current, cells };
+        const unchanged = JSON.stringify(next) === savedRef.current;
+        documentRef.current = next;
+        setDocument(next);
+        setSaveState(draftStateAfterEdit(saveStateRef.current, unchanged));
+    }, [setSaveState]);
 
     const serialized = JSON.stringify(document);
     useEffect(() => {
-        if (serialized === savedRef.current) {
-            if (saveState !== "saved") setSaveState("saved");
-            return;
-        }
-        if (saveState !== "dirty") return;
+        if (saveState !== "dirty" || startingRun || submitting) return;
         const timer = window.setTimeout(() => void save(), 800);
         return () => window.clearTimeout(timer);
-    }, [serialized, save, saveState]);
+    }, [serialized, save, saveState, startingRun, submitting]);
 
     useEffect(() => {
         if (!hasPendingSubmission) return;
@@ -362,13 +403,13 @@ export function NotebookEditor({
     }, [hasPendingSubmission, router]);
 
     useEffect(() => {
-        if (!runId) return;
+        if (!activeRun) return;
         let stopped = false;
         let timer: number | undefined;
         const poll = async () => {
             let result: ApiRunStatus;
             try {
-                result = await readRunStatusAction(runId);
+                result = await readRunStatusAction(activeRun.id);
             } catch {
                 if (!stopped) setRunState("system_failure");
                 return;
@@ -384,14 +425,9 @@ export function NotebookEditor({
                 return;
             }
             if (result.status === "completed" || result.status === "failed") {
-                setRunOutputs(result.outputs);
-                setNotebookCells(
-                    documentRef.current.cells.map((cell, cellIndex) =>
-                        cell.cell_type === "code" && result.outputs.some((output) => output.index === cellIndex)
-                            ? { ...cell, execution_count: (cell.execution_count ?? 0) + 1 }
-                            : cell
-                    )
-                );
+                const outputs = resolveRunOutputs(activeRun.cells, result.outputs);
+                setRunOutputs(outputs);
+                setRunCounts((previous) => updateRunCounts(previous, activeRun.cells, outputs));
             }
             setRunState(result.status);
         };
@@ -400,19 +436,10 @@ export function NotebookEditor({
             stopped = true;
             if (timer) window.clearTimeout(timer);
         };
-    }, [runId]);
+    }, [activeRun]);
 
-    function setNotebookCells(cells: NotebookCell[]) {
-        const next = { ...documentRef.current, cells };
-        documentRef.current = next;
-        setDocument(next);
-        if (saveState !== "conflict") setSaveState("dirty");
-    }
-
-    function updateCell(index: number, source: string) {
-        setNotebookCells(
-            documentRef.current.cells.map((cell, cellIndex) => (cellIndex === index ? { ...cell, source } : cell))
-        );
+    function updateCell(id: string, source: string) {
+        setNotebookCells(documentRef.current.cells.map((cell) => (cell.id === id ? { ...cell, source } : cell)));
     }
 
     function addCell(cell_type: NotebookCell["cell_type"]) {
@@ -442,58 +469,71 @@ export function NotebookEditor({
     }
 
     async function reloadDraft() {
+        if (startingRunRef.current || runPending || !window.confirm("重新载入已保存的版本？当前未保存的修改将丢失。")) return;
+        startingRunRef.current = true;
         setStartingRun(true);
         try {
             const workspace = await reloadNotebookAction(offeringId, taskSlug);
-            if (!workspace) {
-                setSaveState("failed");
-                return;
-            }
+            if (!workspace) throw new Error("reload failed");
             setDocument(workspace.document);
             documentRef.current = workspace.document;
-            revisionRef.current = workspace.revision;
-            setRevision(workspace.revision);
-            savedRef.current = JSON.stringify(workspace.document);
-            setSaveState("saved");
+            markPersisted(workspace, JSON.stringify(workspace.document));
+            setRunOutputs(new Map());
+            setRunCounts(new Map());
         } catch {
-            setSaveState("failed");
+            toast.add({ id: "notebook-reload", title: "暂时无法重新载入草稿，请稍后重试。", type: "error" });
         } finally {
+            startingRunRef.current = false;
             setStartingRun(false);
         }
     }
 
-    async function runNotebook(cellIndex: number | null = null) {
-        if (savingRef.current || submitting || saveState !== "saved") return;
+    async function runNotebook(cellId: string | null = null) {
+        if (
+            !executionAvailable || startingRunRef.current || submittingRef.current || runPending ||
+            saveStateRef.current !== "saved"
+        ) return;
         const snapshot = documentRef.current;
+        const cellIndex = cellId === null ? null : snapshot.cells.findIndex((cell) => cell.id === cellId);
+        if (cellIndex === -1) return;
+        const serializedSnapshot = JSON.stringify(snapshot);
+        startingRunRef.current = true;
         setStartingRun(true);
-        setRunOutputs([]);
+        setRunOutputs(new Map());
         setRunState("queued");
-        setRunId(undefined);
+        setActiveRun(undefined);
         try {
             const formData = new FormData();
             formData.set("offeringId", offeringId);
             formData.set("taskId", taskId);
             formData.set("revision", String(revisionRef.current));
-            formData.set("document", JSON.stringify(snapshot));
+            formData.set("document", serializedSnapshot);
             formData.set("cellIndex", cellIndex === null ? "" : String(cellIndex));
             const result = await requestRunAction({ status: "error" }, formData);
-            if (result.status === "queued" && result.runId) {
-                setRunId(result.runId);
-                setRunState("queued");
-                if (typeof result.revision === "number") {
-                    revisionRef.current = result.revision;
-                    setRevision(result.revision);
-                    savedRef.current = JSON.stringify(snapshot);
-                    setSaveState("saved");
-                }
+            markPersisted(result, serializedSnapshot);
+
+            if (result.status === "queued") {
+                setActiveRun({ id: result.runId, cells: snapshot.cells });
             } else {
                 setRunState(result.status === "unavailable" ? "unavailable" : "system_failure");
             }
         } catch {
             setRunState("system_failure");
         } finally {
+            startingRunRef.current = false;
             setStartingRun(false);
         }
+    }
+
+    function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+        if (
+            !executionAvailable || hasPendingSubmission || startingRunRef.current || submittingRef.current ||
+            saveStateRef.current !== "saved"
+        ) {
+            event.preventDefault();
+            return;
+        }
+        setActiveTab("results");
     }
 
     const saveLabel =
@@ -554,7 +594,13 @@ export function NotebookEditor({
                         <div className="flex flex-wrap items-center gap-2">
                             <Button
                                 className="min-h-11 whitespace-nowrap"
-                                disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
+                                disabled={
+                                    readOnly ||
+                                    document.cells.length >= 100 ||
+                                    saveState === "conflict" ||
+                                    startingRun ||
+                                    submitting
+                                }
                                 onClick={() => addCell("code")}
                                 type="button"
                                 variant="outline">
@@ -562,7 +608,13 @@ export function NotebookEditor({
                             </Button>
                             <Button
                                 className="min-h-11 whitespace-nowrap"
-                                disabled={document.cells.length >= 100 || saveState === "conflict" || startingRun || submitting}
+                                disabled={
+                                    readOnly ||
+                                    document.cells.length >= 100 ||
+                                    saveState === "conflict" ||
+                                    startingRun ||
+                                    submitting
+                                }
                                 onClick={() => addCell("markdown")}
                                 type="button"
                                 variant="outline">
@@ -571,6 +623,7 @@ export function NotebookEditor({
                             {saveState === "conflict" ? (
                                 <Button
                                     className="min-h-11 whitespace-nowrap"
+                                    disabled={readOnly || startingRun || runPending || submitting}
                                     onClick={() => void reloadDraft()}
                                     type="button"
                                     variant="destructive">
@@ -580,7 +633,9 @@ export function NotebookEditor({
                             ) : null}
                             <Button
                                 className="min-h-11 whitespace-nowrap"
-                                disabled={saveState === "saving" || saveState === "conflict" || startingRun || submitting}
+                                disabled={
+                                    readOnly || saveState === "saving" || saveState === "conflict" || startingRun || submitting
+                                }
                                 onClick={() => void save(true)}
                                 type="button"
                                 variant="outline">
@@ -594,15 +649,14 @@ export function NotebookEditor({
                                     startingRun ||
                                     submitting ||
                                     saveState !== "saved" ||
-                                    runState === "queued" ||
-                                    runState === "running"
+                                    runPending
                                 }
                                 onClick={() => void runNotebook()}
                                 type="button">
                                 <Play aria-hidden="true" data-icon="inline-start" />
                                 {startingRun ? "正在启动…" : "运行代码"}
                             </Button>
-                            <form action={submitAction} onSubmit={() => setActiveTab("results")}>
+                            <form action={submitAction} onSubmit={onSubmit}>
                                 <input name="offeringId" type="hidden" value={offeringId} />
                                 <input name="taskId" type="hidden" value={taskId} />
                                 <input name="taskSlug" type="hidden" value={taskSlug} />
@@ -630,11 +684,16 @@ export function NotebookEditor({
                         </div>
                     </div>
 
+                    {!readOnly && saveState !== "saved" ? (
+                        <p className="text-sm text-muted-foreground">
+                            切换工作空间或离开前，请等到显示「草稿已保存」。保存失败时可重试；发生冲突时，建议先复制修改，再重新载入草稿。
+                        </p>
+                    ) : null}
                     <p className="text-sm text-muted-foreground">
                         教师批改前可随时重新提交，最新一次提交会覆盖之前的未批改记录，教师只需批改最新一版；教师批改后再次提交会生成新的提交。
                     </p>
 
-                    {!executionAvailable ? (
+                    {!available && !readOnly ? (
                         <ToastAlert id="notebook-execution">
                             <AlertDescription>
                                 暂时无法运行代码或提交实训，你仍可编辑并保存草稿。请稍后重试或联系教师。
@@ -655,10 +714,9 @@ export function NotebookEditor({
                         {document.cells.map((cell, index) => {
                             const editable = canEdit(cell);
                             const source = sourceText(cell.source);
-                            const disabled = startingRun || submitting;
+                            const disabled = readOnly || submitting || (saveState === "conflict" && startingRun);
                             const active = focusedCellId === cell.id;
-                            const output =
-                                cell.cell_type === "code" ? runOutputs.find((item) => item.index === index) : undefined;
+                            const output = cell.cell_type === "code" ? runOutputs.get(cell.id) : undefined;
                             const outputText = output ? [output.stdout, output.stderr].filter(Boolean).join("\n") : "";
                             const hasOutput = output !== undefined;
 
@@ -678,7 +736,7 @@ export function NotebookEditor({
                                                     disabled={disabled}
                                                     editable={editable}
                                                     id={cell.id}
-                                                    onChange={(nextSource) => updateCell(index, nextSource)}
+                                                    onChange={(nextSource) => updateCell(cell.id, nextSource)}
                                                     source={source}
                                                 />
                                             ) : (
@@ -686,7 +744,7 @@ export function NotebookEditor({
                                                     disabled={disabled}
                                                     editable={editable}
                                                     id={cell.id}
-                                                    onChange={(nextSource) => updateCell(index, nextSource)}
+                                                    onChange={(nextSource) => updateCell(cell.id, nextSource)}
                                                     source={source}
                                                 />
                                             )}
@@ -696,23 +754,21 @@ export function NotebookEditor({
                                         cell.cell_type === "code" ? (
                                             <div className="flex shrink-0 flex-nowrap items-center gap-1 whitespace-nowrap">
                                                 <PlayButton
-                                                    executionState={
-                                                        runState === "queued" || runState === "running" ? runState : "idle"
-                                                    }
+                                                    executionState={runPending ? runState : "idle"}
                                                     cellType="code"
                                                     isFocused={active}
-                                                    onExecute={() => void runNotebook(index)}
+                                                    onExecute={() => void runNotebook(cell.id)}
                                                     onInterrupt={() => undefined}
                                                     gutterMode
                                                     className={
-                                                        !executionAvailable || disabled || saveState !== "saved"
+                                                        !executionAvailable || disabled || startingRun || saveState !== "saved"
                                                             ? "pointer-events-none opacity-50"
                                                             : ""
                                                     }
                                                 />
                                                 <ExecutionCount
                                                     className="shrink-0 whitespace-nowrap"
-                                                    count={cell.execution_count ?? null}
+                                                    count={runCounts.get(cell.id) ?? cell.execution_count ?? null}
                                                 />
                                             </div>
                                         ) : undefined
@@ -740,7 +796,7 @@ export function NotebookEditor({
                                         editable ? (
                                             <NotebookCellActions
                                                 count={document.cells.length}
-                                                disabled={saveState === "conflict" || disabled}
+                                                disabled={saveState === "conflict" || startingRun || disabled}
                                                 editable={editable}
                                                 index={index}
                                                 onMove={(offset) => moveCell(index, offset)}

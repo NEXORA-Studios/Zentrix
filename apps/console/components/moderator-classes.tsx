@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { GraduationCap, Plus } from "lucide-react";
 
-import type { AdminClassList } from "@zentrix/package-api_client/types";
+import type { ConsoleClassList } from "@/lib/class-creation";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
@@ -12,7 +12,7 @@ import { CreateClassForm } from "@/components/admin-forms";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { classStatusLabel, formatDate } from "@/lib/format";
 
-export function ModeratorClasses({ classes }: { classes: AdminClassList["classes"] }) {
+export function ModeratorClasses({ classes, creationTeachers }: ConsoleClassList) {
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <header className="flex flex-wrap items-start justify-between gap-4">
@@ -28,7 +28,7 @@ export function ModeratorClasses({ classes }: { classes: AdminClassList["classes
                 </div>
                 <ModeratorItemDialog
                     title="新建班级"
-                    description="设置班级名称和时区。"
+                    description="所选教师将自动任教。班级归属创建后不可更改。"
                     trigger={
                         <>
                             <Plus aria-hidden="true" data-icon="inline-start" />
@@ -36,7 +36,7 @@ export function ModeratorClasses({ classes }: { classes: AdminClassList["classes
                         </>
                     }
                     triggerVariant="primary">
-                    <CreateClassForm />
+                    <CreateClassForm teachers={creationTeachers} />
                 </ModeratorItemDialog>
             </header>
 
@@ -72,6 +72,15 @@ export function ModeratorClasses({ classes }: { classes: AdminClassList["classes
                                                     href={`/portal/classes/${classItem.id}`}>
                                                     {classItem.name}
                                                 </Link>
+                                                <p className="mt-1 text-sm break-all text-muted-foreground">
+                                                    {classItem.workspaceType === "organization"
+                                                        ? `组织 · ${classItem.workspaceName}`
+                                                        : classItem.workspaceType === "personal"
+                                                          ? `个人 · ${classItem.workspaceName}`
+                                                          : classItem.workspaceType === "legacy"
+                                                            ? "历史班级 · 未绑定"
+                                                            : "归属暂不可用"}
+                                                </p>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{classItem.timezone}</TableCell>
                                             <TableCell>

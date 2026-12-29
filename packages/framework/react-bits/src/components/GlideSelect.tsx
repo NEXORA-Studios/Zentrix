@@ -214,9 +214,12 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     return () => document.removeEventListener('pointerdown', onDown, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+  if (disabled && phase !== 'closed') {
+    setActive(null);
+    setPhase('closed');
+  }
   useEffect(() => {
-    if (disabled && phase !== 'closed') close('instant');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (disabled) clearTimeout(closeTimer.current);
   }, [disabled]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -231,7 +234,9 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     e.preventDefault();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     scrub.current = { id: e.pointerId, top: e.currentTarget.getBoundingClientRect().top };
     instant.current = true;
     setActive(rowAt(e.clientY));

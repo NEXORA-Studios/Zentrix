@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@zentrix/package-app_shell";
-import type { RolesOverview } from "@zentrix/package-api_client/types";
+import type { Profile, RolesOverview } from "@zentrix/package-api_client/types";
 import { ApiClientError } from "@zentrix/package-api_client";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
@@ -14,10 +14,35 @@ import { PORTAL_LABELS, portalUrl, roleToPortal } from "@/lib/portals";
 
 export const metadata: Metadata = { title: "选择角色" };
 
+async function confirmOrganizationActivation(confirmation: string) {
+    "use server";
+    const request = { role: "student" as const, confirmation };
+    try {
+        await createRequestApi().api.roles.activate(request);
+    } catch (error) {
+        if (!(error instanceof ApiClientError)) throw error;
+        redirect(`/auth/roles?error=${encodeURIComponent(error.message || "角色激活失败，请重试。")}`);
+    }
+    redirect(portalUrl("student"));
+}
+
+function RetryPreview({ message }: { message: string }) {
+    return (
+        <form action="/auth/roles" method="get" className="flex flex-col gap-2">
+            <p role="alert" className="text-sm text-destructive">
+                {message}
+            </p>
+            <Button type="submit" variant="outline" className="min-h-11 w-full">
+                重新加载入班信息
+            </Button>
+        </form>
+    );
+}
+
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
     const { error: errorMessage } = await searchParams;
 
-    let profile = null;
+    let profile: Profile | null;
     try {
         profile = await createRequestApi().profile();
     } catch {
@@ -50,11 +75,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
                     <AlertDescription>{errorMessage}</AlertDescription>
                 </ToastAlert>
             ) : null}
-            {loadError ? (
-                <ToastAlert role="alert" variant="destructive">
-                    <AlertDescription>{loadError}</AlertDescription>
-                </ToastAlert>
-            ) : null}
+            {loadError ? <RetryPreview message={loadError} /> : null}
 
             {overview ? (
                 <>
@@ -77,21 +98,33 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
                         <div className="flex flex-col gap-3">
                             <h2 className="text-sm font-medium">待激活角色</h2>
                             {overview.pendingRoles.map((item) => {
+                                const { confirmation, previewUnavailable } = item as typeof item & {
+                                    confirmation?: string;
+                                    previewUnavailable?: boolean;
+                                };
+                                if (item.role === "student" && previewUnavailable) {
+                                    return <RetryPreview key={item.role} message={item.detail} />;
+                                }
                                 const portal = item.role === "student" ? "student" : "teacher";
+                                const action =
+                                    item.role === "student" && confirmation
+                                        ? confirmOrganizationActivation.bind(null, confirmation)
+                                        : activateRoleAction;
                                 return (
-                                    <form
-                                        key={item.role}
-                                        action={activateRoleAction}
-                                        className="flex flex-col gap-2 rounded-lg border p-4">
+                                    <form key={item.role} action={action} className="flex flex-col gap-2 rounded-lg border p-4">
                                         <input name="role" type="hidden" value={item.role} />
                                         <div>
                                             <p className="text-sm font-medium">
                                                 {item.role === "student" ? "激活学员角色" : "激活教师角色"}
                                             </p>
-                                            <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
+                                            <p className="mt-1 text-sm leading-6 wrap-anywhere whitespace-pre-line text-muted-foreground">
+                                                {item.detail}
+                                            </p>
                                         </div>
-                                        <Button className="min-h-10 w-full" type="submit">
-                                            激活并进入{PORTAL_LABELS[portal]}
+                                        <Button className="min-h-11 w-full" type="submit">
+                                            {item.role === "student"
+                                                ? "确认入班并激活学员角色"
+                                                : `激活并进入${PORTAL_LABELS[portal]}`}
                                         </Button>
                                     </form>
                                 );

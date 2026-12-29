@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(44);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -10,10 +10,10 @@ values
     ('00000000-0000-0000-0000-000000000305', 'authenticated', 'authenticated', 'second-admin@app.zentrix', 'test-hash', now(), '{}'::jsonb, '{}'::jsonb);
 insert into public.profiles (user_id, username, display_name, role, must_change_password)
 values
-    ('00000000-0000-0000-0000-000000000301', 'admin-test', 'Admin', 'admin', false),
+    ('00000000-0000-0000-0000-000000000301', 'admin-test', 'Console Operator', 'console', false),
     ('00000000-0000-0000-0000-000000000302', 'teacher-admin-test', 'Teacher', 'teacher', false),
     ('00000000-0000-0000-0000-000000000303', 'student-admin-test', 'Student', 'student', false),
-    ('00000000-0000-0000-0000-000000000305', 'second-admin', 'Second Admin', 'admin', false);
+    ('00000000-0000-0000-0000-000000000305', 'second-admin', 'Second Console Operator', 'console', false);
 insert into auth.sessions (id, user_id, created_at, updated_at)
 values ('90000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-000000000304', now(), now());
 insert into public.classes (id, name, timezone) values ('10000000-0000-0000-0000-000000000301', 'Admin Class', 'Asia/Shanghai');
@@ -117,8 +117,8 @@ select lives_ok(
 );
 set local role postgres;
 update public.profiles set must_change_password = false where user_id = '00000000-0000-0000-0000-000000000304';
-set local role authenticated;
 select is((select role::text from public.profiles where user_id = '00000000-0000-0000-0000-000000000304'), 'student', 'created account role is persisted');
+set local role authenticated;
 select lives_ok(
     $$select public.admin_review_course('30000000-0000-0000-0000-000000000301', 'approve', null)$$,
     'admin can approve a course version'
@@ -157,7 +157,9 @@ select lives_ok(
     $$select public.admin_set_user_status('00000000-0000-0000-0000-000000000303', 'disabled'::public.account_status, 'Account requested suspension')$$,
     'admin can disable an account and revoke its sessions'
 );
-select is((select status::text from public.profiles where user_id = '00000000-0000-0000-0000-000000000303'), 'disabled', 'disabled account cannot pass profile status checks');
+set local role postgres;
+select is((select status::text from public.profiles where user_id = '00000000-0000-0000-0000-000000000303'), 'disabled', 'disabled account status is persisted');
+set local role authenticated;
 select throws_ok(
     $$select public.admin_set_user_status('00000000-0000-0000-0000-000000000305', 'disabled'::public.account_status, 'Peer administrator suspension')$$,
     '42501', null, 'administrators can only reset each other passwords'
@@ -178,7 +180,16 @@ set local role postgres;
 select is((select count(*)::int from storage.buckets where id in ('course-content','learner-files','submission-snapshots')), 3, 'required storage buckets exist');
 select is((select count(*)::int from storage.buckets where id in ('course-content','learner-files','submission-snapshots') and public = false), 3, 'required storage buckets are private');
 select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%course_content%'), 4, 'course content bucket has select/insert/update/delete policies');
-select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%learner_files%'), 4, 'learner files bucket has select/insert/update/delete policies');
+select is(
+    (select array_agg(distinct cmd order by cmd) from pg_policies
+     where schemaname = 'storage' and tablename = 'objects' and policyname like 'learner_files_%' and permissive = 'PERMISSIVE'),
+    array['DELETE','INSERT','SELECT','UPDATE']::text[], 'learner files have permissive policies for all four operations'
+);
+select is(
+    (select array_agg(distinct cmd order by cmd) from pg_policies
+     where schemaname = 'storage' and tablename = 'objects' and policyname like 'learner_files_%' and permissive = 'RESTRICTIVE'),
+    array['DELETE','INSERT','UPDATE']::text[], 'learner files restrict writes without imposing an additional read restriction'
+);
 select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'submission_snapshots_read_related'), 1, 'submission file reads are restricted to related users');
 
 select * from finish();

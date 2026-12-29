@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 /**
  * Check if the current environment prefers dark mode via system preference
@@ -92,26 +92,20 @@ export function isDarkMode(): boolean {
  * ```
  */
 export function useDarkMode(): boolean {
-    const [isDark, setIsDark] = useState(() => (typeof window !== "undefined" ? isDarkMode() : false));
+    return useSyncExternalStore(subscribeDarkMode, isDarkMode, () => false);
+}
 
-    useEffect(() => {
-        setIsDark(isDarkMode());
+function subscribeDarkMode(onChange: () => void) {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    mediaQuery.addEventListener("change", onChange);
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class", "style", "data-theme", "data-mode"],
+    });
 
-        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-        const handleChange = () => setIsDark(isDarkMode());
-        mediaQuery.addEventListener("change", handleChange);
-
-        const observer = new MutationObserver(() => setIsDark(isDarkMode()));
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ["class", "style", "data-theme", "data-mode"],
-        });
-
-        return () => {
-            mediaQuery.removeEventListener("change", handleChange);
-            observer.disconnect();
-        };
-    }, []);
-
-    return isDark;
+    return () => {
+        mediaQuery.removeEventListener("change", onChange);
+        observer.disconnect();
+    };
 }

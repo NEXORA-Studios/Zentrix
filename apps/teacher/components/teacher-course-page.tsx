@@ -17,22 +17,24 @@ import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { CourseVersionSwitcher } from "@/components/course-version-switcher";
 import { CourseEditor } from "@/components/course-editor";
 import { CreateVersionForm } from "@/components/course-forms";
-import { courseStatusLabel, formatDateTime } from "@/lib/format";
+import { courseStatusLabel } from "@/lib/format";
 
 export function TeacherCoursePage({
     detail,
     versions,
     mode,
+    canWrite,
 }: {
     detail: TeacherCourseDetail;
     versions: TeacherCourseVersionSummary[];
     mode: "preview" | "edit";
+    canWrite: boolean;
 }) {
     const versionStatus = courseStatusLabel(detail.version.status);
     const latestVersion = versions[0];
     const isLatestVersion = latestVersion?.id === detail.version.id;
-    const editable = mode === "edit" && isLatestVersion && detail.version.status === "draft";
-    const canCreateVersion = detail.course.status === "published" && latestVersion?.status === "published";
+    const editable = canWrite && mode === "edit" && isLatestVersion && detail.version.status === "draft";
+    const canCreateVersion = canWrite && detail.course.status === "published" && latestVersion?.status === "published";
     const courseHref = `/portal/courses/${detail.course.id}`;
     const versionHref = `${courseHref}/${detail.version.id}`;
     const lessons = [...detail.lessons].sort((left, right) => left.position - right.position);
@@ -40,7 +42,9 @@ export function TeacherCoursePage({
     const contentDescription = editable
         ? "当前展示草稿版本，可编辑课程信息、章节、检测与实训。提交审核后，版本将锁定。"
         : detail.version.status === "draft"
-          ? "正在预览草稿版本，内容仅供查看。需要修改时，请使用页面顶部的「编辑当前草稿」。"
+          ? canWrite
+              ? "正在预览草稿版本，内容仅供查看。需要修改时，请使用页面顶部的「编辑当前草稿」。"
+              : "正在预览草稿版本。确认有效的个人教学授权后才能编辑。"
           : !isLatestVersion
             ? "正在预览历史版本，内容仅供查看。切换版本不会改变当前草稿或班级已安排的版本。"
             : canCreateVersion
@@ -131,7 +135,7 @@ export function TeacherCoursePage({
                                 versions={versions}
                             />
                         </div>
-                        {latestVersion?.status === "draft" ? (
+                        {canWrite && latestVersion?.status === "draft" ? (
                             <Link
                                 className={cn(
                                     buttonVariants({ variant: "outline", className: "min-h-11 shrink-0 whitespace-nowrap" })

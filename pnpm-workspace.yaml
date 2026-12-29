@@ -40,15 +40,11 @@ catalogs:
     eslint: ^10.16.0
     '@eslint/js': ^10.0.1
     eslint-config-prettier: ^10.1.9
-    eslint-plugin-only-warn: ^1.2.1
+    typescript-eslint: ^8.77.0
+    # 仅共享 lint 包使用旧版编译器 API；业务 tsc 仍由 typescript catalog 管理
+    typescript: ~6.0.3
     eslint-plugin-react-hooks: ^7.1.1
     globals: ^17.15.0
-
-  # Babel 仅用于 eslint 配置里的 TS 解析链
-  babel:
-    '@babel/core': ^8.1.4
-    '@babel/eslint-parser': ^8.1.2
-    '@babel/preset-typescript': ^8.0.7
 
   # 类型系统：编译器与 Node 类型定义
   typescript:

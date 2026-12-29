@@ -3,6 +3,7 @@ import "server-only";
 import { createServerApi, SESSION_COOKIE } from "@zentrix/package-api_client/server";
 import type { Session } from "@zentrix/package-api_client/types";
 import { cookies } from "next/headers";
+import { teacherFetch } from "./workspace";
 
 const BASE_URL = process.env.ZENTRIX_API_URL ?? "http://127.0.0.1:8400";
 
@@ -31,8 +32,9 @@ function isSession(value: unknown): value is Session {
  *
  * Server Component 渲染期间无法写 cookie，写入失败会被忽略（刷新后的 token 仅本次请求有效）。
  */
-export function createRequestApi() {
+export function createRequestApi(workspace?: string) {
     return createServerApi({
+        fetchImpl: workspace ? teacherFetch(BASE_URL, workspace) : undefined,
         baseUrl: BASE_URL,
         store: {
             async read() {

@@ -411,7 +411,7 @@ export default function ActivityRibbon({
           onBlur={() => setEngaged(false)}
         >
           {showGrid &&
-            scale.map((v, i) => (
+            scale.map((_, i) => (
               <span
                 aria-hidden="true"
                 key={i}

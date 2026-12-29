@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 
 const ROOT = 'relative h-full w-full min-h-0 min-w-0 overflow-hidden';
 const CANVAS = 'absolute inset-0 block h-full w-full';
@@ -132,7 +132,9 @@ const GridDistortion = ({
     intro
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

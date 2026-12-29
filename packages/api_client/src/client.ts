@@ -1,4 +1,6 @@
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import type {
+    AccountWorkspace,
     ActivateRoleRequest,
     ActivateRoleResult,
     AdminClassList,
@@ -37,6 +39,7 @@ import type {
     LoginResult,
     MyOrdersResult,
     OrganizationWorkbench,
+    OrganizationWorkbenchQuery,
     Plan,
     Profile,
     RegisterRequest,
@@ -72,6 +75,8 @@ import type {
     SubmitNotebookRequest,
     SubmitNotebookResult,
     TeacherClassList,
+    TeacherWorkspace,
+    TeacherCreateClassRequest,
     TeacherCourseDetail,
     TeacherCourseVersionList,
     TeacherCourseList,
@@ -128,6 +133,12 @@ export interface RequestOptions {
 }
 
 const trimBase = (value: string) => value.replace(/\/+$/, "");
+
+function organizationWorkbenchPath(organizationId?: string) {
+    const path = workspacePath("/v1/organization/workbench", organizationId === undefined ? undefined : `org:${organizationId}`);
+    if (organizationId !== undefined && !path.startsWith("/workspace/")) throw new TypeError("Invalid organization workspace");
+    return path;
+}
 
 export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }: ApiClientOptions) {
     const base = trimBase(baseUrl);
@@ -188,6 +199,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
         refresh: (refreshToken: string) =>
             request<{ session: Session }>("/v1/auth/refresh", { method: "POST", body: { refreshToken }, token: null }),
         logout: () => request<void>("/v1/auth/logout", { method: "POST" }),
+        workspaces: () => request<{ workspaces: AccountWorkspace[] }>("/v1/auth/workspaces"),
         me: () => request<{ profile: Profile }>("/v1/auth/me"),
         updateProfile: (formData: FormData) => request<{ profile: Profile }>("/v1/auth/profile", { method: "PATCH", formData }),
         changePassword: (body: ChangePasswordRequest) =>
@@ -263,6 +275,9 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 method: "POST",
                 body,
             }),
+        workspaces: () => request<{ workspaces: TeacherWorkspace[] }>("/v1/teacher/workspaces"),
+        createClass: (body: TeacherCreateClassRequest) =>
+            request<{ classId: string }>("/v1/teacher/classes", { method: "POST", body }),
         classes: () => request<TeacherClassList>("/v1/teacher/classes"),
         createOffering: (body: CreateOfferingRequest) =>
             request<{ status: "ok" }>("/v1/teacher/offerings", { method: "POST", body }),
@@ -391,9 +406,15 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
     };
 
     const organization = {
-        workbench: () => request<OrganizationWorkbench>("/v1/organization/workbench"),
+        workbench: ({ organizationId, memberPage, memberQuery }: OrganizationWorkbenchQuery = {}) => {
+            const params = new URLSearchParams();
+            if (memberPage !== undefined) params.set("memberPage", String(memberPage));
+            if (memberQuery) params.set("memberQuery", memberQuery);
+            const path = organizationWorkbenchPath(organizationId);
+            return request<OrganizationWorkbench>(`${path}${params.size ? `?${params}` : ""}`);
+        },
         createRequest: (body: CreateOrgRequestInput) =>
-            request<{ status: "ok"; requestId: string }>("/v1/organization/workbench/requests", {
+            request<{ status: "ok"; requestId: string }>(`${organizationWorkbenchPath(body.organizationId)}/requests`, {
                 method: "POST",
                 body,
             }),

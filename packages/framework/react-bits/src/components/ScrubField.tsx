@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   animate,
   motion,
@@ -199,8 +199,11 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
       left: chipRef.current ? chipRef.current.getBoundingClientRect().left : 0
     };
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch (error) {
+      // A pointer can become inactive before capture changes take effect.
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+    }
     escRef.current = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') endRef.current(true);
     };
@@ -260,7 +263,9 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
     }
     if (g.moved && valueRef.current !== g.before) onCommit?.(valueRef.current);
   };
-  endRef.current = end;
+  useLayoutEffect(() => {
+    endRef.current = end;
+  });
 
   const leaveTyping = () => {
     typingRef.current = false;

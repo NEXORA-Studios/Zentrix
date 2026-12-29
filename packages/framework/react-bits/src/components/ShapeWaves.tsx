@@ -1,7 +1,7 @@
 'use client';
 
 // Inspired by https://vercel.com/labs
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { effect, frame, init, sampler, storage, surface, target, uniforms } from 'vgpu';
 import type { Gpu, StorageBuffer, Texture } from 'vgpu';
 
@@ -366,34 +366,38 @@ export default function ShapeWaves({
   const applyMaskRef = useRef<() => void>(() => {});
   const onErrorRef = useRef<ShapeWavesProps['onError']>(onError);
 
-  settingsRef.current = {
-    text: String(text ?? ''),
-    fontFamily,
-    fontWeight,
-    textSize,
-    shapes,
-    cellSize: Math.max(2, cellSize),
-    dotSize,
-    color,
-    hoverColor,
-    backgroundColor,
-    speed,
-    scale: Math.max(0.05, scale),
-    contrast,
-    brightness,
-    flow,
-    direction,
-    fade,
-    interactive,
-    splashRadius,
-    splashStrength,
-    glow,
-    intro,
-    introDuration: Math.max(0.1, introDuration),
-    introKey,
-    paused
-  };
-  onErrorRef.current = onError;
+  useLayoutEffect(() => {
+    settingsRef.current = {
+      text: String(text ?? ''),
+      fontFamily,
+      fontWeight,
+      textSize,
+      shapes,
+      cellSize: Math.max(2, cellSize),
+      dotSize,
+      color,
+      hoverColor,
+      backgroundColor,
+      speed,
+      scale: Math.max(0.05, scale),
+      contrast,
+      brightness,
+      flow,
+      direction,
+      fade,
+      interactive,
+      splashRadius,
+      splashStrength,
+      glow,
+      intro,
+      introDuration: Math.max(0.1, introDuration),
+      introKey,
+      paused
+    };
+  });
+  useLayoutEffect(() => {
+    onErrorRef.current = onError;
+  });
 
   const settingsSignature = [
     shapes,

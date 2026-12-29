@@ -4,6 +4,7 @@ import { ThemeToggle } from "@zentrix/package-app_shell/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
+import type { Profile } from "@zentrix/package-api_client/types";
 import { createRequestApi } from "@/lib/api";
 import { signupUrl } from "@/lib/entry-points";
 import { Brand } from "./brand";
@@ -24,7 +25,7 @@ function initials(name: string) {
 }
 
 export async function SiteHeader() {
-    let profile = null;
+    let profile: Profile | null;
     try {
         profile = await createRequestApi().profile();
     } catch {
