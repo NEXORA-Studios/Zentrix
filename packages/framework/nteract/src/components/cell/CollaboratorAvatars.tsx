@@ -1,5 +1,11 @@
 import * as React from "react";
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@zentrix/package-shadcn_ui/components/avatar";
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarGroup,
+    AvatarGroupCount,
+    AvatarImage,
+} from "@zentrix/package-shadcn_ui/components/avatar";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@zentrix/package-shadcn_ui/components/hover-card";
 
 export interface CollaboratorUser {

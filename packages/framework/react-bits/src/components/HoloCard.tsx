@@ -1,46 +1,46 @@
-'use client';
+"use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 
-type HoloPreset = 'bursts' | 'stars' | 'shards' | 'cosmos' | 'rainbow' | 'swirl' | 'glitter' | 'gold';
+type HoloPreset = "bursts" | "stars" | "shards" | "cosmos" | "rainbow" | "swirl" | "glitter" | "gold";
 
 export interface HoloCardProps {
-  image?: string;
-  backImage?: string;
-  alt?: string;
-  preset?: HoloPreset;
-  intensity?: number;
-  scale?: number;
-  edgeSparkle?: number;
-  frame?: number;
-  glare?: number;
-  foilColor?: string;
-  width?: number;
-  radius?: number;
-  tiltMax?: number;
-  hoverScale?: number;
-  idle?: boolean;
-  shadow?: boolean;
-  className?: string;
-  style?: CSSProperties;
+    image?: string;
+    backImage?: string;
+    alt?: string;
+    preset?: HoloPreset;
+    intensity?: number;
+    scale?: number;
+    edgeSparkle?: number;
+    frame?: number;
+    glare?: number;
+    foilColor?: string;
+    width?: number;
+    radius?: number;
+    tiltMax?: number;
+    hoverScale?: number;
+    idle?: boolean;
+    shadow?: boolean;
+    className?: string;
+    style?: CSSProperties;
 }
 
 interface Settings {
-  preset: number;
-  intensity: number;
-  scale: number;
-  edgeSparkle: number;
-  frame: number;
-  glare: number;
-  foil: number[];
-  radius: number;
-  tiltMax: number;
-  hoverScale: number;
-  idle: boolean;
+    preset: number;
+    intensity: number;
+    scale: number;
+    edgeSparkle: number;
+    frame: number;
+    glare: number;
+    foil: number[];
+    radius: number;
+    tiltMax: number;
+    hoverScale: number;
+    idle: boolean;
 }
 
-const PRESETS: HoloPreset[] = ['bursts', 'stars', 'shards', 'cosmos', 'rainbow', 'swirl', 'glitter', 'gold'];
+const PRESETS: HoloPreset[] = ["bursts", "stars", "shards", "cosmos", "rainbow", "swirl", "glitter", "gold"];
 const PERSPECTIVE = 1100;
 const CARD_RATIO = 63 / 88;
 
@@ -318,428 +318,427 @@ void main() {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const parseColor = (value: string): number[] => {
-  const fallback = [0.78, 0.8, 0.84];
-  if (typeof document === 'undefined') return fallback;
-  const ctx = document.createElement('canvas').getContext('2d');
-  if (!ctx) return fallback;
-  ctx.fillStyle = '#000000';
-  ctx.fillStyle = value;
-  const resolved = ctx.fillStyle;
-  if (!resolved.startsWith('#') || resolved.length !== 7) return fallback;
-  return [1, 3, 5].map(i => Math.pow(parseInt(resolved.slice(i, i + 2), 16) / 255, 2.2));
+    const fallback = [0.78, 0.8, 0.84];
+    if (typeof document === "undefined") return fallback;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return fallback;
+    ctx.fillStyle = "#000000";
+    ctx.fillStyle = value;
+    const resolved = ctx.fillStyle;
+    if (!resolved.startsWith("#") || resolved.length !== 7) return fallback;
+    return [1, 3, 5].map((i) => Math.pow(parseInt(resolved.slice(i, i + 2), 16) / 255, 2.2));
 };
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
 };
 
 export default function HoloCard({
-  image,
-  backImage,
-  alt = '',
-  preset = 'bursts',
-  intensity = 0.85,
-  scale = 1,
-  edgeSparkle = 0.8,
-  frame = 4,
-  glare = 0.5,
-  foilColor = '#e2e6ec',
-  width = 320,
-  radius = 14,
-  tiltMax = 14,
-  hoverScale = 1.04,
-  idle = true,
-  shadow = true,
-  className = '',
-  style
+    image,
+    backImage,
+    alt = "",
+    preset = "bursts",
+    intensity = 0.85,
+    scale = 1,
+    edgeSparkle = 0.8,
+    frame = 4,
+    glare = 0.5,
+    foilColor = "#e2e6ec",
+    width = 320,
+    radius = 14,
+    tiltMax = 14,
+    hoverScale = 1.04,
+    idle = true,
+    shadow = true,
+    className = "",
+    style,
 }: HoloCardProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const rotorRef = useRef<HTMLDivElement>(null);
-  const shadowRef = useRef<HTMLSpanElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const settingsRef = useRef<Settings | null>(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.5, inside: false });
-  const wakeRef = useRef<(() => void) | null>(null);
-  const loadRef = useRef<((src?: string) => void) | null>(null);
-  const flipRef = useRef(false);
-  const [ratio, setRatio] = useState(CARD_RATIO);
-  const [ready, setReady] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const flippable = Boolean(backImage);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const rotorRef = useRef<HTMLDivElement>(null);
+    const shadowRef = useRef<HTMLSpanElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const settingsRef = useRef<Settings | null>(null);
+    const pointerRef = useRef({ x: 0.5, y: 0.5, inside: false });
+    const wakeRef = useRef<(() => void) | null>(null);
+    const loadRef = useRef<((src?: string) => void) | null>(null);
+    const flipRef = useRef(false);
+    const [ratio, setRatio] = useState(CARD_RATIO);
+    const [ready, setReady] = useState(false);
+    const [flipped, setFlipped] = useState(false);
+    const flippable = Boolean(backImage);
 
-  useLayoutEffect(() => {
-    settingsRef.current = {
-      preset: Math.max(0, PRESETS.indexOf(preset)),
-      intensity: clamp(intensity, 0, 1),
-      scale: clamp(scale, 0.25, 4),
-      edgeSparkle: clamp(edgeSparkle, 0, 1),
-      frame: clamp(frame, 0, 20) / 100,
-      glare: clamp(glare, 0, 1),
-      foil: parseColor(foilColor),
-      radius: Math.max(0, radius),
-      tiltMax: clamp(tiltMax, 0, 45),
-      hoverScale: clamp(hoverScale, 0.8, 1.3),
-      idle
-    };
-  });
-  useLayoutEffect(() => {
-    flipRef.current = flippable && flipped;
-  });
-
-  useEffect(() => {
-    wakeRef.current?.();
-  });
-
-  useEffect(() => {
-    const root = rootRef.current;
-    const rotor = rotorRef.current;
-    const canvas = canvasRef.current;
-    if (!root || !rotor || !canvas) return undefined;
-
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-    let program: WebGLProgram | null = null;
-    let texture: WebGLTexture | null = null;
-    let buffer: WebGLBuffer | null = null;
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    let textureReady = false;
-
-    if (gl) {
-      const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-      const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-      if (vertex && fragment) {
-        program = gl.createProgram();
-        gl.attachShader(program, vertex);
-        gl.attachShader(program, fragment);
-        gl.bindAttribLocation(program, 0, 'position');
-        gl.linkProgram(program);
-        gl.deleteShader(vertex);
-        gl.deleteShader(fragment);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          gl.deleteProgram(program);
-          program = null;
-        }
-      }
-      if (program) {
-        buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        texture = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
-        for (const name of [
-          'uArt',
-          'uSize',
-          'uAspect',
-          'uTilt',
-          'uLight',
-          'uDistance',
-          'uPreset',
-          'uIntensity',
-          'uScale',
-          'uEdge',
-          'uFrame',
-          'uRadius',
-          'uGlare',
-          'uFoil',
-          'uReady'
-        ]) {
-          uniforms[name] = gl.getUniformLocation(program, name);
-        }
-      }
-    }
-
-    const state = {
-      tiltX: 0,
-      tiltY: 0,
-      tiltVX: 0,
-      tiltVY: 0,
-      lightX: 0.36,
-      lightY: 0.26,
-      lightVX: 0,
-      lightVY: 0,
-      lift: 1,
-      liftV: 0,
-      turn: 0,
-      turnV: 0,
-      clock: Math.random() * 40
-    };
-    let raf = 0;
-    let last = 0;
-    let visible = true;
-    let alive = true;
-    let calm = 0;
-
-    const draw = () => {
-      if (!gl || !program) return;
-      const s = settingsRef.current!;
-      const w = canvas.width;
-      const h = canvas.height;
-      if (!w || !h) return;
-      gl.viewport(0, 0, w, h);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.uniform1i(uniforms.uArt, 0);
-      gl.uniform2f(uniforms.uSize, w, h);
-      gl.uniform1f(uniforms.uAspect, h / w);
-      gl.uniform2f(uniforms.uTilt, (state.tiltX * Math.PI) / 180, ((state.tiltY + state.turn) * Math.PI) / 180);
-      gl.uniform2f(uniforms.uLight, state.lightX, state.lightY);
-      gl.uniform1f(uniforms.uDistance, PERSPECTIVE / Math.max(1, canvas.clientWidth));
-      gl.uniform1i(uniforms.uPreset, s.preset);
-      gl.uniform1f(uniforms.uIntensity, s.intensity);
-      gl.uniform1f(uniforms.uScale, s.scale);
-      gl.uniform1f(uniforms.uEdge, s.edgeSparkle);
-      gl.uniform1f(uniforms.uFrame, s.frame);
-      gl.uniform1f(uniforms.uRadius, s.radius / Math.max(1, canvas.clientWidth));
-      gl.uniform1f(uniforms.uGlare, s.glare);
-      gl.uniform3f(uniforms.uFoil, s.foil[0], s.foil[1], s.foil[2]);
-      gl.uniform1f(uniforms.uReady, textureReady ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-
-    const spring = (
-      value: number,
-      velocity: number,
-      target: number,
-      stiffness: number,
-      damping: number,
-      dt: number
-    ): [number, number] => {
-      const next = velocity + ((target - value) * stiffness - velocity * damping) * dt;
-      return [value + next * dt, next];
-    };
-
-    const tick = (now: number) => {
-      raf = 0;
-      if (!alive) return;
-      const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
-      last = now;
-      const s = settingsRef.current!;
-      const pointer = pointerRef.current;
-      let targetX = 0;
-      let targetY = 0;
-      let lightX = 0.36;
-      let lightY = 0.26;
-      let lift = 1;
-      const drifting = s.idle && !reduce && !pointer.inside;
-      if (pointer.inside && !reduce) {
-        targetX = (0.5 - pointer.y) * 2 * s.tiltMax;
-        targetY = (pointer.x - 0.5) * 2 * s.tiltMax;
-        lightX = pointer.x;
-        lightY = pointer.y;
-        lift = s.hoverScale;
-      } else if (drifting) {
-        state.clock += dt;
-        const t = state.clock;
-        targetX = Math.sin(t * 0.7) * s.tiltMax * 0.28;
-        targetY = Math.sin(t * 0.53 + 1.2) * s.tiltMax * 0.4;
-        lightX = 0.5 + Math.sin(t * 0.41) * 0.42;
-        lightY = 0.38 + Math.sin(t * 0.33 + 0.6) * 0.3;
-      }
-      const steps = Math.ceil(dt / (1 / 240));
-      const h = dt / steps;
-      for (let i = 0; i < steps; i++) {
-        [state.tiltX, state.tiltVX] = spring(state.tiltX, state.tiltVX, targetX, 150, 16, h);
-        [state.tiltY, state.tiltVY] = spring(state.tiltY, state.tiltVY, targetY, 150, 16, h);
-        [state.lightX, state.lightVX] = spring(state.lightX, state.lightVX, lightX, 220, 30, h);
-        [state.lightY, state.lightVY] = spring(state.lightY, state.lightVY, lightY, 220, 30, h);
-        [state.lift, state.liftV] = spring(state.lift, state.liftV, lift, 320, 30, h);
-        [state.turn, state.turnV] = reduce
-          ? [flipRef.current ? 180 : 0, 0]
-          : spring(state.turn, state.turnV, flipRef.current ? 180 : 0, 170, 20, h);
-      }
-      rotor.style.transform = `perspective(${PERSPECTIVE}px) scale(${state.lift}) rotateX(${state.tiltX}deg) rotateY(${state.tiltY + state.turn}deg)`;
-      if (shadowRef.current) {
-        shadowRef.current.style.transform = `translate(${-state.tiltY * 0.7}px, ${state.tiltX * 0.7}px) scale(${0.9 + (state.lift - 1) * 1.5})`;
-      }
-      if (Math.cos(((state.tiltY + state.turn) * Math.PI) / 180) > -0.05) draw();
-      const motion =
-        Math.abs(state.tiltVX) +
-        Math.abs(state.tiltVY) +
-        Math.abs(state.liftV) * 40 +
-        Math.abs(state.turnV) +
-        (Math.abs(state.lightVX) + Math.abs(state.lightVY)) * 60 +
-        Math.abs(state.tiltX - targetX) +
-        Math.abs(state.tiltY - targetY);
-      calm = motion > 0.02 ? 0 : calm + dt;
-      if (!visible || (!drifting && !pointer.inside && calm > 0.3)) return;
-      raf = requestAnimationFrame(tick);
-    };
-
-    const wake = () => {
-      if (raf || !alive) return;
-      calm = 0;
-      last = performance.now();
-      raf = requestAnimationFrame(tick);
-    };
-    wakeRef.current = wake;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      draw();
-      wake();
-    };
-
-    loadRef.current = (src?: string) => {
-      textureReady = false;
-      setReady(false);
-      if (!src) return;
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.decoding = 'async';
-      img.onload = () => {
-        if (!alive) return;
-        if (img.naturalWidth && img.naturalHeight) setRatio(img.naturalWidth / img.naturalHeight);
-        if (!gl || !program) return;
-        try {
-          gl.bindTexture(gl.TEXTURE_2D, texture);
-          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-          gl.generateMipmap(gl.TEXTURE_2D);
-          textureReady = true;
-          setReady(true);
-          draw();
-          wake();
-        } catch {
-          textureReady = false;
-        }
-      };
-      img.src = src;
-    };
-
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-    const visibility = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (visible) wake();
+    useLayoutEffect(() => {
+        settingsRef.current = {
+            preset: Math.max(0, PRESETS.indexOf(preset)),
+            intensity: clamp(intensity, 0, 1),
+            scale: clamp(scale, 0.25, 4),
+            edgeSparkle: clamp(edgeSparkle, 0, 1),
+            frame: clamp(frame, 0, 20) / 100,
+            glare: clamp(glare, 0, 1),
+            foil: parseColor(foilColor),
+            radius: Math.max(0, radius),
+            tiltMax: clamp(tiltMax, 0, 45),
+            hoverScale: clamp(hoverScale, 0.8, 1.3),
+            idle,
+        };
     });
-    visibility.observe(root);
-    resize();
+    useLayoutEffect(() => {
+        flipRef.current = flippable && flipped;
+    });
 
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      loadRef.current = null;
-      resizeObserver.disconnect();
-      visibility.disconnect();
-      if (gl) {
-        gl.deleteTexture(texture);
-        gl.deleteBuffer(buffer);
-        gl.deleteProgram(program);
-      }
+    useEffect(() => {
+        wakeRef.current?.();
+    });
+
+    useEffect(() => {
+        const root = rootRef.current;
+        const rotor = rotorRef.current;
+        const canvas = canvasRef.current;
+        if (!root || !rotor || !canvas) return undefined;
+
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+        let program: WebGLProgram | null = null;
+        let texture: WebGLTexture | null = null;
+        let buffer: WebGLBuffer | null = null;
+        const uniforms: Record<string, WebGLUniformLocation | null> = {};
+        let textureReady = false;
+
+        if (gl) {
+            const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+            const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+            if (vertex && fragment) {
+                program = gl.createProgram();
+                gl.attachShader(program, vertex);
+                gl.attachShader(program, fragment);
+                gl.bindAttribLocation(program, 0, "position");
+                gl.linkProgram(program);
+                gl.deleteShader(vertex);
+                gl.deleteShader(fragment);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    gl.deleteProgram(program);
+                    program = null;
+                }
+            }
+            if (program) {
+                buffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(0);
+                gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+                texture = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+                for (const name of [
+                    "uArt",
+                    "uSize",
+                    "uAspect",
+                    "uTilt",
+                    "uLight",
+                    "uDistance",
+                    "uPreset",
+                    "uIntensity",
+                    "uScale",
+                    "uEdge",
+                    "uFrame",
+                    "uRadius",
+                    "uGlare",
+                    "uFoil",
+                    "uReady",
+                ]) {
+                    uniforms[name] = gl.getUniformLocation(program, name);
+                }
+            }
+        }
+
+        const state = {
+            tiltX: 0,
+            tiltY: 0,
+            tiltVX: 0,
+            tiltVY: 0,
+            lightX: 0.36,
+            lightY: 0.26,
+            lightVX: 0,
+            lightVY: 0,
+            lift: 1,
+            liftV: 0,
+            turn: 0,
+            turnV: 0,
+            clock: Math.random() * 40,
+        };
+        let raf = 0;
+        let last = 0;
+        let visible = true;
+        let alive = true;
+        let calm = 0;
+
+        const draw = () => {
+            if (!gl || !program) return;
+            const s = settingsRef.current!;
+            const w = canvas.width;
+            const h = canvas.height;
+            if (!w || !h) return;
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.uniform1i(uniforms.uArt, 0);
+            gl.uniform2f(uniforms.uSize, w, h);
+            gl.uniform1f(uniforms.uAspect, h / w);
+            gl.uniform2f(uniforms.uTilt, (state.tiltX * Math.PI) / 180, ((state.tiltY + state.turn) * Math.PI) / 180);
+            gl.uniform2f(uniforms.uLight, state.lightX, state.lightY);
+            gl.uniform1f(uniforms.uDistance, PERSPECTIVE / Math.max(1, canvas.clientWidth));
+            gl.uniform1i(uniforms.uPreset, s.preset);
+            gl.uniform1f(uniforms.uIntensity, s.intensity);
+            gl.uniform1f(uniforms.uScale, s.scale);
+            gl.uniform1f(uniforms.uEdge, s.edgeSparkle);
+            gl.uniform1f(uniforms.uFrame, s.frame);
+            gl.uniform1f(uniforms.uRadius, s.radius / Math.max(1, canvas.clientWidth));
+            gl.uniform1f(uniforms.uGlare, s.glare);
+            gl.uniform3f(uniforms.uFoil, s.foil[0], s.foil[1], s.foil[2]);
+            gl.uniform1f(uniforms.uReady, textureReady ? 1 : 0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+
+        const spring = (
+            value: number,
+            velocity: number,
+            target: number,
+            stiffness: number,
+            damping: number,
+            dt: number
+        ): [number, number] => {
+            const next = velocity + ((target - value) * stiffness - velocity * damping) * dt;
+            return [value + next * dt, next];
+        };
+
+        const tick = (now: number) => {
+            raf = 0;
+            if (!alive) return;
+            const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+            last = now;
+            const s = settingsRef.current!;
+            const pointer = pointerRef.current;
+            let targetX = 0;
+            let targetY = 0;
+            let lightX = 0.36;
+            let lightY = 0.26;
+            let lift = 1;
+            const drifting = s.idle && !reduce && !pointer.inside;
+            if (pointer.inside && !reduce) {
+                targetX = (0.5 - pointer.y) * 2 * s.tiltMax;
+                targetY = (pointer.x - 0.5) * 2 * s.tiltMax;
+                lightX = pointer.x;
+                lightY = pointer.y;
+                lift = s.hoverScale;
+            } else if (drifting) {
+                state.clock += dt;
+                const t = state.clock;
+                targetX = Math.sin(t * 0.7) * s.tiltMax * 0.28;
+                targetY = Math.sin(t * 0.53 + 1.2) * s.tiltMax * 0.4;
+                lightX = 0.5 + Math.sin(t * 0.41) * 0.42;
+                lightY = 0.38 + Math.sin(t * 0.33 + 0.6) * 0.3;
+            }
+            const steps = Math.ceil(dt / (1 / 240));
+            const h = dt / steps;
+            for (let i = 0; i < steps; i++) {
+                [state.tiltX, state.tiltVX] = spring(state.tiltX, state.tiltVX, targetX, 150, 16, h);
+                [state.tiltY, state.tiltVY] = spring(state.tiltY, state.tiltVY, targetY, 150, 16, h);
+                [state.lightX, state.lightVX] = spring(state.lightX, state.lightVX, lightX, 220, 30, h);
+                [state.lightY, state.lightVY] = spring(state.lightY, state.lightVY, lightY, 220, 30, h);
+                [state.lift, state.liftV] = spring(state.lift, state.liftV, lift, 320, 30, h);
+                [state.turn, state.turnV] = reduce
+                    ? [flipRef.current ? 180 : 0, 0]
+                    : spring(state.turn, state.turnV, flipRef.current ? 180 : 0, 170, 20, h);
+            }
+            rotor.style.transform = `perspective(${PERSPECTIVE}px) scale(${state.lift}) rotateX(${state.tiltX}deg) rotateY(${state.tiltY + state.turn}deg)`;
+            if (shadowRef.current) {
+                shadowRef.current.style.transform = `translate(${-state.tiltY * 0.7}px, ${state.tiltX * 0.7}px) scale(${0.9 + (state.lift - 1) * 1.5})`;
+            }
+            if (Math.cos(((state.tiltY + state.turn) * Math.PI) / 180) > -0.05) draw();
+            const motion =
+                Math.abs(state.tiltVX) +
+                Math.abs(state.tiltVY) +
+                Math.abs(state.liftV) * 40 +
+                Math.abs(state.turnV) +
+                (Math.abs(state.lightVX) + Math.abs(state.lightVY)) * 60 +
+                Math.abs(state.tiltX - targetX) +
+                Math.abs(state.tiltY - targetY);
+            calm = motion > 0.02 ? 0 : calm + dt;
+            if (!visible || (!drifting && !pointer.inside && calm > 0.3)) return;
+            raf = requestAnimationFrame(tick);
+        };
+
+        const wake = () => {
+            if (raf || !alive) return;
+            calm = 0;
+            last = performance.now();
+            raf = requestAnimationFrame(tick);
+        };
+        wakeRef.current = wake;
+
+        const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+            const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+            draw();
+            wake();
+        };
+
+        loadRef.current = (src?: string) => {
+            textureReady = false;
+            setReady(false);
+            if (!src) return;
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.decoding = "async";
+            img.onload = () => {
+                if (!alive) return;
+                if (img.naturalWidth && img.naturalHeight) setRatio(img.naturalWidth / img.naturalHeight);
+                if (!gl || !program) return;
+                try {
+                    gl.bindTexture(gl.TEXTURE_2D, texture);
+                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+                    gl.generateMipmap(gl.TEXTURE_2D);
+                    textureReady = true;
+                    setReady(true);
+                    draw();
+                    wake();
+                } catch {
+                    textureReady = false;
+                }
+            };
+            img.src = src;
+        };
+
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(canvas);
+        const visibility = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            if (visible) wake();
+        });
+        visibility.observe(root);
+        resize();
+
+        return () => {
+            alive = false;
+            cancelAnimationFrame(raf);
+            wakeRef.current = null;
+            loadRef.current = null;
+            resizeObserver.disconnect();
+            visibility.disconnect();
+            if (gl) {
+                gl.deleteTexture(texture);
+                gl.deleteBuffer(buffer);
+                gl.deleteProgram(program);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        loadRef.current?.(image);
+    }, [image]);
+
+    const track = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "touch" && e.type === "pointermove" && !e.buttons) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        pointerRef.current = {
+            x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
+            y: clamp((e.clientY - rect.top) / rect.height, 0, 1),
+            inside: true,
+        };
+        wakeRef.current?.();
     };
-  }, []);
 
-  useEffect(() => {
-    loadRef.current?.(image);
-  }, [image]);
-
-  const track = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch' && e.type === 'pointermove' && !e.buttons) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    pointerRef.current = {
-      x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
-      y: clamp((e.clientY - rect.top) / rect.height, 0, 1),
-      inside: true
+    const leave = () => {
+        pointerRef.current = { ...pointerRef.current, inside: false };
+        wakeRef.current?.();
     };
-    wakeRef.current?.();
-  };
 
-  const leave = () => {
-    pointerRef.current = { ...pointerRef.current, inside: false };
-    wakeRef.current?.();
-  };
+    const toggle = () => {
+        if (flippable) setFlipped((value) => !value);
+    };
 
-  const toggle = () => {
-    if (flippable) setFlipped(value => !value);
-  };
-
-  return (
-    <div
-      ref={rootRef}
-      className={`relative inline-block w-[var(--hc-w)] max-w-full aspect-[var(--hc-ratio)] rounded-[var(--hc-radius)] outline-none select-none touch-pan-y [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${flippable ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-current' : ''}${className ? ` ${className}` : ''}`}
-      role={flippable ? 'button' : 'img'}
-      tabIndex={flippable ? 0 : undefined}
-      aria-label={alt || undefined}
-      aria-pressed={flippable ? flipped : undefined}
-      data-ready={ready ? '' : undefined}
-      data-flippable={flippable ? '' : undefined}
-      onPointerEnter={track}
-      onPointerMove={track}
-      onPointerDown={track}
-      onPointerLeave={leave}
-      onPointerCancel={leave}
-      onClick={toggle}
-      onKeyDown={e => {
-        if (!flippable || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        if (!e.repeat) toggle();
-      }}
-      style={
-        {
-          '--hc-w': `${width}px`,
-          '--hc-ratio': ratio,
-          '--hc-radius': `${radius}px`,
-          ...style
-        } as CSSProperties
-      }
-    >
-      {shadow ? (
-        <span
-          ref={shadowRef}
-          className="absolute inset-[10%_7%_-4%] rounded-[var(--hc-radius)] bg-black/40 blur-[26px] pointer-events-none will-change-transform"
-          aria-hidden="true"
-        />
-      ) : null}
-      <div ref={rotorRef} className="absolute inset-0 [transform-style:preserve-3d] will-change-transform">
-        <div className="absolute inset-0 overflow-hidden rounded-[var(--hc-radius)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]">
-          {image ? (
-            <img
-              src={image}
-              alt=""
-              draggable={false}
-              className="absolute inset-0 block h-full w-full object-cover pointer-events-none [-webkit-user-drag:none]"
-            />
-          ) : null}
-          <canvas
-            ref={canvasRef}
-            className={`absolute inset-0 block h-full w-full transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
-          />
+    return (
+        <div
+            ref={rootRef}
+            className={`relative inline-block aspect-[var(--hc-ratio)] w-[var(--hc-w)] max-w-full touch-pan-y rounded-[var(--hc-radius)] outline-none select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${flippable ? "cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-current" : ""}${className ? ` ${className}` : ""}`}
+            role={flippable ? "button" : "img"}
+            tabIndex={flippable ? 0 : undefined}
+            aria-label={alt || undefined}
+            aria-pressed={flippable ? flipped : undefined}
+            data-ready={ready ? "" : undefined}
+            data-flippable={flippable ? "" : undefined}
+            onPointerEnter={track}
+            onPointerMove={track}
+            onPointerDown={track}
+            onPointerLeave={leave}
+            onPointerCancel={leave}
+            onClick={toggle}
+            onKeyDown={(e) => {
+                if (!flippable || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                if (!e.repeat) toggle();
+            }}
+            style={
+                {
+                    "--hc-w": `${width}px`,
+                    "--hc-ratio": ratio,
+                    "--hc-radius": `${radius}px`,
+                    ...style,
+                } as CSSProperties
+            }>
+            {shadow ? (
+                <span
+                    ref={shadowRef}
+                    className="pointer-events-none absolute inset-[10%_7%_-4%] rounded-[var(--hc-radius)] bg-black/40 blur-[26px] will-change-transform"
+                    aria-hidden="true"
+                />
+            ) : null}
+            <div ref={rotorRef} className="absolute inset-0 will-change-transform [transform-style:preserve-3d]">
+                <div className="absolute inset-0 overflow-hidden rounded-[var(--hc-radius)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]">
+                    {image ? (
+                        <img
+                            src={image}
+                            alt=""
+                            draggable={false}
+                            className="pointer-events-none absolute inset-0 block h-full w-full object-cover [-webkit-user-drag:none]"
+                        />
+                    ) : null}
+                    <canvas
+                        ref={canvasRef}
+                        className={`absolute inset-0 block h-full w-full transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`}
+                    />
+                </div>
+                {flippable ? (
+                    <div className="absolute inset-0 [transform:rotateY(180deg)] overflow-hidden rounded-[var(--hc-radius)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden]">
+                        <img
+                            src={backImage}
+                            alt=""
+                            draggable={false}
+                            className="pointer-events-none absolute inset-0 block h-full w-full object-cover [-webkit-user-drag:none]"
+                        />
+                    </div>
+                ) : null}
+            </div>
         </div>
-        {flippable ? (
-          <div className="absolute inset-0 overflow-hidden rounded-[var(--hc-radius)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)]">
-            <img
-              src={backImage}
-              alt=""
-              draggable={false}
-              className="absolute inset-0 block h-full w-full object-cover pointer-events-none [-webkit-user-drag:none]"
-            />
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
+    );
 }

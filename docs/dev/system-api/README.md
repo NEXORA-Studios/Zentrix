@@ -1,46 +1,48 @@
 # 系统接口文档（System API）
 
-本目录描述 ZENTRIX 当前的**全部 API 接口面**：主站与四个 Web 子站经 `apps/api`（HTTP + JWT 透传）访问 Supabase 与 Postgres（RPC / 表 + RLS），以及执行器（`services/executor`）如何消费同一个数据库。
+本目录描述 ZENTRIX 当前的**全部接口面**：主站与四个 Web 子站如何经 `apps/api`（HTTP + JWT 透传）访问 Supabase/Postgres（RPC、表 + RLS），以及执行器（`services/executor`）如何消费同一个数据库。
 
-> 本文档面向贡献者，记录的是**仓库实现**（会员相关核对基线 `7ed0e1b`，最近迁移 `20261226140840_atomic_api_writes.sql`，非部署证明）。它不是产品路线图，也不承诺兼容性。如果迁移或代码变更，请同步更新对应小节。
+> 面向贡献者，记录的是**当前仓库实现**。基线：HEAD `ff7bacf`（2026-12-30），迁移至 `20261228212511_scope_learning_writes_to_class_grant.sql`（共 48 个迁移文件）。本文档不是部署证明，也不承诺兼容性；迁移或代码变更后请同步更新对应小节。
 
-## 目录结构
+## 目录
 
-| 文档                                                   | 覆盖范围                                                                                                 |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| [`architecture.md`](./architecture.md)                 | 主站及四端 + API + Supabase + 执行器的整体拓扑、请求边界、信任边界、部署形态                                   |
-| [`api-surface.md`](./api-surface.md)                   | `apps/api` 全部路由：方法、鉴权、入参、返回类型、错误码                                                  |
-| [`auth-and-session.md`](./auth-and-session.md)         | 登录、会话刷新、角色与状态校验、`must_change_password` 流、service_role 的使用边界                       |
-| [`database.md`](./database.md)                         | 全部 `public.*` 表、枚举、唯一约束、索引、RLS 策略一览、列级授权矩阵                                     |
-| [`rpc-catalog.md`](./rpc-catalog.md)                   | 全部 `public.*` / `private.*` 函数：签名、返回类型、语言、`security definer`、授予角色、校验规则、错误码 |
-| [`server-actions.md`](./server-actions.md)             | Web 应用 `app/actions/*` 的主要 Server Action：入参、调用路径、RPC/表写入、`revalidatePath`、状态返回    |
-| [`executor-service.md`](./executor-service.md)         | 执行器角色、节点认证、测试/运行队列、沙箱契约、心跳、租约                                                |
-| [`storage.md`](./storage.md)                           | 三个私有桶、路径约定、RLS 策略、签名 URL 使用                                                            |
-| [`interaction-patterns.md`](./interaction-patterns.md) | 端到端场景：登录、读课、测验、Notebook 保存/运行/提交/批改、课程审核与发布、管理员停用                   |
+| 文档 | 覆盖范围 |
+| --- | --- |
+| [`architecture.md`](./architecture.md) | 六应用拓扑、请求边界、workspace 路由、信任边界、部署形态 |
+| [`auth-and-session.md`](./auth-and-session.md) | 登录/注册/邮箱验证/角色激活、共享会话与刷新、`must_change_password`、service_role 边界 |
+| [`api-surface.md`](./api-surface.md) | `apps/api` 全部路由：方法、鉴权、入参、返回、错误码 |
+| [`database.md`](./database.md) | 全部 `public.*` 表、枚举、约束、索引、RLS 与授权要点 |
+| [`rpc-catalog.md`](./rpc-catalog.md) | 全部 `public.*` / `private.*` 函数：签名、返回、安全属性、授权与用途 |
+| [`server-actions.md`](./server-actions.md) | Web 应用 `app/actions/*` 的 Server Action 清单与调用路径 |
+| [`executor-service.md`](./executor-service.md) | 执行器角色、节点认证、三类队列、沙箱契约、心跳与租约 |
+| [`storage.md`](./storage.md) | Supabase Storage 私有桶、路径约定、RLS 策略与签名访问 |
+| [`interaction-patterns.md`](./interaction-patterns.md) | 登录、学习、检测、Notebook、批改、审核、组织工作台、订阅等端到端流程 |
+
+其他文档：[会员/注册/订阅 PRD](../membership-and-registration-prd.md) · [对齐清单](../platform-alignment-checklist.md) · [部署环境变量](../deployment-env.md)。
 
 ## 关键事实速览
 
-- **六个 Next.js 应用**：主站（`apps/site`，端口 3000）、四个子站（`apps/student` `apps/teacher` `apps/admin` `apps/console`，端口 8401/8402/8403/8404）与 API（`apps/api`，端口 8400）；Web 端不持有 Supabase key，全部经 `apps/api` 访问数据库。
-- **REST 路由只在 `apps/api`**：`apps/api/app/**/route.ts` 是唯一 HTTP 面；Web 端 Server Actions 作为表单/页面胶水，调用 `packages/api_client` 访问 API，不再直接碰 Postgres。
-- **Workspace 路径**：组织使用 `/workspace/<uuid>/portal/...`，个人使用 `/workspace/personal/portal/...`；官网工作空间详情以 `/profile` 代替 `/portal`（平台个人中心使用 `/workspace/platform/profile`，Console 入口不变）。旧页面的 `workspace`、组织端 `organizationId` 书签重定向到路径，保留分页和搜索。API 客户端对带上下文的请求使用 `/workspace/<uuid 或 personal>/v1/teacher/...` 或 `/v1/student/...`（同一前缀），组织工作台及申请使用 `/workspace/<uuid>/v1/organization/workbench...`；旧 `/v1` API 调用仍兼容。路径只选择上下文，不授予成员、角色或资源权限。
-- **没有 Realtime / WebSocket**：前端轮询 `execution_runs`（`setInterval` 1.2s）和 `router.refresh()`（3s）模拟"实时"。`supabase/config.toml` 虽开启 `[realtime]`，但代码未使用。
-- **Supabase key 只存在于 `apps/api` 与 `services/executor`**：`apps/api` 用 anon key + 用户 JWT（RLS 生效）和 service_role key（注册激活、组织订阅、账号管理、审计、入队和执行闸等）；Web 端零 Supabase 依赖。
-- **RPC 权限按函数核对**：用户 RPC 常以 `security definer` 校验身份；原子写入 `server_*` 使用 `security invoker` 和 `service_role` 专用授权，由 API 确认调用者。
-- **错误码约定**：`42501` 权限不足 / `22023` 入参非法 / `55000` 业务前置条件不满足 / `P0002` 实体不存在 / `28000` 未认证 / `23505` 唯一冲突（乐观锁/幂等）。前端将 `55000` 映射为 `unavailable`，`23505` 映射为 `pending`/`conflict`。
-- **执行器是唯一的 `service_role` 外部消费者**：它通过 `executor_*` RPC 拉取/完成作业，与 Server Action 共享同一张 `execution_runs` / `test_runs` 表，但前端从不直接调用 `executor_*`。
-- **隐藏 pytest**：`20261129163559` 曾暂停；`20261211150000` 至 `20261211170000` 增加隔离认证与有条件的提交、领取，不能按旧迁移推断一律拒绝。
-- **AGPL-3.0-only**：见 [`docs/licensing.md`](../../licensing.md)。
+- **六个 Next.js 应用**：`apps/site`（3000）、`apps/student`（8401）、`apps/teacher`（8402）、`apps/admin`（8403）、`apps/console`（8404）、`apps/api`（8400）。Web 端不持有任何 Supabase key，全部经 `apps/api` 访问数据。
+- **REST 路由只存在于 `apps/api`**：`apps/api/app/route.ts`、`app/v1/[...path]/route.ts`、`app/workspace/[workspace]/v1/[...path]/route.ts`。Web 端 Server Action 只做表单/页面胶水，经 `@zentrix/package-api_client` 调 API。
+- **共享会话 cookie**：`zentrix.session`（httpOnly，主站与四端共用，域由 `ZENTRIX_COOKIE_DOMAIN` 控制）；`packages/api_client/src/server.ts` 在过期前 30 秒自动经 `/v1/auth/refresh` 刷新。会话令牌是 Supabase access/refresh token。
+- **Workspace 路径**：页面路径为 `/workspace/<org-uuid|personal>/portal/...`（官网个人中心为 `/workspace/personal/profile`，根 `/profile`），旧 `?workspace=` / `?organizationId=` 书签由各应用 `proxy.ts` 301 重定向。Console 不启用 workspace 前缀，始终是平台级 `/portal/...`。API 对应前缀为 `/workspace/<segment>/v1/<area>/...`，仅接受 `teacher`、`student`、`organization` 三个 area；路径只选择上下文，不授予权限。
+- **没有 Realtime / WebSocket**：前端使用轮询与 `router.refresh()`（Notebook 运行状态轮询 1.4 秒，Notebook 自动保存 800ms 防抖，页面刷新轮询 3 秒）。`supabase/config.toml` 中的 `[realtime]` 未被业务代码使用。
+- **Supabase key 只在 `apps/api` 与 `services/executor`**：`apps/api` 用 anon key + 用户 JWT（RLS 生效）以及 service_role（注册激活、账号管理、订阅/组织、审计、入队、执行闸等）。执行器通过 service_role 调用 `executor_*` RPC。
+- **错误返回**：统一 `{ error: { code, message } }`。业务错误码与数据库错误码映射见 [`api-surface.md`](./api-surface.md#错误约定)（`42501`→forbidden、`22023`→invalid_request、`23505`→conflict、`55000`→unavailable、`P0002`→not_found 等）。
+- **隐藏 pytest**：当前代码中不存在“一律拒绝”的开关；提交与领取时要求存在 `hidden_test_isolation_verified = true` 的执行节点（见 `20261211150000`–`20261211170000`、`20261228212511` 等迁移）。是否有节点已通过该认证属于部署状态，仓库本身不能证明；不要把迁移中的条件门禁理解为已验收。
+- **许可**：AGPL-3.0-only，见 [`docs/licensing.md`](../../licensing.md)。
 
 ## 如何阅读
 
 1. 先读 [`architecture.md`](./architecture.md) 建立整体心智模型。
-2. 修改数据库时对照 [`database.md`](./database.md) + [`rpc-catalog.md`](./rpc-catalog.md)。
-3. 新增/修改 Server Action 时，先在 [`server-actions.md`](./server-actions.md) 登记，再确认 [`rpc-catalog.md`](./rpc-catalog.md) 是否已有对应 RPC。
-4. 调试执行相关问题时，[`executor-service.md`](./executor-service.md) + [`interaction-patterns.md`](./interaction-patterns.md#代码运行) 是入口。
+2. 改数据库时对照 [`database.md`](./database.md) + [`rpc-catalog.md`](./rpc-catalog.md)。
+3. 新增/修改 Server Action 前先在 [`server-actions.md`](./server-actions.md) 登记，并确认 [`rpc-catalog.md`](./rpc-catalog.md) / [`api-surface.md`](./api-surface.md) 有对应入口。
+4. 调试执行问题时从 [`executor-service.md`](./executor-service.md) + [`interaction-patterns.md`](./interaction-patterns.md#notebook-运行与提交) 入手。
 
 ## 维护约定
 
-- 任何新增/修改 `public.*` 或 `private.*` 函数的迁移，必须同步更新 [`rpc-catalog.md`](./rpc-catalog.md)。
-- 任何新增表或 RLS 策略，必须同步更新 [`database.md`](./database.md)。
-- 任何新增 Server Action，必须同步更新 [`server-actions.md`](./server-actions.md)。
-- 错误码、客户端类型、轮询间隔等"契约"变更，更新对应文档并在 PR 描述中标注。
+- 新增/修改 `public.*` 或 `private.*` 函数：同步 [`rpc-catalog.md`](./rpc-catalog.md)。
+- 新增表、枚举、RLS 策略或授权变更：同步 [`database.md`](./database.md)（涉及 Storage 时同步 [`storage.md`](./storage.md)）。
+- 新增/修改 Server Action：同步 [`server-actions.md`](./server-actions.md)。
+- 新增/修改 HTTP 路由或 DTO（`packages/api_client/src/types.ts`）：同步 [`api-surface.md`](./api-surface.md)。
+- 环境变量变更：同步 [`deployment-env.md`](../deployment-env.md)。

@@ -184,17 +184,32 @@ test("unscoped reads retain valid read-only assignments and exclude classes outs
     const { context } = setup();
     const ctx = context();
     const expected = [id(10), id(11), id(12), id(13)];
-    assert.deepEqual((await teacher.classes(ctx)).classes.map(({ id }) => id), expected);
+    assert.deepEqual(
+        (await teacher.classes(ctx)).classes.map(({ id }) => id),
+        expected
+    );
     const overview = await teacher.overview(ctx);
-    assert.deepEqual(overview.classes.map(({ id }) => id), expected);
-    assert.deepEqual(overview.pending.map(({ submissionId }) => submissionId), expected);
-    assert.deepEqual((await teacher.grading(ctx)).submissions.map(({ submissionId }) => submissionId), expected);
+    assert.deepEqual(
+        overview.classes.map(({ id }) => id),
+        expected
+    );
+    assert.deepEqual(
+        overview.pending.map(({ submissionId }) => submissionId),
+        expected
+    );
+    assert.deepEqual(
+        (await teacher.grading(ctx)).submissions.map(({ submissionId }) => submissionId),
+        expected
+    );
 });
 
 test("path-selected teaching requests enforce workspace membership and reject cross-workspace writes", async () => {
     const { context, writes } = setup({ personal: true });
     const scoped = { ...context(undefined), workspace: org };
-    assert.deepEqual((await teacher.classes(scoped)).classes.map(({ id }) => id), [id(12)]);
+    assert.deepEqual(
+        (await teacher.classes(scoped)).classes.map(({ id }) => id),
+        [id(12)]
+    );
     await assert.rejects(teacher.createClass({ ...scoped, workspace: "personal" }), { status: 403 });
     assert.equal(writes.length, 0);
 });

@@ -25,9 +25,11 @@ function SignOutLabel() {
 
 export function SignOutMenuItem({ action }: { action: () => Promise<void> }) {
     return (
-        <form action={action} onSubmit={(event) => {
-            if (!canLeavePortal(document, "sign-out")) event.preventDefault();
-        }}>
+        <form
+            action={action}
+            onSubmit={(event) => {
+                if (!canLeavePortal(document, "sign-out")) event.preventDefault();
+            }}>
             <DropdownMenuItem
                 className="w-full justify-start px-2.5 py-1 focus:bg-destructive/20 focus:text-destructive"
                 nativeButton

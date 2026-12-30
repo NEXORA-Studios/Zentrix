@@ -8,10 +8,11 @@ body:
       value: |
         也可用中文填写。
 
-        Scope decisions live in [`PLAN.md`](PLAN.md). If your idea expands the product
-        scope (new role, payment, public catalogue, AI features, multi-tenant), expect a
-        discussion before any code — those are deliberately out of the current phase.
-        范围以 `PLAN.md` 为准，超出首期范围的想法需要先讨论。
+        Current product scope and decisions live in
+        [`docs/dev/membership-and-registration-prd.md`](../../docs/dev/membership-and-registration-prd.md).
+        If your idea expands the product scope (new role, payment, public catalogue, AI
+        features, multi-tenant), expect a discussion before any code.
+        当前范围与决策见开发文档中的 PRD，超出当前范围的想法需要先讨论。
 
   - type: dropdown
     id: area
@@ -21,7 +22,9 @@ body:
         - Site / landing (apps/site)
         - Student app (apps/student)
         - Teacher app (apps/teacher)
-        - Moderator app (apps/moderator)
+        - Organization admin app (apps/admin)
+        - Platform console app (apps/console)
+        - API (apps/api)
         - Executor / sandbox (services/executor)
         - Database, RLS or migrations (supabase/)
         - Deployment / infra
@@ -56,7 +59,7 @@ body:
     attributes:
       label: Does this change the accepted scope? / 是否改变已确认范围
       options:
-        - No — it fits the current PLAN.md scope
+        - No — it fits the current scope in docs/dev
         - Not sure
         - Yes — it needs a scope decision first
     validations:

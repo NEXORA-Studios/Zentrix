@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { acknowledgeNotebookPersistence, draftStateAfterEdit, matchesNotebookDraft, resolveRunOutputs, updateRunCounts } from "../lib/notebook-editor-state.ts";
+import {
+    acknowledgeNotebookPersistence,
+    draftStateAfterEdit,
+    matchesNotebookDraft,
+    resolveRunOutputs,
+    updateRunCounts,
+} from "../lib/notebook-editor-state.ts";
 import { guardNotebookLeave, installNotebookLeaveGuard, shouldConfirmNotebookLink } from "../lib/notebook-navigation.ts";
 
 test("reverting edits while saving does not clear the warning before the server confirms what it wrote", () => {
@@ -76,7 +82,10 @@ test("the mounted guard sees the latest state synchronously and removes listener
     assert.equal(browser.confirm.mock.callCount(), 0);
     assert.equal(page.dispatchEvent(new Event("zentrix:before-portal-leave", { cancelable: true })), false);
     assert.equal(browser.confirm.mock.callCount(), 1);
-    assert.equal(page.dispatchEvent(new CustomEvent("zentrix:before-portal-leave", { cancelable: true, detail: "sign-out" })), false);
+    assert.equal(
+        page.dispatchEvent(new CustomEvent("zentrix:before-portal-leave", { cancelable: true, detail: "sign-out" })),
+        false
+    );
     assert.equal(showBlockedSignOut.mock.callCount(), 1);
     assert.equal(browser.confirm.mock.callCount(), 1);
     const sameDocumentBack = Object.assign(new Event("navigate", { cancelable: true }), {
@@ -122,10 +131,21 @@ test("execution outputs resolve their original cell IDs, not the current order",
         { id: "old-second", cell_type: "code", execution_count: 2 },
     ];
     const output = (index, stdout) => ({ index, stdout, stderr: "", failed: false });
-    const byId = resolveRunOutputs(cells, [output(1, "first"), output(2, "second"), output(0, "not code"), output(99, "invalid")]);
+    const byId = resolveRunOutputs(cells, [
+        output(1, "first"),
+        output(2, "second"),
+        output(0, "not code"),
+        output(99, "invalid"),
+    ]);
     const counts = updateRunCounts(new Map(), cells, byId);
     const edited = [{ id: "new" }, cells[2]];
-    assert.deepEqual(edited.map(({ id }) => byId.get(id)?.stdout), [undefined, "second"]);
-    assert.deepEqual(edited.map(({ id }) => counts.get(id)), [undefined, 3]);
+    assert.deepEqual(
+        edited.map(({ id }) => byId.get(id)?.stdout),
+        [undefined, "second"]
+    );
+    assert.deepEqual(
+        edited.map(({ id }) => counts.get(id)),
+        [undefined, 3]
+    );
     assert.deepEqual([...byId.keys()], ["old-first", "old-second"]);
 });

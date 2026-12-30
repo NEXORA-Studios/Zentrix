@@ -90,7 +90,9 @@ test("rejects invalid registration fields and mode separation violations", () =>
 
 test("requestIp prefers the first forwarded address and falls back to real-ip or unknown", () => {
     assert.equal(
-        requestIp(new Request("https://api.example/v1/auth/register", { headers: { "x-forwarded-for": " 1.2.3.4, 5.6.7.8 " } })),
+        requestIp(
+            new Request("https://api.example/v1/auth/register", { headers: { "x-forwarded-for": " 1.2.3.4, 5.6.7.8 " } })
+        ),
         "1.2.3.4"
     );
     assert.equal(

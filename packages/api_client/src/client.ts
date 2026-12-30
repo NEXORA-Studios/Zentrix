@@ -135,7 +135,10 @@ export interface RequestOptions {
 const trimBase = (value: string) => value.replace(/\/+$/, "");
 
 function organizationWorkbenchPath(organizationId?: string) {
-    const path = workspacePath("/v1/organization/workbench", organizationId === undefined ? undefined : `org:${organizationId}`);
+    const path = workspacePath(
+        "/v1/organization/workbench",
+        organizationId === undefined ? undefined : `org:${organizationId}`
+    );
     if (organizationId !== undefined && !path.startsWith("/workspace/")) throw new TypeError("Invalid organization workspace");
     return path;
 }

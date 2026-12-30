@@ -116,8 +116,13 @@ export async function dispatchWorkspace(request: Request, segment: string, path:
     const workspace = workspaceIdFromSegment(segment);
     const area = path[0];
     const query = new URL(request.url).searchParams;
-    if (!workspace || workspace === "platform" || !["teacher", "student", "organization"].includes(area ?? "") ||
-        (area === "organization" && (workspace === "personal" || query.has("organizationId"))) || query.has("workspace")) {
+    if (
+        !workspace ||
+        workspace === "platform" ||
+        !["teacher", "student", "organization"].includes(area ?? "") ||
+        (area === "organization" && (workspace === "personal" || query.has("organizationId"))) ||
+        query.has("workspace")
+    ) {
         return json({ error: { code: "invalid_request", message: "Invalid workspace path" } }, 400);
     }
     return dispatch(request, path, workspace);

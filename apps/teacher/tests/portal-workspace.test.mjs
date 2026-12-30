@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classWorkspaceId, loadRegistrationKeys, loadTeacherAccess, scopeClasses, teacherAuthorization, teacherChoices, teacherWorkspaceId } from "../lib/workspace.ts";
+import {
+    classWorkspaceId,
+    loadRegistrationKeys,
+    loadTeacherAccess,
+    scopeClasses,
+    teacherAuthorization,
+    teacherChoices,
+    teacherWorkspaceId,
+} from "../lib/workspace.ts";
 
 const a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const b = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -69,25 +77,45 @@ test("an unrelated active grant, a personal student seat, or an absent teacher p
     assert.deepEqual(teacherChoices([], grants), []);
 });
 
-const unavailable = async () => { throw new Error("unavailable"); };
+const unavailable = async () => {
+    throw new Error("unavailable");
+};
 
 test("failed teacher queries are retryable, never grant writes, and differ from empty grants", async () => {
-    for (const [directory, loadGrants] of [[async () => accounts, unavailable], [unavailable, async () => grants]]) {
+    for (const [directory, loadGrants] of [
+        [async () => accounts, unavailable],
+        [unavailable, async () => grants],
+    ]) {
         const result = await loadTeacherAccess(directory, loadGrants);
         assert.equal(teacherAuthorization(result), "unavailable");
-        assert.equal(result.choices.some(({ canCreate }) => canCreate), false);
+        assert.equal(
+            result.choices.some(({ canCreate }) => canCreate),
+            false
+        );
     }
-    const noGrants = await loadTeacherAccess(async () => accounts, async () => []);
+    const noGrants = await loadTeacherAccess(
+        async () => accounts,
+        async () => []
+    );
     assert.equal(teacherAuthorization(noGrants, "personal"), "disabled");
-    const noEntitlement = await loadTeacherAccess(async () => [{ ...accounts[0], entitlement: null }], async () => grants);
+    const noEntitlement = await loadTeacherAccess(
+        async () => [{ ...accounts[0], entitlement: null }],
+        async () => grants
+    );
     assert.equal(teacherAuthorization(noEntitlement, "personal"), "unavailable");
-    const ready = await loadTeacherAccess(async () => accounts, async () => grants);
+    const ready = await loadTeacherAccess(
+        async () => accounts,
+        async () => grants
+    );
     assert.equal(teacherAuthorization(ready, "personal"), "enabled");
 });
 
 test("key lookup distinguishes disabled, successful empty, failed and recovered results", async () => {
     let calls = 0;
-    const load = async () => { calls++; return []; };
+    const load = async () => {
+        calls++;
+        return [];
+    };
     assert.deepEqual(await loadRegistrationKeys("disabled", load), { status: "disabled", keys: [] });
     assert.deepEqual(await loadRegistrationKeys("unavailable", load), { status: "unavailable", keys: [] });
     assert.equal(calls, 0);

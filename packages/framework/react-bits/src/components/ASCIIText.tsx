@@ -1,37 +1,37 @@
-'use client';
+"use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type ASCIITextProps = {
-  text?: string;
-  asciiFontSize?: number;
-  charset?: string;
-  fontFamily?: string;
-  fontWeight?: number | string;
-  textColor?: string;
-  colors?: string[];
-  textScale?: number;
-  blocks?: number;
-  waves?: number;
-  waveSpeed?: number;
-  chroma?: number;
-  tilt?: number;
-  hueShift?: number;
-  scramble?: number;
-  clickRipple?: boolean;
-  intro?: boolean;
-  idle?: boolean;
-  interactive?: boolean;
-  theme?: 'dark' | 'light';
-  className?: string;
-  style?: React.CSSProperties;
+    text?: string;
+    asciiFontSize?: number;
+    charset?: string;
+    fontFamily?: string;
+    fontWeight?: number | string;
+    textColor?: string;
+    colors?: string[];
+    textScale?: number;
+    blocks?: number;
+    waves?: number;
+    waveSpeed?: number;
+    chroma?: number;
+    tilt?: number;
+    hueShift?: number;
+    scramble?: number;
+    clickRipple?: boolean;
+    intro?: boolean;
+    idle?: boolean;
+    interactive?: boolean;
+    theme?: "dark" | "light";
+    className?: string;
+    style?: React.CSSProperties;
 };
 
 type Ripple = { x: number; y: number; age: number };
 
 type Build = (value: string, family: string, weight: number | string, color: string, characters: string) => void;
 
-const CHARSET = ' .\'`^",:;Il!i~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';
+const CHARSET = " .'`^\",:;Il!i~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 const FONT = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 const GLYPH_WIDTH = 40;
 const GLYPH_HEIGHT = 64;
@@ -164,452 +164,450 @@ void main() {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
 };
 
 const toRgb = (color: string): number[] => {
-  const ctx = document.createElement('canvas').getContext('2d');
-  if (!ctx) return [1, 1, 1];
-  ctx.fillStyle = '#ffffff';
-  ctx.fillStyle = color;
-  const value = String(ctx.fillStyle);
-  if (value.startsWith('#')) {
-    const hex = parseInt(value.slice(1, 7), 16);
-    return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
-  }
-  const parts = value.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
-  return [parts[0] / 255, parts[1] / 255, parts[2] / 255];
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return [1, 1, 1];
+    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = color;
+    const value = String(ctx.fillStyle);
+    if (value.startsWith("#")) {
+        const hex = parseInt(value.slice(1, 7), 16);
+        return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+    }
+    const parts = value.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
+    return [parts[0] / 255, parts[1] / 255, parts[2] / 255];
 };
 
 const drawText = (text: string, fontFamily: string, fontWeight: number | string, color: string) => {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const font = `${fontWeight} ${TEXT_PX}px ${fontFamily}`;
-  ctx.font = font;
-  const width = Math.max(TEXT_PX * 0.6, ctx.measureText(text || ' ').width);
-  canvas.width = Math.ceil(width + TEXT_PX * 0.3);
-  canvas.height = Math.ceil(TEXT_PX * 1.3);
-  ctx.font = font;
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  return canvas;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const font = `${fontWeight} ${TEXT_PX}px ${fontFamily}`;
+    ctx.font = font;
+    const width = Math.max(TEXT_PX * 0.6, ctx.measureText(text || " ").width);
+    canvas.width = Math.ceil(width + TEXT_PX * 0.3);
+    canvas.height = Math.ceil(TEXT_PX * 1.3);
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+    return canvas;
 };
 
 const drawGlyphs = (charset: string, fontFamily: string) => {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  canvas.width = charset.length * GLYPH_WIDTH;
-  canvas.height = GLYPH_HEIGHT;
-  ctx.font = `500 ${GLYPH_HEIGHT * 0.74}px ${fontFamily}`;
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  Array.from(charset).forEach((char, i) => {
-    ctx.fillText(char, i * GLYPH_WIDTH + GLYPH_WIDTH / 2, GLYPH_HEIGHT / 2 + GLYPH_HEIGHT * 0.04);
-  });
-  return canvas;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    canvas.width = charset.length * GLYPH_WIDTH;
+    canvas.height = GLYPH_HEIGHT;
+    ctx.font = `500 ${GLYPH_HEIGHT * 0.74}px ${fontFamily}`;
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    Array.from(charset).forEach((char, i) => {
+        ctx.fillText(char, i * GLYPH_WIDTH + GLYPH_WIDTH / 2, GLYPH_HEIGHT / 2 + GLYPH_HEIGHT * 0.04);
+    });
+    return canvas;
 };
 
 export default function ASCIIText({
-  text = 'Hey!',
-  asciiFontSize = 8,
-  charset = CHARSET,
-  fontFamily = FONT,
-  fontWeight = 600,
-  textColor = '#fdf9f3',
-  colors = ['#ff6188', '#fc9867', '#ffd866'],
-  textScale = 1,
-  blocks = 0.9,
-  waves = 1,
-  waveSpeed = 1,
-  chroma = 1,
-  tilt = 1,
-  hueShift = 1,
-  scramble = 0.6,
-  clickRipple = true,
-  intro = true,
-  idle = true,
-  interactive = true,
-  theme = 'dark',
-  className = '',
-  style
+    text = "Hey!",
+    asciiFontSize = 8,
+    charset = CHARSET,
+    fontFamily = FONT,
+    fontWeight = 600,
+    textColor = "#fdf9f3",
+    colors = ["#ff6188", "#fc9867", "#ffd866"],
+    textScale = 1,
+    blocks = 0.9,
+    waves = 1,
+    waveSpeed = 1,
+    chroma = 1,
+    tilt = 1,
+    hueShift = 1,
+    scramble = 0.6,
+    clickRipple = true,
+    intro = true,
+    idle = true,
+    interactive = true,
+    theme = "dark",
+    className = "",
+    style,
 }: ASCIITextProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const buildRef = useRef<Build | null>(null);
-  const [fallback, setFallback] = useState(false);
-  const glyphs = Array.from(charset).length > 1 ? charset : CHARSET;
-  const palette = (colors?.length ? colors : ['#ffffff']).slice(0, 3);
-  const settings = {
-    cellSize: Math.max(3, asciiFontSize),
-    textScale: clamp(textScale, 0.1, 3),
-    blocks: clamp(blocks, 0, 1),
-    waves: Math.max(0, waves),
-    waveSpeed: Math.max(0, waveSpeed),
-    chroma: Math.max(0, chroma),
-    tilt: Math.max(0, tilt),
-    hueShift: clamp(hueShift, 0, 2),
-    scramble: clamp(scramble, 0, 1),
-    clickRipple,
-    intro,
-    idle,
-    interactive,
-    light: theme === 'light',
-    colors: [palette[0], palette[1] ?? palette[0], palette[2] ?? palette[1] ?? palette[0]]
-  };
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return undefined;
-
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-    let program: WebGLProgram | null = null;
-    let buffer: WebGLBuffer | null = null;
-    let textTexture: WebGLTexture | null = null;
-    let glyphTexture: WebGLTexture | null = null;
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-
-    if (gl) {
-      const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-      const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-      if (vertex && fragment) {
-        program = gl.createProgram();
-        gl.attachShader(program, vertex);
-        gl.attachShader(program, fragment);
-        gl.bindAttribLocation(program, 0, 'position');
-        gl.linkProgram(program);
-        gl.deleteShader(vertex);
-        gl.deleteShader(fragment);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          gl.deleteProgram(program);
-          program = null;
-        }
-      }
-      if (program) {
-        buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        textTexture = gl.createTexture();
-        glyphTexture = gl.createTexture();
-        for (const name of [
-          'uText',
-          'uGlyphs',
-          'uSize',
-          'uCell',
-          'uGlyphCount',
-          'uTextAspect',
-          'uPlaneHeight',
-          'uTilt',
-          'uTime',
-          'uWaves',
-          'uWaveSpeed',
-          'uChroma',
-          'uBlocks',
-          'uColors',
-          'uHue',
-          'uPointer',
-          'uHover',
-          'uScramble',
-          'uRipples',
-          'uIntro',
-          'uLight',
-          'uReady'
-        ]) {
-          uniforms[name] = gl.getUniformLocation(program, name);
-        }
-      }
-    }
-    if (!gl || !program) {
-      setFallback(true);
-      return undefined;
-    }
-
-    const upload = (texture: WebGLTexture | null, source: HTMLCanvasElement, smooth: boolean) => {
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const buildRef = useRef<Build | null>(null);
+    const [fallback, setFallback] = useState(false);
+    const glyphs = Array.from(charset).length > 1 ? charset : CHARSET;
+    const palette = (colors?.length ? colors : ["#ffffff"]).slice(0, 3);
+    const settings = {
+        cellSize: Math.max(3, asciiFontSize),
+        textScale: clamp(textScale, 0.1, 3),
+        blocks: clamp(blocks, 0, 1),
+        waves: Math.max(0, waves),
+        waveSpeed: Math.max(0, waveSpeed),
+        chroma: Math.max(0, chroma),
+        tilt: Math.max(0, tilt),
+        hueShift: clamp(hueShift, 0, 2),
+        scramble: clamp(scramble, 0, 1),
+        clickRipple,
+        intro,
+        idle,
+        interactive,
+        light: theme === "light",
+        colors: [palette[0], palette[1] ?? palette[0], palette[2] ?? palette[1] ?? palette[0]],
     };
-
-    const state = {
-      ready: false,
-      textAspect: 1,
-      glyphCount: 1,
-      time: 0,
-      tiltX: 0,
-      tiltY: 0,
-      hue: 0,
-      hover: 0,
-      intro: 0,
-      pointerX: 0,
-      pointerY: 0,
-      targetX: 0,
-      targetY: 0,
-      inside: false,
-      visible: true,
-      ripples: [] as Ripple[],
-      introPlayed: false
-    };
-    const rippleData = new Float32Array(RIPPLES * 4);
-    const colorData = new Float32Array(9);
-    let colorKey = '';
-    let raf = 0;
-    let last = performance.now();
-    let alive = true;
-
-    const build = (
-      value: string,
-      family: string,
-      weight: number | string,
-      color: string,
-      characters: string,
-      playIntro: boolean
-    ) => {
-      const textCanvas = drawText(value, family, weight, color);
-      const glyphCanvas = drawGlyphs(characters, family);
-      if (!textCanvas || !glyphCanvas) return;
-      upload(textTexture, textCanvas, false);
-      upload(glyphTexture, glyphCanvas, true);
-      state.textAspect = textCanvas.width / textCanvas.height;
-      state.glyphCount = Array.from(characters).length;
-      state.ready = true;
-      if (playIntro && settingsRef.current.intro && !state.introPlayed && !reduce) {
-        state.introPlayed = true;
-        state.intro = 1;
-      }
-    };
-
-    let resizePending = false;
-    const applyResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.round(container.clientWidth * dpr));
-      const height = Math.max(1, Math.round(container.clientHeight * dpr));
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-    };
-
-    const resize = () => {
-      resizePending = true;
-      wake();
-    };
-
-    const frame = (now: number) => {
-      raf = 0;
-      if (resizePending) {
-        resizePending = false;
-        applyResize();
-      }
-      if (!alive) return;
-      const s = settingsRef.current;
-      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
-      last = now;
-      state.time += reduce ? 0 : dt;
-      const dpr = canvas.width / Math.max(1, container.clientWidth);
-
-      let targetX = 0;
-      let targetY = 0;
-      if (s.interactive && state.inside) {
-        targetX = state.targetY * 0.5 * s.tilt;
-        targetY = state.targetX * 0.5 * s.tilt;
-      } else if (s.idle && !reduce) {
-        targetX = Math.sin(state.time * 0.55) * 0.12 * s.tilt;
-        targetY = Math.sin(state.time * 0.4 + 1.3) * 0.2 * s.tilt;
-      }
-      const follow = 1 - Math.exp(-dt / 0.3);
-      state.tiltX += (targetX - state.tiltX) * follow;
-      state.tiltY += (targetY - state.tiltY) * follow;
-      const angle = Math.atan2(state.targetY, state.targetX);
-      const hueTarget = s.interactive && state.inside ? angle * s.hueShift : state.hue;
-      let delta = hueTarget - state.hue;
-      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      state.hue += delta * (1 - Math.exp(-dt / 0.25));
-      state.hover += ((s.interactive && state.inside ? 1 : 0) - state.hover) * (1 - Math.exp(-dt / 0.2));
-      if (state.intro > 0) state.intro = Math.max(0, state.intro - dt / 1.4);
-
-      rippleData.fill(0);
-      state.ripples = state.ripples.filter(ripple => (ripple.age += dt) < 1.3);
-      state.ripples.slice(-RIPPLES).forEach((ripple, i) => {
-        rippleData.set([ripple.x * dpr, ripple.y * dpr, ripple.age, 1], i * 4);
-      });
-
-      const width = canvas.width;
-      const height = canvas.height;
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, textTexture);
-      gl.uniform1i(uniforms.uText, 0);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
-      gl.uniform1i(uniforms.uGlyphs, 1);
-      gl.uniform2f(uniforms.uSize, width, height);
-      gl.uniform2f(uniforms.uCell, s.cellSize * 0.62 * dpr, s.cellSize * dpr);
-      gl.uniform1f(uniforms.uGlyphCount, state.glyphCount);
-      gl.uniform1f(uniforms.uTextAspect, state.textAspect);
-      gl.uniform1f(uniforms.uPlaneHeight, 0.5 * s.textScale);
-      gl.uniform2f(uniforms.uTilt, state.tiltX, state.tiltY);
-      gl.uniform1f(uniforms.uTime, state.time);
-      gl.uniform1f(uniforms.uWaves, s.waves);
-      gl.uniform1f(uniforms.uWaveSpeed, s.waveSpeed);
-      gl.uniform1f(uniforms.uChroma, s.chroma);
-      gl.uniform1f(uniforms.uBlocks, s.blocks);
-      const key = s.colors.join();
-      if (key !== colorKey) {
-        colorKey = key;
-        colorData.set(s.colors.flatMap(toRgb));
-      }
-      gl.uniform3fv(uniforms.uColors, colorData);
-      gl.uniform1f(uniforms.uHue, state.hue);
-      gl.uniform2f(uniforms.uPointer, state.pointerX * dpr, state.pointerY * dpr);
-      gl.uniform1f(uniforms.uHover, state.hover);
-      gl.uniform1f(uniforms.uScramble, s.scramble);
-      gl.uniform4fv(uniforms.uRipples, rippleData);
-      gl.uniform1f(uniforms.uIntro, state.intro);
-      gl.uniform1f(uniforms.uLight, s.light ? 1 : 0);
-      gl.uniform1f(uniforms.uReady, state.ready ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-      if (state.visible) raf = requestAnimationFrame(frame);
-    };
-
-    const wake = () => {
-      if (raf || !alive || !state.visible) return;
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-
-    buildRef.current = (value: string, family: string, weight: number | string, color: string, characters: string) => {
-      build(value, family, weight, color, characters, true);
-      wake();
-    };
-
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      state.pointerX = x;
-      state.pointerY = y;
-      state.targetX = clamp((x / Math.max(1, rect.width)) * 2 - 1, -1, 1);
-      state.targetY = clamp((y / Math.max(1, rect.height)) * 2 - 1, -1, 1);
-    };
-    const onMove = (event: PointerEvent) => {
-      locate(event);
-      state.inside = true;
-    };
-    const onLeave = () => {
-      state.inside = false;
-    };
-    const onDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      if (!s.interactive || !s.clickRipple) return;
-      locate(event);
-      state.ripples.push({ x: state.pointerX, y: state.pointerY, age: 0 });
-    };
-
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    const visibility = new IntersectionObserver(entries => {
-      state.visible = entries.some(entry => entry.isIntersecting);
-      if (state.visible) wake();
+    const settingsRef = useRef(settings);
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
     });
-    visibility.observe(container);
-    container.addEventListener('pointermove', onMove);
-    container.addEventListener('pointerdown', onDown);
-    container.addEventListener('pointerleave', onLeave);
-    resize();
-    wake();
 
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      buildRef.current = null;
-      resizeObserver.disconnect();
-      visibility.disconnect();
-      container.removeEventListener('pointermove', onMove);
-      container.removeEventListener('pointerdown', onDown);
-      container.removeEventListener('pointerleave', onLeave);
-      gl.deleteTexture(textTexture);
-      gl.deleteTexture(glyphTexture);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
-    };
-  }, []);
+    useEffect(() => {
+        const container = containerRef.current;
+        const canvas = canvasRef.current;
+        if (!container || !canvas) return undefined;
 
-  useEffect(() => {
-    let cancelled = false;
-    const run = () => {
-      if (!cancelled) buildRef.current?.(text, fontFamily, fontWeight, textColor, glyphs);
-    };
-    run();
-    const fonts = document.fonts;
-    if (fonts?.load) {
-      Promise.all([
-        fonts.load(`${fontWeight} ${TEXT_PX}px ${fontFamily}`, text || 'A'),
-        fonts.load(`500 ${GLYPH_HEIGHT}px ${fontFamily}`, glyphs)
-      ])
-        .catch(() => null)
-        .then(run);
-    }
-    fonts?.addEventListener?.('loadingdone', run);
-    return () => {
-      cancelled = true;
-      fonts?.removeEventListener?.('loadingdone', run);
-    };
-  }, [text, fontFamily, fontWeight, textColor, glyphs]);
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+        let program: WebGLProgram | null = null;
+        let buffer: WebGLBuffer | null = null;
+        let textTexture: WebGLTexture | null = null;
+        let glyphTexture: WebGLTexture | null = null;
+        const uniforms: Record<string, WebGLUniformLocation | null> = {};
 
-  return (
-    <div
-      ref={containerRef}
-      className={`absolute inset-0 touch-pan-y${className ? ` ${className}` : ''}`}
-      style={style}
-      aria-label={text}
-      role="img"
-    >
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
-      {fallback && (
+        if (gl) {
+            const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+            const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+            if (vertex && fragment) {
+                program = gl.createProgram();
+                gl.attachShader(program, vertex);
+                gl.attachShader(program, fragment);
+                gl.bindAttribLocation(program, 0, "position");
+                gl.linkProgram(program);
+                gl.deleteShader(vertex);
+                gl.deleteShader(fragment);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    gl.deleteProgram(program);
+                    program = null;
+                }
+            }
+            if (program) {
+                buffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(0);
+                gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+                textTexture = gl.createTexture();
+                glyphTexture = gl.createTexture();
+                for (const name of [
+                    "uText",
+                    "uGlyphs",
+                    "uSize",
+                    "uCell",
+                    "uGlyphCount",
+                    "uTextAspect",
+                    "uPlaneHeight",
+                    "uTilt",
+                    "uTime",
+                    "uWaves",
+                    "uWaveSpeed",
+                    "uChroma",
+                    "uBlocks",
+                    "uColors",
+                    "uHue",
+                    "uPointer",
+                    "uHover",
+                    "uScramble",
+                    "uRipples",
+                    "uIntro",
+                    "uLight",
+                    "uReady",
+                ]) {
+                    uniforms[name] = gl.getUniformLocation(program, name);
+                }
+            }
+        }
+        if (!gl || !program) {
+            setFallback(true);
+            return undefined;
+        }
+
+        const upload = (texture: WebGLTexture | null, source: HTMLCanvasElement, smooth: boolean) => {
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        };
+
+        const state = {
+            ready: false,
+            textAspect: 1,
+            glyphCount: 1,
+            time: 0,
+            tiltX: 0,
+            tiltY: 0,
+            hue: 0,
+            hover: 0,
+            intro: 0,
+            pointerX: 0,
+            pointerY: 0,
+            targetX: 0,
+            targetY: 0,
+            inside: false,
+            visible: true,
+            ripples: [] as Ripple[],
+            introPlayed: false,
+        };
+        const rippleData = new Float32Array(RIPPLES * 4);
+        const colorData = new Float32Array(9);
+        let colorKey = "";
+        let raf = 0;
+        let last = performance.now();
+        let alive = true;
+
+        const build = (
+            value: string,
+            family: string,
+            weight: number | string,
+            color: string,
+            characters: string,
+            playIntro: boolean
+        ) => {
+            const textCanvas = drawText(value, family, weight, color);
+            const glyphCanvas = drawGlyphs(characters, family);
+            if (!textCanvas || !glyphCanvas) return;
+            upload(textTexture, textCanvas, false);
+            upload(glyphTexture, glyphCanvas, true);
+            state.textAspect = textCanvas.width / textCanvas.height;
+            state.glyphCount = Array.from(characters).length;
+            state.ready = true;
+            if (playIntro && settingsRef.current.intro && !state.introPlayed && !reduce) {
+                state.introPlayed = true;
+                state.intro = 1;
+            }
+        };
+
+        let resizePending = false;
+        const applyResize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const width = Math.max(1, Math.round(container.clientWidth * dpr));
+            const height = Math.max(1, Math.round(container.clientHeight * dpr));
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+        };
+
+        const resize = () => {
+            resizePending = true;
+            wake();
+        };
+
+        const frame = (now: number) => {
+            raf = 0;
+            if (resizePending) {
+                resizePending = false;
+                applyResize();
+            }
+            if (!alive) return;
+            const s = settingsRef.current;
+            const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+            last = now;
+            state.time += reduce ? 0 : dt;
+            const dpr = canvas.width / Math.max(1, container.clientWidth);
+
+            let targetX = 0;
+            let targetY = 0;
+            if (s.interactive && state.inside) {
+                targetX = state.targetY * 0.5 * s.tilt;
+                targetY = state.targetX * 0.5 * s.tilt;
+            } else if (s.idle && !reduce) {
+                targetX = Math.sin(state.time * 0.55) * 0.12 * s.tilt;
+                targetY = Math.sin(state.time * 0.4 + 1.3) * 0.2 * s.tilt;
+            }
+            const follow = 1 - Math.exp(-dt / 0.3);
+            state.tiltX += (targetX - state.tiltX) * follow;
+            state.tiltY += (targetY - state.tiltY) * follow;
+            const angle = Math.atan2(state.targetY, state.targetX);
+            const hueTarget = s.interactive && state.inside ? angle * s.hueShift : state.hue;
+            let delta = hueTarget - state.hue;
+            delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+            state.hue += delta * (1 - Math.exp(-dt / 0.25));
+            state.hover += ((s.interactive && state.inside ? 1 : 0) - state.hover) * (1 - Math.exp(-dt / 0.2));
+            if (state.intro > 0) state.intro = Math.max(0, state.intro - dt / 1.4);
+
+            rippleData.fill(0);
+            state.ripples = state.ripples.filter((ripple) => (ripple.age += dt) < 1.3);
+            state.ripples.slice(-RIPPLES).forEach((ripple, i) => {
+                rippleData.set([ripple.x * dpr, ripple.y * dpr, ripple.age, 1], i * 4);
+            });
+
+            const width = canvas.width;
+            const height = canvas.height;
+            gl.viewport(0, 0, width, height);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, textTexture);
+            gl.uniform1i(uniforms.uText, 0);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
+            gl.uniform1i(uniforms.uGlyphs, 1);
+            gl.uniform2f(uniforms.uSize, width, height);
+            gl.uniform2f(uniforms.uCell, s.cellSize * 0.62 * dpr, s.cellSize * dpr);
+            gl.uniform1f(uniforms.uGlyphCount, state.glyphCount);
+            gl.uniform1f(uniforms.uTextAspect, state.textAspect);
+            gl.uniform1f(uniforms.uPlaneHeight, 0.5 * s.textScale);
+            gl.uniform2f(uniforms.uTilt, state.tiltX, state.tiltY);
+            gl.uniform1f(uniforms.uTime, state.time);
+            gl.uniform1f(uniforms.uWaves, s.waves);
+            gl.uniform1f(uniforms.uWaveSpeed, s.waveSpeed);
+            gl.uniform1f(uniforms.uChroma, s.chroma);
+            gl.uniform1f(uniforms.uBlocks, s.blocks);
+            const key = s.colors.join();
+            if (key !== colorKey) {
+                colorKey = key;
+                colorData.set(s.colors.flatMap(toRgb));
+            }
+            gl.uniform3fv(uniforms.uColors, colorData);
+            gl.uniform1f(uniforms.uHue, state.hue);
+            gl.uniform2f(uniforms.uPointer, state.pointerX * dpr, state.pointerY * dpr);
+            gl.uniform1f(uniforms.uHover, state.hover);
+            gl.uniform1f(uniforms.uScramble, s.scramble);
+            gl.uniform4fv(uniforms.uRipples, rippleData);
+            gl.uniform1f(uniforms.uIntro, state.intro);
+            gl.uniform1f(uniforms.uLight, s.light ? 1 : 0);
+            gl.uniform1f(uniforms.uReady, state.ready ? 1 : 0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            if (state.visible) raf = requestAnimationFrame(frame);
+        };
+
+        const wake = () => {
+            if (raf || !alive || !state.visible) return;
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+        };
+
+        buildRef.current = (value: string, family: string, weight: number | string, color: string, characters: string) => {
+            build(value, family, weight, color, characters, true);
+            wake();
+        };
+
+        const locate = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            state.pointerX = x;
+            state.pointerY = y;
+            state.targetX = clamp((x / Math.max(1, rect.width)) * 2 - 1, -1, 1);
+            state.targetY = clamp((y / Math.max(1, rect.height)) * 2 - 1, -1, 1);
+        };
+        const onMove = (event: PointerEvent) => {
+            locate(event);
+            state.inside = true;
+        };
+        const onLeave = () => {
+            state.inside = false;
+        };
+        const onDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            if (!s.interactive || !s.clickRipple) return;
+            locate(event);
+            state.ripples.push({ x: state.pointerX, y: state.pointerY, age: 0 });
+        };
+
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(container);
+        const visibility = new IntersectionObserver((entries) => {
+            state.visible = entries.some((entry) => entry.isIntersecting);
+            if (state.visible) wake();
+        });
+        visibility.observe(container);
+        container.addEventListener("pointermove", onMove);
+        container.addEventListener("pointerdown", onDown);
+        container.addEventListener("pointerleave", onLeave);
+        resize();
+        wake();
+
+        return () => {
+            alive = false;
+            cancelAnimationFrame(raf);
+            buildRef.current = null;
+            resizeObserver.disconnect();
+            visibility.disconnect();
+            container.removeEventListener("pointermove", onMove);
+            container.removeEventListener("pointerdown", onDown);
+            container.removeEventListener("pointerleave", onLeave);
+            gl.deleteTexture(textTexture);
+            gl.deleteTexture(glyphTexture);
+            gl.deleteBuffer(buffer);
+            gl.deleteProgram(program);
+        };
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        const run = () => {
+            if (!cancelled) buildRef.current?.(text, fontFamily, fontWeight, textColor, glyphs);
+        };
+        run();
+        const fonts = document.fonts;
+        if (fonts?.load) {
+            Promise.all([
+                fonts.load(`${fontWeight} ${TEXT_PX}px ${fontFamily}`, text || "A"),
+                fonts.load(`500 ${GLYPH_HEIGHT}px ${fontFamily}`, glyphs),
+            ])
+                .catch(() => null)
+                .then(run);
+        }
+        fonts?.addEventListener?.("loadingdone", run);
+        return () => {
+            cancelled = true;
+            fonts?.removeEventListener?.("loadingdone", run);
+        };
+    }, [text, fontFamily, fontWeight, textColor, glyphs]);
+
+    return (
         <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontFamily,
-            fontWeight,
-            fontSize: `${8 * textScale}vw`,
-            color: textColor
-          }}
-        >
-          {text}
+            ref={containerRef}
+            className={`absolute inset-0 touch-pan-y${className ? ` ${className}` : ""}`}
+            style={style}
+            aria-label={text}
+            role="img">
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
+            {fallback && (
+                <div
+                    style={{
+                        position: "absolute",
+                        inset: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontFamily,
+                        fontWeight,
+                        fontSize: `${8 * textScale}vw`,
+                        color: textColor,
+                    }}>
+                    {text}
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  );
+    );
 }

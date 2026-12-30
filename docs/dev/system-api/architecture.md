@@ -1,118 +1,107 @@
 # 架构总览
 
+> 基线 HEAD `ff7bacf`（2026-12-30）。本文只描述仓库实现，不代表部署已验证。
+
 ## 拓扑
 
 ```text
 site :3000 · student :8401 · teacher :8402 · admin :8403 · console :8404
-                        │ Server Action / RSC（共享 httpOnly cookie）
+                        │ Server Action / RSC（共享 httpOnly cookie: zentrix.session）
                         ▼
 ┌──────────────────────────────────────────────────────┐
 │            apps/api  :8400  （统一 HTTP 入口）        │
-│    anon key + 用户 JWT(RLS) / service_role(特权)      │
+│    anon key + 用户 JWT（RLS） / service_role（特权）  │
 └───────────────────────┬──────────────────────────────┘
                         ▼
 ┌──────────────────────────────────────────────────────┐
-│           自托管 Supabase（单一实例）                 │
+│            自托管 Supabase（单一实例）                │
 │  ┌────────────┐  ┌──────────────┐  ┌──────────────┐  │
 │  │ GoTrue Auth│  │ Postgres 17  │  │ Storage      │  │
-│  │（cookie    │  │ RPC + RLS +  │  │ 3 private    │  │
-│  │  SSR）     │  │ column grants│  │ buckets      │  │
+│  │            │  │ RPC + RLS +  │  │ 私有桶       │  │
+│  │            │  │ 列级授权     │  │              │  │
 │  └────────────┘  └──────┬───────┘  └──────────────┘  │
 └─────────────────────────┼────────────────────────────┘
-                          │ service_role key（唯一外部消费者）
+                          │ service_role（唯一外部消费者）
                           ▼
                  ┌────────────────┐
-                 │ services/      │   rootless Docker + seccomp 沙箱
-                 │   executor     │   轮询 executor_* RPC
-                 │ (Node.js)      │
+                 │ services/      │  rootless Docker + seccomp 沙箱
+                 │   executor     │  轮询 executor_* RPC
                  └────────────────┘
 ```
 
-## 主站与四个子站
+另有 Vercel Blob 用于存储用户头像（只保存公开 URL 到 `profiles.avatar_url`，见 [`auth-and-session.md`](./auth-and-session.md)）。
 
-| 应用           | 包名                   | 端口（开发） | 角色                                        | 职责                                                                     |
-| -------------- | ---------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `apps/site` | `@zentrix/app-site` | 3000 | 访客或已登录用户 | 官网、注册、验证码、登录、改密、角色激活、个人中心 |
-| `apps/student` | `@zentrix/app-student` | 8401         | `student`                                   | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看                    |
-| `apps/teacher` | `@zentrix/app-teacher` | 8402         | `teacher`                                   | 课程草稿/版本、班级安排、进度、批改与审核提交                            |
-| `apps/admin`   | `@zentrix/app-admin`   | 8403         | `admin`（提交申请另需 `is_manager`） | 组织工作台：席位、订阅到期日、成员、席位增购/开票申请                    |
-| `apps/console` | `@zentrix/app-console` | 8404         | `console`                                     | 全平台账号与班级、订阅与组织、课程审核与上下架、运行环境与执行节点、审计 |
+## 应用一览
 
-Web 应用共享 `packages/api_client`。Admin 的 `/v1/organization/workbench` 不授予 `/v1/admin/*` 平台运维权限，后者由 Console 使用。
+| 应用 | 包名 | 开发端口 | 角色要求 | 职责 |
+| --- | --- | --- | --- | --- |
+| `apps/site` | `@zentrix/app-site` | 3000 | 公开/已登录 | 官网、注册、邮箱验证、登录、改密、角色激活、个人中心（资料/头像/订阅/订单） |
+| `apps/student` | `@zentrix/app-student` | 8401 | `student` | 班级课程、章节检测、Notebook 编辑/运行/提交、反馈查看 |
+| `apps/teacher` | `@zentrix/app-teacher` | 8402 | `teacher` | 课程草稿/版本、班级安排、进度、批改与审核 |
+| `apps/admin` | `@zentrix/app-admin` | 8403 | `admin`（提交申请需组织管理员 `is_manager`） | 组织工作台：席位、订阅到期、成员、席位增购/开票申请 |
+| `apps/console` | `@zentrix/app-console` | 8404 | `console` | 全平台账号与班级、订阅与组织、课程审核/上下架、运行环境与执行节点、审计 |
+| `apps/api` | `@zentrix/app-api` | 8400 | 见路由 | 唯一 HTTP 入口与 service_role 持有者 |
+
+共享包：`@zentrix/package-api_client`（HTTP 客户端、Session 刷新、workspace 路径工具、DTO 类型）、`@zentrix/package-app_shell`、`@zentrix/package-common`、`@zentrix/package-translation`，以及 `packages/framework/{shadcn-ui,nteract,react-bits}`。
 
 ## 请求边界
 
-### 1. 浏览器 → Web 应用（Server Action / RSC）
+### 浏览器 → Web 应用
 
-- 浏览器**不持有**任何 Supabase 客户端，也不持有 token：会话在 httpOnly cookie（`zentrix.session`）里。
-- 表单提交用 `useActionState` + Server Action（见 [`server-actions.md`](./server-actions.md)）。
-- 页面渲染用 React Server Component，在服务端用 `createServerApi()`（`packages/api_client/src/server.ts`）调 `apps/api` 查询。
+- 浏览器不持有 Supabase 客户端或 token；会话保存在 httpOnly cookie `zentrix.session`（accessToken / refreshToken / expiresAt）。
+- 表单提交使用 Server Action（`useActionState` 等），页面渲染使用 RSC。
+- Web 应用在服务端通过各 app 的 `lib/api.ts` / `createServerApi()` 调 `apps/api`；过期前 30 秒自动刷新，RSC 渲染期间写 cookie 失败时刷新结果仅对当前请求有效（见 `packages/api_client/src/server.ts`）。
+- 各 app 的 `proxy.ts` 只做 workspace 路径规范化/重定向与请求头注入，不承担鉴权；未登录跳转由页面/布局处理。
 
-### 2. Web → API → Supabase（key 只留在 API）
+### Web → API → Supabase
 
-| 组件                         | 文件                                 | key                         | 用途                                                         |
-| ---------------------------- | ------------------------------------ | --------------------------- | ------------------------------------------------------------ |
-| `apps/*`（Web）              | `lib/api.ts`（httpOnly cookie 会话） | 无                          | 只持有 `ZENTRIX_API_URL` 与会话 cookie，不接触 Supabase      |
-| `apps/api`（anon 客户端）    | `src/supabase.ts` `userClient()`     | publishable key + JWT       | 登录/刷新；带用户 token 的 RLS 查询与 RPC                    |
-| `apps/api`（service 客户端） | `src/supabase.ts` `serviceClient()`  | `SUPABASE_SERVICE_ROLE_KEY` | 账号管理（CSV/重置/改密审计）、`server_*` 入队、执行闸读节点 |
+| 组件 | 位置 | 凭据 | 用途 |
+| --- | --- | --- | --- |
+| Web 应用 | `apps/*/lib/api.ts`、`packages/api_client` | 无 Supabase 凭据 | 只持有 `ZENTRIX_API_URL` 与 cookie 会话 |
+| API 用户客户端 | `apps/api/src/supabase.ts` `userClient(token)` | publishable key + 用户 JWT | 带 RLS 的查询与用户 RPC |
+| API service 客户端 | `apps/api/src/supabase.ts` `serviceClient()` | `SUPABASE_SERVICE_ROLE_KEY` | 注册/激活、账号管理、消费订阅与席位、审计、队列入队、执行闸等 |
 
-会话：Web 把 access/refresh token 放 httpOnly cookie（`zentrix.session`）；`packages/api_client/src/server.ts` 过期自动
-经 `/v1/auth/refresh` 换新。原 `proxy.ts` 中间件已移除。
+`apps/api` 环境变量解析见 `src/env.ts`：`SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY`。
 
-### 3. Next.js → Postgres（三种路径）
+### API 入口
 
-```text
-Server Action / RSC → apps/api handler
-   ├── supabase.rpc("xxx", {...})          ← 公共路径：走 SECURITY DEFINER 函数 + RLS
-   ├── supabase.from("t").select(...)      ← 直查：仅选 RLS + 列级 grant 允许的列
-   └── admin.from("t").insert/update(...)  ← 服务端直写：注册暂存、订单创建等
-```
+- `apps/api/app/route.ts`：健康/元信息（返回 `docs: docs/dev/system-api/api-surface.md`）。
+- `apps/api/app/v1/[...path]/route.ts`：兼容旧路径，无 workspace 上下文。
+- `apps/api/app/workspace/[workspace]/v1/[...path]/route.ts`：解析 `personal` 或 `<uuid>`（转为 `org:<uuid>`），仅允许 `teacher` / `student` / `organization` 区域；`organization` 不接受 `personal` 或 `?organizationId=`，任何 workspace 路由不接受 `?workspace=`。校验失败返回 400。
+- 路由表在 `apps/api/src/routes.ts`，分发器在 `src/router.ts`：按 `Route` 声明在分发时执行 `authenticate` / `authenticateRole`，`must_change_password` 账号默认被拒绝（`password_change_required`），只有标记 `allowPasswordChange` 的路由放行。
+- 完整接口见 [`api-surface.md`](./api-surface.md)。
 
-- **RPC 优先**：用户 RPC 多在函数体内校验身份；注册、角色与订阅等服务专用写入另见 [RPC 目录](./rpc-catalog.md)。
-- **直查**：只读页面用 `.from().select()` 读**已授予列**（见 [`database.md` 列级授权矩阵](./database.md#列级授权矩阵)）。`content_markdown`、`correct_answer`、`test_config` 等敏感列**不在** grant 中，只能经 RPC 读。
-- **服务端特权**：API 使用 service_role 读写注册、组织、授权、订单及执行节点等数据。Web 应用不能直连。
+## Workspace 路径
 
-### 4. 执行器 → Postgres
+| 场景 | 页面路径（各 app） | API 前缀 |
+| --- | --- | --- |
+| 个人工作空间 | `/workspace/personal/portal/...` | `/workspace/personal/v1/...` |
+| 组织工作空间 | `/workspace/<org-uuid>/portal/...` | `/workspace/<org-uuid>/v1/...` |
+| 官网个人中心 | `/profile` 或 `/workspace/personal/profile`、`/workspace/<org-uuid>/profile` | — |
+| Console 平台端 | `/portal/...`（无 workspace 前缀） | `/v1/...` |
 
-执行器是唯一持有 service_role key 的外部进程（`services/executor/src/test-worker.mjs`）。它**只调用** `executor_*` RPC，不写表、不读业务表：
+- `apps/admin` 仅接受 `org:<uuid>`（`adminWorkspaceId`），个人路径 404。
+- `apps/student`、`apps/teacher` 允许 `personal` 与组织 uuid（`student` 额外拒绝 `platform`）。
+- 旧书签（`?workspace=`、admin 的 `?organizationId=`）由 `packages/api_client/src/workspace-proxy.ts` 的 `routeWorkspace` 重定向到新路径并保留分页/查询参数。
+- 路径只表示“在哪个上下文里操作”，是否可读/可写仍由 API 与数据库按成员关系、角色与授权判定。
 
-- `executor_heartbeat_node` 每 ~30s 上报容量与安全状态。
-- `executor_claim_next_test` / `executor_claim_next_run` 抢占作业（`pg_advisory_xact_lock` 串行化）。
-- `executor_finish_test` / `executor_finish_run` 回写结果（校验 `public_result` schema）。
-- `executor_test_lease_active` / `executor_run_lease_active` 轮询租约（管理员紧急停用 offering 时撤销）。
+## 信任边界与权限模型
 
-前端从不直接调用 `executor_*`；学生通过 `server_request_notebook_run`（service_role，由 Server Action 代调）入队，执行器侧消费。
+- 数据库是最终权限边界：表启用 RLS，敏感写入走 `security definer` 或仅授给 `service_role` 的 `server_*` / `admin_*` / `executor_*` RPC；`authenticated` 对 `public` 表的权限逐表、逐列显式授权（`auto_expose_new_tables = false`）。
+- 无 Supabase 凭据的 Web 应用不能绕过 `apps/api`；API 内部对用户身份走 JWT + RLS，对管理操作再经 API 层角色校验后使用 service_role。
+- 执行器是唯一的外部 service_role 消费者，只能通过 `executor_*` RPC 领取/回报任务与心跳，不能直接读写业务表（以迁移中的授权为准）。
+- 用户角色为多角色模型：`profiles.role` 为主角色兼容字段，`user_roles` 记录全部已授角色；账号需 `status = 'active'`。角色激活见 [`auth-and-session.md`](./auth-and-session.md)。
 
-## 信任边界
+## 轮询与实时性
 
-| 边界              | 信任依据                                                                      |
-| ----------------- | ----------------------------------------------------------------------------- |
-| 浏览器 ↔ Web 应用 | httpOnly cookie `zentrix.session`（access/refresh token），过期自动刷新       |
-| Web ↔ API         | `ZENTRIX_API_URL` + 会话 cookie 透传的 Bearer JWT                             |
-| API ↔ Postgres    | anon key + 用户 JWT（`auth.uid()` 可用）**或** service_role key（仅特权端点） |
-| 执行器 ↔ Postgres | service_role key + `ZENTRIX_EXECUTION_NODE_KEY`（节点身份）                   |
-| Postgres 内部     | `SECURITY DEFINER` 函数 + `private.is_active_*()` + RLS + 列级 grant 四层叠加 |
+没有 Realtime 订阅：
 
-**关键不变量**：
+- Notebook 编辑：自动保存 800ms 防抖；提交后及运行期间页面每 3 秒 `router.refresh()`。
+- 一次性运行/章节检测运行状态：客户端以 1.4 秒间隔轮询 API 的 run 状态端点。
+- 其余页面靠 Server Action 后的 `revalidatePath` / `router.refresh()` 刷新。
 
-1. `service_role` key **绝不**进浏览器包（不放在 `NEXT_PUBLIC_*`），也**不在任何 Web 应用里**；仅 `apps/api` 服务端与 `services/executor` 持有。
-2. 服务专用 RPC 依赖 EXECUTE 授权与 API 的身份检查，不能假定每个函数都会复核 `auth.uid()`。
-3. `assessment_questions.correct_answer` / `test_config`、`lessons.content_markdown`、`tasks.notebook_template` / `test_config` 等"答案/内容"列对 `authenticated` **无 SELECT grant**，只能经 `get_*` / `teacher_get_*` RPC 读（RPC 对学生剥离答案/测试源）。
-4. 执行器沙箱是 fail-closed：节点未通过安全认证（`security_attested`、seccomp 摘要、rootless 等）则 `isExecutionAvailable` 返回 false，提交/运行被拒。
+## 部署形态（仓库侧配置）
 
-## 部署形态
-
-- **六个 Next.js 应用** → Vercel，各自独立项目，Root Directory 选 `apps/<name>`，打开 "Include files outside the root directory"（依赖 `packages/*`）。`apps/api` 的 service-role key 仅在服务端注入；Web 端配置 API 地址、共享 cookie 父域与站点入口。
-- **Supabase** → 自托管，开放账户目标配置 `DISABLE_SIGNUP=false`、`ENABLE_EMAIL_AUTOCONFIRM=false`；统一账户和 Console 开户另走 Auth 管理接口。
-- **执行器** → 独立节点（rootless Docker + seccomp），`SUPABASE_URL`（HTTPS）、`SUPABASE_SERVICE_ROLE_KEY`、`ZENTRIX_EXECUTION_NODE_KEY`。
-
-详见 [`docs/dev/deployment-env.md`](../deployment-env.md)。
-
-## 不存在的接口面
-
-为避免误解，以下是**当前未实现**的接口：
-
-- **第三方支付接入**：已预留 `POST /v1/payments/webhook/:provider`，当前仅注册 `manual`，拒绝回调；爱发电等待审核。
-- **Realtime**：`config.toml` 开启但代码未使用；前端用轮询。
-- **课程包导入/导出**：无 RPC、无 schema、无 UI、无 CLI。
-- **GraphQL**：`config.toml` 暴露 `graphql_public` schema，但应用未使用。
+- 六个应用各有 `vercel.json`，是独立 Vercel 项目；`apps/api` 用 `@zentrix/app-api#dev/start`（见根 `turbo.json`），API 路由通过 `BLOB_STORE_ID` / `VERCEL_OIDC_TOKEN` / `BLOB_READ_WRITE_TOKEN` 访问 Vercel Blob。
+- 根 `turbo.json` 的 `globalEnv` 列出共享环境：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、`NODE_ENV`、`ZENTRIX_API_URL`、`ZENTRIX_SITE_URL`、`ZENTRIX_COOKIE_DOMAIN`、`ZENTRIX_PAYMENT_PROVIDER`、`ZENTRIX_AUTH_REDIRECT_URL`、`NEXT_PUBLIC_*_URL`。
+- 执行器是独立 Node.js 服务（`services/executor`），运行在带 rootless Docker 的专用执行节点；队列与节点状态都在同一个 Postgres 中。详见 [`executor-service.md`](./executor-service.md)。

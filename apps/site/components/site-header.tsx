@@ -53,9 +53,7 @@ export async function SiteHeader() {
                             href="/profile"
                             title={`@${profile.username}`}>
                             <Avatar className="size-6">
-                                {profile.avatar_url ? (
-                                    <AvatarImage alt="" className="size-6" src={profile.avatar_url} />
-                                ) : null}
+                                {profile.avatar_url ? <AvatarImage alt="" className="size-6" src={profile.avatar_url} /> : null}
                                 <AvatarFallback className="bg-primary/15 text-[10px] font-semibold text-primary">
                                     {initials(profile.display_name || profile.username)}
                                 </AvatarFallback>

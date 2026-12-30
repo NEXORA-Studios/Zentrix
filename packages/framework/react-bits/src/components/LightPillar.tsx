@@ -1,67 +1,67 @@
-'use client';
+"use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 export interface LightPillarProps {
-  topColor?: string;
-  bottomColor?: string;
-  intensity?: number;
-  rotationSpeed?: number;
-  flow?: number;
-  interactive?: boolean;
-  clickPulse?: boolean;
-  glowAmount?: number;
-  bloom?: number;
-  pillarWidth?: number;
-  pillarHeight?: number;
-  pillarRotation?: number;
-  twist?: number;
-  detail?: number;
-  noiseIntensity?: number;
-  fade?: number;
-  intro?: boolean;
-  mixBlendMode?: CSSProperties['mixBlendMode'];
-  quality?: 'low' | 'medium' | 'high';
-  resolution?: number;
-  lightMode?: boolean;
-  paused?: boolean;
-  className?: string;
-  style?: CSSProperties;
+    topColor?: string;
+    bottomColor?: string;
+    intensity?: number;
+    rotationSpeed?: number;
+    flow?: number;
+    interactive?: boolean;
+    clickPulse?: boolean;
+    glowAmount?: number;
+    bloom?: number;
+    pillarWidth?: number;
+    pillarHeight?: number;
+    pillarRotation?: number;
+    twist?: number;
+    detail?: number;
+    noiseIntensity?: number;
+    fade?: number;
+    intro?: boolean;
+    mixBlendMode?: CSSProperties["mixBlendMode"];
+    quality?: "low" | "medium" | "high";
+    resolution?: number;
+    lightMode?: boolean;
+    paused?: boolean;
+    className?: string;
+    style?: CSSProperties;
 }
 
 interface Settings {
-  topColor: string;
-  bottomColor: string;
-  intensity: number;
-  rotationSpeed: number;
-  flow: number;
-  interactive: boolean;
-  clickPulse: boolean;
-  glowAmount: number;
-  bloom: number;
-  pillarWidth: number;
-  pillarHeight: number;
-  pillarRotation: number;
-  twist: number;
-  detail: number;
-  noiseIntensity: number;
-  fade: number;
-  intro: boolean;
-  scale: number;
-  lightMode: boolean;
-  paused: boolean;
+    topColor: string;
+    bottomColor: string;
+    intensity: number;
+    rotationSpeed: number;
+    flow: number;
+    interactive: boolean;
+    clickPulse: boolean;
+    glowAmount: number;
+    bloom: number;
+    pillarWidth: number;
+    pillarHeight: number;
+    pillarRotation: number;
+    twist: number;
+    detail: number;
+    noiseIntensity: number;
+    fade: number;
+    intro: boolean;
+    scale: number;
+    lightMode: boolean;
+    paused: boolean;
 }
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 
 interface Program {
-  program: WebGLProgram;
-  uniforms: Uniforms;
+    program: WebGLProgram;
+    uniforms: Uniforms;
 }
 
 interface Pulse {
-  axis: number;
-  age: number;
+    axis: number;
+    age: number;
 }
 
 const VERTEX = `#version 300 es
@@ -255,421 +255,420 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
 };
 
 const link = (gl: WebGL2RenderingContext, fragmentSource: string): Program | null => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.bindAttribLocation(program, 0, 'aPosition');
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  const uniforms: Uniforms = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < count; i++) {
-    const info = gl.getActiveUniform(program, i);
-    if (info) uniforms[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(program, info.name);
-  }
-  return { program, uniforms };
+    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    if (!vertex || !fragment || !program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.bindAttribLocation(program, 0, "aPosition");
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        return null;
+    }
+    const uniforms: Uniforms = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(program, i);
+        if (info) uniforms[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(program, info.name);
+    }
+    return { program, uniforms };
 };
 
 const LightPillar = ({
-  topColor = '#5227FF',
-  bottomColor = '#FF9FFC',
-  intensity = 1.0,
-  rotationSpeed = 0.3,
-  flow = 1,
-  interactive = true,
-  clickPulse = true,
-  glowAmount = 0.002,
-  bloom = 0.5,
-  pillarWidth = 3.0,
-  pillarHeight = 0.4,
-  pillarRotation = 25,
-  twist = 0.4,
-  detail = 4,
-  noiseIntensity = 0.5,
-  fade = 0,
-  intro = true,
-  mixBlendMode = 'screen',
-  quality = 'high',
-  resolution,
-  lightMode = false,
-  paused = false,
-  className = '',
-  style
+    topColor = "#5227FF",
+    bottomColor = "#FF9FFC",
+    intensity = 1.0,
+    rotationSpeed = 0.3,
+    flow = 1,
+    interactive = true,
+    clickPulse = true,
+    glowAmount = 0.002,
+    bloom = 0.5,
+    pillarWidth = 3.0,
+    pillarHeight = 0.4,
+    pillarRotation = 25,
+    twist = 0.4,
+    detail = 4,
+    noiseIntensity = 0.5,
+    fade = 0,
+    intro = true,
+    mixBlendMode = "screen",
+    quality = "high",
+    resolution,
+    lightMode = false,
+    paused = false,
+    className = "",
+    style,
 }: LightPillarProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wakeRef = useRef<(() => void) | null>(null);
-  const settingsRef = useRef<Settings>(null as unknown as Settings);
-  const [generation, setGeneration] = useState(0);
-  useLayoutEffect(() => {
-    settingsRef.current = {
-      topColor: String(topColor),
-      bottomColor: String(bottomColor),
-      intensity: Math.max(0, intensity),
-      rotationSpeed,
-      flow,
-      interactive,
-      clickPulse,
-      glowAmount: Math.max(0, glowAmount),
-      bloom: Math.max(0, bloom),
-      pillarWidth: Math.max(0.05, pillarWidth),
-      pillarHeight,
-      pillarRotation,
-      twist,
-      detail: Math.round(clamp(detail, 1, 6)),
-      noiseIntensity: Math.max(0, noiseIntensity),
-      fade: clamp(fade, 0, 1),
-      intro,
-      scale: clamp(resolution ?? QUALITY[quality] ?? QUALITY.high, MIN_SCALE, 2),
-      lightMode,
-      paused
-    };
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance'
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const wakeRef = useRef<(() => void) | null>(null);
+    const settingsRef = useRef<Settings>(null as unknown as Settings);
+    const [generation, setGeneration] = useState(0);
+    useLayoutEffect(() => {
+        settingsRef.current = {
+            topColor: String(topColor),
+            bottomColor: String(bottomColor),
+            intensity: Math.max(0, intensity),
+            rotationSpeed,
+            flow,
+            interactive,
+            clickPulse,
+            glowAmount: Math.max(0, glowAmount),
+            bloom: Math.max(0, bloom),
+            pillarWidth: Math.max(0.05, pillarWidth),
+            pillarHeight,
+            pillarRotation,
+            twist,
+            detail: Math.round(clamp(detail, 1, 6)),
+            noiseIntensity: Math.max(0, noiseIntensity),
+            fade: clamp(fade, 0, 1),
+            intro,
+            scale: clamp(resolution ?? QUALITY[quality] ?? QUALITY.high, MIN_SCALE, 2),
+            lightMode,
+            paused,
+        };
     });
-    if (!container || !canvas || !gl) return undefined;
 
-    const floatTargets = !!gl.getExtension('EXT_color_buffer_float');
-    const marchProgram = link(gl, MARCH);
-    const compositeProgram = link(gl, COMPOSITE);
-    if (!marchProgram || !compositeProgram) return undefined;
+    useEffect(() => {
+        const container = containerRef.current;
+        const canvas = canvasRef.current;
+        const gl = canvas?.getContext("webgl2", {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "high-performance",
+        });
+        if (!container || !canvas || !gl) return undefined;
 
-    const onContextLost = (event: Event) => {
-      event.preventDefault();
-    };
-    const onContextRestored = () => setGeneration(value => value + 1);
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
+        const floatTargets = !!gl.getExtension("EXT_color_buffer_float");
+        const marchProgram = link(gl, MARCH);
+        const compositeProgram = link(gl, COMPOSITE);
+        if (!marchProgram || !compositeProgram) return undefined;
 
-    const buffer = gl.createBuffer();
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        const onContextLost = (event: Event) => {
+            event.preventDefault();
+        };
+        const onContextRestored = () => setGeneration((value) => value + 1);
+        canvas.addEventListener("webglcontextlost", onContextLost);
+        canvas.addEventListener("webglcontextrestored", onContextRestored);
 
-    let texture: WebGLTexture | null = null;
-    const framebuffer = gl.createFramebuffer();
-    const target = { width: 0, height: 0 };
-    const sizeTarget = (width: number, height: number) => {
-      if (target.width === width && target.height === height) return;
-      target.width = width;
-      target.height = height;
-      if (texture) gl.deleteTexture(texture);
-      texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
-      gl.texStorage2D(gl.TEXTURE_2D, levels, floatTargets ? gl.RGBA16F : gl.RGBA8, width, height);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    };
+        const buffer = gl.createBuffer();
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const colorCache = new Map<string, number[]>();
-    const toRgb = (value: string): number[] => {
-      if (colorCache.has(value)) return colorCache.get(value) as number[];
-      let rgb = [1, 1, 1];
-      if (probe) {
-        probe.clearRect(0, 0, 1, 1);
-        probe.fillStyle = '#ffffff';
-        probe.fillStyle = value;
-        probe.fillRect(0, 0, 1, 1);
-        const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-        rgb = [r / 255, g / 255, b / 255];
-      }
-      colorCache.set(value, rgb);
-      return rgb;
-    };
+        let texture: WebGLTexture | null = null;
+        const framebuffer = gl.createFramebuffer();
+        const target = { width: 0, height: 0 };
+        const sizeTarget = (width: number, height: number) => {
+            if (target.width === width && target.height === height) return;
+            target.width = width;
+            target.height = height;
+            if (texture) gl.deleteTexture(texture);
+            texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
+            gl.texStorage2D(gl.TEXTURE_2D, levels, floatTargets ? gl.RGBA16F : gl.RGBA8, width, height);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        };
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const view = { width: 1, height: 1, ratio: 1 };
-    const pointer = { x: 0, y: 0, inside: false };
-    const pulses: Pulse[] = [];
-    const pulseData = new Float32Array(12);
-    const state = {
-      clock: 0,
-      intro: settingsRef.current.intro && !reduce ? 0 : 1,
-      touch: 0,
-      spin: 0,
-      lean: 0,
-      shift: 0,
-      governor: 1,
-      slow: 0,
-      quick: 0
-    };
-    let raf = 0;
-    let last = 0;
-    let visible = true;
+        const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const colorCache = new Map<string, number[]>();
+        const toRgb = (value: string): number[] => {
+            if (colorCache.has(value)) return colorCache.get(value) as number[];
+            let rgb = [1, 1, 1];
+            if (probe) {
+                probe.clearRect(0, 0, 1, 1);
+                probe.fillStyle = "#ffffff";
+                probe.fillStyle = value;
+                probe.fillRect(0, 0, 1, 1);
+                const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+                rgb = [r / 255, g / 255, b / 255];
+            }
+            colorCache.set(value, rgb);
+            return rgb;
+        };
 
-    const axisAt = (x: number, y: number, angle: number) => {
-      const aspect = view.width / view.height;
-      const px = ((x / view.width) * 2 - 1) * aspect - state.shift;
-      const py = 1 - (y / view.height) * 2;
-      return Math.sin(angle) * px + Math.cos(angle) * py;
-    };
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const view = { width: 1, height: 1, ratio: 1 };
+        const pointer = { x: 0, y: 0, inside: false };
+        const pulses: Pulse[] = [];
+        const pulseData = new Float32Array(12);
+        const state = {
+            clock: 0,
+            intro: settingsRef.current.intro && !reduce ? 0 : 1,
+            touch: 0,
+            spin: 0,
+            lean: 0,
+            shift: 0,
+            governor: 1,
+            slow: 0,
+            quick: 0,
+        };
+        let raf = 0;
+        let last = 0;
+        let visible = true;
 
-    const render = () => {
-      const s = settingsRef.current;
-      const scale = Math.max(MIN_SCALE, s.scale * state.governor);
-      const fieldWidth = Math.max(1, Math.round(view.width * scale));
-      const fieldHeight = Math.max(1, Math.round(view.height * scale));
-      sizeTarget(fieldWidth, fieldHeight);
+        const axisAt = (x: number, y: number, angle: number) => {
+            const aspect = view.width / view.height;
+            const px = ((x / view.width) * 2 - 1) * aspect - state.shift;
+            const py = 1 - (y / view.height) * 2;
+            return Math.sin(angle) * px + Math.cos(angle) * py;
+        };
 
-      const grow = ease(state.intro);
-      const rise = easeOut(state.intro);
-      const tilt = ((s.pillarRotation + state.lean) * Math.PI) / 180;
-      const angle = state.clock * 0.3 + state.spin;
-      const width = s.pillarWidth * (0.3 + 0.7 * grow);
+        const render = () => {
+            const s = settingsRef.current;
+            const scale = Math.max(MIN_SCALE, s.scale * state.governor);
+            const fieldWidth = Math.max(1, Math.round(view.width * scale));
+            const fieldHeight = Math.max(1, Math.round(view.height * scale));
+            sizeTarget(fieldWidth, fieldHeight);
 
-      gl.bindVertexArray(vao);
-      const m = marchProgram.uniforms;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.viewport(0, 0, target.width, target.height);
-      gl.useProgram(marchProgram.program);
-      gl.uniform1f(m.uTime, state.clock * s.flow);
-      gl.uniform2f(m.uResolution, view.width, view.height);
-      gl.uniform2f(m.uTarget, target.width, target.height);
-      gl.uniform2f(m.uRot, Math.cos(angle), Math.sin(angle));
-      gl.uniform2f(m.uPillarRot, Math.cos(tilt), Math.sin(tilt));
-      gl.uniform2f(m.uWave, Math.sin(s.twist), Math.cos(s.twist));
-      gl.uniform1f(m.uShift, state.shift);
-      gl.uniform1f(m.uPillarWidth, width);
-      gl.uniform1f(m.uPillarHeight, s.pillarHeight);
-      gl.uniform1i(m.uDetail, s.detail);
-      gl.uniform3fv(m.uTopColor, toRgb(s.topColor));
-      gl.uniform3fv(m.uBottomColor, toRgb(s.bottomColor));
-      gl.uniform1f(m.uGlowAmount, s.glowAmount);
-      gl.uniform1f(m.uWidthNorm, width / 3);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      if (s.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
+            const grow = ease(state.intro);
+            const rise = easeOut(state.intro);
+            const tilt = ((s.pillarRotation + state.lean) * Math.PI) / 180;
+            const angle = state.clock * 0.3 + state.spin;
+            const width = s.pillarWidth * (0.3 + 0.7 * grow);
 
-      pulseData.fill(0);
-      pulses.forEach((pulse, index) => {
-        pulseData.set([pulse.axis + pulse.age * 1.7, Math.exp(-pulse.age / (PULSE_LIFE * 0.45)), 0, 0], index * 4);
-      });
+            gl.bindVertexArray(vao);
+            const m = marchProgram.uniforms;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            gl.viewport(0, 0, target.width, target.height);
+            gl.useProgram(marchProgram.program);
+            gl.uniform1f(m.uTime, state.clock * s.flow);
+            gl.uniform2f(m.uResolution, view.width, view.height);
+            gl.uniform2f(m.uTarget, target.width, target.height);
+            gl.uniform2f(m.uRot, Math.cos(angle), Math.sin(angle));
+            gl.uniform2f(m.uPillarRot, Math.cos(tilt), Math.sin(tilt));
+            gl.uniform2f(m.uWave, Math.sin(s.twist), Math.cos(s.twist));
+            gl.uniform1f(m.uShift, state.shift);
+            gl.uniform1f(m.uPillarWidth, width);
+            gl.uniform1f(m.uPillarHeight, s.pillarHeight);
+            gl.uniform1i(m.uDetail, s.detail);
+            gl.uniform3fv(m.uTopColor, toRgb(s.topColor));
+            gl.uniform3fv(m.uBottomColor, toRgb(s.bottomColor));
+            gl.uniform1f(m.uGlowAmount, s.glowAmount);
+            gl.uniform1f(m.uWidthNorm, width / 3);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            if (s.bloom > 0) gl.generateMipmap(gl.TEXTURE_2D);
 
-      const c = compositeProgram.uniforms;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(compositeProgram.program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.uniform1i(c.uField, 0);
-      gl.uniform2f(c.uFieldSize, target.width, target.height);
-      gl.uniform2f(c.uView, canvas.width, canvas.height);
-      gl.uniform2f(c.uAspect, view.width / view.height, 1);
-      gl.uniform2f(c.uPillarRot, Math.cos(tilt), Math.sin(tilt));
-      gl.uniform1f(c.uShift, state.shift);
-      gl.uniform1f(c.uIntensity, s.intensity * (0.15 + 0.85 * rise) * (1 + 0.12 * state.touch));
-      gl.uniform1f(c.uNoiseIntensity, s.noiseIntensity);
-      gl.uniform1f(c.uLightMode, s.lightMode ? 1 : 0);
-      const chroma = (rgb: number[]) => Math.max(...rgb) - Math.min(...rgb);
-      const vivid = Math.max(chroma(toRgb(s.topColor)), chroma(toRgb(s.bottomColor)));
-      gl.uniform1f(c.uNeutral, 1 - clamp((vivid - 0.08) / 0.12, 0, 1));
-      gl.uniform1f(c.uBloom, s.bloom);
-      gl.uniform1f(c.uFade, s.fade);
-      const span = view.width / view.height + 1.2;
-      gl.uniform1f(c.uReveal, state.intro >= 1 ? 1e4 : -span + rise * (span * 2 + 1.2));
-      gl.uniform1f(c.uFlare, state.intro >= 1 ? 0 : (1 - rise) * 1.3 * Math.min(1, state.intro * 8));
-      gl.uniform4fv(c.uPulses, pulseData);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
+            pulseData.fill(0);
+            pulses.forEach((pulse, index) => {
+                pulseData.set([pulse.axis + pulse.age * 1.7, Math.exp(-pulse.age / (PULSE_LIFE * 0.45)), 0, 0], index * 4);
+            });
 
-    const tune = (dt: number) => {
-      if (dt > 1 / 40) {
-        state.slow += 1;
-        state.quick = 0;
-      } else if (dt < 1 / 55) {
-        state.quick += 1;
-        state.slow = 0;
-      }
-      if (state.slow > 20) {
-        state.governor = Math.max(0.5, state.governor * 0.85);
-        state.slow = 0;
-      } else if (state.quick > 180 && state.governor < 1) {
-        state.governor = Math.min(1, state.governor * 1.1);
-        state.quick = 0;
-      }
-    };
+            const c = compositeProgram.uniforms;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.useProgram(compositeProgram.program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.uniform1i(c.uField, 0);
+            gl.uniform2f(c.uFieldSize, target.width, target.height);
+            gl.uniform2f(c.uView, canvas.width, canvas.height);
+            gl.uniform2f(c.uAspect, view.width / view.height, 1);
+            gl.uniform2f(c.uPillarRot, Math.cos(tilt), Math.sin(tilt));
+            gl.uniform1f(c.uShift, state.shift);
+            gl.uniform1f(c.uIntensity, s.intensity * (0.15 + 0.85 * rise) * (1 + 0.12 * state.touch));
+            gl.uniform1f(c.uNoiseIntensity, s.noiseIntensity);
+            gl.uniform1f(c.uLightMode, s.lightMode ? 1 : 0);
+            const chroma = (rgb: number[]) => Math.max(...rgb) - Math.min(...rgb);
+            const vivid = Math.max(chroma(toRgb(s.topColor)), chroma(toRgb(s.bottomColor)));
+            gl.uniform1f(c.uNeutral, 1 - clamp((vivid - 0.08) / 0.12, 0, 1));
+            gl.uniform1f(c.uBloom, s.bloom);
+            gl.uniform1f(c.uFade, s.fade);
+            const span = view.width / view.height + 1.2;
+            gl.uniform1f(c.uReveal, state.intro >= 1 ? 1e4 : -span + rise * (span * 2 + 1.2));
+            gl.uniform1f(c.uFlare, state.intro >= 1 ? 0 : (1 - rise) * 1.3 * Math.min(1, state.intro * 8));
+            gl.uniform4fv(c.uPulses, pulseData);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
 
-    const frame = (now: number) => {
-      raf = 0;
-      if (!visible || document.hidden) return;
-      const s = settingsRef.current;
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
-      if (last) tune((now - last) / 1000);
-      last = now;
-      const running = !s.paused && !reduce && s.rotationSpeed !== 0;
-      if (running) state.clock += dt * 0.96 * s.rotationSpeed;
-      if (!s.intro || reduce) state.intro = 1;
-      else if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / INTRO_SECONDS);
+        const tune = (dt: number) => {
+            if (dt > 1 / 40) {
+                state.slow += 1;
+                state.quick = 0;
+            } else if (dt < 1 / 55) {
+                state.quick += 1;
+                state.slow = 0;
+            }
+            if (state.slow > 20) {
+                state.governor = Math.max(0.5, state.governor * 0.85);
+                state.slow = 0;
+            } else if (state.quick > 180 && state.governor < 1) {
+                state.governor = Math.min(1, state.governor * 1.1);
+                state.quick = 0;
+            }
+        };
 
-      const engaged = s.interactive && pointer.inside && !reduce;
-      const aim = engaged ? pointer.x / view.width - 0.5 : 0;
-      const follow = 1 - Math.exp(-dt * 2.4);
-      state.spin += (aim * 1.4 - state.spin) * follow;
-      state.lean += (aim * 9 - state.lean) * follow;
-      state.shift += (aim * 0.35 * (view.width / view.height) - state.shift) * follow;
-      state.touch += ((engaged ? 1 : 0) - state.touch) * (1 - Math.exp(-dt * 3));
+        const frame = (now: number) => {
+            raf = 0;
+            if (!visible || document.hidden) return;
+            const s = settingsRef.current;
+            const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+            if (last) tune((now - last) / 1000);
+            last = now;
+            const running = !s.paused && !reduce && s.rotationSpeed !== 0;
+            if (running) state.clock += dt * 0.96 * s.rotationSpeed;
+            if (!s.intro || reduce) state.intro = 1;
+            else if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / INTRO_SECONDS);
 
-      for (let i = pulses.length - 1; i >= 0; i--) {
-        pulses[i].age += dt;
-        if (pulses[i].age > PULSE_LIFE * 2.2) pulses.splice(i, 1);
-      }
+            const engaged = s.interactive && pointer.inside && !reduce;
+            const aim = engaged ? pointer.x / view.width - 0.5 : 0;
+            const follow = 1 - Math.exp(-dt * 2.4);
+            state.spin += (aim * 1.4 - state.spin) * follow;
+            state.lean += (aim * 9 - state.lean) * follow;
+            state.shift += (aim * 0.35 * (view.width / view.height) - state.shift) * follow;
+            state.touch += ((engaged ? 1 : 0) - state.touch) * (1 - Math.exp(-dt * 3));
 
-      render();
+            for (let i = pulses.length - 1; i >= 0; i--) {
+                pulses[i].age += dt;
+                if (pulses[i].age > PULSE_LIFE * 2.2) pulses.splice(i, 1);
+            }
 
-      const settling =
-        state.intro < 1 ||
-        pulses.length > 0 ||
-        Math.abs(aim * 1.4 - state.spin) > 0.0005 ||
-        Math.abs((engaged ? 1 : 0) - state.touch) > 0.002;
-      if (running || settling) raf = requestAnimationFrame(frame);
-      else last = 0;
-    };
+            render();
 
-    const wake = () => {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
-    };
+            const settling =
+                state.intro < 1 ||
+                pulses.length > 0 ||
+                Math.abs(aim * 1.4 - state.spin) > 0.0005 ||
+                Math.abs((engaged ? 1 : 0) - state.touch) > 0.002;
+            if (running || settling) raf = requestAnimationFrame(frame);
+            else last = 0;
+        };
 
-    const resize = () => {
-      const width = Math.max(1, container.clientWidth);
-      const height = Math.max(1, container.clientHeight);
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      view.width = width;
-      view.height = height;
-      view.ratio = ratio;
-      canvas.width = Math.max(1, Math.round(width * ratio));
-      canvas.height = Math.max(1, Math.round(height * ratio));
-      render();
-      wake();
-    };
+        const wake = () => {
+            if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+        };
 
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
-    };
+        const resize = () => {
+            const width = Math.max(1, container.clientWidth);
+            const height = Math.max(1, container.clientHeight);
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+            view.width = width;
+            view.height = height;
+            view.ratio = ratio;
+            canvas.width = Math.max(1, Math.round(width * ratio));
+            canvas.height = Math.max(1, Math.round(height * ratio));
+            render();
+            wake();
+        };
 
-    const onPointerMove = (event: PointerEvent) => {
-      const point = locate(event);
-      pointer.x = point.x;
-      pointer.y = point.y;
-      pointer.inside = point.inside;
-      wake();
-    };
+        const locate = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
+        };
 
-    const onPointerDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      if (!s.clickPulse || reduce) return;
-      const point = locate(event);
-      if (!point.inside) return;
-      const tilt = ((s.pillarRotation + state.lean) * Math.PI) / 180;
-      pulses.push({ axis: axisAt(point.x, point.y, tilt), age: 0 });
-      if (pulses.length > 3) pulses.shift();
-      wake();
-    };
+        const onPointerMove = (event: PointerEvent) => {
+            const point = locate(event);
+            pointer.x = point.x;
+            pointer.y = point.y;
+            pointer.inside = point.inside;
+            wake();
+        };
 
-    const onPointerLeave = () => {
-      pointer.inside = false;
-      wake();
-    };
+        const onPointerDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            if (!s.clickPulse || reduce) return;
+            const point = locate(event);
+            if (!point.inside) return;
+            const tilt = ((s.pillarRotation + state.lean) * Math.PI) / 180;
+            pulses.push({ axis: axisAt(point.x, point.y, tilt), age: 0 });
+            if (pulses.length > 3) pulses.shift();
+            wake();
+        };
 
-    const onVisibility = () => {
-      last = 0;
-      wake();
-    };
+        const onPointerLeave = () => {
+            pointer.inside = false;
+            wake();
+        };
 
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (visible) {
-        last = 0;
-        wake();
-      }
+        const onVisibility = () => {
+            last = 0;
+            wake();
+        };
+
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(container);
+        const intersection = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            if (visible) {
+                last = 0;
+                wake();
+            }
+        });
+        intersection.observe(container);
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown, { passive: true });
+        document.documentElement.addEventListener("pointerleave", onPointerLeave);
+        document.addEventListener("visibilitychange", onVisibility);
+        resize();
+
+        wakeRef.current = () => {
+            if (!raf) render();
+            wake();
+        };
+
+        return () => {
+            cancelAnimationFrame(raf);
+            wakeRef.current = null;
+            canvas.removeEventListener("webglcontextlost", onContextLost);
+            canvas.removeEventListener("webglcontextrestored", onContextRestored);
+            resizeObserver.disconnect();
+            intersection.disconnect();
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerdown", onPointerDown);
+            document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+            document.removeEventListener("visibilitychange", onVisibility);
+            if (texture) gl.deleteTexture(texture);
+            gl.deleteFramebuffer(framebuffer);
+            gl.deleteProgram(marchProgram.program);
+            gl.deleteProgram(compositeProgram.program);
+            gl.deleteBuffer(buffer);
+            gl.deleteVertexArray(vao);
+            if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+        };
+    }, [generation]);
+
+    useEffect(() => {
+        wakeRef.current?.();
     });
-    intersection.observe(container);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onPointerLeave);
-    document.addEventListener('visibilitychange', onVisibility);
-    resize();
 
-    wakeRef.current = () => {
-      if (!raf) render();
-      wake();
-    };
-
-    return () => {
-      cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      canvas.removeEventListener('webglcontextlost', onContextLost);
-      canvas.removeEventListener('webglcontextrestored', onContextRestored);
-      resizeObserver.disconnect();
-      intersection.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
-      if (texture) gl.deleteTexture(texture);
-      gl.deleteFramebuffer(framebuffer);
-      gl.deleteProgram(marchProgram.program);
-      gl.deleteProgram(compositeProgram.program);
-      gl.deleteBuffer(buffer);
-      gl.deleteVertexArray(vao);
-      if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
-    };
-  }, [generation]);
-
-  useEffect(() => {
-    wakeRef.current?.();
-  });
-
-  return (
-    <div
-      ref={containerRef}
-      className={`absolute top-0 left-0 w-full h-full overflow-hidden ${className}`}
-      style={{ mixBlendMode, ...style }}
-    >
-      <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" aria-hidden="true" />
-    </div>
-  );
+    return (
+        <div
+            ref={containerRef}
+            className={`absolute top-0 left-0 h-full w-full overflow-hidden ${className}`}
+            style={{ mixBlendMode, ...style }}>
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
+        </div>
+    );
 };
 
 export default LightPillar;

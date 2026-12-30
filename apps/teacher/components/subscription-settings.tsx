@@ -9,7 +9,14 @@ import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@zentrix/package-shadcn_ui/components/select";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
@@ -148,15 +155,17 @@ export function SubscriptionSettings({
                     <div className="flex flex-col gap-1">
                         <dt className="text-sm text-muted-foreground">计费周期</dt>
                         <dd className="text-sm font-medium">
-                            {status.hasPlan ? CYCLE_LABELS[entitlement.billingCycle] ?? entitlement.billingCycle : "—"}
+                            {status.hasPlan ? (CYCLE_LABELS[entitlement.billingCycle] ?? entitlement.billingCycle) : "—"}
                         </dd>
                     </div>
                     <div className="flex flex-col gap-1">
                         <dt className="text-sm text-muted-foreground">账号席位</dt>
                         <dd className="text-sm font-medium">
-                            {!status.hasPlan ? "—" : entitlement.seatStatsUnavailable
-                                ? "统计暂不可用"
-                                : `${entitlement.seatsUsed} / ${entitlement.seatLimit ?? "不限"}`}
+                            {!status.hasPlan
+                                ? "—"
+                                : entitlement.seatStatsUnavailable
+                                  ? "统计暂不可用"
+                                  : `${entitlement.seatsUsed} / ${entitlement.seatLimit ?? "不限"}`}
                         </dd>
                     </div>
                 </dl>
@@ -165,7 +174,8 @@ export function SubscriptionSettings({
                     <ToastAlert role="status" variant="destructive">
                         <AlertTriangle aria-hidden="true" />
                         <AlertDescription>
-                            {status.reason}。当前账号为只读模式，可查看既有内容，不能新建、编辑、提交或运行。如需帮助，请联系管理员：
+                            {status.reason}
+                            。当前账号为只读模式，可查看既有内容，不能新建、编辑、提交或运行。如需帮助，请联系管理员：
                             <a className="underline" href="mailto:1913532130@qq.com">
                                 1913532130@qq.com
                             </a>

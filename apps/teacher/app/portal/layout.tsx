@@ -18,9 +18,13 @@ export default async function PortalLayout({ children }: { children: React.React
     const directory = access?.directory ?? [];
     const entitlement = directory.find((item) => item.id === (workspace ?? "personal"))?.entitlement;
     const authorization = teacherAuthorization(access, workspace);
-    const reason = entitlement ? workspaceDisabledReason(entitlement) || "当前工作空间没有有效的教学授权。" : "当前没有可用的教学工作空间。";
-    const personalUnavailable = !workspace && authorization === "enabled" && teacherAuthorization(access, "personal") === "unavailable";
-    const expiringDays = teacherAuthorization(access, workspace ?? "personal") === "enabled" ? entitlement?.daysRemaining : undefined;
+    const reason = entitlement
+        ? workspaceDisabledReason(entitlement) || "当前工作空间没有有效的教学授权。"
+        : "当前没有可用的教学工作空间。";
+    const personalUnavailable =
+        !workspace && authorization === "enabled" && teacherAuthorization(access, "personal") === "unavailable";
+    const expiringDays =
+        teacherAuthorization(access, workspace ?? "personal") === "enabled" ? entitlement?.daysRemaining : undefined;
 
     return (
         <TeacherShell
@@ -45,7 +49,9 @@ export default async function PortalLayout({ children }: { children: React.React
                 authorization === "unavailable" || personalUnavailable ? (
                     <div className="px-5 pt-4 md:px-8">
                         <TeacherQueryError title="教学授权暂时无法确认">
-                            {personalUnavailable ? "暂时无法确认个人课程库的教学授权。" : "仍可查看已有内容；确认授权前不能修改教学数据。"}
+                            {personalUnavailable
+                                ? "暂时无法确认个人课程库的教学授权。"
+                                : "仍可查看已有内容；确认授权前不能修改教学数据。"}
                         </TeacherQueryError>
                     </div>
                 ) : authorization === "disabled" ? (
@@ -59,8 +65,10 @@ export default async function PortalLayout({ children }: { children: React.React
                         role="status">
                         <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
                         <span>
-                            {entitlement?.status === "trial" ? "试用" : "订阅"}将在 {expiringDays}{" "}
-                            天后到期，到期后转为只读。{selected?.workspaceType === "organization" ? "请联系组织管理员续期。" : "可在订阅与账单查看授权详情。"}
+                            {entitlement?.status === "trial" ? "试用" : "订阅"}将在 {expiringDays} 天后到期，到期后转为只读。
+                            {selected?.workspaceType === "organization"
+                                ? "请联系组织管理员续期。"
+                                : "可在订阅与账单查看授权详情。"}
                         </span>
                     </div>
                 ) : null

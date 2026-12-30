@@ -305,9 +305,11 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
     const requestedPage = Number(ctx.url.searchParams.get("memberPage"));
     const pageSize = 25;
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
-    const selectedId = ctx.workspace ? ctx.workspace.slice(4) : ctx.url.searchParams.has("organizationId")
-        ? uuid(ctx.url.searchParams.get("organizationId"), "organizationId").toLowerCase()
-        : null;
+    const selectedId = ctx.workspace
+        ? ctx.workspace.slice(4)
+        : ctx.url.searchParams.has("organizationId")
+          ? uuid(ctx.url.searchParams.get("organizationId"), "organizationId").toLowerCase()
+          : null;
     const choices = await workbenchOrganizations(admin, userId);
     const empty = {
         organizations: choices,
@@ -456,7 +458,8 @@ export async function createWorkbenchRequest(ctx: AuthedContext) {
         note?: unknown;
     }>();
     const organizationId = uuid(body.organizationId, "organizationId").toLowerCase();
-    if (ctx.workspace !== undefined && ctx.workspace !== `org:${organizationId}`) throw errors.forbidden("申请必须归属当前工作空间");
+    if (ctx.workspace !== undefined && ctx.workspace !== `org:${organizationId}`)
+        throw errors.forbidden("申请必须归属当前工作空间");
     if (body.kind !== "seat_purchase" && body.kind !== "invoice") {
         throw errors.invalid("kind must be seat_purchase or invoice");
     }

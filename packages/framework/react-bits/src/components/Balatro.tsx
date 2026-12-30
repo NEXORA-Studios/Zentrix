@@ -1,70 +1,70 @@
-'use client';
+"use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 export interface BalatroProps {
-  color1?: string;
-  color2?: string;
-  color3?: string;
-  contrast?: number;
-  lighting?: number;
-  swirl?: number;
-  speed?: number;
-  rotationSpeed?: number;
-  scale?: number;
-  detail?: number;
-  offset?: [number, number];
-  pixelSize?: number;
-  crt?: number;
-  mouseInteraction?: boolean;
-  mouseStrength?: number;
-  clickSwirl?: boolean;
-  intro?: boolean;
-  lightMode?: boolean;
-  opacity?: number;
-  maxDevicePixelRatio?: number;
-  className?: string;
-  style?: CSSProperties;
+    color1?: string;
+    color2?: string;
+    color3?: string;
+    contrast?: number;
+    lighting?: number;
+    swirl?: number;
+    speed?: number;
+    rotationSpeed?: number;
+    scale?: number;
+    detail?: number;
+    offset?: [number, number];
+    pixelSize?: number;
+    crt?: number;
+    mouseInteraction?: boolean;
+    mouseStrength?: number;
+    clickSwirl?: boolean;
+    intro?: boolean;
+    lightMode?: boolean;
+    opacity?: number;
+    maxDevicePixelRatio?: number;
+    className?: string;
+    style?: CSSProperties;
 }
 
 interface Settings {
-  color1: number[];
-  color2: number[];
-  color3: number[];
-  contrast: number;
-  lighting: number;
-  swirl: number;
-  speed: number;
-  rotation: number;
-  scale: number;
-  detail: number;
-  offset: number[];
-  pixelSize: number;
-  crt: number;
-  mouse: boolean;
-  strength: number;
-  clickSwirl: boolean;
-  intro: boolean;
-  light: boolean;
-  opacity: number;
-  maxRatio: number;
+    color1: number[];
+    color2: number[];
+    color3: number[];
+    contrast: number;
+    lighting: number;
+    swirl: number;
+    speed: number;
+    rotation: number;
+    scale: number;
+    detail: number;
+    offset: number[];
+    pixelSize: number;
+    crt: number;
+    mouse: boolean;
+    strength: number;
+    clickSwirl: boolean;
+    intro: boolean;
+    light: boolean;
+    opacity: number;
+    maxRatio: number;
 }
 
 interface Program {
-  program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
+    program: WebGLProgram;
+    uniforms: Record<string, WebGLUniformLocation | null>;
 }
 
 interface Target {
-  texture: WebGLTexture;
-  framebuffer: WebGLFramebuffer;
+    texture: WebGLTexture;
+    framebuffer: WebGLFramebuffer;
 }
 
 interface Twirl {
-  x: number;
-  y: number;
-  age: number;
-  direction: number;
+    x: number;
+    y: number;
+    age: number;
+    direction: number;
 }
 
 const PIXEL_BUDGET = 2.4e6;
@@ -213,523 +213,513 @@ void main() {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const parseColor = (value: string): number[] | null => {
-  const text = String(value || '').trim();
-  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
-  if (hex) {
-    const full = hex[1].length === 3 ? hex[1].replace(/./g, digit => digit + digit) : hex[1];
-    return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) / 255);
-  }
-  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
-  if (rgb) return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel) / 255, 0, 1));
-  return null;
+    const text = String(value || "").trim();
+    const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+    if (hex) {
+        const full = hex[1].length === 3 ? hex[1].replace(/./g, (digit) => digit + digit) : hex[1];
+        return [0, 2, 4].map((index) => parseInt(full.slice(index, index + 2), 16) / 255);
+    }
+    const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text);
+    if (rgb) return [rgb[1], rgb[2], rgb[3]].map((channel) => clamp(parseFloat(channel) / 255, 0, 1));
+    return null;
 };
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader));
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+    }
+    return shader;
 };
 
 const link = (gl: WebGL2RenderingContext, source: string): Program | null => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, source);
-  const program = vertex && fragment ? gl.createProgram() : null;
-  if (!vertex || !fragment || !program) {
-    if (vertex) gl.deleteShader(vertex);
-    if (fragment) gl.deleteShader(fragment);
-    return null;
-  }
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program));
-    gl.deleteProgram(program);
-    return null;
-  }
-  const uniforms: Program['uniforms'] = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  for (let index = 0; index < count; index++) {
-    const info = gl.getActiveUniform(program, index);
-    if (info) uniforms[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(program, info.name);
-  }
-  return { program, uniforms };
+    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, source);
+    const program = vertex && fragment ? gl.createProgram() : null;
+    if (!vertex || !fragment || !program) {
+        if (vertex) gl.deleteShader(vertex);
+        if (fragment) gl.deleteShader(fragment);
+        return null;
+    }
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error(gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        return null;
+    }
+    const uniforms: Program["uniforms"] = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let index = 0; index < count; index++) {
+        const info = gl.getActiveUniform(program, index);
+        if (info) uniforms[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(program, info.name);
+    }
+    return { program, uniforms };
 };
 
 const smoother = (t: number) => {
-  const x = clamp(t, 0, 1);
-  return x * x * x * (x * (x * 6 - 15) + 10);
+    const x = clamp(t, 0, 1);
+    return x * x * x * (x * (x * 6 - 15) + 10);
 };
 
 const Balatro = ({
-  color1 = '#DE443B',
-  color2 = '#006BB4',
-  color3 = '#162325',
-  contrast = 3.5,
-  lighting = 0.4,
-  swirl = 0.25,
-  speed = 1,
-  rotationSpeed = 0,
-  scale = 1,
-  detail = 5,
-  offset = [0, 0],
-  pixelSize = 1.5,
-  crt = 0,
-  mouseInteraction = true,
-  mouseStrength = 1,
-  clickSwirl = true,
-  intro = true,
-  lightMode = false,
-  opacity = 1,
-  maxDevicePixelRatio = 2,
-  className = '',
-  style
+    color1 = "#DE443B",
+    color2 = "#006BB4",
+    color3 = "#162325",
+    contrast = 3.5,
+    lighting = 0.4,
+    swirl = 0.25,
+    speed = 1,
+    rotationSpeed = 0,
+    scale = 1,
+    detail = 5,
+    offset = [0, 0],
+    pixelSize = 1.5,
+    crt = 0,
+    mouseInteraction = true,
+    mouseStrength = 1,
+    clickSwirl = true,
+    intro = true,
+    lightMode = false,
+    opacity = 1,
+    maxDevicePixelRatio = 2,
+    className = "",
+    style,
 }: BalatroProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wakeRef = useRef<(() => void) | null>(null);
-  const [generation, setGeneration] = useState(0);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const wakeRef = useRef<(() => void) | null>(null);
+    const [generation, setGeneration] = useState(0);
 
-  const settings: Settings = {
-    color1: parseColor(color1) || [0.871, 0.267, 0.231],
-    color2: parseColor(color2) || [0, 0.42, 0.706],
-    color3: parseColor(color3) || [0.086, 0.137, 0.145],
-    contrast: clamp(contrast, 0.5, 10),
-    lighting: clamp(lighting, 0, 1.5),
-    swirl: clamp(swirl, 0, 1),
-    speed: Math.max(0, speed),
-    rotation: clamp(rotationSpeed, -10, 10),
-    scale: clamp(scale, 0.2, 5),
-    detail: clamp(Math.round(detail), 1, 8),
-    offset: Array.isArray(offset) ? [Number(offset[0]) || 0, Number(offset[1]) || 0] : [0, 0],
-    pixelSize: clamp(pixelSize, 0, 24),
-    crt: clamp(crt, 0, 1),
-    mouse: mouseInteraction,
-    strength: clamp(mouseStrength, 0, 3),
-    clickSwirl,
-    intro,
-    light: lightMode,
-    opacity: clamp(opacity, 0, 1),
-    maxRatio: clamp(maxDevicePixelRatio, 0.5, 3)
-  };
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  });
-
-  useEffect(() => {
-    wakeRef.current?.();
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
-
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance'
+    const settings: Settings = {
+        color1: parseColor(color1) || [0.871, 0.267, 0.231],
+        color2: parseColor(color2) || [0, 0.42, 0.706],
+        color3: parseColor(color3) || [0.086, 0.137, 0.145],
+        contrast: clamp(contrast, 0.5, 10),
+        lighting: clamp(lighting, 0, 1.5),
+        swirl: clamp(swirl, 0, 1),
+        speed: Math.max(0, speed),
+        rotation: clamp(rotationSpeed, -10, 10),
+        scale: clamp(scale, 0.2, 5),
+        detail: clamp(Math.round(detail), 1, 8),
+        offset: Array.isArray(offset) ? [Number(offset[0]) || 0, Number(offset[1]) || 0] : [0, 0],
+        pixelSize: clamp(pixelSize, 0, 24),
+        crt: clamp(crt, 0, 1),
+        mouse: mouseInteraction,
+        strength: clamp(mouseStrength, 0, 3),
+        clickSwirl,
+        intro,
+        light: lightMode,
+        opacity: clamp(opacity, 0, 1),
+        maxRatio: clamp(maxDevicePixelRatio, 0.5, 3),
+    };
+    const settingsRef = useRef(settings);
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
     });
-    const paintProgram = gl ? link(gl, PAINT) : null;
-    const screenProgram = gl ? link(gl, SCREEN) : null;
-    if (!gl || !paintProgram || !screenProgram) return;
-    const floatTargets = !!(
-      gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')
-    );
-    const fieldProgram = floatTargets ? link(gl, FIELD) : null;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const vao = gl.createVertexArray();
-    const view = { cssWidth: 1, cssHeight: 1, block: 1, device: 1, width: 1, height: 1, crt: false };
-    const paintTarget = {
-      texture: gl.createTexture() as WebGLTexture,
-      framebuffer: gl.createFramebuffer() as WebGLFramebuffer,
-      width: 0,
-      height: 0
-    };
-    const field: { width: number; height: number; targets: Target[]; energy: number } = {
-      width: 0,
-      height: 0,
-      targets: [],
-      energy: 0
-    };
-    const pointer = { x: 0, y: 0, lastX: 0, lastY: 0, vx: 0, inside: false, ready: false };
-    const steer = { value: 0 };
-    const twirls: Twirl[] = [];
-    const twirlData = new Float32Array(MAX_TWIRLS * 4);
-    let flow = 14;
-    let spin = 0;
-    let opening = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1;
-    let raf = 0;
-    let last = 0;
-    let visible = true;
-    let pageVisible = document.visibilityState !== 'hidden';
-    let lost = false;
+    useEffect(() => {
+        wakeRef.current?.();
+    });
 
-    const makeTarget = (width: number, height: number): Target => {
-      const texture = gl.createTexture() as WebGLTexture;
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.HALF_FLOAT, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const framebuffer = gl.createFramebuffer() as WebGLFramebuffer;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      return { texture, framebuffer };
-    };
+    useEffect(() => {
+        const container = containerRef.current;
+        const canvas = canvasRef.current;
+        if (!container || !canvas) return;
 
-    const dropField = () => {
-      field.targets.forEach(target => {
-        gl.deleteTexture(target.texture);
-        gl.deleteFramebuffer(target.framebuffer);
-      });
-      field.targets = [];
-      field.width = 0;
-      field.height = 0;
-      field.energy = 0;
-    };
+        const gl = canvas.getContext("webgl2", {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "high-performance",
+        });
+        const paintProgram = gl ? link(gl, PAINT) : null;
+        const screenProgram = gl ? link(gl, SCREEN) : null;
+        if (!gl || !paintProgram || !screenProgram) return;
+        const floatTargets = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+        const fieldProgram = floatTargets ? link(gl, FIELD) : null;
 
-    let resizePending = false;
-    const applyResize = () => {
-      const s = settingsRef.current;
-      const rect = container.getBoundingClientRect();
-      const cssWidth = Math.max(1, rect.width);
-      const cssHeight = Math.max(1, rect.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, s.maxRatio);
-      const budget = Math.ceil(Math.sqrt((cssWidth * cssHeight * dpr * dpr) / PIXEL_BUDGET) - 0.05);
-      const device = Math.max(s.pixelSize > 0 ? Math.round(s.pixelSize * dpr) : 1, budget, 1);
-      const width = Math.max(1, Math.ceil((cssWidth * dpr) / device));
-      const height = Math.max(1, Math.ceil((cssHeight * dpr) / device));
-      const crt = s.crt > 0;
-      const canvasWidth = crt ? width * device : width;
-      const canvasHeight = crt ? height * device : height;
-      if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
-        canvas.width = canvasWidth;
-        canvas.height = canvasHeight;
-      }
-      canvas.style.width = `${(width * device) / dpr}px`;
-      canvas.style.height = `${(height * device) / dpr}px`;
-      canvas.style.imageRendering = !crt && s.pixelSize > 0 && device >= 2 ? 'pixelated' : 'auto';
-      if (crt && (paintTarget.width !== width || paintTarget.height !== height)) {
-        gl.bindTexture(gl.TEXTURE_2D, paintTarget.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, paintTarget.framebuffer);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, paintTarget.texture, 0);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        paintTarget.width = width;
-        paintTarget.height = height;
-      }
-      view.cssWidth = cssWidth;
-      view.cssHeight = cssHeight;
-      view.block = device / dpr;
-      view.device = device;
-      view.width = width;
-      view.height = height;
-      view.crt = crt;
-      if (!fieldProgram) return;
-      const fieldWidth = clamp(Math.ceil(cssWidth / FIELD_SCALE), 8, 320);
-      const fieldHeight = clamp(Math.ceil(cssHeight / FIELD_SCALE), 8, 320);
-      if (fieldWidth === field.width && fieldHeight === field.height) return;
-      dropField();
-      field.width = fieldWidth;
-      field.height = fieldHeight;
-      field.targets = [makeTarget(fieldWidth, fieldHeight), makeTarget(fieldWidth, fieldHeight)];
-    };
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const vao = gl.createVertexArray();
+        const view = { cssWidth: 1, cssHeight: 1, block: 1, device: 1, width: 1, height: 1, crt: false };
+        const paintTarget = {
+            texture: gl.createTexture() as WebGLTexture,
+            framebuffer: gl.createFramebuffer() as WebGLFramebuffer,
+            width: 0,
+            height: 0,
+        };
+        const field: { width: number; height: number; targets: Target[]; energy: number } = {
+            width: 0,
+            height: 0,
+            targets: [],
+            energy: 0,
+        };
+        const pointer = { x: 0, y: 0, lastX: 0, lastY: 0, vx: 0, inside: false, ready: false };
+        const steer = { value: 0 };
+        const twirls: Twirl[] = [];
+        const twirlData = new Float32Array(MAX_TWIRLS * 4);
+        let flow = 14;
+        let spin = 0;
+        let opening = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1;
+        let raf = 0;
+        let last = 0;
+        let visible = true;
+        let pageVisible = document.visibilityState !== "hidden";
+        let lost = false;
 
-    const resize = () => {
-      resizePending = true;
-      wake();
-    };
+        const makeTarget = (width: number, height: number): Target => {
+            const texture = gl.createTexture() as WebGLTexture;
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.HALF_FLOAT, null);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            const framebuffer = gl.createFramebuffer() as WebGLFramebuffer;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            return { texture, framebuffer };
+        };
 
-    const stir = (
-      fromX: number,
-      fromY: number,
-      toX: number,
-      toY: number,
-      pushX: number,
-      pushY: number,
-      decay: number
-    ) => {
-      if (!fieldProgram) return;
-      const [read, write] = field.targets;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, write.framebuffer);
-      gl.viewport(0, 0, field.width, field.height);
-      gl.useProgram(fieldProgram.program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, read.texture);
-      const u = fieldProgram.uniforms;
-      gl.uniform1i(u.uPrev, 0);
-      gl.uniform2f(u.uSize, field.width, field.height);
-      gl.uniform2f(u.uCss, view.cssWidth, view.cssHeight);
-      gl.uniform2f(u.uFrom, fromX, fromY);
-      gl.uniform2f(u.uTo, toX, toY);
-      gl.uniform2f(u.uPush, pushX, pushY);
-      gl.uniform1f(u.uRadius, STIR_RADIUS);
-      gl.uniform1f(u.uDecay, decay);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      field.targets = [write, read];
-    };
-
-    const frame = (now: number) => {
-      raf = 0;
-      if (resizePending) {
-        resizePending = false;
-        applyResize();
-      }
-      if (lost) return;
-      const s = settingsRef.current;
-      const dt = clamp((now - last) / 1000 || 0, 0, 0.05);
-      last = Math.max(last, now);
-      const pace = reduced ? 0.2 : 1;
-      flow += dt * s.speed * 7 * pace;
-      spin += dt * s.rotation * 0.2 * pace;
-      if (opening < 1) opening = Math.min(1, opening + dt / 2.2);
-
-      const tracking = s.mouse && pointer.inside;
-      const steerTarget = tracking ? (pointer.x / view.cssWidth - 0.5) * 0.35 * s.strength : 0;
-      steer.value += (steerTarget - steer.value) * (1 - Math.exp(-dt / 0.8));
-
-      gl.bindVertexArray(vao);
-      if (fieldProgram && field.targets.length) {
-        const dx = pointer.x - pointer.lastX;
-        const dy = pointer.y - pointer.lastY;
-        const moved = tracking && pointer.ready && (dx !== 0 || dy !== 0);
-        const decay = Math.exp(-dt / 1.6);
-        if (moved || field.energy > 0.05) {
-          const amount = 0.85 * s.strength * (reduced ? 0.4 : 1);
-          const travel = moved ? Math.hypot(dx, dy) * amount : 0;
-          const steps = Math.max(1, Math.ceil(travel / (STIR_RADIUS * 0.3)));
-          for (let step = 0; step < steps; step++) {
-            const a = step / steps;
-            const b = (step + 1) / steps;
-            stir(
-              pointer.lastX + dx * a,
-              pointer.lastY + dy * a,
-              pointer.lastX + dx * b,
-              pointer.lastY + dy * b,
-              moved ? dx * (b - a) * amount : 0,
-              moved ? dy * (b - a) * amount : 0,
-              step === steps - 1 ? decay : 1
-            );
-          }
-          field.energy = field.energy * decay + travel;
-          if (field.energy <= 0.05) {
-            field.targets.forEach(target => {
-              gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-              gl.clearColor(0, 0, 0, 0);
-              gl.clear(gl.COLOR_BUFFER_BIT);
+        const dropField = () => {
+            field.targets.forEach((target) => {
+                gl.deleteTexture(target.texture);
+                gl.deleteFramebuffer(target.framebuffer);
             });
-          }
-        }
-      }
-      pointer.lastX = pointer.x;
-      pointer.lastY = pointer.y;
+            field.targets = [];
+            field.width = 0;
+            field.height = 0;
+            field.energy = 0;
+        };
 
-      for (let index = twirls.length - 1; index >= 0; index--) {
-        twirls[index].age += dt;
-        if (twirls[index].age >= 3.2) twirls.splice(index, 1);
-      }
-      twirlData.fill(0);
-      twirls.forEach((twirl, index) => {
-        const t = twirl.age;
-        const rise = smoother(t / 0.25);
-        const fall = 1 - smoother((t - 0.25) / 2.95);
-        twirlData[index * 4] = twirl.x;
-        twirlData[index * 4 + 1] = twirl.y;
-        twirlData[index * 4 + 2] = twirl.direction * 1.9 * rise * fall;
-        twirlData[index * 4 + 3] = 150 * (1 + 0.6 * smoother(t / 3.2));
-      });
+        let resizePending = false;
+        const applyResize = () => {
+            const s = settingsRef.current;
+            const rect = container.getBoundingClientRect();
+            const cssWidth = Math.max(1, rect.width);
+            const cssHeight = Math.max(1, rect.height);
+            const dpr = Math.min(window.devicePixelRatio || 1, s.maxRatio);
+            const budget = Math.ceil(Math.sqrt((cssWidth * cssHeight * dpr * dpr) / PIXEL_BUDGET) - 0.05);
+            const device = Math.max(s.pixelSize > 0 ? Math.round(s.pixelSize * dpr) : 1, budget, 1);
+            const width = Math.max(1, Math.ceil((cssWidth * dpr) / device));
+            const height = Math.max(1, Math.ceil((cssHeight * dpr) / device));
+            const crt = s.crt > 0;
+            const canvasWidth = crt ? width * device : width;
+            const canvasHeight = crt ? height * device : height;
+            if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+                canvas.width = canvasWidth;
+                canvas.height = canvasHeight;
+            }
+            canvas.style.width = `${(width * device) / dpr}px`;
+            canvas.style.height = `${(height * device) / dpr}px`;
+            canvas.style.imageRendering = !crt && s.pixelSize > 0 && device >= 2 ? "pixelated" : "auto";
+            if (crt && (paintTarget.width !== width || paintTarget.height !== height)) {
+                gl.bindTexture(gl.TEXTURE_2D, paintTarget.texture);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, paintTarget.framebuffer);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, paintTarget.texture, 0);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                paintTarget.width = width;
+                paintTarget.height = height;
+            }
+            view.cssWidth = cssWidth;
+            view.cssHeight = cssHeight;
+            view.block = device / dpr;
+            view.device = device;
+            view.width = width;
+            view.height = height;
+            view.crt = crt;
+            if (!fieldProgram) return;
+            const fieldWidth = clamp(Math.ceil(cssWidth / FIELD_SCALE), 8, 320);
+            const fieldHeight = clamp(Math.ceil(cssHeight / FIELD_SCALE), 8, 320);
+            if (fieldWidth === field.width && fieldHeight === field.height) return;
+            dropField();
+            field.width = fieldWidth;
+            field.height = fieldHeight;
+            field.targets = [makeTarget(fieldWidth, fieldHeight), makeTarget(fieldWidth, fieldHeight)];
+        };
 
-      const eased = 1 - Math.pow(1 - opening, 3);
-      const unwind = 1 - eased;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, view.crt ? paintTarget.framebuffer : null);
-      gl.viewport(0, 0, view.width, view.height);
-      gl.useProgram(paintProgram.program);
-      const u = paintProgram.uniforms;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, field.targets.length ? field.targets[0].texture : null);
-      gl.uniform1i(u.uField, 0);
-      gl.uniform1f(u.uFieldOn, field.targets.length && field.energy > 0.05 ? 1 : 0);
-      gl.uniform2f(u.uCss, view.cssWidth, view.cssHeight);
-      gl.uniform2f(u.uCanvas, view.width, view.height);
-      gl.uniform1f(u.uBlock, view.block);
-      gl.uniform1f(u.uFlow, flow);
-      gl.uniform1f(u.uSpin, -0.4 + spin + steer.value + 2.6 * unwind * unwind);
-      gl.uniform2f(u.uOffset, s.offset[0], s.offset[1]);
-      gl.uniform3f(u.uColor1, s.color1[0], s.color1[1], s.color1[2]);
-      gl.uniform3f(u.uColor2, s.color2[0], s.color2[1], s.color2[2]);
-      gl.uniform3f(u.uColor3, s.color3[0], s.color3[1], s.color3[2]);
-      gl.uniform1f(u.uContrast, s.contrast);
-      gl.uniform1f(u.uLighting, s.lighting);
-      gl.uniform1f(u.uSwirl, Math.min(1, s.swirl + 0.55 * unwind));
-      gl.uniform1f(u.uScale, s.scale);
-      gl.uniform1i(u.uDetail, s.detail);
-      gl.uniform4fv(u.uTwirls, twirlData);
-      gl.uniform1f(u.uReveal, smoother(opening / 0.45));
-      gl.uniform1f(u.uLight, s.light ? 1 : 0);
-      gl.uniform1f(u.uOpacity, s.opacity);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+        const resize = () => {
+            resizePending = true;
+            wake();
+        };
 
-      if (view.crt) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.useProgram(screenProgram.program);
-        const v = screenProgram.uniforms;
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, paintTarget.texture);
-        gl.uniform1i(v.uPaint, 0);
-        gl.uniform2f(v.uCanvas, canvas.width, canvas.height);
-        gl.uniform2f(v.uSource, view.width, view.height);
-        gl.uniform1f(v.uDevice, view.device);
-        gl.uniform1f(v.uCrt, s.crt);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
+        const stir = (fromX: number, fromY: number, toX: number, toY: number, pushX: number, pushY: number, decay: number) => {
+            if (!fieldProgram) return;
+            const [read, write] = field.targets;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, write.framebuffer);
+            gl.viewport(0, 0, field.width, field.height);
+            gl.useProgram(fieldProgram.program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, read.texture);
+            const u = fieldProgram.uniforms;
+            gl.uniform1i(u.uPrev, 0);
+            gl.uniform2f(u.uSize, field.width, field.height);
+            gl.uniform2f(u.uCss, view.cssWidth, view.cssHeight);
+            gl.uniform2f(u.uFrom, fromX, fromY);
+            gl.uniform2f(u.uTo, toX, toY);
+            gl.uniform2f(u.uPush, pushX, pushY);
+            gl.uniform1f(u.uRadius, STIR_RADIUS);
+            gl.uniform1f(u.uDecay, decay);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            field.targets = [write, read];
+        };
 
-      const settling = Math.abs(steerTarget - steer.value) > 0.0005 || field.energy > 0.05 || twirls.length > 0;
-      const busy = s.speed > 0 || s.rotation !== 0 || opening < 1 || settling;
-      if (busy && visible && pageVisible) raf = requestAnimationFrame(frame);
-    };
+        const frame = (now: number) => {
+            raf = 0;
+            if (resizePending) {
+                resizePending = false;
+                applyResize();
+            }
+            if (lost) return;
+            const s = settingsRef.current;
+            const dt = clamp((now - last) / 1000 || 0, 0, 0.05);
+            last = Math.max(last, now);
+            const pace = reduced ? 0.2 : 1;
+            flow += dt * s.speed * 7 * pace;
+            spin += dt * s.rotation * 0.2 * pace;
+            if (opening < 1) opening = Math.min(1, opening + dt / 2.2);
 
-    const wake = () => {
-      if (raf || lost || !visible || !pageVisible) return;
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-    wakeRef.current = () => {
-      resize();
-      wake();
-    };
+            const tracking = s.mouse && pointer.inside;
+            const steerTarget = tracking ? (pointer.x / view.cssWidth - 0.5) * 0.35 * s.strength : 0;
+            steer.value += (steerTarget - steer.value) * (1 - Math.exp(-dt / 0.8));
 
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      return {
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-        inside:
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom
-      };
-    };
+            gl.bindVertexArray(vao);
+            if (fieldProgram && field.targets.length) {
+                const dx = pointer.x - pointer.lastX;
+                const dy = pointer.y - pointer.lastY;
+                const moved = tracking && pointer.ready && (dx !== 0 || dy !== 0);
+                const decay = Math.exp(-dt / 1.6);
+                if (moved || field.energy > 0.05) {
+                    const amount = 0.85 * s.strength * (reduced ? 0.4 : 1);
+                    const travel = moved ? Math.hypot(dx, dy) * amount : 0;
+                    const steps = Math.max(1, Math.ceil(travel / (STIR_RADIUS * 0.3)));
+                    for (let step = 0; step < steps; step++) {
+                        const a = step / steps;
+                        const b = (step + 1) / steps;
+                        stir(
+                            pointer.lastX + dx * a,
+                            pointer.lastY + dy * a,
+                            pointer.lastX + dx * b,
+                            pointer.lastY + dy * b,
+                            moved ? dx * (b - a) * amount : 0,
+                            moved ? dy * (b - a) * amount : 0,
+                            step === steps - 1 ? decay : 1
+                        );
+                    }
+                    field.energy = field.energy * decay + travel;
+                    if (field.energy <= 0.05) {
+                        field.targets.forEach((target) => {
+                            gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+                            gl.clearColor(0, 0, 0, 0);
+                            gl.clear(gl.COLOR_BUFFER_BIT);
+                        });
+                    }
+                }
+            }
+            pointer.lastX = pointer.x;
+            pointer.lastY = pointer.y;
 
-    const onPointerMove = (event: PointerEvent) => {
-      const spot = locate(event);
-      if (!pointer.ready || !pointer.inside) {
-        pointer.lastX = spot.x;
-        pointer.lastY = spot.y;
-      }
-      pointer.vx = spot.x - pointer.x;
-      pointer.x = spot.x;
-      pointer.y = spot.y;
-      pointer.inside = spot.inside;
-      pointer.ready = true;
-      wake();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      const spot = locate(event);
-      if (!spot.inside || !s.clickSwirl || reduced) return;
-      twirls.push({ x: spot.x, y: spot.y, age: 0, direction: pointer.vx < 0 ? 1 : -1 });
-      if (twirls.length > MAX_TWIRLS) twirls.shift();
-      wake();
-    };
-    const onLeave = () => {
-      pointer.inside = false;
-      wake();
-    };
-    const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') onLeave();
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
-    window.addEventListener('pointercancel', onPointerUp, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onLeave);
+            for (let index = twirls.length - 1; index >= 0; index--) {
+                twirls[index].age += dt;
+                if (twirls[index].age >= 3.2) twirls.splice(index, 1);
+            }
+            twirlData.fill(0);
+            twirls.forEach((twirl, index) => {
+                const t = twirl.age;
+                const rise = smoother(t / 0.25);
+                const fall = 1 - smoother((t - 0.25) / 2.95);
+                twirlData[index * 4] = twirl.x;
+                twirlData[index * 4 + 1] = twirl.y;
+                twirlData[index * 4 + 2] = twirl.direction * 1.9 * rise * fall;
+                twirlData[index * 4 + 3] = 150 * (1 + 0.6 * smoother(t / 3.2));
+            });
 
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      lost = true;
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
-    const onRestored = () => setGeneration(value => value + 1);
-    canvas.addEventListener('webglcontextlost', onLost);
-    canvas.addEventListener('webglcontextrestored', onRestored);
+            const eased = 1 - Math.pow(1 - opening, 3);
+            const unwind = 1 - eased;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, view.crt ? paintTarget.framebuffer : null);
+            gl.viewport(0, 0, view.width, view.height);
+            gl.useProgram(paintProgram.program);
+            const u = paintProgram.uniforms;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, field.targets.length ? field.targets[0].texture : null);
+            gl.uniform1i(u.uField, 0);
+            gl.uniform1f(u.uFieldOn, field.targets.length && field.energy > 0.05 ? 1 : 0);
+            gl.uniform2f(u.uCss, view.cssWidth, view.cssHeight);
+            gl.uniform2f(u.uCanvas, view.width, view.height);
+            gl.uniform1f(u.uBlock, view.block);
+            gl.uniform1f(u.uFlow, flow);
+            gl.uniform1f(u.uSpin, -0.4 + spin + steer.value + 2.6 * unwind * unwind);
+            gl.uniform2f(u.uOffset, s.offset[0], s.offset[1]);
+            gl.uniform3f(u.uColor1, s.color1[0], s.color1[1], s.color1[2]);
+            gl.uniform3f(u.uColor2, s.color2[0], s.color2[1], s.color2[2]);
+            gl.uniform3f(u.uColor3, s.color3[0], s.color3[1], s.color3[2]);
+            gl.uniform1f(u.uContrast, s.contrast);
+            gl.uniform1f(u.uLighting, s.lighting);
+            gl.uniform1f(u.uSwirl, Math.min(1, s.swirl + 0.55 * unwind));
+            gl.uniform1f(u.uScale, s.scale);
+            gl.uniform1i(u.uDetail, s.detail);
+            gl.uniform4fv(u.uTwirls, twirlData);
+            gl.uniform1f(u.uReveal, smoother(opening / 0.45));
+            gl.uniform1f(u.uLight, s.light ? 1 : 0);
+            gl.uniform1f(u.uOpacity, s.opacity);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    const resizeObserver = new ResizeObserver(() => {
-      resize();
-      wake();
-    });
-    resizeObserver.observe(container);
+            if (view.crt) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.useProgram(screenProgram.program);
+                const v = screenProgram.uniforms;
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, paintTarget.texture);
+                gl.uniform1i(v.uPaint, 0);
+                gl.uniform2f(v.uCanvas, canvas.width, canvas.height);
+                gl.uniform2f(v.uSource, view.width, view.height);
+                gl.uniform1f(v.uDevice, view.device);
+                gl.uniform1f(v.uCrt, s.crt);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+            }
 
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      wake();
-    });
-    intersection.observe(container);
+            const settling = Math.abs(steerTarget - steer.value) > 0.0005 || field.energy > 0.05 || twirls.length > 0;
+            const busy = s.speed > 0 || s.rotation !== 0 || opening < 1 || settling;
+            if (busy && visible && pageVisible) raf = requestAnimationFrame(frame);
+        };
 
-    const onVisibility = () => {
-      pageVisible = document.visibilityState !== 'hidden';
-      wake();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
+        const wake = () => {
+            if (raf || lost || !visible || !pageVisible) return;
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+        };
+        wakeRef.current = () => {
+            resize();
+            wake();
+        };
 
-    resize();
-    wake();
+        const locate = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top,
+                inside:
+                    event.clientX >= rect.left &&
+                    event.clientX <= rect.right &&
+                    event.clientY >= rect.top &&
+                    event.clientY <= rect.bottom,
+            };
+        };
 
-    return () => {
-      cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      resizeObserver.disconnect();
-      intersection.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-      document.documentElement.removeEventListener('pointerleave', onLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('webglcontextlost', onLost);
-      canvas.removeEventListener('webglcontextrestored', onRestored);
-      if (!gl.isContextLost()) {
-        dropField();
-        gl.deleteTexture(paintTarget.texture);
-        gl.deleteFramebuffer(paintTarget.framebuffer);
-        gl.deleteVertexArray(vao);
-        gl.deleteProgram(paintProgram.program);
-        gl.deleteProgram(screenProgram.program);
-        if (fieldProgram) gl.deleteProgram(fieldProgram.program);
-      }
-    };
-  }, [generation]);
+        const onPointerMove = (event: PointerEvent) => {
+            const spot = locate(event);
+            if (!pointer.ready || !pointer.inside) {
+                pointer.lastX = spot.x;
+                pointer.lastY = spot.y;
+            }
+            pointer.vx = spot.x - pointer.x;
+            pointer.x = spot.x;
+            pointer.y = spot.y;
+            pointer.inside = spot.inside;
+            pointer.ready = true;
+            wake();
+        };
+        const onPointerDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            const spot = locate(event);
+            if (!spot.inside || !s.clickSwirl || reduced) return;
+            twirls.push({ x: spot.x, y: spot.y, age: 0, direction: pointer.vx < 0 ? 1 : -1 });
+            if (twirls.length > MAX_TWIRLS) twirls.shift();
+            wake();
+        };
+        const onLeave = () => {
+            pointer.inside = false;
+            wake();
+        };
+        const onPointerUp = (event: PointerEvent) => {
+            if (event.pointerType !== "mouse") onLeave();
+        };
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown, { passive: true });
+        window.addEventListener("pointerup", onPointerUp, { passive: true });
+        window.addEventListener("pointercancel", onPointerUp, { passive: true });
+        document.documentElement.addEventListener("pointerleave", onLeave);
 
-  return (
-    <div ref={containerRef} className={`relative h-full w-full overflow-hidden ${className}`.trim()} style={style}>
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
-    </div>
-  );
+        const onLost = (event: Event) => {
+            event.preventDefault();
+            lost = true;
+            cancelAnimationFrame(raf);
+            raf = 0;
+        };
+        const onRestored = () => setGeneration((value) => value + 1);
+        canvas.addEventListener("webglcontextlost", onLost);
+        canvas.addEventListener("webglcontextrestored", onRestored);
+
+        const resizeObserver = new ResizeObserver(() => {
+            resize();
+            wake();
+        });
+        resizeObserver.observe(container);
+
+        const intersection = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            wake();
+        });
+        intersection.observe(container);
+
+        const onVisibility = () => {
+            pageVisible = document.visibilityState !== "hidden";
+            wake();
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+
+        resize();
+        wake();
+
+        return () => {
+            cancelAnimationFrame(raf);
+            wakeRef.current = null;
+            resizeObserver.disconnect();
+            intersection.disconnect();
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerdown", onPointerDown);
+            window.removeEventListener("pointerup", onPointerUp);
+            window.removeEventListener("pointercancel", onPointerUp);
+            document.documentElement.removeEventListener("pointerleave", onLeave);
+            document.removeEventListener("visibilitychange", onVisibility);
+            canvas.removeEventListener("webglcontextlost", onLost);
+            canvas.removeEventListener("webglcontextrestored", onRestored);
+            if (!gl.isContextLost()) {
+                dropField();
+                gl.deleteTexture(paintTarget.texture);
+                gl.deleteFramebuffer(paintTarget.framebuffer);
+                gl.deleteVertexArray(vao);
+                gl.deleteProgram(paintProgram.program);
+                gl.deleteProgram(screenProgram.program);
+                if (fieldProgram) gl.deleteProgram(fieldProgram.program);
+            }
+        };
+    }, [generation]);
+
+    return (
+        <div ref={containerRef} className={`relative h-full w-full overflow-hidden ${className}`.trim()} style={style}>
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
+        </div>
+    );
 };
 
 export default Balatro;

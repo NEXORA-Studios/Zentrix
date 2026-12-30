@@ -228,11 +228,7 @@ function OrderActionForm({ orderId, mode }: { orderId: string; mode: "confirm" |
                     required
                 />
             </Field>
-            <Button
-                disabled={pending}
-                size="lg"
-                type="submit"
-                variant={mode === "confirm" ? "default" : "destructive"}>
+            <Button disabled={pending} size="lg" type="submit" variant={mode === "confirm" ? "default" : "destructive"}>
                 {pending ? (
                     <Spinner aria-hidden="true" data-icon="inline-start" />
                 ) : (

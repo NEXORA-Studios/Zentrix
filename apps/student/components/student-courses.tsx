@@ -7,7 +7,14 @@ import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/compone
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@zentrix/package-shadcn_ui/components/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
 

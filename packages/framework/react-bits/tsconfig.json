@@ -5,19 +5,10 @@
         "moduleResolution": "Bundler",
         "noUncheckedIndexedAccess": false,
         "paths": {
-            "@zentrix/package-react_bits/*": [
-                "./src/*"
-            ],
-            "@zentrix/package-shadcn_ui/lib/utils": [
-                "../shadcn-ui/src/lib/utils.ts"
-            ]
+            "@zentrix/package-react_bits/*": ["./src/*"],
+            "@zentrix/package-shadcn_ui/lib/utils": ["../shadcn-ui/src/lib/utils.ts"]
         }
     },
-    "include": [
-        "src"
-    ],
-    "exclude": [
-        "node_modules",
-        "dist"
-    ]
+    "include": ["src"],
+    "exclude": ["node_modules", "dist"]
 }

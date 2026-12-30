@@ -51,7 +51,10 @@ export async function TeacherLessonRoute({
         lessonId === "new" ? undefined : detail.lessons.find((item) => item.id === lessonId || item.slug === lessonId);
     if (lessonId !== "new" && !lesson) notFound();
     const latestVersion = versions[0];
-    const editable = teacherAuthorization(access, "personal") === "enabled" && latestVersion?.id === versionId && detail.version.status === "draft";
+    const editable =
+        teacherAuthorization(access, "personal") === "enabled" &&
+        latestVersion?.id === versionId &&
+        detail.version.status === "draft";
     if (lessonId === "new" && !editable) notFound();
 
     const courseHref = `/portal/courses/${courseId}`;

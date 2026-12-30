@@ -49,7 +49,6 @@ next-env.d.ts
 # agent
 .pi/
 .unipi/
-PLAN.md
 
 # python
 **/__pycache__/

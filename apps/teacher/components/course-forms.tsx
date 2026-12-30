@@ -11,7 +11,14 @@ import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Checkbox } from "@zentrix/package-shadcn_ui/components/checkbox";
 import { TeacherCodeCell } from "@/components/teacher-code-cell";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@zentrix/package-shadcn_ui/components/collapsible";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@zentrix/package-shadcn_ui/components/field";
+import {
+    Field,
+    FieldDescription,
+    FieldGroup,
+    FieldLabel,
+    FieldLegend,
+    FieldSet,
+} from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";

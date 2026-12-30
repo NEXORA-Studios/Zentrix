@@ -9,7 +9,14 @@ import { Checkbox } from "@zentrix/package-shadcn_ui/components/checkbox";
 import { TeacherCodeCell } from "@/components/teacher-code-cell";
 import { Field, FieldDescription, FieldLabel, FieldSet, FieldLegend } from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@zentrix/package-shadcn_ui/components/select";
 import { Textarea } from "@zentrix/package-shadcn_ui/components/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import type { TeacherLesson } from "@zentrix/package-api_client/types";

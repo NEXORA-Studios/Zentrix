@@ -7,7 +7,7 @@
 ## Type
 
 - [ ] Bug fix (no behaviour change outside the fix)
-- [ ] Feature (fits the accepted scope in `PLAN.md`)
+- [ ] Feature (fits the current scope in [docs/dev/membership-and-registration-prd.md](docs/dev/membership-and-registration-prd.md))
 - [ ] Refactor / internal cleanup (no user-visible change)
 - [ ] Documentation
 - [ ] Build, tooling or dependency update
@@ -15,7 +15,7 @@
 
 ## Scope
 
-- [ ] This stays inside the scope accepted in [PLAN.md](PLAN.md)
+- [ ] This stays inside the current scope described in [docs/dev/](../docs/dev/README.md)
 - [ ] This changes the scope, and the scope was agreed in an issue **before** this PR
 
 ## How it was verified

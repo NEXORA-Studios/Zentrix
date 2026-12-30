@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BillingCycle, Entitlement, Plan, SubscriptionSource, SubscriptionStatus } from "@zentrix/package-api_client/types";
+import type {
+    BillingCycle,
+    Entitlement,
+    Plan,
+    SubscriptionSource,
+    SubscriptionStatus,
+} from "@zentrix/package-api_client/types";
 import { errors } from "./http";
 
 export interface SubscriptionRow {
@@ -118,7 +124,8 @@ export function resolveEntitlement(
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
         seatLimit: selectedPlan.seatLimit,
         seatsUsed: 0,
-        daysRemaining: status === "paused" ? subscription.paused_remaining_days : daysUntil(subscription.current_period_end, now),
+        daysRemaining:
+            status === "paused" ? subscription.paused_remaining_days : daysUntil(subscription.current_period_end, now),
         features: selectedPlan.features,
         readOnly: isReadOnlyStatus(status),
         subscriptionId: subscription.id,

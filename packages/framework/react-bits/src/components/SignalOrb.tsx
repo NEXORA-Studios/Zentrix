@@ -1,21 +1,21 @@
-'use client';
-import { useEffect, useRef, type CSSProperties } from 'react';
+"use client";
+import { useEffect, useRef, type CSSProperties } from "react";
 
-type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
+type Phase = "idle" | "listening" | "thinking" | "speaking";
 export interface SignalOrbProps {
-  state?: Phase;
-  level?: number;
-  size?: number;
-  color?: string;
-  highlight?: string;
-  speed?: number;
-  intensity?: number;
-  sensitivity?: number;
-  followPointer?: boolean;
-  paused?: boolean;
-  onClick?: () => void;
-  ariaLabel?: string;
-  className?: string;
+    state?: Phase;
+    level?: number;
+    size?: number;
+    color?: string;
+    highlight?: string;
+    speed?: number;
+    intensity?: number;
+    sensitivity?: number;
+    followPointer?: boolean;
+    paused?: boolean;
+    onClick?: () => void;
+    ariaLabel?: string;
+    className?: string;
 }
 
 const rates = { idle: 0.065, listening: 0.44, thinking: 0.82, speaking: 0.94 };
@@ -138,208 +138,207 @@ void main(){
 }`;
 
 function createProgram(gl: WebGL2RenderingContext) {
-  const program = gl.createProgram();
-  if (!program) return null;
-  const attach = (type: number, source: string) => {
-    const shader = gl.createShader(type);
-    if (!shader) return;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  };
-  attach(gl.VERTEX_SHADER, VERTEX);
-  attach(gl.FRAGMENT_SHADER, FRAGMENT);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  gl.useProgram(program);
-  return program;
+    const program = gl.createProgram();
+    if (!program) return null;
+    const attach = (type: number, source: string) => {
+        const shader = gl.createShader(type);
+        if (!shader) return;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+        gl.deleteShader(shader);
+    };
+    attach(gl.VERTEX_SHADER, VERTEX);
+    attach(gl.FRAGMENT_SHADER, FRAGMENT);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        return null;
+    }
+    gl.useProgram(program);
+    return program;
 }
 
 const channel = (hex: string) => {
-  const raw = hex.replace('#', '');
-  const n = parseInt(raw.length === 3 ? Array.from(raw, c => c + c).join('') : raw, 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    const raw = hex.replace("#", "");
+    const n = parseInt(raw.length === 3 ? Array.from(raw, (c) => c + c).join("") : raw, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
 export default function SignalOrb({
-  state = 'thinking',
-  level,
-  size = 204,
-  color = '#2852f5',
-  highlight = '#7ec9ff',
-  speed = 1,
-  intensity = 1,
-  sensitivity = 1,
-  followPointer = true,
-  paused = false,
-  onClick,
-  ariaLabel,
-  className = ''
+    state = "thinking",
+    level,
+    size = 204,
+    color = "#2852f5",
+    highlight = "#7ec9ff",
+    speed = 1,
+    intensity = 1,
+    sensitivity = 1,
+    followPointer = true,
+    paused = false,
+    onClick,
+    ariaLabel,
+    className = "",
 }: SignalOrbProps) {
-  const clickable = Boolean(onClick);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const settings = useRef({ state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused });
-  const update = useRef(() => {});
-  useEffect(() => {
-    settings.current = { state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused };
-    update.current();
-  }, [state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused]);
+    const clickable = Boolean(onClick);
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const settings = useRef({ state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused });
+    const update = useRef(() => {});
+    useEffect(() => {
+        settings.current = { state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused };
+        update.current();
+    }, [state, level, color, highlight, speed, intensity, sensitivity, followPointer, paused]);
 
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    const gl = el.getContext('webgl2', { antialias: false, depth: false });
-    if (!gl) return;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let visible = true;
-    let frame = 0,
-      previous = 0,
-      time = 0;
-    let x = 0,
-      y = 0,
-      px = 0,
-      py = 0;
-    let program: WebGLProgram | null = null;
-    let uniforms: Record<string, WebGLUniformLocation | null> = {};
-    let velocity = rates[settings.current.state] ?? rates.thinking;
-    let listening = Number(settings.current.state === 'listening');
-    let thinking = Number(settings.current.state === 'thinking');
-    let speaking = Number(settings.current.state === 'speaking');
-    let energy = 0;
-    let last = settings.current;
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      previous = 0;
-    };
-    const paint = (now: number) => {
-      frame = 0;
-      if (!visible || !program) return;
-      const opts = settings.current;
-      const still = media.matches || opts.paused;
-      const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0.016;
-      const freeze = opts.paused && previous !== 0 && last.state === opts.state && last.level === opts.level;
-      const k = still ? Number(!freeze) : 1 - Math.exp(-dt * 7.5);
-      previous = now;
-      last = opts;
-      velocity += ((rates[opts.state] ?? rates.thinking) - velocity) * k;
-      listening += (Number(opts.state === 'listening') - listening) * k;
-      thinking += (Number(opts.state === 'thinking') - thinking) * k;
-      speaking += (Number(opts.state === 'speaking') - speaking) * k;
-      const speech = 0.16 + 0.68 * Math.abs(Math.sin(8 * time) * Math.sin(5.4 * time + 0.72));
-      const signal = opts.level ?? speaking * speech + listening * (0.24 + 0.15 * Math.sin(time * 5));
-      const amplitude = Math.max(0, Math.min(1, signal * opts.sensitivity));
-      if (!freeze) energy += (amplitude - energy) * (still ? 1 : 1 - Math.exp(-dt * 16));
-      if (!still) time += dt * velocity * opts.speed;
-      px += ((opts.followPointer && !still ? x : 0) - px) * k;
-      py += ((opts.followPointer && !still ? y : 0) - py) * k;
-      gl.uniform1f(uniforms.time, time);
-      gl.uniform2f(uniforms.cursor, px, py);
-      gl.uniform4f(uniforms.motion, energy, listening, thinking, speaking);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!still) frame = requestAnimationFrame(paint);
-    };
-    const sync = () => {
-      if (!program) return;
-      const opts = settings.current;
-      gl.uniform1f(uniforms.intensity, opts.intensity);
-      gl.uniform3fv(uniforms.tint, channel(opts.color));
-      gl.uniform3fv(uniforms.light, channel(opts.highlight));
-      if (visible && !frame) frame = requestAnimationFrame(paint);
-    };
-    const resize = () => {
-      if (!program) return;
-      const size = el.clientWidth;
-      const density = size < 100 ? 3 : Math.min(devicePixelRatio, 2);
-      const width = Math.max(1, Math.min(900, Math.round(size * density)));
-      el.width = el.height = width;
-      gl.viewport(0, 0, width, width);
-      gl.uniform2f(uniforms.resolution, width, size);
-      sync();
-    };
-    const init = () => {
-      program = createProgram(gl);
-      if (!program) return;
-      uniforms = {};
-      for (const name of ['time', 'intensity', 'resolution', 'tint', 'light', 'cursor', 'motion'])
-        uniforms[name] = gl.getUniformLocation(program, name);
-      resize();
-      el.dataset.ready = '';
-    };
-    const lost = (e: Event) => {
-      e.preventDefault();
-      stop();
-      program = null;
-      delete el.dataset.ready;
-    };
-    const move = (e: PointerEvent) => {
-      if (!settings.current.followPointer || media.matches) return;
-      const rect = el.getBoundingClientRect();
-      x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      y = 1 - ((e.clientY - rect.top) / rect.height) * 2;
-    };
-    const leave = () => {
-      x = y = 0;
-    };
-    const resizeObserver = new ResizeObserver(resize);
-    const visibility = new IntersectionObserver(entries => {
-      visible = entries[entries.length - 1].isIntersecting;
-      if (visible) sync();
-      else stop();
-    });
-    init();
-    update.current = sync;
-    resizeObserver.observe(el);
-    visibility.observe(el);
-    media.addEventListener('change', sync);
-    el.addEventListener('webglcontextlost', lost);
-    el.addEventListener('webglcontextrestored', init);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerleave', leave);
-    return () => {
-      update.current = () => {};
-      stop();
-      resizeObserver.disconnect();
-      visibility.disconnect();
-      media.removeEventListener('change', sync);
-      el.removeEventListener('webglcontextlost', lost);
-      el.removeEventListener('webglcontextrestored', init);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerleave', leave);
-      if (program) {
-        gl.useProgram(null);
-        gl.deleteProgram(program);
-      }
-    };
-  }, [clickable]);
+    useEffect(() => {
+        const el = canvas.current;
+        if (!el) return;
+        const gl = el.getContext("webgl2", { antialias: false, depth: false });
+        if (!gl) return;
+        const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let visible = true;
+        let frame = 0,
+            previous = 0,
+            time = 0;
+        let x = 0,
+            y = 0,
+            px = 0,
+            py = 0;
+        let program: WebGLProgram | null = null;
+        let uniforms: Record<string, WebGLUniformLocation | null> = {};
+        let velocity = rates[settings.current.state] ?? rates.thinking;
+        let listening = Number(settings.current.state === "listening");
+        let thinking = Number(settings.current.state === "thinking");
+        let speaking = Number(settings.current.state === "speaking");
+        let energy = 0;
+        let last = settings.current;
+        const stop = () => {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            previous = 0;
+        };
+        const paint = (now: number) => {
+            frame = 0;
+            if (!visible || !program) return;
+            const opts = settings.current;
+            const still = media.matches || opts.paused;
+            const dt = previous ? Math.min(0.05, (now - previous) / 1000) : 0.016;
+            const freeze = opts.paused && previous !== 0 && last.state === opts.state && last.level === opts.level;
+            const k = still ? Number(!freeze) : 1 - Math.exp(-dt * 7.5);
+            previous = now;
+            last = opts;
+            velocity += ((rates[opts.state] ?? rates.thinking) - velocity) * k;
+            listening += (Number(opts.state === "listening") - listening) * k;
+            thinking += (Number(opts.state === "thinking") - thinking) * k;
+            speaking += (Number(opts.state === "speaking") - speaking) * k;
+            const speech = 0.16 + 0.68 * Math.abs(Math.sin(8 * time) * Math.sin(5.4 * time + 0.72));
+            const signal = opts.level ?? speaking * speech + listening * (0.24 + 0.15 * Math.sin(time * 5));
+            const amplitude = Math.max(0, Math.min(1, signal * opts.sensitivity));
+            if (!freeze) energy += (amplitude - energy) * (still ? 1 : 1 - Math.exp(-dt * 16));
+            if (!still) time += dt * velocity * opts.speed;
+            px += ((opts.followPointer && !still ? x : 0) - px) * k;
+            py += ((opts.followPointer && !still ? y : 0) - py) * k;
+            gl.uniform1f(uniforms.time, time);
+            gl.uniform2f(uniforms.cursor, px, py);
+            gl.uniform4f(uniforms.motion, energy, listening, thinking, speaking);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            if (!still) frame = requestAnimationFrame(paint);
+        };
+        const sync = () => {
+            if (!program) return;
+            const opts = settings.current;
+            gl.uniform1f(uniforms.intensity, opts.intensity);
+            gl.uniform3fv(uniforms.tint, channel(opts.color));
+            gl.uniform3fv(uniforms.light, channel(opts.highlight));
+            if (visible && !frame) frame = requestAnimationFrame(paint);
+        };
+        const resize = () => {
+            if (!program) return;
+            const size = el.clientWidth;
+            const density = size < 100 ? 3 : Math.min(devicePixelRatio, 2);
+            const width = Math.max(1, Math.min(900, Math.round(size * density)));
+            el.width = el.height = width;
+            gl.viewport(0, 0, width, width);
+            gl.uniform2f(uniforms.resolution, width, size);
+            sync();
+        };
+        const init = () => {
+            program = createProgram(gl);
+            if (!program) return;
+            uniforms = {};
+            for (const name of ["time", "intensity", "resolution", "tint", "light", "cursor", "motion"])
+                uniforms[name] = gl.getUniformLocation(program, name);
+            resize();
+            el.dataset.ready = "";
+        };
+        const lost = (e: Event) => {
+            e.preventDefault();
+            stop();
+            program = null;
+            delete el.dataset.ready;
+        };
+        const move = (e: PointerEvent) => {
+            if (!settings.current.followPointer || media.matches) return;
+            const rect = el.getBoundingClientRect();
+            x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            y = 1 - ((e.clientY - rect.top) / rect.height) * 2;
+        };
+        const leave = () => {
+            x = y = 0;
+        };
+        const resizeObserver = new ResizeObserver(resize);
+        const visibility = new IntersectionObserver((entries) => {
+            visible = entries[entries.length - 1].isIntersecting;
+            if (visible) sync();
+            else stop();
+        });
+        init();
+        update.current = sync;
+        resizeObserver.observe(el);
+        visibility.observe(el);
+        media.addEventListener("change", sync);
+        el.addEventListener("webglcontextlost", lost);
+        el.addEventListener("webglcontextrestored", init);
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerleave", leave);
+        return () => {
+            update.current = () => {};
+            stop();
+            resizeObserver.disconnect();
+            visibility.disconnect();
+            media.removeEventListener("change", sync);
+            el.removeEventListener("webglcontextlost", lost);
+            el.removeEventListener("webglcontextrestored", init);
+            el.removeEventListener("pointermove", move);
+            el.removeEventListener("pointerleave", leave);
+            if (program) {
+                gl.useProgram(null);
+                gl.deleteProgram(program);
+            }
+        };
+    }, [clickable]);
 
-  const Tag = clickable ? 'button' : 'div';
-  return (
-    <Tag
-      type={onClick ? 'button' : undefined}
-      role={onClick ? undefined : 'img'}
-      aria-label={ariaLabel ?? `Assistant ${state}`}
-      onClick={onClick}
-      className={`group relative [container-type:inline-size] block max-w-full aspect-square rounded-full p-0 border-0 bg-transparent outline-offset-2 [&:is(button)]:cursor-pointer focus-visible:[outline:1px_solid_color-mix(in_srgb,currentColor_40%,transparent)] [-webkit-tap-highlight-color:transparent] ${className}`}
-      style={{ width: size, '--so-low': color, '--so-high': highlight } as CSSProperties}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-[14%] rounded-full motion-safe:transition-opacity motion-safe:duration-500"
-        style={{
-          opacity: state === 'listening' ? 1 : 0,
-          boxShadow: '0 -4cqw 18cqw 2cqw var(--so-high), 0 4cqw 22cqw 3cqw var(--so-low)'
-        }}
-      />
-      <canvas
-        ref={canvas}
-        aria-hidden="true"
-        className="relative block size-full bg-[radial-gradient(closest-side,var(--so-high)_13%,var(--so-low)_84%,transparent_85%)] data-[ready]:bg-none motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-[:is(button):active]:scale-[.94]"
-      />
-    </Tag>
-  );
+    const Tag = clickable ? "button" : "div";
+    return (
+        <Tag
+            type={onClick ? "button" : undefined}
+            role={onClick ? undefined : "img"}
+            aria-label={ariaLabel ?? `Assistant ${state}`}
+            onClick={onClick}
+            className={`group [container-type:inline-size] relative block aspect-square max-w-full rounded-full border-0 bg-transparent p-0 outline-offset-2 [-webkit-tap-highlight-color:transparent] focus-visible:[outline:1px_solid_color-mix(in_srgb,currentColor_40%,transparent)] [&:is(button)]:cursor-pointer ${className}`}
+            style={{ width: size, "--so-low": color, "--so-high": highlight } as CSSProperties}>
+            <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[14%] rounded-full motion-safe:transition-opacity motion-safe:duration-500"
+                style={{
+                    opacity: state === "listening" ? 1 : 0,
+                    boxShadow: "0 -4cqw 18cqw 2cqw var(--so-high), 0 4cqw 22cqw 3cqw var(--so-low)",
+                }}
+            />
+            <canvas
+                ref={canvas}
+                aria-hidden="true"
+                className="relative block size-full bg-[radial-gradient(closest-side,var(--so-high)_13%,var(--so-low)_84%,transparent_85%)] data-[ready]:bg-none motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-[:is(button):active]:scale-[.94]"
+            />
+        </Tag>
+    );
 }

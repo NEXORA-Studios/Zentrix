@@ -1,215 +1,209 @@
-# 会员、注册与订阅 PRD（草案）
+# 会员、注册与订阅 PRD
 
-> 核对基线：`7ed0e1b`，迁移至 `20261226140840_atomic_api_writes.sql`。M1–M3 已有代码和迁移，不代表已部署或通过跨端验收。§6.1–6.3 是当前对外说明，§6.4 是后续目标，§11 保留决策，§14–16 记录实现与缺口。官网承诺变更须先更新本文。
+> 基线 HEAD `ff7bacf`（2026-12-30），迁移至 `20261228212511_scope_learning_writes_to_class_grant.sql`。M0–M3 已有代码与迁移，**不代表已部署或完成跨端验收**；部署验收清单见 [`platform-alignment-checklist.md`](./platform-alignment-checklist.md)。
 
 ## 1. 背景与目标
 
-早期试点只有管理员开号。现在主站统一登录和注册，四个子站共享会话；平台按账号或组织订阅，不按角色分别收费。
+早期试点只有管理员开号。现在主站统一登录和注册，五个 Web 应用（主站 + 学员/教师/组织管理/平台运维四端）共享会话；平台按账号或组织订阅，不按角色分别收费。
 
-目标：访客可免费试用标准授权 7 天；教师生成班级 Key，学员凭 Key 注册入班；套餐限制容量与功能；取消后已付周期用满，不自动扣费、续费。
+目标：
 
-非目标：课程市场、卖课、导流、按角色收费、绑定支付方式或自动续费、本期上线在线支付网关。支付只提供适配器与人工流程（§6.5）。
+- 访客可免费试用标准授权 7 天；教师生成班级注册 Key，学员凭 Key 注册入班。
+- 套餐限制账号容量与功能；取消后已付周期用满，不自动扣费、不自动续费。
+- 组织由管理员统一管理成员、席位、到期日，支持在线申请增购与开票。
 
-## 2. 承诺与实现差距
+非目标：课程市场、卖课、导流、按角色收费、绑定支付方式或自动续费、本期上线在线支付网关。支付只提供 Provider 接口与人工流程。
 
-| 承诺 | 基线实现 | 待确认或验收 |
+## 2. 对外承诺与实现现状
+
+| 承诺 | 当前实现（仓库） | 待确认或验收 |
 | --- | --- | --- |
-| 教师激活后试用 7 天 | 开放账户验证邮箱并激活教师后起算；统一账户激活学员入班 | SMTP 实发与重发 |
-| 多身份、统一计费 | `user_roles` 记录已授角色；`profiles.role` 兼容主角色 | 组织优先、到期恢复及暂停期间续费（A01–A03） |
-| Key 入班、试用 1 师 7 生 | 注册预检，激活时再校验并消耗 Key；按教师个人订阅查席位 | 按固定工作空间计席、组织 Key 自动入组、教师过期只读、移班释放和第 7/8 人边界（A04） |
-| 标准 8 席、专业 16 席、组织按合同 | `plans`、订阅、人工订单、组织工作台与增购审批已有实现 | 旧申请降额、账期、席位显示、多组织和列表截断（A05、B02–B05） |
-| 专业管理与组织集中管理 | Teacher 教学与送审，Admin 查组织成员和提申请，Console 管全平台 | 客户自主管理、共教、审核与审计为后续目标，不能以 Console 代替（A06） |
-| 合同、开票 | 组织询价走邮件，已有开票申请及人工审批 | 不是自动开票；合同模板、开票资料待确认 |
+| 教师激活后试用 7 天 | `server_activate_role` 对首次激活 `teacher` 发放试用（`trial_grants` + `subscriptions(source='trial')`），每邮箱一次 | SMTP 实发与重发、真实环境激活流程 |
+| 多身份、统一计费 | `user_roles` 记录全部角色，`profiles.role` 为主角色；`account_mode` 由是否有真实邮箱推导 | 组织优先、到期恢复及暂停期间续费的真实跨端回归（A01–A03） |
+| Key 入班、试用 1 师 7 生 | 注册预检 + 激活时入班；`registration_keys` 按班级工作空间归属计席；标准/专业/组织套餐席位由 `plans`、合同及 RPC 统一校验 | 真实环境入班/移班/第 7、8 名边界验收（C02） |
+| 标准 8 席、专业 16 席、组织按合同 | `plans` 种子：`standard` 8 席、`pro` 16 席、`org_standard`/`org_pro` 席位数空（按合同）；`server_grant_subscription` 校验容量、不降额 | 真实套餐账号与合同模板 |
+| 专业管理与组织集中管理 | Teacher 教学与送审；Admin 进入组织工作台（需组织管理员 `is_manager`）；Console 管全平台；`requireFeature` 按套餐 `features` 做功能门（`course_review`/`audit_log`），Console 角色直接放行 | 专业套餐的客户侧交付：多教师、客户自主审核/审计入口尚未提供，官网标注“组织专业与标准目前相同”（A06） |
+| 合同、开票 | 组织询价走邮件，工作台可提交开票申请，Console 人工审批；`payment_orders` 触发器写审计 | 自动开票不实现；合同模板、开票资料、开票人工流程待确认 |
+| 取消与到期只读 | 取消在期末生效；到期/取消/暂停后 `resolveEntitlement` 与数据库工作空间写策略共同限制为只读 | 真实环境到期回归（C02） |
 
 ## 3. 术语
 
-- **账号**：`profiles` 一行，对应 Supabase Auth 用户；开放账户确认前可只有 Auth 与待注册记录。
-- **角色**：学员 `student`、教师 `teacher`、组织管理员 `admin`、平台运维 `console`。角色不等于账号模式或套餐。
-- **授权**：账号或组织的权益与容量；**订阅**记录授权的时间区间和计费方式。
-- **注册 Key**：教师为班级生成的一次性或限次凭证。
-- **组织**：学校、机构、教研组等按账号数统一付费的租户。
+- **统一账户**（`account_mode = unified`）：用户名登录，内部 Auth 邮箱 `<username>@app.zentrix`，不对外显示邮箱；由 Key 注册或管理员创建。
+- **开放账户**（`open`）：真实邮箱注册/登录（目前用于教师自助注册）；邮箱需验证。
+- **角色**：`student` / `teacher` / `admin`（组织管理员）/ `console`（平台运维）。
+- **工作空间**：`personal`（个人）或 `organization`（组织，UUID）；班级创建时固定归属。
+- **订阅 / 授权**：`subscriptions` 一行绑定 `owner_type(account|organization)` + `owner_id` + `plan_code`；`get_my_entitlement()`/`resolveEntitlement` 计算当前生效授权。
+- **席位**：账号维度 1 个账号 = 1 席；同一账号兼任多角色仍计 1 席；停用/移出组织释放。
+- **注册 Key**：教师为班级生成的 `registration_keys` 码（大写 6–16 位），默认最多 50 次、可设过期/撤销。
+- **试用**：`subscriptions.status='trial'`，`source='trial'`，由 `trial_grants` 保证每邮箱仅一次。
 
-## 4. 账号与身份模型
+## 4. 角色与职责
 
-1. 采用方案 A：`user_roles` 记录角色集合，`profiles.role` 保留主角色；自助开户时 `role_activated=false`，主角色不等于已授角色。
-2. 同一账号可同时拥有学员、教师、管理员等角色。角色切换不改变授权，不重复计费。RLS 辅助函数见 [RPC 目录](./system-api/rpc-catalog.md)。
-3. 每个组织按账号计席：教师、管理员、学员各占 1 席，同账号在同一组织内多角色不重复计；停用或移出组织释放相应席位。
-4. **工作空间与建班目标（A04，待验收）**：支持同一账号在多个组织间切换。教师和平台运维（Console）均可建班。教师建班时固定归属当前个人工作空间或所选组织，Console 建班时明确指定归属，后续切换不改变已有班级归属。原有班级归属须明确确认，不按教师当前工作空间或成员关系自动推断。
-
-## 5. 注册流程
-
-主站 `/auth/register` 提供两种模式。用户名转小写后匹配 `^[a-z0-9._-]{3,40}$`，显示名 1–80 字符，密码 8–256 字符并确认。注册返回 `active` 表示账号可登录，**不代表角色已激活**。登录后无可进子站时进入 `/auth/roles`，只能激活已有待办，不能任意自选权限。
-
-### 5.1 开放账户（教师）
-
-1. 官网「免费注册试用」默认到 `/auth/register?mode=open`，可用 `NEXT_PUBLIC_SIGNUP_URL` 覆盖。填写真实邮箱，不填 Key；保留域 `@app.zentrix` 不可用。
-2. 正常配置下 Auth 发信，`pending_registrations` 暂存资料；主站 `/auth/verify-email` 提交 8 位数字验证码，`/auth/resend-confirmation` 可重发。验证时完成开户并删除待注册记录；已确认但无档案时登录补办。
-3. 使用邮箱登录，激活教师才写 `trial_grants`、7 天标准试用与教师本人席位。每邮箱/账号一次，不收集支付方式、不扣费。教师端 `/portal/settings` 查看授权。
-
-### 5.2 统一账户（学员）
-
-以下 1–3 为基线流程，组织 Key 与退班的新增决策见第 5–6 项，尚待验收。
-
-1. 教师在班级页生成 Key，可设置次数和有效期、查看或撤销。学员在主站选择 `unified`，填写 Key（6–16 位字母数字），不填邮箱。API 使用已确认的 `username@app.zentrix`，`profiles.email` 为空。
-2. 注册校验 Key 和可定位的个人订阅容量，失败时拒绝开户并尝试删除新建 Auth 用户。成功后用用户名登录；站点可自动登录进入激活页。
-3. 激活学员时复核 Key 与席位，成功后入班、记录可定位的订阅席位并递增使用次数。注册不预留席位；若期间 Key 失效、超次或撤销，拒绝激活，已建账号与入班结果须区分。
-4. 产品决策：无效 Key 不建号、不入班；教师授权到期但 Key 有效时允许入班、随班只读。组织授权及过期场景尚待回归。
-5. **组织 Key 决策**：激活前明确告知将加入哪个组织，以及组织授权生效后个人订阅会暂停并保留剩余时长。激活时按班级固定归属自动加入该组织并入班；已有有效成员不重复占席，即使满员也无需新增席位。非成员遇到满员则拒绝本次激活，不新增成员、不入班。个人班级按所属教师的个人订阅计席，不因切换工作空间而转为组织班级。
-6. **退班释放目标（A04，待验收）**：仅当成员由 Key 自动加入该组织、在该组织无其他角色且退出的是该组织最后一个在读班级时，才自动移出该组织并释放席位。手动加入、历史来源未知、仍有其他组织角色或仍在该组织其他班级的成员，保留成员关系和席位。其他组织的成员关系不受影响。
-
-### 5.3 平台运维开号（保留路径）
-
-Console 可单建或 CSV 导入统一/开放账户，分配学员、教师或组织管理员；组织管理员须指定组织。临时密码首次登录须改密，不走自助试用激活流程。
-
-## 6. 授权、套餐与价格
-
-### 6.1 个人订阅（当前范围）
-
-| 套餐 | 月付 | 年付（按 10 个月） | 账号上限 | 权益 |
-| --- | --- | --- | --- | --- |
-| 标准授权 | ¥49/月 | ¥490/年（省 ¥98） | 8 | 课程与版本、班级教学、Notebook 实训/自动测试/批改、截止时间与学情 |
-| 专业授权 | ¥99/月 | ¥990/年（省 ¥198） | 16 | 与标准授权相同的教学功能，账号上限提高至 16；不附带管理权限 |
-
-年付折合标准 ¥41/月、专业 ¥83/月（四舍五入显示）。月付随时可停；年付到期不自动续费；已付周期用满。
-
-### 6.2 组织订阅（当前范围）
-
-| 套餐 | 计价 | 权益 |
+| 角色 | 入口 | 职责 |
 | --- | --- | --- |
-| 组织标准 | 按账号数报价（老师/管理员/学员各计 1） | 标准教学功能；按合同计席，组织管理员可查成员、订阅与席位，提交增购和开票申请 |
-| 组织专业 | 按账号数报价 | 当前教学功能和组织工作台与组织标准相同，席位与期限按合同约定 |
+| `student` | 学员端 `/workspace/<personal|org>/portal/...` | 学习班级课程、章节检测、Notebook 运行与提交、查看反馈；仅本人数据与分配班级 |
+| `teacher` | 教师端 `/workspace/.../portal/...` | 课程草稿/版本/送审、班级与开课安排、注册 Key、批改与审核、个人订阅下单 |
+| `admin` | 组织管理端 `/workspace/<org-uuid>/portal/...` | 查看所属组织席位/到期/成员，提交席位增购或开票申请；提交申请要求组织管理员 `is_manager`；不能调用 `/v1/admin/*` 平台接口 |
+| `console` | 平台运维端 `/portal/...`（无 workspace 前缀） | 全平台账号/班级/课程审核/运行环境与节点/订阅与组织/审计；`admin_*` RPC 要求 `console` |
 
-组织不提供自助下单，询价与合同走邮件（`contactEmails`）；Console 人工开通并设置到期日和合同席位上限。
+- 角色分离由 `20261225120000`、`20261225120100` 实现：历史平台管理员迁移为 `console`，组织管理员补 `admin`；`private.is_active_admin()` 只认 active 的 `console` 且要求存在有效 Auth 会话。
+- 最后一名 active `console` 账号不能被停用或降权；`console` 账号之间只能互相重置密码。
 
-**客户与平台分工**：教师为授课班级生成 Key、安排已发布课程，课程由教师提交、平台审核发布。组织管理员通过 Admin 查询成员和申请记录；成员增删与角色调整由平台协助，增购和开票由平台人工处理。Console 的全平台账号、班级、审核与审计权限不是客户权益，套餐功能标记也不代表已提供客户入口。
+## 5. 账号、注册与角色激活
 
-### 6.3 试用
+### 5.1 规则
 
-- 开放账户激活教师角色后开始 7 天标准试用（见 §5.1），最多 1 位老师 + 7 名学员，执行配额与付费订阅不同。到期仅可登录查看，不自动扣费或续费；可自助下单、人工确认转付费。
-- 执行配额按学员计：试用时 Notebook 运行和章节编程检测合计并发 1（排队或运行中）、滚动 24 小时共 10 次；Notebook 单次 15 秒。非试用每类并发各 2，Notebook 单次 60 秒。原设计每日 40 次是对照值，基线未见普通账号该硬限制。节点 worker 默认并发 4 不是账号配额。
-- 防滥用与限流见 §10。仅人民币，数据库预留 `currency`。
+- 用户名：小写 `^[a-z0-9._-]{3,40}$`；显示名 1–80 字符；密码 8–256 字符；开放账户邮箱需合法且不得为 `@app.zentrix`。
+- 注册 IP 限流：每小时 5 次（`server_consume_registration_attempt`）；重发确认邮件按 `resend:<ip>` 独立计数 5 次/小时。
+- 注册返回 `active` 只表示账号可登录，**不代表角色已激活**；登录后无可进子站时进入主站 `/auth/roles`，只能激活已有待办（`student`、`teacher`）。
+- 学员激活前展示入班与组织影响预览（`server_preview_student_activation`），确认字符串与当前用户绑定，数据库在准入锁下比对；信息变化返回 `P0409`（API 映射 409）。
 
-### 6.4 权益矩阵（后续目标，不是当前交付清单）
+### 5.2 Key 注册（统一账户，学员）
 
-专业管理、共教、客户审核与审计、组织集中账号管理须补齐相应套餐的客户入口和权限隔离，并按套餐验收后再对外承诺。下表的审核指客户自行审核发布，不是现有的平台审核。
+1. 教师端创建 Key（`teacher_create_registration_key`），Key 归属目标班级的工作空间。
+2. 访客在 `/auth/register?mode=unified` 填用户名、姓名、密码与 Key；服务端创建 Auth 用户并调用 `server_complete_registration`。
+3. 数据库在事务内校验 Key（存在、未撤销、未过期、有剩余次数）、占位容量、席位与组织归属，写 `profiles`、`user_roles`、`role_activations(student)` 并消耗 Key。
+4. 学员登录后在 `/auth/roles` 确认入班并激活 `student`；组织班级会同时加入组织（已有成员不重复占席，满员时非成员拒绝），必要时暂停个人授权并保留剩余时长。
 
-| 能力 | 试用 | 标准 | 专业 | 组织标准 | 组织专业 |
+### 5.3 邮箱注册（开放账户，教师）
+
+1. 主站 `/auth/register?mode=open` 提交邮箱、用户名等；Supabase 发送 8 位验证码邮件。
+2. 未确认前记录在 `pending_registrations`；验证码通过 `/v1/auth/verify-email` 校验后调用 `server_complete_pending_registration` 开户。
+3. 教师激活不重复发放已有个人授权；符合条件的新账号获得 7 天标准授权（最多 1 位老师 + 7 名学员）；此邮箱已领取试用时返回冲突。
+
+### 5.4 管理员开户
+
+- Console `POST /v1/admin/users` 支持统一/开放模式，指定角色（student/teacher/admin）与可选组织；`admin_create_profile` 写入资料、角色、组织成员。
+- CSV 预览/导入（≤2 MiB）用于批量开号；初始密码需首次登录强制修改。
+- 自助“忘记密码”尚未实现（当前只有登录后改密与 Console 重置密码）。
+
+### 5.5 限制与待办（未实现）
+
+- 注册 Key 仍以明文存储（`registration_keys.code`、`role_activations.key_code`、`pending_registrations.key_code`），哈希方案与旧 Key 兼容规则待定。
+- `pending_registrations` 无定期清理/过期策略，只在完成注册时删除。
+- 自助密码重置与邮件回归待办。
+
+## 6. 套餐、价格与权益
+
+`public.plans` 种子（`20261220120000`）：
+
+| code | 名称 | 月价（分） | 年价（分） | 席位上限 | features |
 | --- | --- | --- | --- | --- | --- |
-| 课程/班级/提交/批改 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 账号席位上限 | 8（1 师 7 生） | 8 | 16 | 按合同 | 按合同 |
-| 专业管理端（多教师与班级管理、共同授课） | ❌ | ❌ | ✅ | ❌ | ✅ |
-| 组织内多教师共用课程 | ❌ | ❌ | ❌ | ❌ | ✅ |
-| 课程审核与发布流程 | ❌ | ❌ | ✅ | ❌ | ✅ |
-| 审计记录 | ❌ | ❌ | ✅ | ❌ | ✅ |
-| 组织集中账号管理 | ❌ | ❌ | ❌ | ✅ | ✅ |
+| `standard` | 标准授权 | 4900 | 49000 | 8 | courses, classes, notebook_runs, grading, progress |
+| `pro` | 专业授权 | 9900 | 99000 | 16 | 标准 + admin_console, course_review, audit_log |
+| `org_standard` | 组织标准 | null（按合同） | null | null | 标准 + org_management |
+| `org_pro` | 组织专业 | null（按合同） | null | null | 专业 + org_management |
 
-### 6.5 支付 Provider 接口
+- 官网 `/pricing` 展示：个人月付/年付（年付按 10 个月收，页面文案提示省两个月），组织按账号数报价；组织专业页面注明“目前教学功能和组织工作台与组织标准相同”。
+- 功能门：API `assertFeature` 按生效订阅的 `features` 判定（`course_review`、`audit_log`），但 Console 的 `role=console` 直接放行；组织管理端只要求 `admin` 角色 + `is_manager`，未做 `pro` 套餐功能门。
+- **未交付**：个人专业与组织专业承诺的多教师管理、客户自主审核/审计入口仍依赖 Console 或由管理员协助；A06 验收前不能视为专业套餐已交付。
 
-`PaymentProvider` 定义创建订单、校验/解析回调、查询状态。原方案称 ManualProvider，代码只注册 `manual`（`manualProvider`）。Console 确认收款后开通或续期；manual 拒绝回调。订单预留 `provider` 与 `external_order_id`。不保存银行卡等支付方式，不自动扣款或续费。**爱发电等待外部审核**，尚未接入，不阻塞人工流程。
+## 7. 试用与配额
 
-## 7. 生命周期与状态机（产品决策）
+- 试用对象：首次激活 `teacher` 的开放账户（一个邮箱一次）；试用为标准授权，周期 7 天，`trial_grants` 记录唯一邮箱与到期时间。
+- 席位：试用最多 1 位老师 + 7 名学员（第 8 名拒绝）；班级创建/学生入班/Key 消耗均校验。
+- 运行配额：并发 1、每日 10 次、单次 15 秒。
+  - 数据库 `private.check_trial_run_budget(student, grant)` 对同一试用授权统计 `execution_runs` + `lesson_check_runs`：在途（queued/running）≥1 拒绝；24 小时内记录总数 ≥10 拒绝。
+  - 入队 RPC 对试用授权写入 `max_runtime_seconds = 15`（普通为 60）并记录 `trial_subscription_id`。
+  - 执行器领取时使用该 `max_runtime_seconds` 限制沙箱墙钟时间（`run` 上限 60 秒）。
+- 组织覆盖：组织授权生效时个人试用暂停（`pause_reason='org'`，记录 `paused_duration`/`org_pause_until`）；组织终止、离组或自然到期后按剩余时长恢复为 `trial`，仍适用试用配额。`server_update_subscription` 可对试用执行 `pause`/`resume` 并保留试用身份。
 
-```text
-trial ──7 天到期──▶ expired
-  └──人工确认付费──▶ active ──到期/退订期满──▶ expired ──续期──▶ active
-组织授权：active ──合同到期──▶ expired（原方案允许后台续期或延长宽限）
-```
+## 8. 班级、工作空间与席位归属
 
-- 同时只应用一条授权：组织优先，个人订阅暂停并保留剩余时间，仅在不再有其他有效组织授权时恢复。恢复缺口见 §15。
-- **账期决策（待验收）**：月付或年付先确定目标年月，保留原日号；若目标月没有该日，截断至该月最后一天，不滚入下月。例如 1 月 31 日加一月为 2 月 28 日（闰年 29 日），2 月 29 日加一年为次年 2 月 28 日，4 月 30 日加一月仍为 5 月 30 日。
-- 到期只读：可登录查看既有课程、提交、反馈，不可新建班级或课程、邀请、提交作业、运行 Notebook。读取时判定到期不等于已写回 `expired`。
-- 月付随时可停、已付周期用满；年付不自动续。价格含税，不支持退款。后台立即到期与取消续费是不同操作。
+- 班级 `classes.workspace_type` 取值 `legacy`（早期未归属）、`personal`（个人）、`organization`（组织）；`personal_owner_id`/`organization_id` 与类型联动。归属列由触发器 `classes_workspace_fixed` 固定，创建后不可修改；旧 `legacy` 班级不自动猜测归属（由管理员确认/迁移）。
+- 建班（`teacher_create_class` / `admin_create_class`）要求目标工作空间存在有效订阅（`private.teacher_require_class_write` / `create_workspace_class`）；个人班级只允许所有者作为教师，组织班级只允许组织成员作为教师或学生。
+- 席位口径：
+  - 账号工作空间：覆盖教师/管理员本人及其当前有效班级学员（`private.account_class_seat_users`），对账号订阅计席；换订阅时按现有班级关系重建席位成员（去重、排除已停用/不相关学员）。
+  - 组织工作空间：`organization_members(removed_at is null)` 按账号各计 1 席；组织 `seat_limit` 取合同/增购审批结果。
+- 组织 Key 激活：预览披露目标组织、自动入组、个人订阅暂停及剩余时长保留；激活时若已是组织成员不重复占席，满员时非成员不得新增或入班。
+- 成员离开：`organization_members` 更新 `removed_at` 触发 `organization_members_revoke_class_assignments`：撤销该组织班级的成员关系与教师关系（保留历史提交/反馈/审计/Key）；再次加入不会自动恢复原班级分配。
+- 停用账号：`admin_set_user_status('disabled')` 释放订阅成员、组织成员、班级成员关系并同步个人暂停；重新启用只恢复账号本身与其个人订阅成员关系，不自动重新加入外部班级/组织。
+- Key 来源：通过 Key 自动加入组织时 `join_source='key'`，后续手工操作改为 `manual`；退出最后一个组织班级的自动入组成员释放组织席位，手动成员保留（具体由组织移除与 Key 逻辑处理）。
 
-## 8. 数据模型
+## 9. 订阅生命周期、暂停与账期
 
-实际字段和约束以[数据库目录](./system-api/database.md)为准，新增迁移同步登记表与 RPC。原草案的设备指纹、`key_hash`、统一 `private.entitlement_has` 与定时到期任务不是现状。
+- 状态：`trial`、`active`、`paused`、`expired`、`cancelled`。每个 owner（account 或 organization）同一时刻最多一条 live 订阅（`subscriptions_live_owner_idx`），历史订阅保留。
+- 组织优先：同一用户同时存在有效组织订阅与个人订阅时，以组织授权为生效授权；个人订阅转为 `paused`（`pause_reason='org'`），剩余时长精确记录在 `paused_duration`（及天数展示字段），不消耗。没有其他有效组织授权时恢复个人授权（含试用）。恢复由 `server_sync_account_pause` 计算，登录/权益查询/组织成员变更等路径触发，不仅依赖自然到期。
+- 人工手动暂停（`pause_reason='manual'`）：`server_update_subscription('pause')` 冻结剩余时长；`resume` 从当前时间顺延剩余时长；`cancel` 在已付周期内标记 `cancel_at_period_end`，到期转 `cancelled`；`expire` 立即到期并清空暂停字段；`trial` 暂停后仍为 `trial`。
+- 暂停期间续费（`server_grant_subscription`）：以 `now() + 已冻结剩余时长` 为基准叠加新周期；手动暂停保持 `paused` 并更新冻结时长；组织覆盖下的暂停个人续费不消耗时长。
+- 账期：`monthly`/`yearly` 在 UTC 下按日历月/年推进，目标月无对应日则截断至月末（PostgreSQL interval 自然行为）；TypeScript `addBillingPeriod`/`computePeriodEnd` 与 SQL 行为一致（覆盖 1/31→2/28 或 29、4/30→5/30、闰日年付→次年 2/28）。提前续费从 `max(now, 原到期日)` 起算。
+- 只读：到期/取消/暂停后 `get_my_entitlement`/`loadEntitlement` 返回 `read_only=true`；数据库 restrictive 策略（`student_can_write_offering`、`teacher_require_class_write` 等）与 API `assertWritable` 双重限制写操作。手动无到期日的授权保持 active（长期有效，仅由 Console 管理）。
+- 订阅来源 `source`：`manual`、`provider`、`legacy`、`trial`。
 
-| 领域 | 基线对象 |
-| --- | --- |
-| 账号 | `profiles`、`user_roles`、`pending_registrations`、`role_activations` |
-| 注册与试用 | `registration_keys.code` 明文、`registration_rate_limits`、`trial_grants` |
-| 计费 | `plans`（价格以分为单位）、`subscriptions`（账号或组织）、`payment_orders` |
-| 席位与组织 | `subscription_members`、`organizations`、`organization_members`、`organization_requests` |
-| 审计 | 复用 `audit_events` 记录授权、订单、Key 与成员等变更 |
+## 10. 订单与支付
 
-## 9. 接口与页面清单
+- 个人在教师端/主站创建订单 `POST /v1/subscriptions/orders`（`planCode`、`billingCycle`），写 `payment_orders(pending)`，金额取 `plans` 对应周期价格（CNY）。
+- 默认 `ZENTRIX_PAYMENT_PROVIDER=manual`：`manualProvider` 返回“联系管理员确认付款”的说明，不接受回调；Console 人工确认（`/v1/admin/orders/:id/confirm`）→ `server_transition_payment_order('paid')` → `server_grant_subscription`；取消同理，已支付订单不能取消，已取消订单不可再支付。
+- Provider 接口 `PaymentProvider`（`createOrder` / `verifyWebhook` / `parseWebhook` / `queryOrder`）已抽象并支持注册；`POST /v1/payments/webhook/:provider` 验签后按 `external_order_id` 幂等转移。**当前只注册了 manual**；爱发电等待外部审核，尚未接入 Provider 与订单同步。
+- 不自动续费、不绑定支付方式；含税展示价、不支持退款；`currency` 预留（当前仅 CNY）。
 
-具体方法、参数及权限见 [HTTP API](./system-api/api-surface.md)，以下路径均为基线入口。
+## 11. 组织工作台与申请
 
-- Site：`/auth/*`、`/profile`；`/v1/auth/*`、`GET /v1/roles/me`、`POST /v1/roles/activate`。官网套餐常量与价格页须同步变更。
-- Teacher / Student：教师管理 `/v1/teacher/registration-keys`；师生可查 `GET /v1/entitlements/me`。教师设置页经 `/v1/subscriptions/plans` 与 `/v1/subscriptions/orders` 下单；回调预留 `POST /v1/payments/webhook/:provider`。
-- Admin：组织工作台 `/portal`，`/v1/organization/workbench` 与申请接口，见 §16。
-- Console：`/v1/admin/*` 管账号角色、班级、组织、订阅、订单、审核、运行环境和审计；原建议独立 Key 审计视图仍为可选项。
+- 入口：组织管理端 `/workspace/<org-uuid>/portal`，由 `GET /v1/organization/workbench` 提供当前组织信息、成员分页（`memberQuery`/`memberPage`，25 条/页）、订阅与到期、申请记录。
+- 申请：`POST /v1/organization/workbench/requests`（`kind=seat_purchase|invoice`，增购必须带 `requestedSeatLimit`，开票必须带 `invoiceTitle`+`contactEmail`）；目标组织必须存在且调用者为有效 `is_manager` 成员，workspace 前缀必须与 `organizationId` 一致。
+- 审批（Console）：`admin_resolve_organization_request`：仅 `pending` 可审批；增购通过前用 `check_organization_seat_purchase` 按最新已用席位与 `organizations.seat_limit` 复核，旧的较小/低于已用席位的申请被拒绝（不会降额）；重复审批拒绝；开票仅记录审批结果，人工开票。
+- 组织订阅授予/变更由 Console 在 `/v1/admin/subscriptions` 完成；Console 组织管理还支持成员增删、管理员设置、组织席位上限调整（不允许低于当前已用席位）。
 
-## 10. 非功能与合规
-
-- 注册与重发各按 IP 每小时 5 次，设备限流为决策目标，未见实现。邮箱确认与实发验收见[部署说明](./deployment-env.md)。执行配额统一见 §6.3。
-- Key 视同凭证，仅班级教师管理；哈希存储及兼容方案待定。席位超限应返回明确业务错误（如 SQL `55000`）。
-- 应审计授权、席位、Key、成员操作；客户可见范围见 §6.4。组织数据归属、离组转移规则待细化。
-- 到期降级、年付到期仅提醒、不自动扣款为需求，不代表已有定时提醒或清理任务。
-
-## 11. 决策记录
-
-### 已拍板
+## 12. 决策记录
 
 | # | 决策 | 结论 |
 | --- | --- | --- |
-| 1 | 多角色模型 | `user_roles` 关联表，保留 `profiles.role` 主角色兼容字段 |
-| 2 | 试用防滥用 | 邮箱验证 + 注册接口 IP/设备限流；每个邮箱/账号仅一次试用 |
+| 1 | 多角色模型 | `user_roles` 关联表 + `profiles.role` 主角色兼容字段 |
+| 2 | 试用防滥用 | 邮箱验证 + 注册 IP 限流；每邮箱一次试用 |
 | 3 | 到期后权限 | 只读：可查看既有内容，不可新建/邀请/提交/运行 |
-| 4 | Key 与授权过期 | Key 失效/超次/撤销拒绝且不建号；教师授权过期允许入班但只读 |
-| 5 | 个人 + 组织授权并存 | 组织优先，个人订阅暂停（到期日顺延保留），无其他有效组织授权时恢复 |
-| 6 | 席位口径 | 含管理员，按账号各 1 席，停用或移出组织即释放 |
-| 7 | 支付与开通 | Provider 适配器 + 人工默认，后续自接 Provider |
-| 8 | 价格与退款 | 含税展示价，不支持退款，可随时取消续费 |
-| 9 | 币种 | 仅人民币，数据库预留 `currency` |
-| 10 | 试用执行资源 | 并发 1、每日 10 次、Notebook 单次 15 秒；原降配目标 25%，并发基数 2 向上取整，实际统计范围见 §6.3 |
-| 11 | 注册限流 | 5 次/小时/IP（原设计参考 20 次的 25%） |
-| 12 | 邮件通道 | 采用 Supabase SMTP 和邮箱确认；历史记录为已配置，目标环境仍须实发验证 |
-| 13 | 建班与归属（A04） | 教师和 Console 均可建班，创建时固定个人或组织归属，切换不迁移；旧班级不自动猜测归属 |
-| 14 | 组织 Key（A04） | 激活前说明自动入组和个人订阅暂停；激活时入组，已有成员不重复计席，满员不新增 |
-| 15 | 多组织（B04） | 支持切换；工作台、申请与授权按所选组织核对，不改班级归属 |
-| 16 | 账期（B02） | 月付、年付按目标月末截断，示例见 §7 |
-| 17 | 退班释放（A04） | 仅 Key 自动入组且无其他组织角色的成员退出该组织最后一班时自动移出并释放席位；手动成员及历史来源未知者保留，见 §5.2 |
+| 4 | Key 与授权过期 | Key 失效/超次/撤销拒绝且不建号；教师授权过期允许入班但只读（以数据库实现与测试为准） |
+| 5 | 个人 + 组织授权并存 | 组织优先，个人订阅暂停（保留剩余时长），无其他有效组织授权时恢复 |
+| 6 | 席位口径 | 账号各 1 席；停用或移出组织释放；同一账号多角色不重复计席 |
+| 7 | 支付与开通 | Provider 适配器 + 人工默认，后续接 Provider |
+| 8 | 价格与退款 | 人民币含税展示价，不支持退款，可随时取消续费（期末生效） |
+| 9 | 试用执行资源 | 并发 1、每日 10 次、Notebook 单次 15 秒 |
+| 10 | 注册限流 | 5 次/小时/IP（重发邮件独立计数） |
+| 11 | 邮件通道 | Supabase SMTP/8 位验证码；真实环境仍需实发回归 |
+| 12 | 建班与归属（A04） | `workspace_type` 创建时固定，触发器禁止修改；旧 `legacy` 不自动猜测 |
+| 13 | 组织 Key（A04） | 激活前披露自动入组与个人授权暂停；已有成员不重复占席，满员不新增 |
+| 14 | 多组织（B04） | 支持同账号多组织切换；workspace 路径决定上下文，不改变班级归属 |
+| 15 | 账期（B02） | 月/年付按目标月末截断，提前续费从原到期日叠加 |
+| 16 | 退组释放（A04） | 离开组织撤销组织班级分配，历史保留，重新加入不自动恢复 |
+| 17 | 暂停期间续费（A02） | 按当前时间 + 冻结剩余时长累加；手动暂停保持暂停状态 |
+| 18 | 平台/组织角色分离 | `console` 平台运维，`admin` 组织管理员（`is_manager` 可提交申请） |
 
-以上为产品决策，不代表已实现或通过验收。
+## 13. 里程碑与实现记录
 
-### 仍待补充
+| 阶段 | 范围 | 验收目标 | 仓库状态 |
+| --- | --- | --- | --- |
+| M0 试点 | 人工开号、组织席位上限、到期日、审计 | 分配授权并阻止超额新增 | Console 账号、组织、订阅、审计已实现 |
+| M1 试用 + Key | 多角色、邮箱验证、试用、Key 入班、配额 | 7 天带 7 名学员，第 8 名拒绝 | 已实现（`20261221` 起，多轮后续修正） |
+| M2 自助转付费 | 个人月/年下单、人工确认、到期只读、Provider 可扩展 | 月付可停、年付不自动续 | 已实现 manual 流程与 Provider 接口 |
+| M3 组织自助 | 组织工作台、增购/开票申请、组织优先暂停 | 查看席位/到期、人工审批、开票 | 已实现；开票人工 |
 
-- 暂停期间能否续费及如何累加时长、原有班级归属的确认流程、多教师及专业功能的客户入口。
-- 组织合同模板与开票资料、Key 存储与旧码兼容、待注册保留周期及过期重注册流程。
-- 爱发电等待审核；通过后再确认外部订单、套餐与周期映射及回调处理方式。
+近期迁移要点：
 
-## 12. 里程碑与验收目标（历史计划）
+- `20261224170000`：权益、席位与组织；`get_my_entitlement`、暂停/恢复、组织成员管理。
+- `20261225120000` / `20261225120100`：新增 `console` 角色并分离组织管理员。
+- `20261226000000`–`20261226040000`：分模式开户、头像、联系邮箱/资料 RPC、`pending_registrations` 用户名唯一。
+- `20261226140840`：原子写入（`server_complete_pending_registration`、资料/角色/组织/订阅/订单事务 RPC、订单审计触发器）。
+- `20261227163552`：订阅生命周期（暂停精确时长、组织优先、恢复试用、续费重建）。
+- `20261227163827`：组织增购审批校验（不降额、不重复）。
+- `20261227181754`：账期月末截断。
+- `20261227184111`：班级工作空间归属与 Key 入班、组织成员来源、退组撤销班级分配。
+- `20261227192840`：激活确认与预览绑定。
+- `20261228205933`：工作空间级写授权（班级授权决定可写，过期只读，组织成员/教师归属校验）。
+- `20261228211543`：组织/个人订阅与班级席位对账、席位重建、订阅容量保护。
+- `20261228212511`：学习写入按班级授权（含试用配额字段），隐藏 pytest 条件门禁保持。
 
-| 阶段 | 范围 | 验收目标 |
-| --- | --- | --- |
-| M0 试点 | 人工开号、组织席位上限、到期日和审计 | 分配授权并阻止超额新增 |
-| M1 试用 + Key | 多角色、邮箱验证、试用、Key 入班和配额 | 7 天带 7 名学员，第 8 名拒绝并提示 |
-| M2 自助转付费 | `20261220120000_subscriptions_and_payments.sql`、个人月/年下单、人工确认 | 月付可停、年付不自动续，到期只读，Provider 可扩展 |
-| M3 组织自助 | 组织工作台、增购与开票申请、组织优先暂停 | 查看席位与到期日，人工审批与开票 |
+## 14. 待补充与已知缺口
 
-## 13. 参考
+- 自助密码重置与邮件回归未实现。
+- 注册 Key 哈希存储、旧 Key 兼容与展示规则未定。
+- `pending_registrations` 清理周期/保留时长/过期后重注册流程未定。
+- 组织合同模板与开票资料确认，仍为人工流程。
+- A06：专业套餐客户侧能力（多教师、自助审核/审计）未交付；官网承诺需与实现对齐。
+- Console 部分列表（账号、订阅、订单、申请、组织）仍使用固定上限而非完整分页/检索（B05 部分未完成）。
+- 真实部署环境验收（SMTP 实发、Key 入班、到期只读、人工订单、席位与开票审批）未完成，见 [`platform-alignment-checklist.md`](./platform-alignment-checklist.md) C02。
+- 爱发电：等待外部审核；通过后再确认套餐/周期映射，接入 Provider 并回归订单同步。
 
-- 官网：`apps/site/app/(site)/pricing/page.tsx`、`apps/site/components/pricing-plans.tsx`、`apps/site/app/(site)/features/page.tsx`、`apps/site/app/(site)/about/page.tsx`、`apps/site/app/(site)/page.tsx`、`apps/site/lib/entry-points.ts`。
-- [系统接口](./system-api/README.md) · [认证与会话](./system-api/auth-and-session.md) · [部署环境](./deployment-env.md)。
+## 15. 参考
 
-## 14. M1 实现记录
-
-`20261221090000_m1_registration_trial_multirole.sql` 引入多角色、待注册与激活、试用、Key、限流、席位及运行时长。注册与激活分离，流程见 §5，配额见 §6.3。初期移班/停用释放待接入，后续迁移见 §15。
-
-`20261226040000` 增加待注册用户名唯一性；`20261226140840` 将待注册开户与清理合并到 `server_complete_pending_registration`，并增加资料、改密记录、角色、组织、订阅和订单的事务 RPC。数据库事务不覆盖外部 Auth、邮件或 Blob。
-
-## 15. 2026-12-24 补齐记录（`20261224170000_entitlement_seats_and_organizations.sql`）
-
-- `get_my_entitlement()` 和 API `loadEntitlement` 纳入过期/取消记录；正常查询无订阅只读。API 异常分支仍回落可写 `legacy`，不能视作所有路径都只读。教师设置、主站个人中心与师生门户展示授权或到期提示；有重发确认入口。
-- 已增加停用、移班释放及后台加人计席逻辑，不代表组织席位与个人席位归属已统一。组织合同上限与页面统计仍需核对。
-- 组织管理、成员增减、订阅授予与同步暂停已有路径。自然到期不等于触发恢复；历史组织订阅可能遮挡个人授权，恢复写 `active` 而非原 `trial`，续费可能清除暂停信息。须分别回归到期、终止、离组、试用恢复和暂停续费。
-- `20261225120000` 与 `20261225120100` 分离平台运维与组织管理员。`/v1/admin/*` 先要求 `console`；内部功能检查不构成专业客户的审核或审计入口。
-
-## 16. M3 实现记录
-
-- `20261224190000_organization_workbench_requests.sql` 增加 `organization_members.is_manager`、`organization_requests` 和管理员设置、建单、审批 RPC。M1/M2 时期列为未做的工作台与申请已有实现。
-- `apps/admin` `/portal`：`GET /v1/organization/workbench` 取一个组织，优先管理员关系；`POST /v1/organization/workbench/requests` 要求目标组织的有效管理员关系。不能据此认定支持多组织切换。
-- `apps/console` `/portal/organizations`：`GET/POST /v1/admin/organizations`，`PUT /v1/admin/organizations/:organizationId/members`、`PUT /v1/admin/organizations/:organizationId/managers`，`POST /v1/admin/organizations/requests/:requestId/resolve`。增购通过时直接写申请上限，旧申请降额风险待验收；开票仍人工执行。
-- 未完成：忘记密码自助重置、Key 哈希存储、`pending_registrations` 定期清理，以及 §11 待定事项和部署回归。
+- 官网：`apps/site/app/(site)/pricing/page.tsx`、`apps/site/components/pricing-plans.tsx`、`apps/site/app/(site)/features/page.tsx`、`apps/site/lib/entry-points.ts`。
+- 接口文档：[system-api/README.md](./system-api/README.md) · [认证与会话](./system-api/auth-and-session.md) · [RPC 目录](./system-api/rpc-catalog.md)。
+- 部署环境：[deployment-env.md](./deployment-env.md)。

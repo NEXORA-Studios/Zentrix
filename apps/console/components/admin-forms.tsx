@@ -665,17 +665,13 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                         添加新用户
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        在表格中逐行填写账号模式、用户名、邮箱（开放账户）、姓名、角色与组织（可选），或导入 CSV 后继续编辑，再点击右上角「创建用户」。
+                        在表格中逐行填写账号模式、用户名、邮箱（开放账户）、姓名、角色与组织（可选），或导入 CSV
+                        后继续编辑，再点击右上角「创建用户」。
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <input accept=".csv,text/csv" className="sr-only" onChange={handleFileChange} ref={fileRef} type="file" />
-                    <Button
-                        size="lg"
-                        disabled={busy}
-                        onClick={() => fileRef.current?.click()}
-                        type="button"
-                        variant="outline">
+                    <Button size="lg" disabled={busy} onClick={() => fileRef.current?.click()} type="button" variant="outline">
                         {previewing ? (
                             <Spinner aria-hidden="true" data-icon="inline-start" />
                         ) : (
@@ -724,10 +720,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 items={ACCOUNT_MODE_ITEMS}
                                                 onValueChange={(value) => {
                                                     const mode = normalizeDraftMode(String(value));
-                                                    updateRow(
-                                                        row.id,
-                                                        mode === "unified" ? { mode, email: "" } : { mode }
-                                                    );
+                                                    updateRow(row.id, mode === "unified" ? { mode, email: "" } : { mode });
                                                 }}
                                                 value={row.mode}>
                                                 <SelectTrigger
@@ -769,9 +762,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                 disabled={busy || row.mode === "unified"}
                                                 maxLength={254}
                                                 onChange={(event) => updateRow(row.id, { email: event.target.value })}
-                                                placeholder={
-                                                    row.mode === "open" ? "name@example.com" : "统一账户无需邮箱"
-                                                }
+                                                placeholder={row.mode === "open" ? "name@example.com" : "统一账户无需邮箱"}
                                                 spellCheck={false}
                                                 type={row.mode === "open" ? "email" : "text"}
                                                 value={row.mode === "open" ? row.email : ""}
@@ -796,9 +787,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                     updateRow(row.id, { role: normalizeDraftRole(String(value)) })
                                                 }
                                                 value={row.role}>
-                                                <SelectTrigger
-                                                    aria-label={`第 ${index + 1} 行角色`}
-                                                    className="min-h-9 w-full">
+                                                <SelectTrigger aria-label={`第 ${index + 1} 行角色`} className="min-h-9 w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -822,9 +811,7 @@ export function NewUsersTable({ organizations }: { organizations: OrganizationOp
                                                     })
                                                 }
                                                 value={row.organizationId || "none"}>
-                                                <SelectTrigger
-                                                    aria-label={`第 ${index + 1} 行组织`}
-                                                    className="min-h-9 w-full">
+                                                <SelectTrigger aria-label={`第 ${index + 1} 行组织`} className="min-h-9 w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>

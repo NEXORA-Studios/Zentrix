@@ -27,5 +27,9 @@ test("role activation forwards the disclosure and returns the server trial outco
     });
     assert.deepEqual((await api.roles.me()).pendingRoles, pendingRoles);
     assert.deepEqual(await api.roles.activate({ role: "student", confirmation }), { status: "activated", role: "student" });
-    assert.deepEqual(await api.roles.activate({ role: "teacher" }), { status: "activated", role: "teacher", trialExpiresAt: null });
+    assert.deepEqual(await api.roles.activate({ role: "teacher" }), {
+        status: "activated",
+        role: "teacher",
+        trialExpiresAt: null,
+    });
 });

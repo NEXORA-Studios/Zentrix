@@ -107,7 +107,12 @@ export async function activateRole(ctx: PublicContext): Promise<ActivateRoleResu
         } catch {
             throw invalid;
         }
-        if (parsed?.userId !== userId || !parsed.preview || typeof parsed.preview !== "object" || Array.isArray(parsed.preview)) {
+        if (
+            parsed?.userId !== userId ||
+            !parsed.preview ||
+            typeof parsed.preview !== "object" ||
+            Array.isArray(parsed.preview)
+        ) {
             throw invalid;
         }
         confirmation = parsed.preview;

@@ -14,7 +14,12 @@ export function TeacherQueryError({ title, children }: { title: string; children
             <AlertTitle>{title}</AlertTitle>
             <AlertDescription>
                 <p>{children}</p>
-                <Button className="mt-2" disabled={pending} onClick={() => startTransition(() => router.refresh())} type="button" variant="outline">
+                <Button
+                    className="mt-2"
+                    disabled={pending}
+                    onClick={() => startTransition(() => router.refresh())}
+                    type="button"
+                    variant="outline">
                     {pending ? "正在重试…" : "重试"}
                 </Button>
             </AlertDescription>

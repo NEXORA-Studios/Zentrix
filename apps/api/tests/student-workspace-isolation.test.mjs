@@ -86,7 +86,12 @@ function context(workspace, index = 0, roles = ["student"], options = {}) {
                         return Response.json(
                             [{ ownerType: "organization", owner: a }, ...grants]
                                 .map(({ ownerType = "account", owner, status = "active", end = null, seat = false }, i) => ({
-                                    id: uuid(40 + i), owner_type: ownerType, owner_id: owner, status, end, seat,
+                                    id: uuid(40 + i),
+                                    owner_type: ownerType,
+                                    owner_id: owner,
+                                    status,
+                                    end,
+                                    seat,
                                 }))
                                 .filter((row) => matches("owner_type", row.owner_type) && matches("owner_id", row.owner_id))
                                 .filter((row) => matches("status", row.status))
@@ -128,12 +133,24 @@ function context(workspace, index = 0, roles = ["student"], options = {}) {
                     case "managed_environments":
                         return Response.json([{ status: "active" }]);
                     case "execution_nodes":
-                        return Response.json(ready ? [{
-                            cpu_capacity: 4, memory_capacity_mib: 8192, disk_capacity_mib: 24576,
-                            security_attested: true, seccomp_profile_digest: `sha256:${"a".repeat(64)}`,
-                            rootless_runtime: true, network_isolation_verified: true, read_only_root_verified: true,
-                            no_host_mounts_verified: true, resource_limits_verified: true,
-                        }] : []);
+                        return Response.json(
+                            ready
+                                ? [
+                                      {
+                                          cpu_capacity: 4,
+                                          memory_capacity_mib: 8192,
+                                          disk_capacity_mib: 24576,
+                                          security_attested: true,
+                                          seccomp_profile_digest: `sha256:${"a".repeat(64)}`,
+                                          rootless_runtime: true,
+                                          network_isolation_verified: true,
+                                          read_only_root_verified: true,
+                                          no_host_mounts_verified: true,
+                                          resource_limits_verified: true,
+                                      },
+                                  ]
+                                : []
+                        );
                     case "server_request_notebook_run": {
                         assert.equal(JSON.parse(init.body).p_offering_id, offerings[index].id);
                         if (queueError) return Response.json({ code: queueError }, { status: 409 });
@@ -193,7 +210,10 @@ test("personal includes legacy; organization lists, feedback and courses stay in
 
 test("path-selected student requests scope reads and reject cross-workspace writes", async () => {
     const scoped = { ...context(undefined), workspace: org(a) };
-    assert.deepEqual((await student.classes(scoped)).classes.map(({ name }) => name), ["Alpha"]);
+    assert.deepEqual(
+        (await student.classes(scoped)).classes.map(({ name }) => name),
+        ["Alpha"]
+    );
     await assert.rejects(student.submitLessonCheck({ ...context(undefined, 1), workspace: org(a) }), { status: 404 });
     await assert.rejects(student.classes({ ...scoped, workspace: org(left) }), { status: 403 });
 });
@@ -235,17 +255,35 @@ test("unscoped bookmarks and explicit writes honor the resource's entitlement, n
 });
 
 const accessCases = [
-    { title: "unrelated own and teacher grants", grants: [{ owner: user }, { owner: otherTeacher, seat: true }], personal: false, legacy: true },
-    { title: "expired target teacher with a valid seat", grants: [{ owner: personalTeacher, seat: true, end: "2000-01-01" }], personal: false, legacy: false },
+    {
+        title: "unrelated own and teacher grants",
+        grants: [{ owner: user }, { owner: otherTeacher, seat: true }],
+        personal: false,
+        legacy: true,
+    },
+    {
+        title: "expired target teacher with a valid seat",
+        grants: [{ owner: personalTeacher, seat: true, end: "2000-01-01" }],
+        personal: false,
+        legacy: false,
+    },
     { title: "live target teacher without a valid seat", grants: [{ owner: personalTeacher }], personal: false, legacy: false },
     { title: "target teacher and valid seat", grants: [{ owner: personalTeacher, seat: true }], personal: true, legacy: false },
-    { title: "actual legacy teacher and valid seat", grants: [{ owner: legacyTeacher, seat: true }], personal: false, legacy: true },
+    {
+        title: "actual legacy teacher and valid seat",
+        grants: [{ owner: legacyTeacher, seat: true }],
+        personal: false,
+        legacy: true,
+    },
 ];
 
 for (const { title, grants, personal, legacy } of accessCases) {
     test(`resource grants are isolated: ${title}`, async () => {
         for (const workspace of [undefined, "personal"]) {
-            for (const [index, writable] of [[3, personal], [4, legacy]]) {
+            for (const [index, writable] of [
+                [3, personal],
+                [4, legacy],
+            ]) {
                 const ctx = context(workspace, index, ["student"], { grants });
                 const expected = !writable;
                 assert.equal((await student.course(ctx)).readOnly, expected);
@@ -265,15 +303,27 @@ test("course summaries and open lesson/Notebook bookmarks expose offering-level 
     const grants = [{ owner: personalTeacher, seat: true }];
     const active = context(undefined, 0, ["student"], { grants, closed: false });
     const expired = context(undefined, 1, ["student"], { grants, closed: false });
-    assert.deepEqual((await student.courses(active)).courses.map(({ readOnly }) => readOnly), [false, true, false, true]);
-    assert.deepEqual((await student.overview(active)).courses.map(({ readOnly }) => readOnly), [false, true, false, true]);
-    for (const [ctx, readOnly] of [[active, false], [expired, true]]) {
+    assert.deepEqual(
+        (await student.courses(active)).courses.map(({ readOnly }) => readOnly),
+        [false, true, false, true]
+    );
+    assert.deepEqual(
+        (await student.overview(active)).courses.map(({ readOnly }) => readOnly),
+        [false, true, false, true]
+    );
+    for (const [ctx, readOnly] of [
+        [active, false],
+        [expired, true],
+    ]) {
         const lesson = await student.lesson(ctx);
         const task = await student.task(ctx);
         assert.deepEqual([lesson.isOpen, task.isOpen, lesson.readOnly, task.readOnly], [true, true, readOnly, readOnly]);
         assert.equal(lesson.contentMarkdown, "Welcome");
         assert.equal(task.workspace.revision, 1);
-        assert.equal(ctx.calls.some(({ table, method }) => table === "learning_records" && method === "POST"), !readOnly);
+        assert.equal(
+            ctx.calls.some(({ table, method }) => table === "learning_records" && method === "POST"),
+            !readOnly
+        );
     }
 });
 

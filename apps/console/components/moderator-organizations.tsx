@@ -138,7 +138,9 @@ function OrganizationForm({ organization }: { organization?: Org }) {
 function AddOrganizationMemberDialog({ organization, users }: { organization: Org; users: User[] }) {
     const fieldId = useId();
     const [selected, setSelected] = useState("");
-    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setOrganizationMemberAction, () => setSelected(""));
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setOrganizationMemberAction, () =>
+        setSelected("")
+    );
     const options = users.filter(
         (user) => user.status === "active" && !organization.members.some((member) => member.userId === user.userId)
     );

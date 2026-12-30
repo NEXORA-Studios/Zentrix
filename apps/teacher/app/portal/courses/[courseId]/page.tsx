@@ -13,5 +13,7 @@ export default async function TeacherCourseDetailPage({ params }: { params: Prom
     if (!latestVersion) notFound();
 
     const route = portalHref(`/portal/courses/${courseId}/${latestVersion.id}`, workspace);
-    redirect(latestVersion.status === "draft" && teacherAuthorization(access, "personal") === "enabled" ? `${route}/edit` : route);
+    redirect(
+        latestVersion.status === "draft" && teacherAuthorization(access, "personal") === "enabled" ? `${route}/edit` : route
+    );
 }

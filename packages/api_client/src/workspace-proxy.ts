@@ -4,7 +4,12 @@ type WorkspaceRoute = { kind: "invalid" | "unscoped" } | { kind: "redirect"; url
 
 export function routeWorkspace(
     url: URL,
-    { root, legacy, allow, legacyKeys = ["workspace"] }: {
+    {
+        root,
+        legacy,
+        allow,
+        legacyKeys = ["workspace"],
+    }: {
         root: "/portal" | "/profile";
         legacy: (query: URLSearchParams) => string | null | undefined;
         allow: (id: string) => boolean;

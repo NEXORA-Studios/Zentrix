@@ -58,9 +58,10 @@ test("parallel tabs scope every teaching read and action write, retaining the re
             await auth.workspaces();
             await fetchImpl("https://other.test/api/v1/teacher/classes");
             await fetchImpl(`${baseUrl}/v1/student/classes`);
-            assert.deepEqual(calls.map(({ url }) => url.pathname), [
-                "/api/v1/auth/workspaces", "/api/v1/teacher/classes", "/api/v1/student/classes",
-            ]);
+            assert.deepEqual(
+                calls.map(({ url }) => url.pathname),
+                ["/api/v1/auth/workspaces", "/api/v1/teacher/classes", "/api/v1/student/classes"]
+            );
             if (id) {
                 await fetchImpl(`${baseUrl}/v1/teacher/classes?workspace=old&limit=3`);
                 const { url } = calls.at(-1);

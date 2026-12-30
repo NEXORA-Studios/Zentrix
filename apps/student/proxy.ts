@@ -3,7 +3,11 @@ import { queryWorkspace, routeWorkspace } from "@zentrix/package-api_client/work
 import { WORKSPACE_HEADER } from "./lib/workspace";
 
 export function proxy(request: NextRequest) {
-    const route = routeWorkspace(new URL(request.url), { root: "/portal", legacy: queryWorkspace, allow: (id) => id !== "platform" });
+    const route = routeWorkspace(new URL(request.url), {
+        root: "/portal",
+        legacy: queryWorkspace,
+        allow: (id) => id !== "platform",
+    });
     if (route.kind === "invalid") return new NextResponse(null, { status: 404 });
     if (route.kind === "redirect") return NextResponse.redirect(route.url);
     const headers = new Headers(request.headers);

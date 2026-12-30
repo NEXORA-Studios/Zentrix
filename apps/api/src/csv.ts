@@ -39,7 +39,10 @@ export function normalizeCsv(text: string): ImportRow[] {
             .trim()
             .toLowerCase();
         const displayName = String(record.display_name ?? "").trim();
-        const email = String(record.email ?? "").trim().toLowerCase() || null;
+        const email =
+            String(record.email ?? "")
+                .trim()
+                .toLowerCase() || null;
         const role = String(record.role ?? "")
             .trim()
             .toLowerCase();
@@ -51,8 +54,7 @@ export function normalizeCsv(text: string): ImportRow[] {
         else if (role !== "student" && role !== "teacher" && role !== "admin") error = "role";
         else if (organizationId && !uuidPattern.test(organizationId)) error = "organization";
         else if (role === "admin" && !organizationId) error = "organization";
-        else if (mode === "open" && (!email || !EMAIL.test(email) || email.endsWith("@app.zentrix")))
-            error = "email";
+        else if (mode === "open" && (!email || !EMAIL.test(email) || email.endsWith("@app.zentrix"))) error = "email";
         else if (mode === "unified" && email) error = "email";
         else if (seenUsernames.has(username)) error = "duplicate";
         else if (mode === "open" && email && seenEmails.has(email)) error = "duplicateEmail";
@@ -67,9 +69,7 @@ export async function markExisting(admin: SupabaseClient, rows: ImportRow[]): Pr
     const usernames = rows.filter((row) => !row.error).map((row) => row.username);
     if (!usernames.length) return rows;
 
-    const emails = rows
-        .filter((row) => !row.error && row.mode === "open" && row.email)
-        .map((row) => row.email as string);
+    const emails = rows.filter((row) => !row.error && row.mode === "open" && row.email).map((row) => row.email as string);
 
     const [usernameResult, emailResult] = await Promise.all([
         admin.from("profiles").select("username").in("username", usernames),
@@ -79,9 +79,7 @@ export async function markExisting(admin: SupabaseClient, rows: ImportRow[]): Pr
     ]);
     if (usernameResult.error) throw errors.internal("Cannot verify usernames");
     if (emailResult.error) throw errors.internal("Cannot verify emails");
-    const existingUsernames = new Set(
-        ((usernameResult.data ?? []) as { username: string }[]).map((item) => item.username)
-    );
+    const existingUsernames = new Set(((usernameResult.data ?? []) as { username: string }[]).map((item) => item.username));
     const existingEmails = new Set(
         ((emailResult.data ?? []) as { email: string | null }[])
             .map((item) => item.email?.toLowerCase())

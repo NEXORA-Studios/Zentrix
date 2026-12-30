@@ -20,7 +20,9 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ o
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
             <div className="mx-auto flex w-full flex-col gap-4 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <StudentLink className={buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" })} href="/portal/courses">
+                <StudentLink
+                    className={buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" })}
+                    href="/portal/courses">
                     <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                     返回我的课程
                 </StudentLink>

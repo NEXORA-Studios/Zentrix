@@ -399,7 +399,8 @@ export async function createClass(ctx: AuthedContext) {
     const body = await ctx.body<TeacherCreateClassRequest>();
     if (body.workspaceType !== "personal" && body.workspaceType !== "organization") throw errors.invalid("请选择建班工作空间");
     if (body.workspaceType === "personal" && body.organizationId !== null) throw errors.invalid("个人班级不能指定组织");
-    const organizationId = body.workspaceType === "organization" ? uuid(body.organizationId, "organizationId").toLowerCase() : null;
+    const organizationId =
+        body.workspaceType === "organization" ? uuid(body.organizationId, "organizationId").toLowerCase() : null;
     await checkCreation(ctx, organizationId ? `org:${organizationId}` : "personal");
     // The authenticated RPC checks the current membership and workspace subscription atomically.
     const { data, error } = await ctx.principal.supabase.rpc("teacher_create_class", {
@@ -1093,13 +1094,14 @@ function mapRegistrationKey(row: RegistrationKeyRow): TeacherRegistrationKey {
 
 export async function registrationKeys(ctx: AuthedContext): Promise<TeacherRegistrationKeyList> {
     // Omitting the selector must not reveal codes hidden in a read-only workspace.
-    const allowed = ctx.workspace !== undefined || ctx.url.searchParams.has("workspace")
-        ? undefined
-        : new Set(
-              (await workspaces(ctx)).workspaces
-                  .filter((target) => target.canCreate)
-                  .map((target) => (target.workspaceType === "personal" ? "personal" : `org:${target.organizationId}`))
-          );
+    const allowed =
+        ctx.workspace !== undefined || ctx.url.searchParams.has("workspace")
+            ? undefined
+            : new Set(
+                  (await workspaces(ctx)).workspaces
+                      .filter((target) => target.canCreate)
+                      .map((target) => (target.workspaceType === "personal" ? "personal" : `org:${target.organizationId}`))
+              );
     const { classes, selected } = await teacherClasses(ctx, allowed);
     if (!classes.length || selected?.entitlement?.readOnly) return { keys: [] };
     const ids = new Set(classes.map((item) => item.id));

@@ -1,6 +1,11 @@
 import { Bot, ChevronDown, Code, Database, FileText } from "lucide-react";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@zentrix/package-shadcn_ui/components/dropdown-menu";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@zentrix/package-shadcn_ui/components/dropdown-menu";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { type CellType, cellTypeStyles } from "./CellTypeButton";
 

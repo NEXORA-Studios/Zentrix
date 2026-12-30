@@ -1,55 +1,55 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 export interface MoltenMetalProps {
-  colors?: string[];
-  coreColor?: string;
-  backgroundColor?: string;
-  lightMode?: boolean;
-  speed?: number;
-  scale?: number;
-  detail?: number;
-  glow?: number;
-  thickness?: number;
-  swirl?: number;
-  turbulence?: number;
-  haze?: number;
-  brightness?: number;
-  colorMode?: 'molten' | 'ember' | 'frost';
-  rotation?: number;
-  offsetX?: number;
-  offsetY?: number;
-  drift?: number;
-  grain?: number;
-  opacity?: number;
-  intro?: boolean;
-  mouseInteraction?: boolean;
-  mouseStrength?: number;
-  flareOnClick?: boolean;
-  paused?: boolean;
-  dpr?: number;
-  className?: string;
-  style?: CSSProperties;
+    colors?: string[];
+    coreColor?: string;
+    backgroundColor?: string;
+    lightMode?: boolean;
+    speed?: number;
+    scale?: number;
+    detail?: number;
+    glow?: number;
+    thickness?: number;
+    swirl?: number;
+    turbulence?: number;
+    haze?: number;
+    brightness?: number;
+    colorMode?: "molten" | "ember" | "frost";
+    rotation?: number;
+    offsetX?: number;
+    offsetY?: number;
+    drift?: number;
+    grain?: number;
+    opacity?: number;
+    intro?: boolean;
+    mouseInteraction?: boolean;
+    mouseStrength?: number;
+    flareOnClick?: boolean;
+    paused?: boolean;
+    dpr?: number;
+    className?: string;
+    style?: CSSProperties;
 }
 
 type RGB = [number, number, number];
 
 interface TrailPoint {
-  at: number[];
-  time: number;
-  arrive: number;
-  weight: number;
-  live: boolean;
+    at: number[];
+    time: number;
+    arrive: number;
+    weight: number;
+    live: boolean;
 }
 
 interface Flare {
-  at: number[];
-  time: number;
+    at: number[];
+    time: number;
 }
 
-const ROOT = 'relative h-full w-full overflow-hidden';
-const CANVAS = 'absolute inset-0 block h-full w-full';
+const ROOT = "relative h-full w-full overflow-hidden";
+const CANVAS = "absolute inset-0 block h-full w-full";
 
 const MAX_COLORS = 6;
 const TRAIL = 16;
@@ -230,424 +230,424 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 let probe: CanvasRenderingContext2D | null = null;
 
 const parseColor = (value: string, fallback: RGB | null): RGB | null => {
-  if (value === 'transparent') return null;
-  if (typeof document === 'undefined') return fallback;
-  if (!probe) probe = document.createElement('canvas').getContext('2d');
-  if (!probe) return fallback;
-  probe.fillStyle = '#000000';
-  probe.fillStyle = value;
-  const text = probe.fillStyle;
-  if (text.startsWith('#')) {
-    const hex = parseInt(text.slice(1), 16);
-    return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
-  }
-  const match = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(text);
-  if (!match) return fallback;
-  if (match[4] !== undefined && Number(match[4]) === 0) return null;
-  return [Number(match[1]) / 255, Number(match[2]) / 255, Number(match[3]) / 255];
+    if (value === "transparent") return null;
+    if (typeof document === "undefined") return fallback;
+    if (!probe) probe = document.createElement("canvas").getContext("2d");
+    if (!probe) return fallback;
+    probe.fillStyle = "#000000";
+    probe.fillStyle = value;
+    const text = probe.fillStyle;
+    if (text.startsWith("#")) {
+        const hex = parseInt(text.slice(1), 16);
+        return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+    }
+    const match = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(text);
+    if (!match) return fallback;
+    if (match[4] !== undefined && Number(match[4]) === 0) return null;
+    return [Number(match[1]) / 255, Number(match[2]) / 255, Number(match[3]) / 255];
 };
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        gl.deleteShader(shader);
+        return null;
+    }
+    return shader;
 };
 
 const prefersReduced = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 export default function MoltenMetal({
-  colors = ['#5227FF', '#FF9FFC'],
-  coreColor = '#FFFFFF',
-  backgroundColor = 'transparent',
-  lightMode = false,
-  speed = 0.35,
-  scale = 4,
-  detail = 3,
-  glow = 1.6,
-  thickness = 1,
-  swirl = 1,
-  turbulence = 0.2,
-  haze = 0.75,
-  brightness = 1.3,
-  colorMode = 'molten',
-  rotation = 0,
-  offsetX = 0,
-  offsetY = 0,
-  drift = 0.3,
-  grain = 0.05,
-  opacity = 1,
-  intro = true,
-  mouseInteraction = true,
-  mouseStrength = 0.5,
-  flareOnClick = true,
-  paused = false,
-  dpr = 2,
-  className = '',
-  style
+    colors = ["#5227FF", "#FF9FFC"],
+    coreColor = "#FFFFFF",
+    backgroundColor = "transparent",
+    lightMode = false,
+    speed = 0.35,
+    scale = 4,
+    detail = 3,
+    glow = 1.6,
+    thickness = 1,
+    swirl = 1,
+    turbulence = 0.2,
+    haze = 0.75,
+    brightness = 1.3,
+    colorMode = "molten",
+    rotation = 0,
+    offsetX = 0,
+    offsetY = 0,
+    drift = 0.3,
+    grain = 0.05,
+    opacity = 1,
+    intro = true,
+    mouseInteraction = true,
+    mouseStrength = 0.5,
+    flareOnClick = true,
+    paused = false,
+    dpr = 2,
+    className = "",
+    style,
 }: MoltenMetalProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const colorKey = [...colors.slice(0, MAX_COLORS - 1), coreColor].join('|');
-  const palette = useMemo(
-    () => colorKey.split('|').map((value): RGB => parseColor(value, [1, 1, 1]) ?? [1, 1, 1]),
-    [colorKey]
-  );
-  const paper = useMemo(() => parseColor(backgroundColor, null), [backgroundColor]);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const colorKey = [...colors.slice(0, MAX_COLORS - 1), coreColor].join("|");
+    const palette = useMemo(
+        () => colorKey.split("|").map((value): RGB => parseColor(value, [1, 1, 1]) ?? [1, 1, 1]),
+        [colorKey]
+    );
+    const paper = useMemo(() => parseColor(backgroundColor, null), [backgroundColor]);
 
-  const settings = {
-    palette,
-    paper,
-    lightMode,
-    speed,
-    scale: Math.max(0.1, scale),
-    detail: clamp(detail, 1, 8),
-    glow: Math.max(0, glow),
-    thickness: clamp(thickness, 0.2, 3),
-    swirl,
-    fold: -turbulence,
-    blackPoint: 0.2 * (1 - clamp(haze, 0, 1)),
-    brightness: Math.max(0, brightness),
-    balance: BALANCE[colorMode] ?? 0.5,
-    rotation: (rotation * Math.PI) / 180,
-    offset: [offsetX, offsetY],
-    drift: Math.max(0, drift),
-    grain: typeof grain === 'number' ? Math.max(0, grain) : grain ? 0.05 : 0,
-    opacity: clamp(opacity, 0, 1),
-    intro,
-    mouseInteraction,
-    mouseStrength: clamp(mouseStrength, 0, 1),
-    flareOnClick,
-    paused,
-    dpr: Math.max(0.5, dpr)
-  };
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
-    const canvas = document.createElement('canvas');
-    canvas.className = CANVAS;
-    container.appendChild(canvas);
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: true,
-      powerPreference: 'high-performance'
-    });
-    if (!gl) {
-      canvas.remove();
-      return undefined;
-    }
-
-    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram();
-    if (!vertex || !fragment || !program) {
-      canvas.remove();
-      return undefined;
-    }
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.bindAttribLocation(program, 0, 'aPosition');
-    gl.linkProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      canvas.remove();
-      return undefined;
-    }
-    const names = [
-      'uResolution',
-      'uTime',
-      'uClock',
-      'uScale',
-      'uDetail',
-      'uGlow',
-      'uThickness',
-      'uSwirl',
-      'uFold',
-      'uBlackPoint',
-      'uBrightness',
-      'uBalance',
-      'uGrain',
-      'uOpacity',
-      'uOffset',
-      'uRotation',
-      'uDrift',
-      'uColors',
-      'uColorCount',
-      'uBackground',
-      'uOpaque',
-      'uLight',
-      'uReveal',
-      'uTrail',
-      'uTrailWeight',
-      'uTrailCount',
-      'uFlares',
-      'uFlareCount',
-      'uHeat'
-    ];
-    const u: Record<string, WebGLUniformLocation | null> = {};
-    names.forEach(name => {
-      u[name] = gl.getUniformLocation(program, name);
+    const settings = {
+        palette,
+        paper,
+        lightMode,
+        speed,
+        scale: Math.max(0.1, scale),
+        detail: clamp(detail, 1, 8),
+        glow: Math.max(0, glow),
+        thickness: clamp(thickness, 0.2, 3),
+        swirl,
+        fold: -turbulence,
+        blackPoint: 0.2 * (1 - clamp(haze, 0, 1)),
+        brightness: Math.max(0, brightness),
+        balance: BALANCE[colorMode] ?? 0.5,
+        rotation: (rotation * Math.PI) / 180,
+        offset: [offsetX, offsetY],
+        drift: Math.max(0, drift),
+        grain: typeof grain === "number" ? Math.max(0, grain) : grain ? 0.05 : 0,
+        opacity: clamp(opacity, 0, 1),
+        intro,
+        mouseInteraction,
+        mouseStrength: clamp(mouseStrength, 0, 1),
+        flareOnClick,
+        paused,
+        dpr: Math.max(0.5, dpr),
+    };
+    const settingsRef = useRef(settings);
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
     });
 
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.useProgram(program);
-
-    const colorData = new Float32Array(MAX_COLORS * 3);
-    const trailData = new Float32Array(TRAIL * 4);
-    const weightData = new Float32Array(TRAIL);
-    const flareData = new Float32Array(MAX_FLARES * 4);
-    const state = {
-      width: 1,
-      height: 1,
-      time: FLOW_START,
-      clock: 0,
-      last: 0,
-      raf: 0,
-      visible: false,
-      introAt: -1,
-      pointer: [0.5, 0.5],
-      inside: false,
-      presence: 0,
-      drift: [0, 0],
-      trail: [] as TrailPoint[],
-      flares: [] as Flare[],
-      quiet: 0,
-      seen: null as typeof settings | null
-    };
-
-    const resize = () => {
-      const s = settingsRef.current;
-      const ratio = Math.min(window.devicePixelRatio || 1, s.dpr);
-      const width = Math.max(1, Math.round(container.clientWidth * ratio));
-      const height = Math.max(1, Math.round(container.clientHeight * ratio));
-      if (width === state.width && height === state.height) return;
-      state.quiet = 0;
-      state.width = width;
-      state.height = height;
-      canvas.width = width;
-      canvas.height = height;
-    };
-
-    const toView = (point: number[]) => [(point[0] - 0.5) * (state.width / Math.max(state.height, 1)), 0.5 - point[1]];
-
-    const introProgress = (s: typeof settings, reduced: boolean) => {
-      if (!s.intro || reduced || state.introAt < 0) return 1;
-      return clamp((state.clock - state.introAt) / INTRO_SECONDS, 0, 1);
-    };
-
-    const render = (reduced: boolean) => {
-      const s = settingsRef.current;
-      const progress = introProgress(s, reduced);
-      const aspect = state.width / Math.max(state.height, 1);
-      gl.viewport(0, 0, state.width, state.height);
-      gl.uniform2f(u.uResolution, state.width, state.height);
-      gl.uniform1f(u.uTime, state.time);
-      gl.uniform1f(u.uClock, state.clock);
-      gl.uniform1f(u.uScale, s.scale);
-      gl.uniform1f(u.uDetail, s.detail);
-      gl.uniform1f(u.uGlow, s.glow * 0.1);
-      gl.uniform1f(u.uThickness, s.thickness);
-      gl.uniform1f(u.uSwirl, s.swirl);
-      gl.uniform1f(u.uFold, s.fold);
-      gl.uniform1f(u.uBlackPoint, s.blackPoint);
-      gl.uniform1f(u.uBrightness, s.brightness);
-      gl.uniform1f(u.uBalance, s.balance);
-      gl.uniform1f(u.uGrain, s.grain);
-      gl.uniform1f(u.uOpacity, s.opacity);
-      gl.uniform2f(u.uOffset, s.offset[0] * aspect, -s.offset[1]);
-      gl.uniform2f(u.uRotation, Math.cos(s.rotation), Math.sin(s.rotation));
-      gl.uniform2f(u.uDrift, state.drift[0], state.drift[1]);
-      colorData.fill(0);
-      s.palette.forEach((rgb, index) => colorData.set(rgb, index * 3));
-      gl.uniform3fv(u.uColors, colorData);
-      gl.uniform1i(u.uColorCount, s.palette.length);
-      const paperColor = s.paper ?? [0, 0, 0];
-      gl.uniform3f(u.uBackground, paperColor[0], paperColor[1], paperColor[2]);
-      gl.uniform1f(u.uOpaque, s.paper ? 1 : 0);
-      gl.uniform1f(u.uLight, s.lightMode ? 1 : 0);
-      gl.uniform3f(u.uReveal, Math.log(1.6) + Math.log(0.01 / 1.6) * progress, progress < 1 ? 1 : 0, progress);
-      trailData.fill(0);
-      weightData.fill(0);
-      state.trail.forEach((point, index) => {
-        const [x, y] = toView(point.at);
-        trailData.set([x, y, state.clock - point.time, state.clock - point.arrive], index * 4);
-        weightData[index] = point.weight;
-      });
-      gl.uniform4fv(u.uTrail, trailData);
-      gl.uniform1fv(u.uTrailWeight, weightData);
-      gl.uniform1i(u.uTrailCount, state.trail.length);
-      flareData.fill(0);
-      state.flares.forEach((flare, index) => {
-        const [x, y] = toView(flare.at);
-        flareData.set([x, y, state.clock - flare.time, 1], index * 4);
-      });
-      gl.uniform4fv(u.uFlares, flareData);
-      gl.uniform1i(u.uFlareCount, state.flares.length);
-      const heating = state.trail.length > 0 || state.flares.length > 0;
-      gl.uniform4f(u.uHeat, s.mouseStrength * 2, 3.2, 0.2, heating ? 1 : 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-
-    const updateTrail = (s: typeof settings, dt: number) => {
-      const wanted = s.mouseInteraction && state.inside && s.mouseStrength > 0;
-      state.presence += ((wanted ? 1 : 0) - state.presence) * (1 - Math.exp(-dt / 0.25));
-      state.trail = state.trail.filter(point => point.live || state.clock - point.time < TRAIL_SECONDS);
-      const head = state.trail[0];
-      if (!wanted) {
-        if (head?.live) head.live = false;
-        return state.trail.length > 0;
-      }
-      if (!head?.live) {
-        state.trail.unshift({
-          at: [...state.pointer],
-          time: state.clock,
-          arrive: state.clock,
-          weight: state.presence,
-          live: true
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return undefined;
+        const canvas = document.createElement("canvas");
+        canvas.className = CANVAS;
+        container.appendChild(canvas);
+        const gl = canvas.getContext("webgl2", {
+            alpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            premultipliedAlpha: true,
+            powerPreference: "high-performance",
         });
-      } else {
-        if (head.at[0] !== state.pointer[0] || head.at[1] !== state.pointer[1]) {
-          const last = state.trail[1];
-          const gap = last ? Math.hypot(last.at[0] - head.at[0], last.at[1] - head.at[1]) : Infinity;
-          const settled = state.clock - head.arrive > SAMPLE_SECONDS;
-          if (gap > 0.004 && (!last || settled || state.clock - last.time >= SAMPLE_SECONDS)) {
-            state.trail.splice(1, 0, { ...head, at: [...head.at], time: state.clock, live: false });
-          }
-          head.at = [...state.pointer];
-          head.arrive = state.clock;
+        if (!gl) {
+            canvas.remove();
+            return undefined;
         }
-        head.time = state.clock;
-        head.weight = state.presence;
-      }
-      if (state.trail.length > TRAIL) state.trail.length = TRAIL;
-      return state.trail.length > 0;
-    };
 
-    const tick = (now: number) => {
-      state.raf = requestAnimationFrame(tick);
-      if (!state.visible || document.hidden) {
-        state.last = now;
-        return;
-      }
-      const s = settingsRef.current;
-      const dt = state.last ? Math.min((now - state.last) / 1000, 0.1) : 0;
-      state.last = now;
-      const reduced = prefersReduced();
-      state.clock += dt;
-      if (state.introAt < 0) state.introAt = state.clock;
-      if (!s.paused && !reduced) state.time += dt * s.speed;
+        const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+        const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+        const program = gl.createProgram();
+        if (!vertex || !fragment || !program) {
+            canvas.remove();
+            return undefined;
+        }
+        gl.attachShader(program, vertex);
+        gl.attachShader(program, fragment);
+        gl.bindAttribLocation(program, 0, "aPosition");
+        gl.linkProgram(program);
+        gl.deleteShader(vertex);
+        gl.deleteShader(fragment);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            gl.deleteProgram(program);
+            canvas.remove();
+            return undefined;
+        }
+        const names = [
+            "uResolution",
+            "uTime",
+            "uClock",
+            "uScale",
+            "uDetail",
+            "uGlow",
+            "uThickness",
+            "uSwirl",
+            "uFold",
+            "uBlackPoint",
+            "uBrightness",
+            "uBalance",
+            "uGrain",
+            "uOpacity",
+            "uOffset",
+            "uRotation",
+            "uDrift",
+            "uColors",
+            "uColorCount",
+            "uBackground",
+            "uOpaque",
+            "uLight",
+            "uReveal",
+            "uTrail",
+            "uTrailWeight",
+            "uTrailCount",
+            "uFlares",
+            "uFlareCount",
+            "uHeat",
+        ];
+        const u: Record<string, WebGLUniformLocation | null> = {};
+        names.forEach((name) => {
+            u[name] = gl.getUniformLocation(program, name);
+        });
 
-      const leaning = s.mouseInteraction && state.inside && !reduced;
-      const goalX = leaning ? (state.pointer[0] - 0.5) * s.drift * 2 : 0;
-      const goalY = leaning ? (0.5 - state.pointer[1]) * s.drift * 2 : 0;
-      const ease = 1 - Math.exp(-dt / 0.33);
-      state.drift[0] += (goalX - state.drift[0]) * ease;
-      state.drift[1] += (goalY - state.drift[1]) * ease;
-      const drifting = Math.abs(goalX - state.drift[0]) + Math.abs(goalY - state.drift[1]) > 0.0005;
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.useProgram(program);
 
-      const heating = updateTrail(s, dt);
-      state.flares = state.flares.filter(flare => state.clock - flare.time < FLARE_SECONDS);
+        const colorData = new Float32Array(MAX_COLORS * 3);
+        const trailData = new Float32Array(TRAIL * 4);
+        const weightData = new Float32Array(TRAIL);
+        const flareData = new Float32Array(MAX_FLARES * 4);
+        const state = {
+            width: 1,
+            height: 1,
+            time: FLOW_START,
+            clock: 0,
+            last: 0,
+            raf: 0,
+            visible: false,
+            introAt: -1,
+            pointer: [0.5, 0.5],
+            inside: false,
+            presence: 0,
+            drift: [0, 0],
+            trail: [] as TrailPoint[],
+            flares: [] as Flare[],
+            quiet: 0,
+            seen: null as typeof settings | null,
+        };
 
-      const still = s.paused || reduced;
-      const transient = heating || drifting || state.flares.length > 0 || introProgress(s, reduced) < 1;
-      if (state.seen !== s || transient || !still) state.quiet = 0;
-      else state.quiet += 1;
-      state.seen = s;
-      if (state.quiet > 3) return;
+        const resize = () => {
+            const s = settingsRef.current;
+            const ratio = Math.min(window.devicePixelRatio || 1, s.dpr);
+            const width = Math.max(1, Math.round(container.clientWidth * ratio));
+            const height = Math.max(1, Math.round(container.clientHeight * ratio));
+            if (width === state.width && height === state.height) return;
+            state.quiet = 0;
+            state.width = width;
+            state.height = height;
+            canvas.width = width;
+            canvas.height = height;
+        };
 
-      resize();
-      render(reduced);
-    };
+        const toView = (point: number[]) => [(point[0] - 0.5) * (state.width / Math.max(state.height, 1)), 0.5 - point[1]];
 
-    const local = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      return {
-        x: (event.clientX - rect.left) / Math.max(rect.width, 1),
-        y: (event.clientY - rect.top) / Math.max(rect.height, 1),
-        inside:
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom
-      };
-    };
+        const introProgress = (s: typeof settings, reduced: boolean) => {
+            if (!s.intro || reduced || state.introAt < 0) return 1;
+            return clamp((state.clock - state.introAt) / INTRO_SECONDS, 0, 1);
+        };
 
-    const onMove = (event: PointerEvent) => {
-      const point = local(event);
-      state.inside = point.inside;
-      if (point.inside) state.pointer = [point.x, point.y];
-    };
+        const render = (reduced: boolean) => {
+            const s = settingsRef.current;
+            const progress = introProgress(s, reduced);
+            const aspect = state.width / Math.max(state.height, 1);
+            gl.viewport(0, 0, state.width, state.height);
+            gl.uniform2f(u.uResolution, state.width, state.height);
+            gl.uniform1f(u.uTime, state.time);
+            gl.uniform1f(u.uClock, state.clock);
+            gl.uniform1f(u.uScale, s.scale);
+            gl.uniform1f(u.uDetail, s.detail);
+            gl.uniform1f(u.uGlow, s.glow * 0.1);
+            gl.uniform1f(u.uThickness, s.thickness);
+            gl.uniform1f(u.uSwirl, s.swirl);
+            gl.uniform1f(u.uFold, s.fold);
+            gl.uniform1f(u.uBlackPoint, s.blackPoint);
+            gl.uniform1f(u.uBrightness, s.brightness);
+            gl.uniform1f(u.uBalance, s.balance);
+            gl.uniform1f(u.uGrain, s.grain);
+            gl.uniform1f(u.uOpacity, s.opacity);
+            gl.uniform2f(u.uOffset, s.offset[0] * aspect, -s.offset[1]);
+            gl.uniform2f(u.uRotation, Math.cos(s.rotation), Math.sin(s.rotation));
+            gl.uniform2f(u.uDrift, state.drift[0], state.drift[1]);
+            colorData.fill(0);
+            s.palette.forEach((rgb, index) => colorData.set(rgb, index * 3));
+            gl.uniform3fv(u.uColors, colorData);
+            gl.uniform1i(u.uColorCount, s.palette.length);
+            const paperColor = s.paper ?? [0, 0, 0];
+            gl.uniform3f(u.uBackground, paperColor[0], paperColor[1], paperColor[2]);
+            gl.uniform1f(u.uOpaque, s.paper ? 1 : 0);
+            gl.uniform1f(u.uLight, s.lightMode ? 1 : 0);
+            gl.uniform3f(u.uReveal, Math.log(1.6) + Math.log(0.01 / 1.6) * progress, progress < 1 ? 1 : 0, progress);
+            trailData.fill(0);
+            weightData.fill(0);
+            state.trail.forEach((point, index) => {
+                const [x, y] = toView(point.at);
+                trailData.set([x, y, state.clock - point.time, state.clock - point.arrive], index * 4);
+                weightData[index] = point.weight;
+            });
+            gl.uniform4fv(u.uTrail, trailData);
+            gl.uniform1fv(u.uTrailWeight, weightData);
+            gl.uniform1i(u.uTrailCount, state.trail.length);
+            flareData.fill(0);
+            state.flares.forEach((flare, index) => {
+                const [x, y] = toView(flare.at);
+                flareData.set([x, y, state.clock - flare.time, 1], index * 4);
+            });
+            gl.uniform4fv(u.uFlares, flareData);
+            gl.uniform1i(u.uFlareCount, state.flares.length);
+            const heating = state.trail.length > 0 || state.flares.length > 0;
+            gl.uniform4f(u.uHeat, s.mouseStrength * 2, 3.2, 0.2, heating ? 1 : 0);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
 
-    const onLeave = () => {
-      state.inside = false;
-    };
+        const updateTrail = (s: typeof settings, dt: number) => {
+            const wanted = s.mouseInteraction && state.inside && s.mouseStrength > 0;
+            state.presence += ((wanted ? 1 : 0) - state.presence) * (1 - Math.exp(-dt / 0.25));
+            state.trail = state.trail.filter((point) => point.live || state.clock - point.time < TRAIL_SECONDS);
+            const head = state.trail[0];
+            if (!wanted) {
+                if (head?.live) head.live = false;
+                return state.trail.length > 0;
+            }
+            if (!head?.live) {
+                state.trail.unshift({
+                    at: [...state.pointer],
+                    time: state.clock,
+                    arrive: state.clock,
+                    weight: state.presence,
+                    live: true,
+                });
+            } else {
+                if (head.at[0] !== state.pointer[0] || head.at[1] !== state.pointer[1]) {
+                    const last = state.trail[1];
+                    const gap = last ? Math.hypot(last.at[0] - head.at[0], last.at[1] - head.at[1]) : Infinity;
+                    const settled = state.clock - head.arrive > SAMPLE_SECONDS;
+                    if (gap > 0.004 && (!last || settled || state.clock - last.time >= SAMPLE_SECONDS)) {
+                        state.trail.splice(1, 0, { ...head, at: [...head.at], time: state.clock, live: false });
+                    }
+                    head.at = [...state.pointer];
+                    head.arrive = state.clock;
+                }
+                head.time = state.clock;
+                head.weight = state.presence;
+            }
+            if (state.trail.length > TRAIL) state.trail.length = TRAIL;
+            return state.trail.length > 0;
+        };
 
-    const onDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      if (!s.flareOnClick || event.button !== 0 || prefersReduced()) return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest('a, button, input, textarea, select, label, [role="button"]')
-      )
-        return;
-      const point = local(event);
-      if (!point.inside) return;
-      state.flares.push({ at: [point.x, point.y], time: state.clock });
-      if (state.flares.length > MAX_FLARES) state.flares.shift();
-    };
+        const tick = (now: number) => {
+            state.raf = requestAnimationFrame(tick);
+            if (!state.visible || document.hidden) {
+                state.last = now;
+                return;
+            }
+            const s = settingsRef.current;
+            const dt = state.last ? Math.min((now - state.last) / 1000, 0.1) : 0;
+            state.last = now;
+            const reduced = prefersReduced();
+            state.clock += dt;
+            if (state.introAt < 0) state.introAt = state.clock;
+            if (!s.paused && !reduced) state.time += dt * s.speed;
 
-    const visibility = new IntersectionObserver(entries => {
-      state.visible = entries.some(entry => entry.isIntersecting);
-    });
-    visibility.observe(container);
-    const sizes = new ResizeObserver(() => {
-      state.quiet = 0;
-    });
-    sizes.observe(container);
-    resize();
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown);
-    document.documentElement.addEventListener('pointerleave', onLeave);
-    state.raf = requestAnimationFrame(tick);
+            const leaning = s.mouseInteraction && state.inside && !reduced;
+            const goalX = leaning ? (state.pointer[0] - 0.5) * s.drift * 2 : 0;
+            const goalY = leaning ? (0.5 - state.pointer[1]) * s.drift * 2 : 0;
+            const ease = 1 - Math.exp(-dt / 0.33);
+            state.drift[0] += (goalX - state.drift[0]) * ease;
+            state.drift[1] += (goalY - state.drift[1]) * ease;
+            const drifting = Math.abs(goalX - state.drift[0]) + Math.abs(goalY - state.drift[1]) > 0.0005;
 
-    return () => {
-      cancelAnimationFrame(state.raf);
-      visibility.disconnect();
-      sizes.disconnect();
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      document.documentElement.removeEventListener('pointerleave', onLeave);
-      gl.deleteProgram(program);
-      gl.deleteBuffer(buffer);
-      gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      canvas.remove();
-    };
-  }, []);
+            const heating = updateTrail(s, dt);
+            state.flares = state.flares.filter((flare) => state.clock - flare.time < FLARE_SECONDS);
 
-  return <div ref={containerRef} className={[ROOT, className].filter(Boolean).join(' ')} style={style} />;
+            const still = s.paused || reduced;
+            const transient = heating || drifting || state.flares.length > 0 || introProgress(s, reduced) < 1;
+            if (state.seen !== s || transient || !still) state.quiet = 0;
+            else state.quiet += 1;
+            state.seen = s;
+            if (state.quiet > 3) return;
+
+            resize();
+            render(reduced);
+        };
+
+        const local = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            return {
+                x: (event.clientX - rect.left) / Math.max(rect.width, 1),
+                y: (event.clientY - rect.top) / Math.max(rect.height, 1),
+                inside:
+                    event.clientX >= rect.left &&
+                    event.clientX <= rect.right &&
+                    event.clientY >= rect.top &&
+                    event.clientY <= rect.bottom,
+            };
+        };
+
+        const onMove = (event: PointerEvent) => {
+            const point = local(event);
+            state.inside = point.inside;
+            if (point.inside) state.pointer = [point.x, point.y];
+        };
+
+        const onLeave = () => {
+            state.inside = false;
+        };
+
+        const onDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            if (!s.flareOnClick || event.button !== 0 || prefersReduced()) return;
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a, button, input, textarea, select, label, [role="button"]')
+            )
+                return;
+            const point = local(event);
+            if (!point.inside) return;
+            state.flares.push({ at: [point.x, point.y], time: state.clock });
+            if (state.flares.length > MAX_FLARES) state.flares.shift();
+        };
+
+        const visibility = new IntersectionObserver((entries) => {
+            state.visible = entries.some((entry) => entry.isIntersecting);
+        });
+        visibility.observe(container);
+        const sizes = new ResizeObserver(() => {
+            state.quiet = 0;
+        });
+        sizes.observe(container);
+        resize();
+        window.addEventListener("pointermove", onMove, { passive: true });
+        window.addEventListener("pointerdown", onDown);
+        document.documentElement.addEventListener("pointerleave", onLeave);
+        state.raf = requestAnimationFrame(tick);
+
+        return () => {
+            cancelAnimationFrame(state.raf);
+            visibility.disconnect();
+            sizes.disconnect();
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerdown", onDown);
+            document.documentElement.removeEventListener("pointerleave", onLeave);
+            gl.deleteProgram(program);
+            gl.deleteBuffer(buffer);
+            gl.deleteVertexArray(vao);
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            canvas.remove();
+        };
+    }, []);
+
+    return <div ref={containerRef} className={[ROOT, className].filter(Boolean).join(" ")} style={style} />;
 }

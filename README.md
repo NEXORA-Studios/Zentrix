@@ -1,164 +1,102 @@
-# 泽拓计划
+# ZENTRIX · 泽拓计划
 
 **[English](README.en.md)** · 中文
 
-面向培训班的 Python 教学平台：图文课程、章节检测、Notebook 实训（在线运行 + 公开/隐藏测试）、
-教师评分与审核、平台治理。四个业务端共用一个自托管 Supabase，代码执行跑在独立的
-rootless 沙箱节点上；官网单独部署。
+面向培训班和编程老师的教学平台：把**备课、上课、批改、学情**放进同一个地方。
 
-- **官网/主站** `apps/site` — 宣传页、四端入口与统一认证（登录/注册/改密，端口 3000）
-- **学员端** `apps/student` — 班级课程、章节检测、Notebook 编辑、一次性运行、提交与反馈
-- **教师端** `apps/teacher` — 课程草稿/版本、班级安排、进度、批改与审核
-- **组织管理端** `apps/admin` — 组织工作台（席位、订阅到期日、成员、席位增购/开票申请）
-- **平台运维端** `apps/console` — 全平台账号与班级、订阅与组织、课程审核、运行环境与执行节点、审计
-- **执行器** `services/executor` — 测试队列 + 一次性运行队列，rootless Docker + seccomp 沙箱
+老师在浏览器里编排课程与实训，学员打开页面就能写 Python、运行代码、提交作业；提交后自动测试并进入批改，分数、评语和进度都落在同一份数据里。目前支持 Python。
 
-## 状态
+## 我们想解决的事
 
-| 部分                            | 状态                                                     |
-| ------------------------------- | -------------------------------------------------------- |
-| 四端业务、Auth、RLS、Storage    | 已实现，本地与 staging 通过                              |
-| 自动测试执行、一次性运行队列    | 已实现，staging 实测通过（8 人并发、上限 4）             |
-| 隐藏 pytest 用例                | **暂停**：无法在同一容器内对学员代码保密，提交时直接拒绝 |
-| 恶意代码逃逸测试、30 人在线验收 | 未完成                                                   |
-| 生产试用                        | **未开放**                                               |
+带一门编程课，常常要同时开课程站点、在线运行器、表格和聊天窗口：课程在一处，代码在另一处，提交和成绩又得手工对。每换一次工具，就多一次对不上的机会。
 
-执行相关的安全与容量门槛见 [PLAN.md](PLAN.md) 第 7、9 节；未通过前不要对外招生。
+ZENTRIX 把这几件事收进同一套流程：
 
-## 架构
+- **跟着课堂的顺序做**：界面按备课、上课、批改、学情组织，老师第一次打开就知道下一步做什么。
+- **学员不为环境花时间**：不用安装 Python 或配置依赖，打开浏览器即可编写和运行代码，报错直接回到页面。
+- **数据只写一遍**：课程、班级、提交、评分共用一套数据，不用重复抄名单或核对进度。
+- **不替老师决定教什么**：不做课程市场，也不规定教学法，示例课程只是起点。
 
-```text
-浏览器
-  └─ Vercel：site / student / teacher / admin / console / api（Next.js 16 App Router）
-       ├─ apps/api：唯一持有 service-role 的应用层入口（账号管理/审计/入队/执行闸）
-       ├─ 自托管 Supabase（Docker）：Auth、Postgres 17、PostgREST、Storage、Envoy
-       └─ 执行节点（rootless Docker）：一次性沙箱、自动测试 worker
-            └─ 仅经 service-role RPC 领取任务并回传结构化结果
-```
+我们明确不做三件事：不做课程市场；不按角色重复收费；不做长期绑定。
 
-浏览器不直连数据库：鉴权、查询和写入都走 Server Action → `apps/api`（HTTP + JWT 透传）→ RLS/RPC。
+## 主要功能
 
-## 仓库结构
+### 备课
 
-| 路径                                                      | 内容                                                             |
-| --------------------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/site`                                               | 官网、四端入口与统一认证（登录/注册/改密，端口 3000）            |
-| `apps/student` `apps/teacher` `apps/admin` `apps/console` | 四个 Next.js 应用（端口 8401 / 8402 / 8403 / 8404）              |
-| `apps/api`                                                | API 层（端口 8400）：唯一持有 service-role 的入口                |
-| `packages/framework/shadcn-ui`                                             | shadcn/ui 组件库（各端 UI 已移除待重建，见 `apps/*/UI_SPEC.md`） |
-| `services/executor`                                       | 执行器：preflight、attestation、sandbox、worker、runner 镜像     |
-| `supabase/`                                               | 迁移、pgTAP 测试、示例课程 seed、本地配置                        |
-| `docs/`                                                   | 部署环境变量、许可说明                                           |
-| `PLAN.md`                                                 | 产品范围、容量基线、验收门槛（唯一决策来源）                     |
+- 从课程草稿开始，编排章节（Markdown 图文）、章节检测（单选、多选、判断、Python 编程题）与实训任务。
+- 实训任务包含 Notebook 模板、公开/隐藏测试、评分量规以及自动测试与人工评分的权重。
+- 章节与任务可设置开放条件和截止时间；课程提交平台审核后发布为版本，班级绑定发布的版本，之后修改课程不会影响正在上课的班级。
+- 版本说明和改动有记录，支持课前预览。
 
-## 本地开发
+### 上课
 
-需要 Node ≥ 20.9 和 pnpm 12。开发配置来自根目录 `.env.local`，不自动启动本地 Supabase 容器。
+- 学员在浏览器中阅读图文课程、完成章节检测；检测通过后标记完成，失败不会撤销已通过状态。
+- Notebook 支持 Markdown 单元与代码单元混排，草稿自动保存，运行结果和报错按单元回显。
+- 代码在独立的一次性环境中执行，不占用学员电脑，也不要求本地配置环境。
+- 章节、检测和实训任务按开放时间与前置条件解锁，并展示锁定原因。
 
-```bash
-pnpm install
+### 批改
 
-cp .env.example .env.local                # Web 共享环境（四端 + site）
-cp apps/api/.env.example apps/api/.env.local  # API 与运维脚本环境（Supabase 密钥 + DB_URL）
-pnpm env:link                             # 把根目录 .env.local 软链接到 Web 各 app
+- 学员提交后先进入自动测试队列，逐条返回公开测试结果；需要人工判断的部分留给老师。
+- 老师按评分量规打分、写评语，决定“通过”或“需要修改”；学员在任务页看到反馈并可修改重交。
+- 提交快照不可变，历史提交可回看；重新提交的规则受任务设置和平台约束保护。
 
-pnpm dev              # SSH 隧道 + site + API + 四端；隧道失败会结束整个 dev task
-```
+### 学情
 
-Web 环境文件统一放在仓库根目录：`.env.example` / `.env.local` 供 site 与四个子站共享（`ZENTRIX_*`、`NEXT_PUBLIC_*_URL`），各 Web app 的 `.env.example` 是指向顶层模板的软链接，`.env.local` 由 `pnpm env:link` 分发（真实文件不入库）。API 环境保留在 `apps/api/.env.example` / `apps/api/.env.local`，供 API 与 `scripts/setup/console/*` 使用（含 `pnpm setup:seed` 需要的 `DB_URL`）。
+- 班级课程安排、完成率、截止时间与每位学员的进度集中展示。
+- 时间按班级时区显示，待批改提交、过期与未提交情况一眼可见。
 
-Supabase CLI 仍可用于迁移相关操作。
+### 班级、账号与组织
 
-### 环境变量
+- 教师生成班级注册 Key，学员凭 Key 注册并入班；激活角色后获得对应端的访问权限。
+- 一个账号可拥有多个已授权角色；组织内一个账号兼任多个角色仍只计一席。
+- 组织管理员可以查看成员、席位与到期日，在线提交席位增购和开票申请；平台运维负责账号、课程审核、运行环境与审计。
+- 成员调整与课程审核可由平台协助，减少老师的管理负担。
 
-| 应用     | 变量                                                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 环境文件 | 统一放在根目录 `.env.example`；各 app 通过软链接共享（`pnpm env:link`）                                                |
-| site     | 可选：`NEXT_PUBLIC_STUDENT_URL` / `NEXT_PUBLIC_TEACHER_URL` / `NEXT_PUBLIC_ADMIN_URL` / `NEXT_PUBLIC_CONSOLE_URL`      |
-| 四端     | 仅 `ZENTRIX_SITE_URL`、`ZENTRIX_COOKIE_DOMAIN`、`ZENTRIX_API_URL`（不直连 Supabase）                                   |
-| API      | `apps/api/.env.local`：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SERVICE_ROLE_KEY` |
-| 运维脚本 | `pnpm setup:seed` 另用 `DB_URL`，及可选 `ZENTRIX_SEED_ADMIN_USERNAME` / `_NAME` / `_PASSWORD`、`ZENTRIX_SEED_ENV_IMAGE_DIGEST` |
+## 价格
 
-`SUPABASE_SERVICE_ROLE_KEY` 仅用于 `apps/api` 服务端与本地运维脚本，绝不可放进 `NEXT_PUBLIC_*`。
-完整清单见 [docs/dev/deployment-env.md](docs/dev/deployment-env.md)。
+价格以人民币含税展示，具体以官网价格页和合同为准：
 
-## 常用命令
+| 方案 | 价格 | 账号容量 |
+| --- | --- | --- |
+| 标准授权（个人） | ¥49 / 月，或 ¥490 / 年 | 最多 8 个账号 |
+| 专业授权（个人） | ¥99 / 月，或 ¥990 / 年 | 最多 16 个账号 |
+| 组织标准 | 按账号数报价 | 按合同约定席位与期限 |
+| 组织专业 | 按账号数报价 | 按合同约定席位与期限 |
 
-```bash
-pnpm dev            # site(3000) + API(8400) + 四端(8401/8402/8403/8404)
-pnpm build          # 生产构建
-pnpm typecheck      # tsc --noEmit
-pnpm lint           # eslint
-pnpm format         # prettier
+- 年付按 10 个月收费，比按月付省两个月。
+- 新教师邮箱验证并激活教师角色后，可免费试用 7 天标准授权，最多 1 位老师带 7 名学员。
+- 不自动续费，可随时停止续订；取消后已付周期继续用满。当前不支持自助退款，开票与组织合同走人工流程。
 
-supabase test db    # pgTAP：RLS、队列、运行队列、pytest 闸门、提交覆盖（249 项）
-supabase db push    # 推送迁移到已连接项目
-pnpm setup:seed     # 幂等 seed 远端：console 管理员 + 示例课程 + CSV + 班级/开课 + 环境注册
-```
+## 使用方式与设备
 
-执行器：
+- **电脑优先**：完整课程学习、章节检测、Notebook 编辑与运行需要电脑浏览器。
+- **手机可用**：支持登录、查看课程与任务概览、学习进度、成绩与教师反馈；不支持完整图文学习、章节检测、Notebook 编辑或运行代码。
+- **开始使用**：访问部署方提供的 ZENTRIX 主站（官网），注册账号并验证邮箱；教师激活教师角色后即可开始备课。学员通常由教师提供注册 Key 后注册入班。组织咨询与平台协助可联系下方邮箱。
 
-```bash
-pnpm --filter @zentrix/service-executor check    # 语法检查
-pnpm --filter @zentrix/service-executor test     # 26 项：策略、runner 契约、清理、并发
-node services/executor/src/preflight.mjs # 节点门槛（失败即拒绝启动）
-node services/executor/src/attest.mjs    # 在真实容器里实测隔离并写入认证
-```
+## 当前阶段
 
-### 添加 UI 组件
+平台功能与流程已经实现，但**对外试用尚未全面开放**：真实学员使用代码运行与自动测试前，需要部署方完成执行节点和安全、容量验收。是否可以对真实学员开放运行，以实际部署环境为准；邀请试用、演示或部署咨询请先联系我们。
 
-通用组件放在 `packages/framework/shadcn-ui`，各应用共用。Notebook 组件放在 `packages/framework/nteract`，React Bits 组件放在 `packages/framework/react-bits`。
+## 安全与隐私
 
-三个目录均可作为 shadcn CLI 的工作目录；各自的 `components.json` 指定组件落点，共用 shadcn/ui 的全局样式。添加 registry 组件时，在对应目录运行 CLI，例如在 `packages/framework/react-bits` 下运行 `pnpm dlx shadcn@latest add @react-bits/JellyRadio-TS-TW --dry-run`。
+- 学员代码在一次性隔离沙箱中执行：默认无外网、只读基础文件系统、非 root 用户，并限制 CPU、内存、时长、进程与输出；任务结束后沙箱销毁。
+- 课程、班级、提交与评分按班级和角色隔离，学员只能访问所属班级内容与自己的数据。
+- 服务端密钥不进入浏览器；账号停用、班级结束后的数据保留与处理按平台规则执行。
 
-从 shadcn CLI 添加通用组件：
+安全漏洞请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交可利用细节。
 
-```bash
-cd packages/framework/shadcn-ui
-pnpm dlx shadcn@latest add button
-```
+## 开源与许可
 
-```tsx
-import { Button } from "@zentrix/package-shadcn_ui/components/button";
-```
+项目以 **AGPL-3.0-only** 开源：
 
-## 执行沙箱
+- 自己部署给自己用、课堂与培训机构教学、个人学习、修改和分发均可免费使用，只需遵守 AGPL。
+- 如果希望不公开修改、只发二进制、与闭源模块组合，或需要支持与 SLA，可另行购买商业许可，详见 [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) 和 [docs/licensing.md](docs/licensing.md)。
+- 将修改版作为网络服务提供给学员时，请按 AGPL 第 13 条向使用者提供对应源码。
 
-每次运行都是一次性容器：`--network=none`、只读根、`--cap-drop=ALL`、`no-new-privileges`、
-seccomp、非 root uid、tmpfs 工作区、CPU/内存/pids/时间/输出配额，结束即销毁。
+## 联系与文档
 
-- 普通运行：256 MiB / 0.25 vCPU / 60 秒
-- 自动测试：512 MiB / 0.5 vCPU / 5 分钟，最多 3 并发
-- 总数上限由 `execution.concurrent_job_limit` 在领取任务时强制（当前 4）
-
-隔离基线是 rootless + seccomp，**不使用 AppArmor**：rootless Docker 会静默忽略自定义
-profile（容器内显示 `runc (unconfined)`），详见
-[services/executor/README.md](services/executor/README.md)。
-
-## 已知限制
-
-- 宿主的 cgroup v2 CPU 控制器不生效，`--cpus` 实际不限流，靠并发上限与执行时限兜底
-- 隐藏 pytest 用例暂不可用（见上）
-- 内置示例课程引用 `python-basic-pytest-v1`，`pnpm setup:seed` 仅在环境缺失时把它注册为 `unverified`
-  （不会激活，也不覆盖已有环境）；没有真实 runner 镜像与认证时提交会被拒绝，这是有意的 fail-closed
-- 单节点执行，无故障转移
-
-## 文档
-
-| 文档                                                       | 内容                                     |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| [PLAN.md](PLAN.md)                                         | 范围、角色、容量基线、验收门槛           |
-| [docs/dev/deployment-env.md](docs/dev/deployment-env.md)   | 各项目部署所需环境变量                   |
-| [docs/licensing.md](docs/licensing.md)                     | 许可范围：免费能做什么、何时需要商业许可 |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                         | 贡献流程、再许可声明、依赖许可政策       |
-| [SECURITY.md](SECURITY.md)                                 | 漏洞报告流程、威胁模型、自托管加固清单   |
-| [services/executor/README.md](services/executor/README.md) | 执行器边界、runner 契约、节点运维        |
-
-## 许可
-
-AGPL-3.0-only，见 [LICENSE](LICENSE)。商业使用需保留修改闭源或只发二进制时，另购商业许可：
-见 [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md)，或联系
-[1913532130@qq.com](mailto:1913532130@qq.com) /
-[jim.lin@nexora-studios.tech](mailto:jim.lin@nexora-studios.tech)。
-
-对外部署修改版并按 AGPL 第 13 条提供源码入口，是使用本项目的义务之一。
+- 产品咨询、组织报价、开票与部署协助：[1913532130@qq.com](mailto:1913532130@qq.com) · [jim.lin@nexora-studios.tech](mailto:jim.lin@nexora-studios.tech)
+- 安全漏洞与威胁模型：[SECURITY.md](SECURITY.md)
+- 开发、部署与架构文档（面向贡献者）：[docs/dev/README.md](docs/dev/README.md)
+- 参与贡献与许可政策：[CONTRIBUTING.md](CONTRIBUTING.md)

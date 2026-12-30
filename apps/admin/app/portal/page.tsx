@@ -67,12 +67,14 @@ export default async function OrganizationWorkbenchPage({
     const org = data?.organization;
     const entitlement = choices.find((choice) => choice.id === selected)?.entitlement;
     const disabled = org && (org.readOnly || entitlement?.readOnly || !entitlement);
-    const status = org?.readOnly ? org.status ?? "unsubscribed" : entitlement?.status ?? "unavailable";
+    const status = org?.readOnly ? (org.status ?? "unsubscribed") : (entitlement?.status ?? "unavailable");
 
     return (
         <AdminShell profile={profile} workspace={selected} choices={choices}>
             {disabled && (
-                <WorkspaceDisabledBanner title={status === "unavailable" ? "组织授权暂时无法确认" : "组织教学服务已停用"} reason={workspaceDisabledReason(status)}>
+                <WorkspaceDisabledBanner
+                    title={status === "unavailable" ? "组织授权暂时无法确认" : "组织教学服务已停用"}
+                    reason={workspaceDisabledReason(status)}>
                     仍可查看成员和申请记录、提交管理申请。如需恢复教学服务，请联系平台管理员。
                 </WorkspaceDisabledBanner>
             )}

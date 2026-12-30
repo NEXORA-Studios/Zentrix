@@ -7,9 +7,10 @@ export function workspaceOptions(directory: AccountWorkspace[], portal: "teacher
         if (kind === "platform" || !portals.includes(portal)) return [];
         if (portal === "admin" && (kind !== "organization" || !isManager)) return [];
         const info = entitlement && describeEntitlement(entitlement);
-        const subtitle = info?.hasPlan && info.planName
-            ? [info.planName, entitlement?.readOnly ? "只读" : null].filter(Boolean).join(" · ")
-            : info?.label ?? "授权暂不可用";
+        const subtitle =
+            info?.hasPlan && info.planName
+                ? [info.planName, entitlement?.readOnly ? "只读" : null].filter(Boolean).join(" · ")
+                : (info?.label ?? "授权暂不可用");
         return [{ id, name, subtitle, href: workspacePath("/portal", id) }];
     });
 }
@@ -57,6 +58,11 @@ export function describeEntitlement(entitlement: Entitlement) {
         planName: hasPlan ? entitlement.planName : status === "unsubscribed" ? "暂无套餐" : "—",
         expiryLabel: paused ? "剩余有效期" : "到期时间",
         expiry,
-        note: live && daysRemaining !== null ? `剩余 ${remaining}` : live && entitlement.cancelAtPeriodEnd ? "到期后不再续期" : null,
+        note:
+            live && daysRemaining !== null
+                ? `剩余 ${remaining}`
+                : live && entitlement.cancelAtPeriodEnd
+                  ? "到期后不再续期"
+                  : null,
     };
 }

@@ -318,26 +318,31 @@ export function NotebookEditor({
     const runPending = runState === "queued" || runState === "running";
 
     useEffect(
-        () => installNotebookLeaveGuard(
-            () => saveStateRef.current,
-            () => {
-                setActiveTab("notebook");
-                toast.add({
-                    id: "notebook-leave",
-                    title: "Notebook 还有未保存的修改，请先保存或解决冲突，再退出登录。",
-                    type: "error",
-                });
-            }
-        ),
+        () =>
+            installNotebookLeaveGuard(
+                () => saveStateRef.current,
+                () => {
+                    setActiveTab("notebook");
+                    toast.add({
+                        id: "notebook-leave",
+                        title: "Notebook 还有未保存的修改，请先保存或解决冲突，再退出登录。",
+                        type: "error",
+                    });
+                }
+            ),
         []
     );
 
     const save = useCallback(
         async (notify = false) => {
             if (
-                readOnly || savingRef.current || startingRunRef.current || submittingRef.current ||
+                readOnly ||
+                savingRef.current ||
+                startingRunRef.current ||
+                submittingRef.current ||
                 saveStateRef.current === "conflict"
-            ) return;
+            )
+                return;
             const snapshot = documentRef.current;
             const serialized = JSON.stringify(snapshot);
             if (serialized === savedRef.current && saveStateRef.current === "saved") return;
@@ -353,7 +358,9 @@ export function NotebookEditor({
                     toast.promise(resultPromise, {
                         loading: "正在保存草稿…",
                         success: () =>
-                            JSON.stringify(documentRef.current) === serialized ? "草稿已保存" : "已保存上一版，最新修改仍待保存。",
+                            JSON.stringify(documentRef.current) === serialized
+                                ? "草稿已保存"
+                                : "已保存上一版，最新修改仍待保存。",
                         error: (error) =>
                             error instanceof Error && error.message === "conflict"
                                 ? "草稿在其他标签页中发生变化，请重新载入已保存版本。"
@@ -381,13 +388,16 @@ export function NotebookEditor({
         [offeringId, taskId, readOnly, markPersisted, setSaveState]
     );
 
-    const setNotebookCells = useCallback((cells: NotebookCell[]) => {
-        const next = { ...documentRef.current, cells };
-        const unchanged = JSON.stringify(next) === savedRef.current;
-        documentRef.current = next;
-        setDocument(next);
-        setSaveState(draftStateAfterEdit(saveStateRef.current, unchanged));
-    }, [setSaveState]);
+    const setNotebookCells = useCallback(
+        (cells: NotebookCell[]) => {
+            const next = { ...documentRef.current, cells };
+            const unchanged = JSON.stringify(next) === savedRef.current;
+            documentRef.current = next;
+            setDocument(next);
+            setSaveState(draftStateAfterEdit(saveStateRef.current, unchanged));
+        },
+        [setSaveState]
+    );
 
     const serialized = JSON.stringify(document);
     useEffect(() => {
@@ -490,9 +500,13 @@ export function NotebookEditor({
 
     async function runNotebook(cellId: string | null = null) {
         if (
-            !executionAvailable || startingRunRef.current || submittingRef.current || runPending ||
+            !executionAvailable ||
+            startingRunRef.current ||
+            submittingRef.current ||
+            runPending ||
             saveStateRef.current !== "saved"
-        ) return;
+        )
+            return;
         const snapshot = documentRef.current;
         const cellIndex = cellId === null ? null : snapshot.cells.findIndex((cell) => cell.id === cellId);
         if (cellIndex === -1) return;
@@ -527,7 +541,10 @@ export function NotebookEditor({
 
     function onSubmit(event: SubmitEvent<HTMLFormElement>) {
         if (
-            !executionAvailable || hasPendingSubmission || startingRunRef.current || submittingRef.current ||
+            !executionAvailable ||
+            hasPendingSubmission ||
+            startingRunRef.current ||
+            submittingRef.current ||
             saveStateRef.current !== "saved"
         ) {
             event.preventDefault();
@@ -645,11 +662,7 @@ export function NotebookEditor({
                             <Button
                                 className="min-h-11 whitespace-nowrap"
                                 disabled={
-                                    !executionAvailable ||
-                                    startingRun ||
-                                    submitting ||
-                                    saveState !== "saved" ||
-                                    runPending
+                                    !executionAvailable || startingRun || submitting || saveState !== "saved" || runPending
                                 }
                                 onClick={() => void runNotebook()}
                                 type="button">

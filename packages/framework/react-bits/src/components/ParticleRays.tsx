@@ -1,29 +1,29 @@
-'use client';
+"use client";
 
 // Inspired by the Raycast Agents hero — https://www.raycast.com/agents
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 export interface ParticleRaysProps {
-  color?: string;
-  particleColor?: string;
-  intensity?: number;
-  spread?: number;
-  length?: number;
-  originX?: number;
-  angle?: number;
-  rayCount?: number;
-  particleCount?: number;
-  particleSize?: number;
-  speed?: number;
-  sparkle?: number;
-  hoverRadius?: number;
-  rippleStrength?: number;
-  rippleSpeed?: number;
-  intro?: boolean;
-  introDuration?: number;
-  lightMode?: boolean;
-  className?: string;
-  style?: CSSProperties;
+    color?: string;
+    particleColor?: string;
+    intensity?: number;
+    spread?: number;
+    length?: number;
+    originX?: number;
+    angle?: number;
+    rayCount?: number;
+    particleCount?: number;
+    particleSize?: number;
+    speed?: number;
+    sparkle?: number;
+    hoverRadius?: number;
+    rippleStrength?: number;
+    rippleSpeed?: number;
+    intro?: boolean;
+    introDuration?: number;
+    lightMode?: boolean;
+    className?: string;
+    style?: CSSProperties;
 }
 
 const MAX_WAVES = 6;
@@ -96,8 +96,8 @@ void main() {
 }`;
 
 const beamFragment =
-  field +
-  `
+    field +
+    `
 out vec4 fragColor;
 void main() {
   vec2 point = vec2(gl_FragCoord.x, resolution.y - gl_FragCoord.y) / resolution.y;
@@ -136,8 +136,8 @@ void main() {
 }`;
 
 const dustVertex =
-  field +
-  `
+    field +
+    `
 uniform vec3 dustColor;
 uniform float size;
 uniform vec4 pointer;
@@ -250,309 +250,309 @@ void main() {
 }`;
 
 function createProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
-  const program = gl.createProgram();
-  if (!program) return null;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment]
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) {
-      gl.deleteProgram(program);
-      return null;
+    const program = gl.createProgram();
+    if (!program) return null;
+    for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertex],
+        [gl.FRAGMENT_SHADER, fragment],
+    ] as const) {
+        const shader = gl.createShader(type);
+        if (!shader) {
+            gl.deleteProgram(program);
+            return null;
+        }
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+        gl.deleteShader(shader);
     }
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (!gl.isContextLost()) {
-      console.error(
-        'ParticleRays:',
-        gl.getProgramInfoLog(program),
-        gl.getAttachedShaders(program)?.map(s => gl.getShaderInfoLog(s))
-      );
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        if (!gl.isContextLost()) {
+            console.error(
+                "ParticleRays:",
+                gl.getProgramInfoLog(program),
+                gl.getAttachedShaders(program)?.map((s) => gl.getShaderInfoLog(s))
+            );
+        }
+        gl.deleteProgram(program);
+        return null;
     }
-    gl.deleteProgram(program);
-    return null;
-  }
-  const u: Record<string, WebGLUniformLocation | null> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < count; i++) {
-    const name = gl.getActiveUniform(program, i)!.name;
-    u[name.replace('[0]', '')] = gl.getUniformLocation(program, name);
-  }
-  return { program, u };
+    const u: Record<string, WebGLUniformLocation | null> = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+        const name = gl.getActiveUniform(program, i)!.name;
+        u[name.replace("[0]", "")] = gl.getUniformLocation(program, name);
+    }
+    return { program, u };
 }
 
 function rgb(hex: string) {
-  const raw = hex.replace(/^#/, '');
-  const value = parseInt(raw.length === 3 ? raw.replace(/./g, '$&$&') : raw, 16);
-  return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
+    const raw = hex.replace(/^#/, "");
+    const value = parseInt(raw.length === 3 ? raw.replace(/./g, "$&$&") : raw, 16);
+    return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
 export default function ParticleRays({
-  color = '#ff4d3d',
-  particleColor = '#ff9270',
-  intensity = 1,
-  spread = 1,
-  length = 1,
-  originX = 0.5,
-  angle = 0,
-  rayCount = 12,
-  particleCount = 16500,
-  particleSize = 1,
-  speed = 1,
-  sparkle = 1,
-  hoverRadius = 0.16,
-  rippleStrength = 1,
-  rippleSpeed = 1,
-  intro = true,
-  introDuration = 1.6,
-  lightMode = false,
-  className = '',
-  style
+    color = "#ff4d3d",
+    particleColor = "#ff9270",
+    intensity = 1,
+    spread = 1,
+    length = 1,
+    originX = 0.5,
+    angle = 0,
+    rayCount = 12,
+    particleCount = 16500,
+    particleSize = 1,
+    speed = 1,
+    sparkle = 1,
+    hoverRadius = 0.16,
+    rippleStrength = 1,
+    rippleSpeed = 1,
+    intro = true,
+    introDuration = 1.6,
+    lightMode = false,
+    className = "",
+    style,
 }: ParticleRaysProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wakeRef = useRef<(() => void) | null>(null);
-  const [generation, setGeneration] = useState(0);
-  const settings = {
-    color: rgb(color),
-    particleColor: rgb(particleColor),
-    intensity,
-    spread,
-    length,
-    originX,
-    angle: (angle * Math.PI) / 180,
-    rayCount,
-    particleCount,
-    particleSize,
-    speed,
-    sparkle,
-    hoverRadius,
-    rippleStrength,
-    rippleSpeed,
-    intro,
-    introDuration,
-    lightMode
-  };
-  const current = useRef(settings);
-
-  useEffect(() => {
-    current.current = settings;
-    wakeRef.current?.();
-  });
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false });
-    if (!gl || !canvas) return;
-
-    const beam = createProgram(gl, screenVertex, beamFragment);
-    const dust = createProgram(gl, dustVertex, dustFragment);
-    if (!beam || !dust) {
-      if (beam) gl.deleteProgram(beam.program);
-      if (dust) gl.deleteProgram(dust.program);
-      return;
-    }
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, active: false, strength: 0 };
-    const rotation = new Float32Array(4);
-    const waves = new Float32Array(MAX_WAVES * 4);
-    let waveCount = 0;
-    let visible = true;
-    let contextLost = false;
-    let resizePending = true;
-    let raf = 0;
-    let last = 0;
-    let time = 0;
-    let clock = 0;
-    let reveal = current.current.intro && !motion.matches ? 0 : 1;
-
-    const ripple = (x: number, y: number, strength: number) => {
-      if (strength <= 0 || motion.matches) return;
-      if (waveCount === MAX_WAVES) {
-        waves.copyWithin(0, 4);
-        waveCount--;
-      }
-      waves.set([x, y, 0, strength], waveCount++ * 4);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const wakeRef = useRef<(() => void) | null>(null);
+    const [generation, setGeneration] = useState(0);
+    const settings = {
+        color: rgb(color),
+        particleColor: rgb(particleColor),
+        intensity,
+        spread,
+        length,
+        originX,
+        angle: (angle * Math.PI) / 180,
+        rayCount,
+        particleCount,
+        particleSize,
+        speed,
+        sparkle,
+        hoverRadius,
+        rippleStrength,
+        rippleSpeed,
+        intro,
+        introDuration,
+        lightMode,
     };
+    const current = useRef(settings);
 
-    const frame = (now: number) => {
-      raf = 0;
-      if (!visible || document.hidden || contextLost) return;
-      if (resizePending) {
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
-        if (!w || !h) return;
-        const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / (w * h)));
-        canvas.width = Math.max(1, Math.round(w * ratio));
-        canvas.height = Math.max(1, Math.round(h * ratio));
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        resizePending = false;
-      }
-      const s = current.current;
-      const aspect = canvas.width / canvas.height;
-      const width = Math.max(0.01, s.spread) * Math.min(1, Math.max(0.46, aspect));
-      const height = Math.max(0.01, s.length);
-      const sn = Math.sin(s.angle);
-      const cs = Math.cos(s.angle);
-      rotation[0] = rotation[3] = cs;
-      rotation[1] = -sn;
-      rotation[2] = sn;
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      const hovering = pointer.active && s.sparkle > 0 && s.hoverRadius > 0;
-      if (motion.matches) {
-        reveal = 1;
-        waveCount = 0;
-        pointer.strength = 0;
-      } else {
-        clock += dt;
-        time += dt * Math.max(s.speed, 0);
-        const follow = 1 - Math.exp(-dt * 22);
-        pointer.x += (pointer.targetX - pointer.x) * follow;
-        pointer.y += (pointer.targetY - pointer.y) * follow;
-        const target = hovering ? s.sparkle : 0;
-        pointer.strength += (target - pointer.strength) * (1 - Math.exp(-dt * (target ? 18 : 10)));
-        for (let i = 0; i < waveCount; i++) waves[i * 4 + 2] += dt * Math.max(0.01, s.rippleSpeed);
-        while (waveCount && waves[2] > 2.2) {
-          waves.copyWithin(0, 4);
-          waveCount--;
-        }
-        const previous = reveal;
-        reveal = s.intro ? Math.min(1, reveal + dt / Math.max(0.1, s.introDuration)) : 1;
-        if (s.intro && previous < 0.46 && reveal >= 0.46) {
-          ripple(s.originX * aspect + sn * height * 0.075, cs * height * 0.075, s.rippleStrength);
-        }
-      }
-
-      const bind = ({ program, u }: NonNullable<ReturnType<typeof createProgram>>) => {
-        gl.useProgram(program);
-        gl.uniform2f(u.resolution, canvas.width, canvas.height);
-        gl.uniform2f(u.source, s.originX * aspect, 0);
-        gl.uniformMatrix2fv(u.rotation, false, rotation);
-        gl.uniform2f(u.scale, width, height);
-        gl.uniform1f(u.time, time);
-        gl.uniform1f(u.reveal, reveal);
-        gl.uniform1f(u.rays, Math.max(1, s.rayCount));
-        gl.uniform1f(u.intensity, Math.max(0, s.intensity));
-        gl.uniform3fv(u.tint, s.color);
-        gl.uniform1i(u.light, Number(s.lightMode));
-        gl.uniform1i(u.waveCount, waveCount);
-        if (waveCount) gl.uniform4fv(u.waves, waves);
-      };
-
-      gl.disable(gl.BLEND);
-      bind(beam);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (s.particleCount > 0 && s.particleSize > 0) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, s.lightMode ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
-        bind(dust);
-        gl.uniform3fv(dust.u.dustColor, s.particleColor);
-        gl.uniform1f(dust.u.size, s.particleSize);
-        gl.uniform1f(dust.u.clock, clock);
-        gl.uniform4f(
-          dust.u.pointer,
-          pointer.x * aspect,
-          pointer.y,
-          Math.max(0.0001, s.hoverRadius * Math.min(1, aspect)),
-          pointer.strength
-        );
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(100000, Math.floor(s.particleCount)));
-      }
-      if (!motion.matches && (s.speed > 0 || reveal < 1 || waveCount || hovering || pointer.strength > 0.001)) {
-        raf = requestAnimationFrame(frame);
-      }
-    };
-
-    const wake = () => {
-      if (raf || !visible || document.hidden || contextLost) return;
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-    wakeRef.current = wake;
-    const resize = () => {
-      resizePending = true;
-      wake();
-    };
-    const leave = () => {
-      pointer.active = false;
-    };
-    const move = (event: PointerEvent) => {
-      if (!visible || motion.matches) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width;
-      const y = (event.clientY - rect.top) / rect.height;
-      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return leave();
-      if (!pointer.active) {
-        pointer.x = x;
-        pointer.y = y;
-      }
-      pointer.targetX = x;
-      pointer.targetY = y;
-      pointer.active = true;
-      if (event.type === 'pointerdown' && event.button === 0) {
-        ripple((x * rect.width) / rect.height, y, current.current.rippleStrength);
-      }
-      wake();
-    };
-    const release = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') leave();
-    };
-    const lost = (event: Event) => {
-      event.preventDefault();
-      contextLost = true;
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
-    const restored = () => setGeneration(n => n + 1);
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (!visible) leave();
-      wake();
+    useEffect(() => {
+        current.current = settings;
+        wakeRef.current?.();
     });
-    intersection.observe(canvas);
 
-    const events = new AbortController();
-    const options = { passive: true, signal: events.signal };
-    window.addEventListener('pointermove', move, options);
-    window.addEventListener('pointerdown', move, options);
-    window.addEventListener('pointerup', release, options);
-    window.addEventListener('pointercancel', leave, options);
-    window.addEventListener('blur', leave, options);
-    window.addEventListener('scroll', leave, options);
-    document.documentElement.addEventListener('pointerleave', leave, options);
-    document.addEventListener('visibilitychange', wake, options);
-    motion.addEventListener('change', wake, options);
-    canvas.addEventListener('webglcontextlost', lost, { signal: events.signal });
-    canvas.addEventListener('webglcontextrestored', restored, options);
-    wake();
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        const gl = canvas?.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false });
+        if (!gl || !canvas) return;
 
-    return () => {
-      wakeRef.current = null;
-      events.abort();
-      observer.disconnect();
-      intersection.disconnect();
-      cancelAnimationFrame(raf);
-      if (!contextLost) {
-        gl.deleteProgram(beam.program);
-        gl.deleteProgram(dust.program);
-      }
-    };
-  }, [generation]);
+        const beam = createProgram(gl, screenVertex, beamFragment);
+        const dust = createProgram(gl, dustVertex, dustFragment);
+        if (!beam || !dust) {
+            if (beam) gl.deleteProgram(beam.program);
+            if (dust) gl.deleteProgram(dust.program);
+            return;
+        }
+        const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const pointer = { x: 0, y: 0, targetX: 0, targetY: 0, active: false, strength: 0 };
+        const rotation = new Float32Array(4);
+        const waves = new Float32Array(MAX_WAVES * 4);
+        let waveCount = 0;
+        let visible = true;
+        let contextLost = false;
+        let resizePending = true;
+        let raf = 0;
+        let last = 0;
+        let time = 0;
+        let clock = 0;
+        let reveal = current.current.intro && !motion.matches ? 0 : 1;
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className={`pointer-events-none block h-full w-full ${className}`}
-      style={style}
-      aria-hidden="true"
-    />
-  );
+        const ripple = (x: number, y: number, strength: number) => {
+            if (strength <= 0 || motion.matches) return;
+            if (waveCount === MAX_WAVES) {
+                waves.copyWithin(0, 4);
+                waveCount--;
+            }
+            waves.set([x, y, 0, strength], waveCount++ * 4);
+        };
+
+        const frame = (now: number) => {
+            raf = 0;
+            if (!visible || document.hidden || contextLost) return;
+            if (resizePending) {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                if (!w || !h) return;
+                const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / (w * h)));
+                canvas.width = Math.max(1, Math.round(w * ratio));
+                canvas.height = Math.max(1, Math.round(h * ratio));
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                resizePending = false;
+            }
+            const s = current.current;
+            const aspect = canvas.width / canvas.height;
+            const width = Math.max(0.01, s.spread) * Math.min(1, Math.max(0.46, aspect));
+            const height = Math.max(0.01, s.length);
+            const sn = Math.sin(s.angle);
+            const cs = Math.cos(s.angle);
+            rotation[0] = rotation[3] = cs;
+            rotation[1] = -sn;
+            rotation[2] = sn;
+            const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+            last = now;
+            const hovering = pointer.active && s.sparkle > 0 && s.hoverRadius > 0;
+            if (motion.matches) {
+                reveal = 1;
+                waveCount = 0;
+                pointer.strength = 0;
+            } else {
+                clock += dt;
+                time += dt * Math.max(s.speed, 0);
+                const follow = 1 - Math.exp(-dt * 22);
+                pointer.x += (pointer.targetX - pointer.x) * follow;
+                pointer.y += (pointer.targetY - pointer.y) * follow;
+                const target = hovering ? s.sparkle : 0;
+                pointer.strength += (target - pointer.strength) * (1 - Math.exp(-dt * (target ? 18 : 10)));
+                for (let i = 0; i < waveCount; i++) waves[i * 4 + 2] += dt * Math.max(0.01, s.rippleSpeed);
+                while (waveCount && waves[2] > 2.2) {
+                    waves.copyWithin(0, 4);
+                    waveCount--;
+                }
+                const previous = reveal;
+                reveal = s.intro ? Math.min(1, reveal + dt / Math.max(0.1, s.introDuration)) : 1;
+                if (s.intro && previous < 0.46 && reveal >= 0.46) {
+                    ripple(s.originX * aspect + sn * height * 0.075, cs * height * 0.075, s.rippleStrength);
+                }
+            }
+
+            const bind = ({ program, u }: NonNullable<ReturnType<typeof createProgram>>) => {
+                gl.useProgram(program);
+                gl.uniform2f(u.resolution, canvas.width, canvas.height);
+                gl.uniform2f(u.source, s.originX * aspect, 0);
+                gl.uniformMatrix2fv(u.rotation, false, rotation);
+                gl.uniform2f(u.scale, width, height);
+                gl.uniform1f(u.time, time);
+                gl.uniform1f(u.reveal, reveal);
+                gl.uniform1f(u.rays, Math.max(1, s.rayCount));
+                gl.uniform1f(u.intensity, Math.max(0, s.intensity));
+                gl.uniform3fv(u.tint, s.color);
+                gl.uniform1i(u.light, Number(s.lightMode));
+                gl.uniform1i(u.waveCount, waveCount);
+                if (waveCount) gl.uniform4fv(u.waves, waves);
+            };
+
+            gl.disable(gl.BLEND);
+            bind(beam);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            if (s.particleCount > 0 && s.particleSize > 0) {
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE, s.lightMode ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+                bind(dust);
+                gl.uniform3fv(dust.u.dustColor, s.particleColor);
+                gl.uniform1f(dust.u.size, s.particleSize);
+                gl.uniform1f(dust.u.clock, clock);
+                gl.uniform4f(
+                    dust.u.pointer,
+                    pointer.x * aspect,
+                    pointer.y,
+                    Math.max(0.0001, s.hoverRadius * Math.min(1, aspect)),
+                    pointer.strength
+                );
+                gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(100000, Math.floor(s.particleCount)));
+            }
+            if (!motion.matches && (s.speed > 0 || reveal < 1 || waveCount || hovering || pointer.strength > 0.001)) {
+                raf = requestAnimationFrame(frame);
+            }
+        };
+
+        const wake = () => {
+            if (raf || !visible || document.hidden || contextLost) return;
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+        };
+        wakeRef.current = wake;
+        const resize = () => {
+            resizePending = true;
+            wake();
+        };
+        const leave = () => {
+            pointer.active = false;
+        };
+        const move = (event: PointerEvent) => {
+            if (!visible || motion.matches) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return leave();
+            if (!pointer.active) {
+                pointer.x = x;
+                pointer.y = y;
+            }
+            pointer.targetX = x;
+            pointer.targetY = y;
+            pointer.active = true;
+            if (event.type === "pointerdown" && event.button === 0) {
+                ripple((x * rect.width) / rect.height, y, current.current.rippleStrength);
+            }
+            wake();
+        };
+        const release = (event: PointerEvent) => {
+            if (event.pointerType !== "mouse") leave();
+        };
+        const lost = (event: Event) => {
+            event.preventDefault();
+            contextLost = true;
+            cancelAnimationFrame(raf);
+            raf = 0;
+        };
+        const restored = () => setGeneration((n) => n + 1);
+        const observer = new ResizeObserver(resize);
+        observer.observe(canvas);
+        const intersection = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            if (!visible) leave();
+            wake();
+        });
+        intersection.observe(canvas);
+
+        const events = new AbortController();
+        const options = { passive: true, signal: events.signal };
+        window.addEventListener("pointermove", move, options);
+        window.addEventListener("pointerdown", move, options);
+        window.addEventListener("pointerup", release, options);
+        window.addEventListener("pointercancel", leave, options);
+        window.addEventListener("blur", leave, options);
+        window.addEventListener("scroll", leave, options);
+        document.documentElement.addEventListener("pointerleave", leave, options);
+        document.addEventListener("visibilitychange", wake, options);
+        motion.addEventListener("change", wake, options);
+        canvas.addEventListener("webglcontextlost", lost, { signal: events.signal });
+        canvas.addEventListener("webglcontextrestored", restored, options);
+        wake();
+
+        return () => {
+            wakeRef.current = null;
+            events.abort();
+            observer.disconnect();
+            intersection.disconnect();
+            cancelAnimationFrame(raf);
+            if (!contextLost) {
+                gl.deleteProgram(beam.program);
+                gl.deleteProgram(dust.program);
+            }
+        };
+    }, [generation]);
+
+    return (
+        <canvas
+            ref={canvasRef}
+            className={`pointer-events-none block h-full w-full ${className}`}
+            style={style}
+            aria-hidden="true"
+        />
+    );
 }

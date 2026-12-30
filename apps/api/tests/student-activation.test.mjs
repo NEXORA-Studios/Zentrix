@@ -27,7 +27,15 @@ function fixture() {
         will_pause_personal: true,
         key_code: "not-for-display",
     };
-    const state = { preview, failed: false, active: [], pending: ["student", "teacher"], writes: [], reads: 0, activation: null };
+    const state = {
+        preview,
+        failed: false,
+        active: [],
+        pending: ["student", "teacher"],
+        writes: [],
+        reads: 0,
+        activation: null,
+    };
     const admin = {
         from(table) {
             const rows = table === "user_roles" ? state.active : state.pending;

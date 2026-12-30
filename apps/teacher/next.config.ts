@@ -3,7 +3,11 @@ import { allowedDevOrigins, serverActionsBodySizeLimit, transpilePackages } from
 
 const nextConfig: NextConfig = {
     // Proxy validates the workspace and sets its request header before this internal rewrite.
-    rewrites: () => ({ beforeFiles: [{ source: "/workspace/:workspace/portal/:path*", destination: "/portal/:path*" }], afterFiles: [], fallback: [] }),
+    rewrites: () => ({
+        beforeFiles: [{ source: "/workspace/:workspace/portal/:path*", destination: "/portal/:path*" }],
+        afterFiles: [],
+        fallback: [],
+    }),
     allowedDevOrigins: [...allowedDevOrigins],
     transpilePackages: [...transpilePackages.roleApps],
     // The course library and billing remain account-wide; never present them as organization data.

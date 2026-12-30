@@ -10,7 +10,7 @@ The script creates or reuses an active `console` administrator (`ZENTRIX_SEED_AD
 
 `supabase/seed.sql` skips the example course when no active `console` profile exists; the script verifies the fixture after applying it. The example course includes objective questions, a Python check with public/hidden tests, a Notebook practice with public/hidden pytest cases, a 100-point grading rubric, and `seed-data/temperature-samples.csv`.
 
-The course references `python-basic-pytest-v1`, but the seed registers it only as `unverified` and never activates it. Do not activate an environment or manually set execution-node attestations to make the sample appear runnable. Notebook submission and execution remain fail-closed until the dedicated executor and all `PLAN.md` security and capacity gates are independently verified.
+The course references `python-basic-pytest-v1`, but the seed registers it only as `unverified` and never activates it. Do not activate an environment or manually set execution-node attestations to make the sample appear runnable. Notebook submission and execution remain fail-closed until the dedicated executor and all security and capacity gates in `docs/dev/platform-alignment-checklist.md` and `services/executor/README.md` are independently verified.
 
 ## Backup and Restore Evidence
 

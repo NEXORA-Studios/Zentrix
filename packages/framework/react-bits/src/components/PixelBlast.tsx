@@ -1,78 +1,78 @@
-'use client';
+"use client";
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 
-export type PixelBlastVariant = 'square' | 'circle' | 'triangle' | 'diamond' | 'cross' | 'ring';
-export type PixelBlastHoverEffect = 'reveal' | 'grow' | 'none';
+export type PixelBlastVariant = "square" | "circle" | "triangle" | "diamond" | "cross" | "ring";
+export type PixelBlastHoverEffect = "reveal" | "grow" | "none";
 
 export interface PixelBlastProps {
-  variant?: PixelBlastVariant;
-  pixelSize?: number;
-  color?: string;
-  accentColor?: string;
-  className?: string;
-  style?: CSSProperties;
-  patternScale?: number;
-  patternDensity?: number;
-  pixelSizeJitter?: number;
-  enableRipples?: boolean;
-  rippleIntensityScale?: number;
-  rippleThickness?: number;
-  rippleSpeed?: number;
-  autoPauseOffscreen?: boolean;
-  speed?: number;
-  transparent?: boolean;
-  edgeFade?: number;
-  noiseAmount?: number;
-  softness?: number;
-  smoothing?: number;
-  glow?: number;
-  twinkle?: number;
-  drift?: number;
-  driftAngle?: number;
-  hoverEffect?: PixelBlastHoverEffect;
-  hoverRadius?: number;
-  autoRipple?: number;
-  tiltX?: number;
-  tiltY?: number;
-  intro?: boolean;
-  variation?: number;
-  lightMode?: boolean;
-  dpr?: number;
+    variant?: PixelBlastVariant;
+    pixelSize?: number;
+    color?: string;
+    accentColor?: string;
+    className?: string;
+    style?: CSSProperties;
+    patternScale?: number;
+    patternDensity?: number;
+    pixelSizeJitter?: number;
+    enableRipples?: boolean;
+    rippleIntensityScale?: number;
+    rippleThickness?: number;
+    rippleSpeed?: number;
+    autoPauseOffscreen?: boolean;
+    speed?: number;
+    transparent?: boolean;
+    edgeFade?: number;
+    noiseAmount?: number;
+    softness?: number;
+    smoothing?: number;
+    glow?: number;
+    twinkle?: number;
+    drift?: number;
+    driftAngle?: number;
+    hoverEffect?: PixelBlastHoverEffect;
+    hoverRadius?: number;
+    autoRipple?: number;
+    tiltX?: number;
+    tiltY?: number;
+    intro?: boolean;
+    variation?: number;
+    lightMode?: boolean;
+    dpr?: number;
 }
 
 type Settings = {
-  variant: number;
-  pixelSize: number;
-  color: string;
-  accentColor: string;
-  patternScale: number;
-  patternDensity: number;
-  pixelSizeJitter: number;
-  enableRipples: boolean;
-  rippleIntensityScale: number;
-  rippleThickness: number;
-  rippleSpeed: number;
-  autoPauseOffscreen: boolean;
-  speed: number;
-  transparent: boolean;
-  edgeFade: number;
-  noiseAmount: number;
-  softness: number;
-  smoothing: number;
-  glow: number;
-  twinkle: number;
-  drift: number;
-  driftAngle: number;
-  hoverEffect: number;
-  hoverRadius: number;
-  autoRipple: number;
-  tiltX: number;
-  tiltY: number;
-  intro: boolean;
-  variation?: number;
-  lightMode: boolean;
-  dpr?: number;
+    variant: number;
+    pixelSize: number;
+    color: string;
+    accentColor: string;
+    patternScale: number;
+    patternDensity: number;
+    pixelSizeJitter: number;
+    enableRipples: boolean;
+    rippleIntensityScale: number;
+    rippleThickness: number;
+    rippleSpeed: number;
+    autoPauseOffscreen: boolean;
+    speed: number;
+    transparent: boolean;
+    edgeFade: number;
+    noiseAmount: number;
+    softness: number;
+    smoothing: number;
+    glow: number;
+    twinkle: number;
+    drift: number;
+    driftAngle: number;
+    hoverEffect: number;
+    hoverRadius: number;
+    autoRipple: number;
+    tiltX: number;
+    tiltY: number;
+    intro: boolean;
+    variation?: number;
+    lightMode: boolean;
+    dpr?: number;
 };
 
 type Program = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -82,9 +82,8 @@ const INTRO_SECONDS = 1.8;
 const SHAPES: Record<string, number> = { square: 0, circle: 1, triangle: 2, diamond: 3, cross: 4, ring: 5 };
 const HOVERS: Record<string, number> = { none: 0, grow: 1, reveal: 2 };
 const bayer2 = (x: number, y: number): number => (Math.floor(x) / 2 + Math.floor(y) * Math.floor(y) * 0.75) % 1;
-const bayer8 = (x: number, y: number): number =>
-  (bayer2(x / 4, y / 4) * 0.25 + bayer2(x / 2, y / 2)) * 0.25 + bayer2(x, y);
-const BAYER_TABLE = Array.from({ length: 64 }, (_, i) => bayer8(i % 8, Math.floor(i / 8)).toFixed(6)).join(', ');
+const bayer8 = (x: number, y: number): number => (bayer2(x / 4, y / 4) * 0.25 + bayer2(x / 2, y / 2)) * 0.25 + bayer2(x, y);
+const BAYER_TABLE = Array.from({ length: 64 }, (_, i) => bayer8(i % 8, Math.floor(i / 8)).toFixed(6)).join(", ");
 const RANGE_MIN = -6;
 const RANGE_MAX = 10;
 
@@ -451,598 +450,597 @@ void main() {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
 };
 
 const link = (gl: WebGL2RenderingContext, fragmentSource: string): Program | null => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  const uniforms: Record<string, WebGLUniformLocation | null> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < count; i++) {
-    const info = gl.getActiveUniform(program, i);
-    if (!info) continue;
-    const name = info.name.replace(/\[0\]$/, '');
-    uniforms[name] = gl.getUniformLocation(program, name);
-  }
-  return { program, uniforms };
+    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    if (!vertex || !fragment || !program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        return null;
+    }
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(program, i);
+        if (!info) continue;
+        const name = info.name.replace(/\[0\]$/, "");
+        uniforms[name] = gl.getUniformLocation(program, name);
+    }
+    return { program, uniforms };
 };
 
 const colorCache = new Map<string, number[]>();
 
 const hexToRgb = (hex: string): number[] => {
-  const key = String(hex);
-  const cached = colorCache.get(key);
-  if (cached) return cached;
-  const rgb = parseHex(hex);
-  if (colorCache.size > 64) colorCache.clear();
-  colorCache.set(key, rgb);
-  return rgb;
+    const key = String(hex);
+    const cached = colorCache.get(key);
+    if (cached) return cached;
+    const rgb = parseHex(hex);
+    if (colorCache.size > 64) colorCache.clear();
+    colorCache.set(key, rgb);
+    return rgb;
 };
 
 const parseHex = (hex: string): number[] => {
-  let h = String(hex || '#ffffff')
-    .replace('#', '')
-    .trim();
-  if (h.length === 3 || h.length === 4)
-    h = h
-      .slice(0, 3)
-      .split('')
-      .map(c => c + c)
-      .join('');
-  const num = parseInt(h.slice(0, 6), 16);
-  if (Number.isNaN(num)) return [1, 1, 1];
-  return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
+    let h = String(hex || "#ffffff")
+        .replace("#", "")
+        .trim();
+    if (h.length === 3 || h.length === 4)
+        h = h
+            .slice(0, 3)
+            .split("")
+            .map((c) => c + c)
+            .join("");
+    const num = parseInt(h.slice(0, 6), 16);
+    if (Number.isNaN(num)) return [1, 1, 1];
+    return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
 };
 
 const randomFloat = () => {
-  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-    const u32 = new Uint32Array(1);
-    window.crypto.getRandomValues(u32);
-    return u32[0] / 0xffffffff;
-  }
-  return Math.random();
+    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+        const u32 = new Uint32Array(1);
+        window.crypto.getRandomValues(u32);
+        return u32[0] / 0xffffffff;
+    }
+    return Math.random();
 };
 
 const invert3 = (m: number[]): number[] => {
-  const [a, b, c, d, e, f, g, h, i] = m;
-  const A = e * i - f * h;
-  const B = -(d * i - f * g);
-  const C = d * h - e * g;
-  const det = a * A + b * B + c * C || 1;
-  return [
-    A / det,
-    -(b * i - c * h) / det,
-    (b * f - c * e) / det,
-    B / det,
-    (a * i - c * g) / det,
-    -(a * f - c * d) / det,
-    C / det,
-    -(a * h - b * g) / det,
-    (a * e - b * d) / det
-  ];
+    const [a, b, c, d, e, f, g, h, i] = m;
+    const A = e * i - f * h;
+    const B = -(d * i - f * g);
+    const C = d * h - e * g;
+    const det = a * A + b * B + c * C || 1;
+    return [
+        A / det,
+        -(b * i - c * h) / det,
+        (b * f - c * e) / det,
+        B / det,
+        (a * i - c * g) / det,
+        -(a * f - c * d) / det,
+        C / det,
+        -(a * h - b * g) / det,
+        (a * e - b * d) / det,
+    ];
 };
 
 const multiply3 = (x: number[], y: number[]): number[] => {
-  const out: number[] = new Array(9);
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) {
-      out[r * 3 + c] = x[r * 3] * y[c] + x[r * 3 + 1] * y[3 + c] + x[r * 3 + 2] * y[6 + c];
+    const out: number[] = new Array(9);
+    for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+            out[r * 3 + c] = x[r * 3] * y[c] + x[r * 3 + 1] * y[3 + c] + x[r * 3 + 2] * y[6 + c];
+        }
     }
-  }
-  return out;
+    return out;
 };
 
 const planeFor = (tiltX: number, tiltY: number, width: number, height: number) => {
-  const ax = (tiltX * Math.PI) / 180;
-  const ay = (tiltY * Math.PI) / 180;
-  const depth = Math.max(width, height) * 1.25;
-  const cx = width / 2;
-  const cy = height / 2;
-  const tilt = [
-    Math.cos(ay),
-    0,
-    0,
-    Math.sin(ax) * Math.sin(ay),
-    Math.cos(ax),
-    0,
-    (Math.sin(ay) * Math.cos(ax)) / depth,
-    -Math.sin(ax) / depth,
-    1
-  ];
-  const forward = multiply3(multiply3([1, 0, cx, 0, 1, cy, 0, 0, 1], tilt), [1, 0, -cx, 0, 1, -cy, 0, 0, 1]);
-  return invert3(forward);
+    const ax = (tiltX * Math.PI) / 180;
+    const ay = (tiltY * Math.PI) / 180;
+    const depth = Math.max(width, height) * 1.25;
+    const cx = width / 2;
+    const cy = height / 2;
+    const tilt = [
+        Math.cos(ay),
+        0,
+        0,
+        Math.sin(ax) * Math.sin(ay),
+        Math.cos(ax),
+        0,
+        (Math.sin(ay) * Math.cos(ax)) / depth,
+        -Math.sin(ax) / depth,
+        1,
+    ];
+    const forward = multiply3(multiply3([1, 0, cx, 0, 1, cy, 0, 0, 1], tilt), [1, 0, -cx, 0, 1, -cy, 0, 0, 1]);
+    return invert3(forward);
 };
 
 const PixelBlast = ({
-  variant = 'square',
-  pixelSize = 3,
-  color = '#B497CF',
-  accentColor,
-  className,
-  style,
-  patternScale = 2,
-  patternDensity = 1,
-  pixelSizeJitter = 0,
-  enableRipples = true,
-  rippleIntensityScale = 1,
-  rippleThickness = 0.1,
-  rippleSpeed = 0.3,
-  autoPauseOffscreen = true,
-  speed = 0.5,
-  transparent = true,
-  edgeFade = 0.5,
-  noiseAmount = 0,
-  softness = 0.6,
-  smoothing = 1,
-  glow = 0.4,
-  twinkle = 0.25,
-  drift = 0.2,
-  driftAngle = 30,
-  hoverEffect = 'reveal',
-  hoverRadius = 140,
-  autoRipple = 0,
-  tiltX = 0,
-  tiltY = 0,
-  intro = true,
-  variation,
-  lightMode = false,
-  dpr
-}: PixelBlastProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wakeRef = useRef<(() => void) | null>(null);
-  const settings: Settings = {
-    variant: SHAPES[variant] ?? 0,
-    pixelSize: Math.max(0.5, pixelSize),
-    color,
-    accentColor: accentColor || color,
-    patternScale,
-    patternDensity,
-    pixelSizeJitter,
-    enableRipples,
-    rippleIntensityScale,
-    rippleThickness: Math.max(0.001, rippleThickness),
-    rippleSpeed,
-    autoPauseOffscreen,
-    speed,
-    transparent,
-    edgeFade: clamp(edgeFade, 0, 1),
-    noiseAmount,
-    softness: clamp(softness, 0, 1),
-    smoothing: clamp(smoothing, 0, 1),
-    glow: clamp(glow, 0, 2),
-    twinkle: clamp(twinkle, 0, 1),
-    drift,
-    driftAngle,
-    hoverEffect: HOVERS[hoverEffect] ?? 0,
-    hoverRadius: Math.max(10, hoverRadius),
-    autoRipple: Math.max(0, autoRipple),
-    tiltX: clamp(tiltX, -70, 70),
-    tiltY: clamp(tiltY, -70, 70),
-    intro,
+    variant = "square",
+    pixelSize = 3,
+    color = "#B497CF",
+    accentColor,
+    className,
+    style,
+    patternScale = 2,
+    patternDensity = 1,
+    pixelSizeJitter = 0,
+    enableRipples = true,
+    rippleIntensityScale = 1,
+    rippleThickness = 0.1,
+    rippleSpeed = 0.3,
+    autoPauseOffscreen = true,
+    speed = 0.5,
+    transparent = true,
+    edgeFade = 0.5,
+    noiseAmount = 0,
+    softness = 0.6,
+    smoothing = 1,
+    glow = 0.4,
+    twinkle = 0.25,
+    drift = 0.2,
+    driftAngle = 30,
+    hoverEffect = "reveal",
+    hoverRadius = 140,
+    autoRipple = 0,
+    tiltX = 0,
+    tiltY = 0,
+    intro = true,
     variation,
-    lightMode,
-    dpr
-  };
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false
+    lightMode = false,
+    dpr,
+}: PixelBlastProps) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const wakeRef = useRef<(() => void) | null>(null);
+    const settings: Settings = {
+        variant: SHAPES[variant] ?? 0,
+        pixelSize: Math.max(0.5, pixelSize),
+        color,
+        accentColor: accentColor || color,
+        patternScale,
+        patternDensity,
+        pixelSizeJitter,
+        enableRipples,
+        rippleIntensityScale,
+        rippleThickness: Math.max(0.001, rippleThickness),
+        rippleSpeed,
+        autoPauseOffscreen,
+        speed,
+        transparent,
+        edgeFade: clamp(edgeFade, 0, 1),
+        noiseAmount,
+        softness: clamp(softness, 0, 1),
+        smoothing: clamp(smoothing, 0, 1),
+        glow: clamp(glow, 0, 2),
+        twinkle: clamp(twinkle, 0, 1),
+        drift,
+        driftAngle,
+        hoverEffect: HOVERS[hoverEffect] ?? 0,
+        hoverRadius: Math.max(10, hoverRadius),
+        autoRipple: Math.max(0, autoRipple),
+        tiltX: clamp(tiltX, -70, 70),
+        tiltY: clamp(tiltY, -70, 70),
+        intro,
+        variation,
+        lightMode,
+        dpr,
+    };
+    const settingsRef = useRef(settings);
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
     });
-    if (!container || !canvas || !gl) return undefined;
-    const cellShader = link(gl, CELL_FRAGMENT);
-    const mainShader = link(gl, MAIN_FRAGMENT);
-    if (!cellShader || !mainShader) return undefined;
-    const cu = cellShader.uniforms;
-    const mu = mainShader.uniforms;
-    const vao = gl.createVertexArray();
 
-    const makeTexture = (filter: number) => {
-      const texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      return texture;
-    };
-    const targets = [0, 1].map(() => {
-      const texture = makeTexture(gl.LINEAR);
-      const framebuffer = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-      return { texture, framebuffer };
+    useEffect(() => {
+        const container = containerRef.current;
+        const canvas = canvasRef.current;
+        const gl = canvas?.getContext("webgl2", {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+        });
+        if (!container || !canvas || !gl) return undefined;
+        const cellShader = link(gl, CELL_FRAGMENT);
+        const mainShader = link(gl, MAIN_FRAGMENT);
+        if (!cellShader || !mainShader) return undefined;
+        const cu = cellShader.uniforms;
+        const mu = mainShader.uniforms;
+        const vao = gl.createVertexArray();
+
+        const makeTexture = (filter: number) => {
+            const texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            return texture;
+        };
+        const targets = [0, 1].map(() => {
+            const texture = makeTexture(gl.LINEAR);
+            const framebuffer = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+            return { texture, framebuffer };
+        });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const view: { width: number; height: number; ratio: number; plane: number[] | null; tiltKey: string } = {
+            width: 1,
+            height: 1,
+            ratio: 1,
+            plane: null,
+            tiltKey: "",
+        };
+        const cells = { x: 0, y: 0, w: 1, h: 1, key: "" };
+        const pointer = { x: 0, y: 0, inside: false };
+        const mouse = { x: 0, y: 0, ready: false };
+        const clickPos = new Float32Array(MAX_CLICKS * 2).fill(-1);
+        const clickAt = new Float32Array(MAX_CLICKS);
+        const clickAge = new Float32Array(MAX_CLICKS);
+        let clickIndex = 0;
+        let current = 0;
+        let fresh = true;
+        const seedOffset = settingsRef.current.variation;
+        const timeOffset = typeof seedOffset === "number" ? seedOffset * 37 : randomFloat() * 1000;
+        let elapsed = 0;
+        let clock = 0;
+        let presence = 0;
+        let driftX = 0;
+        let driftY = 0;
+        let introClock = settingsRef.current.intro && !reduce ? 0 : 1;
+        let nextAuto = 1.2;
+        let raf = 0;
+        let last = 0;
+        let visible = true;
+        let quiet = 0;
+
+        const patternTime = (s: Settings) => timeOffset + elapsed * s.speed;
+
+        const layoutCells = (s: Settings) => {
+            const ps = s.pixelSize * view.ratio;
+            const cps = 8 * ps;
+            const w = canvas.width;
+            const h = canvas.height;
+            let minX = -w / 2;
+            let maxX = w / 2;
+            let minY = -h / 2;
+            let maxY = h / 2;
+            if (view.plane) {
+                const corners = [
+                    [0, 0],
+                    [w, 0],
+                    [0, h],
+                    [w, h],
+                    [w / 2, 0],
+                    [w / 2, h],
+                    [0, h / 2],
+                    [w, h / 2],
+                ];
+                minX = Infinity;
+                maxX = -Infinity;
+                minY = Infinity;
+                maxY = -Infinity;
+                for (const [x, y] of corners) {
+                    const [qx, qy] = toPlane(x, y);
+                    if (qx < -1e5) continue;
+                    minX = Math.min(minX, qx - w / 2);
+                    maxX = Math.max(maxX, qx - w / 2);
+                    minY = Math.min(minY, qy - h / 2);
+                    maxY = Math.max(maxY, qy - h / 2);
+                }
+                if (!Number.isFinite(minX)) {
+                    minX = -w / 2;
+                    maxX = w / 2;
+                    minY = -h / 2;
+                    maxY = h / 2;
+                }
+            }
+            const pad = cps;
+            const x0 = Math.floor((minX - pad) / cps);
+            const x1 = Math.floor((maxX + pad) / cps);
+            const y0 = Math.floor((minY - pad) / cps);
+            const y1 = Math.floor((maxY + pad) / cps);
+            const width = Math.max(1, Math.min(2048, x1 - x0 + 1));
+            const height = Math.max(1, Math.min(2048, y1 - y0 + 1));
+            const key = `${x0}:${y0}:${width}:${height}`;
+            if (key === cells.key) return;
+            cells.key = key;
+            cells.x = x0;
+            cells.y = y0;
+            cells.w = width;
+            cells.h = height;
+            for (const target of targets) {
+                gl.bindTexture(gl.TEXTURE_2D, target.texture);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            }
+            fresh = true;
+        };
+
+        const planeClicks = new Float32Array(MAX_CLICKS * 2);
+
+        const stepCells = (s: Settings, decay: number) => {
+            for (let k = 0; k < MAX_CLICKS; k++) {
+                if (clickPos[k * 2] < 0) {
+                    planeClicks[k * 2] = -1;
+                    planeClicks[k * 2 + 1] = -1;
+                    continue;
+                }
+                const [px, py] = toPlane(clickPos[k * 2], clickPos[k * 2 + 1]);
+                planeClicks[k * 2] = Math.max(px, 0);
+                planeClicks[k * 2 + 1] = py;
+            }
+            const [mx, my] = toPlane(mouse.x, mouse.y);
+            const source = targets[current];
+            const target = targets[1 - current];
+            gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+            gl.viewport(0, 0, cells.w, cells.h);
+            gl.disable(gl.BLEND);
+            gl.useProgram(cellShader.program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, source.texture);
+            gl.uniform1i(cu.uPrev, 0);
+            gl.uniform2f(cu.uResolution, canvas.width, canvas.height);
+            gl.uniform1f(cu.uTime, patternTime(s));
+            gl.uniform1f(cu.uPixelSize, s.pixelSize * view.ratio);
+            gl.uniform1f(cu.uScale, s.patternScale);
+            gl.uniform1f(cu.uDensity, s.patternDensity);
+            gl.uniform1i(cu.uEnableRipples, s.enableRipples ? 1 : 0);
+            gl.uniform1f(cu.uRippleSpeed, s.rippleSpeed);
+            gl.uniform1f(cu.uRippleThickness, s.rippleThickness);
+            gl.uniform1f(cu.uRippleIntensity, s.rippleIntensityScale);
+            gl.uniform2fv(cu.uClickPos, planeClicks);
+            gl.uniform1fv(cu.uClickAge, clickAge);
+            gl.uniform2i(cu.uOrigin, cells.x, cells.y);
+            gl.uniform2f(cu.uDrift, driftX, driftY);
+            gl.uniform1i(cu.uHover, s.hoverEffect);
+            gl.uniform2f(cu.uMouse, mx, my);
+            gl.uniform1f(cu.uMouseRadius, s.hoverRadius * view.ratio);
+            gl.uniform1f(cu.uMousePresence, presence);
+            gl.uniform1f(cu.uIntro, introClock);
+            gl.uniform1f(cu.uDecay, decay);
+            gl.uniform1f(cu.uFresh, fresh ? 1 : 0);
+            gl.bindVertexArray(vao);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            current = 1 - current;
+            fresh = false;
+        };
+
+        const draw = () => {
+            const s = settingsRef.current;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(mainShader.program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, targets[current].texture);
+            gl.uniform1i(mu.uCells, 0);
+            gl.uniform3fv(mu.uColor, hexToRgb(s.color));
+            gl.uniform3fv(mu.uAccent, hexToRgb(s.accentColor));
+            gl.uniform2f(mu.uResolution, canvas.width, canvas.height);
+            gl.uniform1f(mu.uTime, patternTime(s));
+            gl.uniform1f(mu.uClock, clock);
+            gl.uniform1f(mu.uPixelSize, s.pixelSize * view.ratio);
+            gl.uniform1f(mu.uPixelJitter, s.pixelSizeJitter);
+            gl.uniform1f(mu.uEdgeFade, s.edgeFade);
+            gl.uniform1i(mu.uShapeType, s.variant);
+            gl.uniform2i(mu.uOrigin, cells.x, cells.y);
+            gl.uniform2i(mu.uCellCount, cells.w, cells.h);
+            gl.uniform1f(mu.uSoftness, s.softness);
+            gl.uniform1f(mu.uSmoothing, s.smoothing);
+            gl.uniform1f(mu.uGlow, s.glow);
+            gl.uniform1f(mu.uTwinkle, reduce ? 0 : s.twinkle);
+            gl.uniform1f(mu.uLightMode, s.lightMode ? 1 : 0);
+            gl.uniform1f(mu.uTransparent, s.transparent ? 1 : 0);
+            gl.uniform1f(mu.uNoise, s.noiseAmount);
+            gl.uniform1i(mu.uHover, s.hoverEffect);
+            gl.uniform1f(mu.uTilted, view.plane ? 1 : 0);
+            if (view.plane) {
+                const m = view.plane;
+                gl.uniformMatrix3fv(mu.uPlane, false, [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
+            }
+            gl.bindVertexArray(vao);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindVertexArray(null);
+        };
+
+        const toPlane = (x: number, y: number): number[] => {
+            const m = view.plane;
+            if (!m) return [x, y];
+            const h = canvas.height;
+            const cy = h - y;
+            const z = m[6] * x + m[7] * cy + m[8];
+            if (z <= 1e-4) return [-1e6, -1e6];
+            return [(m[0] * x + m[1] * cy + m[2]) / z, h - (m[3] * x + m[4] * cy + m[5]) / z];
+        };
+
+        const updatePlane = (s: Settings) => {
+            view.plane = s.tiltX || s.tiltY ? planeFor(s.tiltX, s.tiltY, canvas.width, canvas.height) : null;
+            view.tiltKey = `${s.tiltX}:${s.tiltY}:${canvas.width}:${canvas.height}`;
+        };
+
+        const resize = () => {
+            const s = settingsRef.current;
+            view.width = Math.max(1, container.clientWidth);
+            view.height = Math.max(1, container.clientHeight);
+            view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.round(view.width * view.ratio));
+            canvas.height = Math.max(1, Math.round(view.height * view.ratio));
+            if (!mouse.ready) {
+                mouse.ready = true;
+                mouse.x = canvas.width / 2;
+                mouse.y = canvas.height / 2;
+            }
+            updatePlane(s);
+            layoutCells(s);
+            stepCells(s, 0);
+            draw();
+            wake();
+        };
+
+        const frame = (now: number) => {
+            raf = 0;
+            const s = settingsRef.current;
+            if (!visible && s.autoPauseOffscreen) return;
+            if (document.hidden) return;
+            const dt = last ? clamp((now - last) / 1000, 0, 1 / 20) : 0;
+            last = now;
+            if (!reduce) elapsed += dt;
+            clock += dt;
+            if (!reduce && s.drift) {
+                const angle = (s.driftAngle * Math.PI) / 180;
+                driftX += Math.cos(angle) * s.drift * dt * 0.05;
+                driftY += Math.sin(angle) * s.drift * dt * 0.05;
+            }
+            if (!reduce && s.enableRipples && s.autoRipple > 0 && introClock >= 1) {
+                nextAuto -= dt;
+                if (nextAuto <= 0) {
+                    nextAuto = s.autoRipple * (0.7 + Math.random() * 0.6);
+                    addRipple((0.15 + Math.random() * 0.7) * view.width, (0.15 + Math.random() * 0.7) * view.height);
+                }
+            }
+            for (let k = 0; k < MAX_CLICKS; k++) clickAge[k] = (clock - clickAt[k]) * 0.5;
+            const targetX = pointer.x * view.ratio;
+            const targetY = (view.height - pointer.y) * view.ratio;
+            const follow = 1 - Math.exp(-dt / 0.08);
+            if (pointer.inside) {
+                mouse.x += (targetX - mouse.x) * follow;
+                mouse.y += (targetY - mouse.y) * follow;
+            }
+            presence += ((pointer.inside ? 1 : 0) - presence) * (1 - Math.exp(-dt / 0.25));
+            const key = `${s.tiltX}:${s.tiltY}:${canvas.width}:${canvas.height}`;
+            if (key !== view.tiltKey) updatePlane(s);
+            layoutCells(s);
+            const decay = s.hoverEffect ? Math.exp(-dt / 0.45) : 0;
+            stepCells(s, decay);
+            draw();
+            if (introClock < 1) introClock = Math.min(1, introClock + dt / INTRO_SECONDS);
+            let busy = !reduce && (s.speed !== 0 || s.drift !== 0 || s.twinkle > 0 || (s.autoRipple > 0 && s.enableRipples));
+            busy = busy || introClock < 1 || presence > 0.001;
+            for (let k = 0; k < MAX_CLICKS; k++) busy = busy || (clickPos[k * 2] >= 0 && clickAge[k] < 8);
+            quiet = busy ? 0 : quiet + dt;
+            if (quiet < 1.5) raf = requestAnimationFrame(frame);
+        };
+
+        function wake() {
+            quiet = 0;
+            if (!raf && (visible || !settingsRef.current.autoPauseOffscreen) && !document.hidden) {
+                last = 0;
+                raf = requestAnimationFrame(frame);
+            }
+        }
+
+        const locate = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
+        };
+
+        const onPointerMove = (event: PointerEvent) => {
+            const { x, y, inside } = locate(event);
+            const was = pointer.inside;
+            pointer.inside = inside;
+            if (inside) {
+                pointer.x = x;
+                pointer.y = y;
+                if (!was) {
+                    mouse.x = x * view.ratio;
+                    mouse.y = (view.height - y) * view.ratio;
+                }
+            }
+            if (inside || was) wake();
+        };
+
+        function addRipple(x: number, y: number) {
+            clickPos[clickIndex * 2] = x * view.ratio;
+            clickPos[clickIndex * 2 + 1] = (view.height - y) * view.ratio;
+            clickAt[clickIndex] = clock;
+            clickIndex = (clickIndex + 1) % MAX_CLICKS;
+            wake();
+        }
+
+        const onPointerDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            const { x, y, inside } = locate(event);
+            if (!inside || reduce || !s.enableRipples) return;
+            addRipple(x, y);
+        };
+
+        const onPointerLeave = () => {
+            pointer.inside = false;
+            wake();
+        };
+
+        const onVisibility = () => wake();
+
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(container);
+        const intersection = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            if (visible) wake();
+        });
+        intersection.observe(container);
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown, { passive: true });
+        document.documentElement.addEventListener("pointerleave", onPointerLeave);
+        document.addEventListener("visibilitychange", onVisibility);
+        resize();
+        wakeRef.current = wake;
+
+        return () => {
+            cancelAnimationFrame(raf);
+            wakeRef.current = null;
+            resizeObserver.disconnect();
+            intersection.disconnect();
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerdown", onPointerDown);
+            document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+            document.removeEventListener("visibilitychange", onVisibility);
+            for (const target of targets) {
+                gl.deleteTexture(target.texture);
+                gl.deleteFramebuffer(target.framebuffer);
+            }
+            gl.deleteVertexArray(vao);
+            gl.deleteProgram(cellShader.program);
+            gl.deleteProgram(mainShader.program);
+            if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext();
+        };
+    }, []);
+
+    useEffect(() => {
+        wakeRef.current?.();
     });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const view: { width: number; height: number; ratio: number; plane: number[] | null; tiltKey: string } = {
-      width: 1,
-      height: 1,
-      ratio: 1,
-      plane: null,
-      tiltKey: ''
-    };
-    const cells = { x: 0, y: 0, w: 1, h: 1, key: '' };
-    const pointer = { x: 0, y: 0, inside: false };
-    const mouse = { x: 0, y: 0, ready: false };
-    const clickPos = new Float32Array(MAX_CLICKS * 2).fill(-1);
-    const clickAt = new Float32Array(MAX_CLICKS);
-    const clickAge = new Float32Array(MAX_CLICKS);
-    let clickIndex = 0;
-    let current = 0;
-    let fresh = true;
-    const seedOffset = settingsRef.current.variation;
-    const timeOffset = typeof seedOffset === 'number' ? seedOffset * 37 : randomFloat() * 1000;
-    let elapsed = 0;
-    let clock = 0;
-    let presence = 0;
-    let driftX = 0;
-    let driftY = 0;
-    let introClock = settingsRef.current.intro && !reduce ? 0 : 1;
-    let nextAuto = 1.2;
-    let raf = 0;
-    let last = 0;
-    let visible = true;
-    let quiet = 0;
-
-    const patternTime = (s: Settings) => timeOffset + elapsed * s.speed;
-
-    const layoutCells = (s: Settings) => {
-      const ps = s.pixelSize * view.ratio;
-      const cps = 8 * ps;
-      const w = canvas.width;
-      const h = canvas.height;
-      let minX = -w / 2;
-      let maxX = w / 2;
-      let minY = -h / 2;
-      let maxY = h / 2;
-      if (view.plane) {
-        const corners = [
-          [0, 0],
-          [w, 0],
-          [0, h],
-          [w, h],
-          [w / 2, 0],
-          [w / 2, h],
-          [0, h / 2],
-          [w, h / 2]
-        ];
-        minX = Infinity;
-        maxX = -Infinity;
-        minY = Infinity;
-        maxY = -Infinity;
-        for (const [x, y] of corners) {
-          const [qx, qy] = toPlane(x, y);
-          if (qx < -1e5) continue;
-          minX = Math.min(minX, qx - w / 2);
-          maxX = Math.max(maxX, qx - w / 2);
-          minY = Math.min(minY, qy - h / 2);
-          maxY = Math.max(maxY, qy - h / 2);
-        }
-        if (!Number.isFinite(minX)) {
-          minX = -w / 2;
-          maxX = w / 2;
-          minY = -h / 2;
-          maxY = h / 2;
-        }
-      }
-      const pad = cps;
-      const x0 = Math.floor((minX - pad) / cps);
-      const x1 = Math.floor((maxX + pad) / cps);
-      const y0 = Math.floor((minY - pad) / cps);
-      const y1 = Math.floor((maxY + pad) / cps);
-      const width = Math.max(1, Math.min(2048, x1 - x0 + 1));
-      const height = Math.max(1, Math.min(2048, y1 - y0 + 1));
-      const key = `${x0}:${y0}:${width}:${height}`;
-      if (key === cells.key) return;
-      cells.key = key;
-      cells.x = x0;
-      cells.y = y0;
-      cells.w = width;
-      cells.h = height;
-      for (const target of targets) {
-        gl.bindTexture(gl.TEXTURE_2D, target.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      }
-      fresh = true;
-    };
-
-    const planeClicks = new Float32Array(MAX_CLICKS * 2);
-
-    const stepCells = (s: Settings, decay: number) => {
-      for (let k = 0; k < MAX_CLICKS; k++) {
-        if (clickPos[k * 2] < 0) {
-          planeClicks[k * 2] = -1;
-          planeClicks[k * 2 + 1] = -1;
-          continue;
-        }
-        const [px, py] = toPlane(clickPos[k * 2], clickPos[k * 2 + 1]);
-        planeClicks[k * 2] = Math.max(px, 0);
-        planeClicks[k * 2 + 1] = py;
-      }
-      const [mx, my] = toPlane(mouse.x, mouse.y);
-      const source = targets[current];
-      const target = targets[1 - current];
-      gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-      gl.viewport(0, 0, cells.w, cells.h);
-      gl.disable(gl.BLEND);
-      gl.useProgram(cellShader.program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, source.texture);
-      gl.uniform1i(cu.uPrev, 0);
-      gl.uniform2f(cu.uResolution, canvas.width, canvas.height);
-      gl.uniform1f(cu.uTime, patternTime(s));
-      gl.uniform1f(cu.uPixelSize, s.pixelSize * view.ratio);
-      gl.uniform1f(cu.uScale, s.patternScale);
-      gl.uniform1f(cu.uDensity, s.patternDensity);
-      gl.uniform1i(cu.uEnableRipples, s.enableRipples ? 1 : 0);
-      gl.uniform1f(cu.uRippleSpeed, s.rippleSpeed);
-      gl.uniform1f(cu.uRippleThickness, s.rippleThickness);
-      gl.uniform1f(cu.uRippleIntensity, s.rippleIntensityScale);
-      gl.uniform2fv(cu.uClickPos, planeClicks);
-      gl.uniform1fv(cu.uClickAge, clickAge);
-      gl.uniform2i(cu.uOrigin, cells.x, cells.y);
-      gl.uniform2f(cu.uDrift, driftX, driftY);
-      gl.uniform1i(cu.uHover, s.hoverEffect);
-      gl.uniform2f(cu.uMouse, mx, my);
-      gl.uniform1f(cu.uMouseRadius, s.hoverRadius * view.ratio);
-      gl.uniform1f(cu.uMousePresence, presence);
-      gl.uniform1f(cu.uIntro, introClock);
-      gl.uniform1f(cu.uDecay, decay);
-      gl.uniform1f(cu.uFresh, fresh ? 1 : 0);
-      gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      current = 1 - current;
-      fresh = false;
-    };
-
-    const draw = () => {
-      const s = settingsRef.current;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(mainShader.program);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, targets[current].texture);
-      gl.uniform1i(mu.uCells, 0);
-      gl.uniform3fv(mu.uColor, hexToRgb(s.color));
-      gl.uniform3fv(mu.uAccent, hexToRgb(s.accentColor));
-      gl.uniform2f(mu.uResolution, canvas.width, canvas.height);
-      gl.uniform1f(mu.uTime, patternTime(s));
-      gl.uniform1f(mu.uClock, clock);
-      gl.uniform1f(mu.uPixelSize, s.pixelSize * view.ratio);
-      gl.uniform1f(mu.uPixelJitter, s.pixelSizeJitter);
-      gl.uniform1f(mu.uEdgeFade, s.edgeFade);
-      gl.uniform1i(mu.uShapeType, s.variant);
-      gl.uniform2i(mu.uOrigin, cells.x, cells.y);
-      gl.uniform2i(mu.uCellCount, cells.w, cells.h);
-      gl.uniform1f(mu.uSoftness, s.softness);
-      gl.uniform1f(mu.uSmoothing, s.smoothing);
-      gl.uniform1f(mu.uGlow, s.glow);
-      gl.uniform1f(mu.uTwinkle, reduce ? 0 : s.twinkle);
-      gl.uniform1f(mu.uLightMode, s.lightMode ? 1 : 0);
-      gl.uniform1f(mu.uTransparent, s.transparent ? 1 : 0);
-      gl.uniform1f(mu.uNoise, s.noiseAmount);
-      gl.uniform1i(mu.uHover, s.hoverEffect);
-      gl.uniform1f(mu.uTilted, view.plane ? 1 : 0);
-      if (view.plane) {
-        const m = view.plane;
-        gl.uniformMatrix3fv(mu.uPlane, false, [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
-      }
-      gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindVertexArray(null);
-    };
-
-    const toPlane = (x: number, y: number): number[] => {
-      const m = view.plane;
-      if (!m) return [x, y];
-      const h = canvas.height;
-      const cy = h - y;
-      const z = m[6] * x + m[7] * cy + m[8];
-      if (z <= 1e-4) return [-1e6, -1e6];
-      return [(m[0] * x + m[1] * cy + m[2]) / z, h - (m[3] * x + m[4] * cy + m[5]) / z];
-    };
-
-    const updatePlane = (s: Settings) => {
-      view.plane = s.tiltX || s.tiltY ? planeFor(s.tiltX, s.tiltY, canvas.width, canvas.height) : null;
-      view.tiltKey = `${s.tiltX}:${s.tiltY}:${canvas.width}:${canvas.height}`;
-    };
-
-    const resize = () => {
-      const s = settingsRef.current;
-      view.width = Math.max(1, container.clientWidth);
-      view.height = Math.max(1, container.clientHeight);
-      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(view.width * view.ratio));
-      canvas.height = Math.max(1, Math.round(view.height * view.ratio));
-      if (!mouse.ready) {
-        mouse.ready = true;
-        mouse.x = canvas.width / 2;
-        mouse.y = canvas.height / 2;
-      }
-      updatePlane(s);
-      layoutCells(s);
-      stepCells(s, 0);
-      draw();
-      wake();
-    };
-
-    const frame = (now: number) => {
-      raf = 0;
-      const s = settingsRef.current;
-      if (!visible && s.autoPauseOffscreen) return;
-      if (document.hidden) return;
-      const dt = last ? clamp((now - last) / 1000, 0, 1 / 20) : 0;
-      last = now;
-      if (!reduce) elapsed += dt;
-      clock += dt;
-      if (!reduce && s.drift) {
-        const angle = (s.driftAngle * Math.PI) / 180;
-        driftX += Math.cos(angle) * s.drift * dt * 0.05;
-        driftY += Math.sin(angle) * s.drift * dt * 0.05;
-      }
-      if (!reduce && s.enableRipples && s.autoRipple > 0 && introClock >= 1) {
-        nextAuto -= dt;
-        if (nextAuto <= 0) {
-          nextAuto = s.autoRipple * (0.7 + Math.random() * 0.6);
-          addRipple((0.15 + Math.random() * 0.7) * view.width, (0.15 + Math.random() * 0.7) * view.height);
-        }
-      }
-      for (let k = 0; k < MAX_CLICKS; k++) clickAge[k] = (clock - clickAt[k]) * 0.5;
-      const targetX = pointer.x * view.ratio;
-      const targetY = (view.height - pointer.y) * view.ratio;
-      const follow = 1 - Math.exp(-dt / 0.08);
-      if (pointer.inside) {
-        mouse.x += (targetX - mouse.x) * follow;
-        mouse.y += (targetY - mouse.y) * follow;
-      }
-      presence += ((pointer.inside ? 1 : 0) - presence) * (1 - Math.exp(-dt / 0.25));
-      const key = `${s.tiltX}:${s.tiltY}:${canvas.width}:${canvas.height}`;
-      if (key !== view.tiltKey) updatePlane(s);
-      layoutCells(s);
-      const decay = s.hoverEffect ? Math.exp(-dt / 0.45) : 0;
-      stepCells(s, decay);
-      draw();
-      if (introClock < 1) introClock = Math.min(1, introClock + dt / INTRO_SECONDS);
-      let busy = !reduce && (s.speed !== 0 || s.drift !== 0 || s.twinkle > 0 || (s.autoRipple > 0 && s.enableRipples));
-      busy = busy || introClock < 1 || presence > 0.001;
-      for (let k = 0; k < MAX_CLICKS; k++) busy = busy || (clickPos[k * 2] >= 0 && clickAge[k] < 8);
-      quiet = busy ? 0 : quiet + dt;
-      if (quiet < 1.5) raf = requestAnimationFrame(frame);
-    };
-
-    function wake() {
-      quiet = 0;
-      if (!raf && (visible || !settingsRef.current.autoPauseOffscreen) && !document.hidden) {
-        last = 0;
-        raf = requestAnimationFrame(frame);
-      }
-    }
-
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const { x, y, inside } = locate(event);
-      const was = pointer.inside;
-      pointer.inside = inside;
-      if (inside) {
-        pointer.x = x;
-        pointer.y = y;
-        if (!was) {
-          mouse.x = x * view.ratio;
-          mouse.y = (view.height - y) * view.ratio;
-        }
-      }
-      if (inside || was) wake();
-    };
-
-    function addRipple(x: number, y: number) {
-      clickPos[clickIndex * 2] = x * view.ratio;
-      clickPos[clickIndex * 2 + 1] = (view.height - y) * view.ratio;
-      clickAt[clickIndex] = clock;
-      clickIndex = (clickIndex + 1) % MAX_CLICKS;
-      wake();
-    }
-
-    const onPointerDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      const { x, y, inside } = locate(event);
-      if (!inside || reduce || !s.enableRipples) return;
-      addRipple(x, y);
-    };
-
-    const onPointerLeave = () => {
-      pointer.inside = false;
-      wake();
-    };
-
-    const onVisibility = () => wake();
-
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (visible) wake();
-    });
-    intersection.observe(container);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onPointerLeave);
-    document.addEventListener('visibilitychange', onVisibility);
-    resize();
-    wakeRef.current = wake;
-
-    return () => {
-      cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      resizeObserver.disconnect();
-      intersection.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
-      for (const target of targets) {
-        gl.deleteTexture(target.texture);
-        gl.deleteFramebuffer(target.framebuffer);
-      }
-      gl.deleteVertexArray(vao);
-      gl.deleteProgram(cellShader.program);
-      gl.deleteProgram(mainShader.program);
-      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
-    };
-  }, []);
-
-  useEffect(() => {
-    wakeRef.current?.();
-  });
-
-  return (
-    <div
-      ref={containerRef}
-      className={['relative h-full w-full overflow-hidden', className].filter(Boolean).join(' ')}
-      style={style}
-      aria-label="PixelBlast interactive background"
-    >
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
-    </div>
-  );
+    return (
+        <div
+            ref={containerRef}
+            className={["relative h-full w-full overflow-hidden", className].filter(Boolean).join(" ")}
+            style={style}
+            aria-label="PixelBlast interactive background">
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
+        </div>
+    );
 };
 
 export default PixelBlast;

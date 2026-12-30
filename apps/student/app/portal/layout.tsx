@@ -13,7 +13,12 @@ export const metadata: Metadata = { title: "学员端 · 泽拓计划" };
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
     const { workspace, profile, api, directory } = await requireStudent();
-    const choices = directory ?? (await api.auth.workspaces().then(({ workspaces }) => workspaces).catch(() => []));
+    const choices =
+        directory ??
+        (await api.auth
+            .workspaces()
+            .then(({ workspaces }) => workspaces)
+            .catch(() => []));
     const menu = portalMenu.map((group) => ({
         ...group,
         children: group.children?.map((item) => ({ ...item, value: portalHref(item.value, workspace?.id) })),
@@ -25,7 +30,11 @@ export default async function PortalLayout({ children }: { children: React.React
     return (
         <PortalShell
             roleLabel="学员端"
-            workspacePicker={{ current: workspace?.id, options: workspaceOptions(choices, "student"), fallback: "全部学习空间" }}
+            workspacePicker={{
+                current: workspace?.id,
+                options: workspaceOptions(choices, "student"),
+                fallback: "全部学习空间",
+            }}
             homeHref={portalHref("/portal", workspace?.id)}
             accountHref={siteProfileUrl("student", workspace?.id)}
             logoSrc="/images/zentrix-logo.png"
@@ -38,10 +47,9 @@ export default async function PortalLayout({ children }: { children: React.React
             }}
             signOutAction={signOutAction}>
             {readOnly ? (
-                <WorkspaceDisabledBanner
-                    title="作业提交与运行功能已停用"
-                    reason={workspaceDisabledReason(entitlement)}>
-                    仍可查看已有课程与反馈，暂不能保存或提交作业、运行 Notebook。如需帮助，请联系老师或管理员（1913532130@qq.com）。
+                <WorkspaceDisabledBanner title="作业提交与运行功能已停用" reason={workspaceDisabledReason(entitlement)}>
+                    仍可查看已有课程与反馈，暂不能保存或提交作业、运行
+                    Notebook。如需帮助，请联系老师或管理员（1913532130@qq.com）。
                 </WorkspaceDisabledBanner>
             ) : expiringDays !== null && expiringDays !== undefined && expiringDays <= 7 ? (
                 <div

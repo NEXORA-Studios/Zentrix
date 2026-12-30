@@ -41,7 +41,9 @@ type Member = ClassItem["members"][number];
 function AddMemberDialog({ classItem, users }: { classItem: ClassItem; users: AdminUserList }) {
     const fieldId = useId();
     const [selected, setSelected] = useState("");
-    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setMembershipAction, () => setSelected(""));
+    const { open, onOpenChange, state, onSubmit, pending, version } = useMutationDialog(setMembershipAction, () =>
+        setSelected("")
+    );
 
     const options = [
         ...users.teachers

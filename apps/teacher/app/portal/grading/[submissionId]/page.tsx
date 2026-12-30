@@ -28,9 +28,19 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
     }
 
     // Legacy grading URLs may refer to any teaching space; resolve the class before exposing write controls.
-    const resourceWorkspace = workspace ?? (await api.teacher.classes().then(({ classes }) => {
-        const owner = classes.find((item) => item.offerings.some((offering) => offering.id === detail.offeringId));
-        return owner && teacherClassWorkspaceId(owner);
-    }).catch(() => undefined));
-    return <TeacherSubmission detail={detail} readOnly={!resourceWorkspace || teacherAuthorization(access, resourceWorkspace) !== "enabled"} />;
+    const resourceWorkspace =
+        workspace ??
+        (await api.teacher
+            .classes()
+            .then(({ classes }) => {
+                const owner = classes.find((item) => item.offerings.some((offering) => offering.id === detail.offeringId));
+                return owner && teacherClassWorkspaceId(owner);
+            })
+            .catch(() => undefined));
+    return (
+        <TeacherSubmission
+            detail={detail}
+            readOnly={!resourceWorkspace || teacherAuthorization(access, resourceWorkspace) !== "enabled"}
+        />
+    );
 }

@@ -24,7 +24,9 @@ export function VerifyEmailForm({ email }: { email: string }) {
             <FieldGroup className="gap-4">
                 <Field>
                     <div className="text-center">
-                        <FieldLabel id={`${fieldId}-email-label`} className="mx-auto justify-center text-center text-xs text-muted-foreground">
+                        <FieldLabel
+                            id={`${fieldId}-email-label`}
+                            className="mx-auto justify-center text-center text-xs text-muted-foreground">
                             邮箱
                         </FieldLabel>
                         <input type="hidden" name="email" value={email} />
@@ -56,9 +58,7 @@ export function VerifyEmailForm({ email }: { email: string }) {
                         radius={8}
                     />
                 </Field>
-                <p className="text-sm leading-6 text-muted-foreground">
-                    验证码已发送到你的邮箱，请在有效期内输入完成验证。
-                </p>
+                <p className="text-sm leading-6 text-muted-foreground">验证码已发送到你的邮箱，请在有效期内输入完成验证。</p>
                 {state.message && state !== editedState ? (
                     <ToastAlert
                         role={state.status === "error" ? "alert" : "status"}

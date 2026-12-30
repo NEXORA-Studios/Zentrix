@@ -42,81 +42,88 @@ export function ControllerWidget({ modelId, className }: WidgetComponentProps) {
     });
 
     // Poll gamepad state - only depends on index, modelId, sendUpdate to avoid loop restarts
-    const pollGamepad = useCallback(function pollGamepad() {
-        const gamepads = navigator.getGamepads();
-        const gamepad = gamepads[index];
-        const { connected, buttons, axes } = stateRef.current;
+    const pollGamepad = useCallback(
+        function pollGamepad() {
+            const gamepads = navigator.getGamepads();
+            const gamepad = gamepads[index];
+            const { connected, buttons, axes } = stateRef.current;
 
-        if (gamepad) {
-            // Check if we need to update connection state
-            if (!connected) {
-                sendUpdate(modelId, {
-                    connected: true,
-                    name: gamepad.id,
-                    mapping: gamepad.mapping,
-                    timestamp: gamepad.timestamp,
-                });
-            }
-
-            const lastState = lastStateRef.current;
-            let hasChanges = false;
-
-            // Update button states
-            gamepad.buttons.forEach((button, i) => {
-                const buttonRef = buttons[i];
-                if (!buttonRef) return;
-
-                const buttonId = parseModelRef(buttonRef);
-                if (!buttonId) return;
-
-                const lastButton = lastState?.buttons[i];
-                if (!lastButton || lastButton.pressed !== button.pressed || Math.abs(lastButton.value - button.value) > 0.01) {
-                    sendUpdate(buttonId, {
-                        pressed: button.pressed,
-                        value: button.value,
+            if (gamepad) {
+                // Check if we need to update connection state
+                if (!connected) {
+                    sendUpdate(modelId, {
+                        connected: true,
+                        name: gamepad.id,
+                        mapping: gamepad.mapping,
+                        timestamp: gamepad.timestamp,
                     });
-                    hasChanges = true;
                 }
-            });
 
-            // Update axis states
-            gamepad.axes.forEach((axisValue, i) => {
-                const axisRef = axes[i];
-                if (!axisRef) return;
+                const lastState = lastStateRef.current;
+                let hasChanges = false;
 
-                const axisId = parseModelRef(axisRef);
-                if (!axisId) return;
+                // Update button states
+                gamepad.buttons.forEach((button, i) => {
+                    const buttonRef = buttons[i];
+                    if (!buttonRef) return;
 
-                const lastAxis = lastState?.axes[i];
-                if (lastAxis === undefined || Math.abs(lastAxis - axisValue) > 0.01) {
-                    sendUpdate(axisId, { value: axisValue });
-                    hasChanges = true;
+                    const buttonId = parseModelRef(buttonRef);
+                    if (!buttonId) return;
+
+                    const lastButton = lastState?.buttons[i];
+                    if (
+                        !lastButton ||
+                        lastButton.pressed !== button.pressed ||
+                        Math.abs(lastButton.value - button.value) > 0.01
+                    ) {
+                        sendUpdate(buttonId, {
+                            pressed: button.pressed,
+                            value: button.value,
+                        });
+                        hasChanges = true;
+                    }
+                });
+
+                // Update axis states
+                gamepad.axes.forEach((axisValue, i) => {
+                    const axisRef = axes[i];
+                    if (!axisRef) return;
+
+                    const axisId = parseModelRef(axisRef);
+                    if (!axisId) return;
+
+                    const lastAxis = lastState?.axes[i];
+                    if (lastAxis === undefined || Math.abs(lastAxis - axisValue) > 0.01) {
+                        sendUpdate(axisId, { value: axisValue });
+                        hasChanges = true;
+                    }
+                });
+
+                // Store current state for comparison
+                if (hasChanges || !lastState) {
+                    lastStateRef.current = {
+                        buttons: gamepad.buttons.map((b) => ({
+                            pressed: b.pressed,
+                            value: b.value,
+                        })),
+                        axes: [...gamepad.axes],
+                    };
                 }
-            });
 
-            // Store current state for comparison
-            if (hasChanges || !lastState) {
-                lastStateRef.current = {
-                    buttons: gamepad.buttons.map((b) => ({
-                        pressed: b.pressed,
-                        value: b.value,
-                    })),
-                    axes: [...gamepad.axes],
-                };
+                // Update timestamp
+                if (hasChanges) {
+                    sendUpdate(modelId, { timestamp: gamepad.timestamp });
+                }
+            } else if (connected) {
+                // Gamepad disconnected
+                sendUpdate(modelId, { connected: false });
+                lastStateRef.current = null;
             }
 
-            // Update timestamp
-            if (hasChanges) {
-                sendUpdate(modelId, { timestamp: gamepad.timestamp });
-            }
-        } else if (connected) {
-            // Gamepad disconnected
-            sendUpdate(modelId, { connected: false });
-            lastStateRef.current = null;
-        }
-
-        animationRef.current = requestAnimationFrame(pollGamepad);
-    }, [index, modelId, sendUpdate]);
+            animationRef.current = requestAnimationFrame(pollGamepad);
+        },
+        [index, modelId, sendUpdate]
+    );
 
     // Start/stop polling based on component lifecycle
     useEffect(() => {

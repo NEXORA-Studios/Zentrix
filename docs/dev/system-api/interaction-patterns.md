@@ -1,275 +1,106 @@
-# 端到端交互模式
+# 端到端交互流程
 
-本文用时序串起各层，说明一次操作如何从浏览器走到 Postgres 再回来。每节标注涉及的客户端类型与 RPC。
+> 基线 HEAD `ff7bacf`（2026-12-30）。按「页面 → Server Action → API → RPC/表 → 状态变化」描述当前实现的主要流程；细节参数见 [`api-surface.md`](./api-surface.md) 与 [`server-actions.md`](./server-actions.md)。
 
-## 登录
+## 1. 登录、注册与角色激活
 
-```text
-浏览器 → 主站 loginAction → POST /v1/auth/login
-  └─ apps/api：按 mode 解析用户名或邮箱，signInWithPassword
-     ├─ get_my_profile；已确认且缺档时补办待注册，再取档案
-     ├─ 核对 user_id、active 和可选 app 对应角色
-     └─ 主站写共享 cookie → 强制改密 / 角色激活 / 子站入口
-```
+### 登录
 
-开放账户以邮箱验证码确认，统一账户使用班级 Key；开户不等于角色激活。教师激活时发放试用，学员激活时入班并消耗 Key。详见[认证与会话](./auth-and-session.md)。下文 RPC 和数据库客户端操作均经 API 或执行器执行。
+1. 主站 `/auth/login`（`POST` 表单 → `site/app/actions/auth.ts#loginAction`）或子站登录页 → `POST /v1/auth/login`。
+2. API 根据 `mode`（unified 用户名 / open 邮箱）调用 Supabase Auth `signInWithPassword`；成功后 `get_my_profile()` 校验 `status='active'`；若指定 `app` 还需 `user_roles` 含对应角色。
+3. 响应 `{session, profile}`；Web 写 httpOnly `zentrix.session` cookie。`must_change_password=true` 时跳 `/auth/change-password`；否则按可用角色跳转 `/workspace/.../portal` 或 `/auth/roles`。
+4. 子站 `proxy.ts` 把旧 `?workspace=` 书签重定向到 `/workspace/<id>/portal/...`。
 
-## 课时浏览
+### 统一账户注册（学员使用 Key）
 
-```text
-浏览器 ──GET /courses/{offeringId}/lessons/{slug}──▶ Next.js RSC
-  └─ requireStudent()
-     └─ createClient() → getClaims() → rpc("get_my_profile") 校验
-  └─ from("class_course_offerings").select(...,course_versions(...)).eq("id",offeringId).maybeSingle()
-     └─ RLS: offerings_read_authorized → can_access_offering
-  └─ rpc("get_offering_lesson_access",{p_offering_id})
-     └─ 返回每课 slug/title/position/is_open/opens_at/prerequisites_remaining
-  └─ 选中当前 lesson：
-     ├─ rpc("get_lesson_content",{p_offering_id, p_lesson_id})
-     │    └─ is_lesson_open 校验 → 返回 content_markdown
-     └─ storage.from("course-content").list(`course/{versionId}/lesson/{lessonId}`)
-          └─ RLS: course_content_read → is_lesson_open → 逐文件 createSignedUrl(...,60)
-  └─ 渲染 HTML（含签名 URL）
-```
+1. 主站 `/auth/register?mode=unified`（或学员端注册页）提交通用字段 + `registrationKey`。
+2. `POST /v1/auth/register`：IP 限流（5/小时）→ service_role 创建 Auth 用户（`<username>@app.zentrix`，`email_confirm=true`）→ 调 `server_complete_registration` 校验 Key、名额、席位并写 `profiles`、`user_roles`、`role_activations(student)`、消耗 `registration_keys.used_count`。数据库失败则删除新建 Auth 用户。
+3. 返回 `active`；学员登录后在 `/auth/roles` 查看 `GET /v1/roles/me` 的入班/组织预览（`server_preview_student_activation`），点击确认 → `activateRoleAction` → `POST /v1/roles/activate` → `server_activate_role`（校验 `confirmation` 绑定，入班并处理组织入组/个人授权暂停）。成功后跳学员端。
 
-## 章节检测（含编程题）
+### 开放账户注册（教师自助）
 
-```text
-浏览器 ──点击提交──▶ requestCheckRunAction(offeringId, checkId, pythonAnswers)
-  └─ requireStudent()
-  └─ api → rpc("server_request_lesson_check_run", {student, offering, check, idempotency, answers})
-     └─ 校验 membership / offering active / is_lesson_open
-     ├─ 答案必须与该检测的 python 题完全一致；每题必须有合法 test_config
-     ├─ 环境：private.lesson_check_environment_key(version)（首个实训环境，否则最新 active 环境）
-     ├─ 节点安全门槛 + 共享并发上限 + 每名学生最多 2 个进行中判分
-     └─ insert lesson_check_runs(queued) → runId
+1. `/auth/register?mode=open` 提交邮箱、用户名等。
+2. `POST /v1/auth/register` 用 anon `auth.signUp`。项目要求邮箱确认时：资料写入 `pending_registrations`，返回 `verification_sent`；否则直接 `server_complete_registration` 并返回 `active`。
+3. 用户填 8 位验证码 → `/auth/verify-email` → `POST /v1/auth/verify-email` → `auth.verifyOtp(type:"signup")` → `server_complete_pending_registration(user_id)` 完成开户。重发走 `/auth/resend-confirmation`（`resend:<ip>` 5 次/小时）。
+4. 首次登录激活 `teacher`：`POST /v1/roles/activate` → `server_activate_role`，符合条件时发放 7 天标准试用（写 `trial_grants` 与 `subscriptions(source='trial')`），并跳教师端。
 
-浏览器 ──setInterval(1500ms)──▶ readCheckRunStatusAction(runId)
-  └─ select lesson_check_runs（RLS 仅本人）
-  └─ 终态 → {status, questions:[{questionId, score, public_tests}]}
+## 2. 学员学习：课程、章节检测与资料
 
-执行器 ──▶ executor_claim_next_check(nodeKey)
-  └─ 租约 25 分钟；node.active_tests +1（与自动测试共享 3 个并发子限额）
-执行器 ──▶ docker run（kind=test，每题一个沙箱）
-  └─ snapshot 只有一个 code 单元；test_config 来自 assessment_questions
-执行器 ──▶ executor_finish_check(nodeKey, runId, status, result)
-  └─ completed: {"questions":{<id>:{score, public_tests}}}；只保留公开用例
+1. `/portal` 首页通过 RSC 调 `GET /v1/student/overview`；课程列表 `GET /v1/student/courses`；班级 `GET /v1/student/classes`。
+2. 进入课程 `GET /v1/student/courses/:offeringId` 得章节/任务大纲（含开放状态）。
+3. 章节页 `GET /v1/student/courses/:offeringId/lessons/:lessonSlug`：
+   - 用用户客户端读章节内容，用 service_role 列出 `course-content` 中 `course/<version>/lesson/<lesson>/` 并生成 60 秒签名 URL 作为 `files`；
+   - 记录 `learning_records.last_accessed_at`（可写时）。
+4. 客观题检测：页面表单 → `submitCheckAction` → `POST /v1/student/lesson-check` → `submit_lesson_check`（写 `lesson_check_attempts`，计算 `passed`，已通过后不撤销）。
+5. python 题检测：页面先 `requestCheckRunAction` → `POST /v1/student/lesson-check/run` → `server_request_lesson_check_run` 入队 `lesson_check_runs`；前端轮询 `readCheckRunStatusAction`（页面轮询间隔以组件为准）；执行器完成后页面用 `submitCheckAction` 带 `runId` 调 `submit_lesson_check` 校验代码与运行结果一致后计分。
+6. 无权限/未开放时返回 `unavailable`/`not_found`，前端展示锁定原因。
 
-浏览器 ──▶ submitCheckAction(offeringId, checkId, lessonSlug, answers, runId)
-  └─ requireStudent()
-  └─ rpc("submit_lesson_check",{p_check_id, p_offering_id, p_answers, p_run_id})
-     ├─ 含 python 题时：run 必须属于本人/本 offering/本 check，且代码与 run 入队时逐字一致
-     ├─ 客观题比对 correct_answer；编程题取 run 的 score，按 points 折算
-     ├─ insert lesson_check_attempts；passed → upsert learning_records.completed_at
-  └─ revalidatePath(课时页)
-```
+## 3. Notebook 运行与提交
 
-> 纯客观题检测仍可只传 3 个参数（`p_run_id` 默认 null）；含编程题但缺少已完成 run 会被 `22023` 拒绝。
+1. 任务页 `GET /v1/student/courses/:offeringId/tasks/:taskSlug`（`StudentTaskDetail`：模板、草稿、最近提交、反馈、当前运行）。
+2. 编辑器改动触发防抖 800ms 的 `saveNotebookAction` → `PUT /v1/student/notebook`（乐观锁 `expectedRevision`，`notebook_workspaces` revision +1）。冲突返回 conflict，页面提示重新加载（`reloadNotebookAction`）。
+3. 点击“运行代码单元” → `requestRunAction` → `POST /v1/student/notebook/run`：
+   - API 先 `persistNotebook` 保存草稿，再调 `server_request_notebook_run`（service_role）入队 `execution_runs`（校验成员、任务开放、环境 active、节点可用、试用配额与每学员 2 个在途）。
+   - 返回 `{status:"queued", runId}`；前端轮询 `readRunStatusAction`（1.4 秒间隔）直到终态；执行器经 `executor_claim_next_run`/`executor_finish_run` 写回受限输出（≤30k 字符、≤100 cell）。
+4. 提交：`submitNotebookAction` → `POST /v1/student/notebook/submit`：
+   - 先检查该任务是否已有 `queued/running` 提交（有则返回 `pending`），再保存草稿，判断执行环境/节点是否可用（不可用返回 `unavailable`）；
+   - 调 `server_submit_notebook_snapshot` 创建 `submission_snapshots` + `test_runs`（未评分提交可覆盖，见 `20261219190000`）。
+5. 自动测试：执行器 `executor_claim_next_test` 领取（共享并发上限与测试 3 并发、节点安全认证、隐藏 pytest 条件门禁）→ 沙箱运行 runner → `executor_finish_test` 写 `test_runs` 并更新提交状态。期间 `submitNotebook` 页面每 3 秒 `router.refresh()` 轮询结果。
+6. 教师批改：教师端 `/portal/grading` → `GET /v1/teacher/grading`；详情 `GET /v1/teacher/grading/:submissionId` 显示快照、公开测试结果与量规；评分 `gradeSubmissionAction` → `teacher_grade_submission` 写 `grade_feedback`，按权重合成总分并决定 `passed`/`needs_revision`。学员在任务页看到反馈，可修改草稿重新提交。
 
-## Notebook 保存（乐观锁）
+## 4. 教师课程编辑、送审与发布
 
-学生编辑 notebook 时，前端"保存"按钮触发 `saveNotebookAction`。这是学生**唯一直接写表**的路径。
+1. `/portal/courses` → `GET /v1/teacher/courses`；新建/编辑课程用 `createCourseAction`/`saveCourseAction` 与 `saveCourseVersionAction`。
+2. 版本内维护章节（`saveLessonAction`）、检测（`saveLessonCheckAction`）、实训任务（`saveTaskAction`：模板、`testConfig`、评分量规与权重、环境键）。
+3. `submitCourseAction` → `POST /v1/teacher/courses/:courseId/submit-review` → `teacher_submit_course_for_review`：把草稿版本转 `in_review` 并写 `course_review_events(submitted)`。
+4. Console `/portal/courses` → `GET /v1/admin/courses`、`GET /v1/admin/courses/versions/:versionId`；审核 `reviewCourseAction` → `admin_review_course(approved/returned)` 写 `course_review_events` 并推进状态；`PATCH course status` 可上下架课程，`PATCH offering status` 启停开课。
+5. 教师只能安排已发布版本（`teacher_list_assignable_versions` / `teacher_create_offering`）。
 
-```text
-浏览器 ──useActionState(saveNotebookAction)──▶ saveNotebookAction(offeringId,taskId,document,expectedRevision)
-  └─ requireStudent() → {supabase, userId}
-  └─ persistNotebook({supabase, studentId:userId, ...})
-     ├─ rpc("get_task_content",{p_offering_id, p_task_id})
-     │    └─ 返回 {notebook_template, environment_key}
-     │    └─ 失败/缺模板/缺 env → 'unavailable'
-     ├─ sanitizeNotebook(document, template)
-     │    └─ 按模板锁定的可编辑 cell 过滤；不可编辑 cell 用模板值 → 'invalid' if 篡改
-     ├─ 10 MiB 字节上限 → 'invalid'
-     ├─ from("notebook_workspaces").select("id, revision").eq(...).maybeSingle()
-     │    不存在：
-     │      expectedRevision !== 0 → 'conflict'
-     │      .insert({student_id, offering_id, task_id, document, revision:1})
-     │        23505 → 'conflict'（并发首建）
-     │    存在：
-     │      existing.revision !== expectedRevision → 'conflict'
-     │      .update({document, revision:expectedRevision+1, updated_at})
-     │        .eq("id", existing.id).eq("revision", expectedRevision)
-     │        23505 / 0 rows → 'conflict'
-     └─ return {status:'saved', revision, document, environmentKey}
-  └─ return {status, revision}
-```
+## 5. 班级与开课
 
-- RLS：`notebook_insert_owner` / `notebook_update_owner` 校验 `student_id=auth.uid()` + `can_run_offering` + `is_task_open` + kind=notebook。
-- 前端收到 `conflict` → 提示刷新拉最新 revision（`refreshDraft`）。
-- 保存与运行/提交解耦：保存只写 `notebook_workspaces`，不触发执行。
+1. 教师端 `/portal/classes`：
+   - 建班 `POST /v1/teacher/classes`（个人或个人所在组织；要求工作空间有效订阅）→ `teacher_create_class`；班级的 `workspace_type`/归属列由触发器固定，后续修改被拒。
+   - 选版本开课 `POST /v1/teacher/offerings` → `teacher_create_offering`。
+   - 设置开放规则 `PUT /v1/teacher/offerings/:offeringId/rules` → `teacher_save_offering_rules`（章节开放覆盖/前置豁免、任务开放/截止覆盖）。
+   - 生成注册 Key `POST /v1/teacher/registration-keys` → `teacher_create_registration_key`；Key 归属班级所在工作空间；可撤销。
+2. 学员通过 Key 注册并入班（见 §1），或在组织工作空间内由 Key 自动加入组织（`organization_members.join_source='key'`，已有成员不重复占席）。
+3. Console 可代建班、分班/指定教师：`POST /v1/admin/classes`、`PUT /v1/admin/classes/:classId/memberships` → `admin_create_class` / `admin_set_class_member` / `admin_set_class_teacher`（校验工作空间订阅与组织成员关系）。
+4. 组织成员退出/被移除时触发器撤销其在组织班级的成员/教师关系；班内历史提交与成绩保留。
 
-## 代码运行
+## 6. 组织工作台（席位、增购、开票）
 
-普通账号按学员每类并发 2；试用账号跨 Notebook 与章节编程检测合计并发 1、近 24 小时 10 次，Notebook 单次 15 秒。节点并发另计。
+1. 组织管理员（`admin` 角色且 `is_manager`）进入 `/workspace/<org-uuid>/portal`：
+   - RSC 调 `GET /workspace/<uuid>/v1/organization/workbench?memberQuery=&memberPage=` → `OrganizationWorkbench`（组织信息、席位/订阅到期、成员分页、申请记录）。
+   - 提交增购/开票申请：`createOrgRequestAction` → `POST /workspace/<uuid>/v1/organization/workbench/requests` → `organization_manager_create_request`（校验当前 workspace 与 organizationId 一致及管理员关系）。
+2. Console `/portal/organizations` 或 `/portal/subscriptions`：
+   - `GET /v1/admin/organizations` 查看组织/成员/申请；
+   - `PUT .../members` → `admin_set_organization_member`（移除释放席位并撤销组织班级分配）；
+   - `PUT .../managers` → `admin_set_organization_manager`；
+   - `POST .../requests/:id/resolve` → `admin_resolve_organization_request`：`seat_purchase` 通过时按最新已用席位复核并更新 `organizations.seat_limit`；开票仅为审批记录，人工开票。
+3. 席位口径：账号按账号计 1 席，组织内一个账号兼任多个角色仍 1 席；席位上限与合同、已用账号、增购审批统一由 RPC 校验并写入审计。
 
-```text
-浏览器 ──"运行"──▶ requestRunAction
-  └─ requireStudent()
-  └─ persistNotebook(...)   ← 先保存最新文档
-  └─ isExecutionAvailable()
-     └─ apps/api serviceClient()
-        └─ from("managed_environments").select(status).eq("environment_key",envKey).single() → status='active'
-        └─ from("execution_nodes").select(...).eq("status","healthy")
-             └─ 心跳≤90s + 安全全 true + cpu≥4/mem≥7680/disk≥24576
-     └─ false → return {errorCode:'unavailable'}
-  └─ POST /v1/student/notebook/run → apps/api serviceClient().rpc("server_request_notebook_run",{
-        p_student_id:userId, p_offering_id, p_task_id,
-        p_idempotency_key:randomUUID(), p_document, p_cell_index})
-     └─ auth.role()='service_role' 校验
-     └─ 联表校验（membership/offering active/class active/task notebook/时间窗/env active）
-     └─ 有达标节点？ → 55000 if not
-     └─ running_job_count() < job_limit()？ → 55000 if not
-     └─ 同学生 ≤2 进行中 run？ → 55000 if not
-     └─ insert execution_runs(queued) → return run_id
-  └─ return {status:'queued', runId, revision}
+## 7. 订阅、订单与到期只读
 
-浏览器 ──setInterval(1200ms)──▶ readRunStatusAction(runId)
-  └─ requireStudent()
-  └─ from("execution_runs").select("status, result").eq("id",runId).maybeSingle()
-  └─ RLS: execution_runs_read_owner (student_id=auth.uid())
-  └─ 终态(completed/failed/timeout/...) → 停轮询，渲染 result.outputs
-```
+1. 公开套餐：主站 `/pricing` 展示官网静态套餐（标准 ¥49/月·¥490/年 8 席；专业 ¥99/月·¥990/年 16 席；组织按合同）；`GET /v1/subscriptions/plans` 提供公开 `plans` 行（价格字段以分为单位）。
+2. 教师端（或主站个人中心）下单：`createOrderAction` → `POST /v1/subscriptions/orders` → 写 `payment_orders(pending)`；`payment_orders` 插入触发器写审计。
+3. 人工确认（默认 manual provider）：Console `/portal/subscriptions` → `confirmOrderAction` → `POST /v1/admin/orders/:orderId/confirm` → `server_transition_payment_order(paid)` → `server_grant_subscription`（按周期计算账期，月末截断规则见 `20261227181754`）→ 订阅 `active`，账号变为可写。取消同理写 `cancelled`。
+4. Provider 回调：`POST /v1/payments/webhook/:provider`，按 `provider.verifyWebhook` 验签后解析 `externalOrderId/status/paidAt`，再走同一幂等转移函数；当前默认仅 manual 流程，爱发电等外部 Provider 仍在等待审核/接入（见 PRD）。
+5. 到期与暂停：
+   - 订阅到期/终止/移组时，`server_sync_account_pause` / `server_effective_subscription` 计算生效授权；个人授权与组织授权并存时组织优先，个人剩余时长记录为 `paused_remaining_days`/`paused_duration`/`org_pause_until`，无有效组织授权时恢复。
+   - API `loadEntitlement`/`get_my_entitlement` 决定 `read_only`；到期后账户只读（可查看，不可新建/提交/运行等写操作），`is_active_user` 与工作空间写策略（`student_can_write_offering` / `teacher_require_class_write`）在数据库侧再次强制。
+   - Console 可对订阅执行 `pause / resume / cancel / expire`（`PATCH /v1/admin/subscriptions/:id` → `server_update_subscription`），每次写审计。
+6. 试用配额：`trial` 订阅并发 1、每日 10 次运行（`private.check_trial_run_budget`，统计 `execution_runs` + `lesson_check_runs` 24 小时内记录）与单次 15 秒限制由入队 RPC 与本地 runtime limits 协同执行（以迁移与 `apps/api/src/runtime-limits.ts` 为准）。
 
-## 作业提交与自动评分
+## 8. Console 账号、运行环境与执行节点
 
-```text
-浏览器 ──"提交"──▶ submitNotebookAction
-  └─ requireStudent()
-  └─ 查 submission_snapshots 是否 queued/running → 有 → return {status:'pending'}
-  └─ persistNotebook(...)
-  └─ isExecutionAvailable() → false → 'unavailable'
-  └─ POST /v1/student/notebook/submit → apps/api serviceClient().rpc("server_submit_notebook_snapshot",{
-        p_student_id, p_offering_id, p_task_id,
-        p_idempotency_key:randomUUID(), p_document_snapshot})
-     └─ pytest + hidden？ → raise 55000 'pytest tasks are paused' → 'unavailable'
-     └─ 已有未批改且已终态的提交？ → 原地覆盖（换文档、复位 queued、删旧 test_runs，id 不变）
-     └─ 否则 insert submission_snapshots(queued)
-     └─ return submission_id
-  └─ return {status:'queued'}；revalidatePath(任务页)
+1. 账号：`GET/POST /v1/admin/users`、`PATCH /v1/admin/users/:id/status`、`PATCH /v1/admin/users/:id/roles`、`POST /v1/admin/users/:id/password-reset`；CSV 预览/导入走 `POST /v1/admin/accounts/csv/{preview,import}`（2 MiB 上限）。启停账号由 `admin_set_user_status` 完成会话撤销、席位释放、Auth ban 同步（API 调 GoTrue Admin API）。
+2. 运行环境：`GET /v1/admin/runtime` 查看环境与节点；新增/编辑环境 `POST /v1/admin/runtime/environments` → `admin_upsert_environment`（初始 `unverified`），`PATCH .../status` → `admin_set_environment_status`（`active` 才可被任务使用）。
+3. 运行设置：`PUT /v1/admin/runtime/settings` → `admin_update_runtime_setting`（如 `execution.concurrent_job_limit` 上限 8）。
+4. 执行节点状态（`execution_nodes`）由执行器心跳与 `executor_attest_node`/`executor_attest_hidden_pytest` 更新；Console 只读展示，不改写安全认证字段。安全认证过期（>24h）或无健康节点时，学员提交/运行返回 `unavailable`。
+5. 审计：Console `GET /v1/admin/overview` / `GET /v1/admin/settings` 可读 `audit_events`（RLS 仅 `is_active_admin()`）。
 
-  ── 执行器侧（异步）──
-执行器 ──▶ executor_claim_next_test(nodeKey)
-  └─ pg_advisory_xact_lock；回收过期租约；tests 优先
-  └─ running_job_count() < job_limit()；跳过 pytest+hidden
-  └─ test_run → running + lease_expires_at(+5min) + node.active_tests++
-  └─ return {test_run_id, document_snapshot, test_config, environment_*}
-执行器 ──▶ docker run（沙箱，kind=test）
-  └─ stdout: {status, score, public_result:{public_tests:[{name,passed}]}}
-执行器 ──▶ executor_finish_test(nodeKey, test_run_id, status, score, public_result)
-  └─ 校验 public_result 不含隐藏字段
-  └─ test_run → 终态；node.active_tests--
-  └─ auto_score = score * auto_test_weight / 100
-  └─ submission.status: passed → completed；否则保持供重试
-  └─ insert grade_feedback（自动评分，decision 由后续 manual 决定）
-  └─ return submission_status
+## 9. 停用、移除与只读
 
-  ── 学生侧轮询 ──
-浏览器 ──setInterval(3000ms)──▶ router.refresh()
-  └─ RSC 重查 submission_snapshots.status → 终态后停止
-```
-
-## 教师批改
-
-```text
-浏览器 ──form──▶ gradeSubmissionAction
-  └─ requireTeacher()
-  └─ rpc("teacher_grade_submission",{p_submission_id, p_rubric, p_manual_score, p_feedback, p_decision, p_reason})
-     └─ is_active_teacher
-     ├─ needs_revision 必须有 reason；改已有 grade 也必须有 reason → 22023
-     ├─ total_score = auto_score*auto_weight + manual_score*manual_weight（100 分制）
-     ├─ insert grade_feedback
-     ├─ decision=passed → submission.status=completed
-     └─ decision=needs_revision → submission 回可重交
-  └─ revalidatePath(/grading, /grading/{id})
-```
-
-## 课程作者全链
-
-```text
-教师 createCourseAction → teacher_create_course（course draft + v1 draft + editor owner）
-教师 saveCourseAction / saveLessonAction / saveLessonCheckAction / saveTaskAction
-  → teacher_save_*（均校验 can_edit_draft_version）
-教师 submitCourseAction → teacher_submit_course_for_review
-  └─ 审核门槛：≥1 required lesson（各含 check）+ ≥1 required task
-  └─ version draft → in_review + course_review_events(submitted)
-
-管理员 reviewCourseAction(action:'approve') → admin_review_course
-  └─ version → published + course → published + published_at=now()
-  └─ course_review_events(approved)
-
-教师 teacher_create_course_version（从已发布 version 深拷贝 → 新 draft v(n+1)）
-  → 回到编辑循环
-```
-
-## 管理员紧急停用 offering
-
-```text
-管理员 setOfferingStatusAction(offeringId, 'disabled', reason)
-  └─ requireAdmin()
-  └─ rpc("admin_set_offering_status",{p_offering_id, p_status:'disabled', p_reason})
-     └─ offering.status='disabled'
-     └─ 该 offering 所有 running test_runs → system_failure + 'offering_emergency_disabled'
-     └─ 撤销租约（lease_expires_at = now）
-     └─ 审计 offering_disabled
-
-  ── 执行器侧 ──
-执行器 在长作业中轮询 executor_test_lease_active(nodeKey, test_run_id)
-  └─ 租约失效 → 杀容器 → executor_finish_test(..., 'system_failure', {reason:'worker_lease_expired'})
-```
-
-## 账号创建与 CSV 导入
-
-控制台「账号 → 添加新用户」是一个可编辑表格：支持逐行填写、添加/删除行，右上角「导入 CSV」会把 CSV 内容载入表格（调用 `POST /v1/admin/accounts/csv/preview` 校验），编辑完成后点「创建用户」把表格生成 CSV 并调用 `POST /v1/admin/accounts/csv/import`。CSV 列：`username, display_name, role, organization_id, account_mode, email`；`account_mode=open` 时 `email` 必填且为真实邮箱，`unified` 时自动使用 `username@app.zentrix`；组织管理员必须指定组织。两步共用 `createAccount`：`auth.admin.createUser` 建 auth 用户（开放账户用真实邮箱）、`admin_create_profile` 建 profile（带 `p_email`，开放账户写入登录邮箱与默认联系邮箱），profile 失败时回滚删除 auth 用户；`admin_create_profile` 在同一事务内写入组织成员关系，管理员同时设为 `is_manager`。接口也保留单个创建端点 `POST /v1/admin/users`。
-
-```text
-管理员表格导入：导入 CSV → previewAccountCsvAction → 编辑表格 → 创建用户 → importAccountCsvAction
-  └─ POST /v1/admin/accounts/csv/import
-       └─ normalizeCsv → markExisting → importAccounts
-
-管理员 previewAccountCsvAction(csvText)
-  └─ requireAdmin()
-  └─ csv-parse 解析（≤200 行，≤2MiB）
-  └─ 逐行校验 account_mode/username/display_name/email/role/organization_id；去重
-  └─ admin.from("profiles").select("username").in(...) 标记已存在
-  └─ admin.from("organizations").select("id").in(...) 标记组织不存在
-  └─ return {rows: [{rowNumber, username, displayName, role, organizationId, error|null}]}
-
-管理员 importAccountCsvAction(csvText)
-  └─ 逐行（无 error 的）：
-     ├─ admin.auth.admin.createUser({email:`${username}@app.zentrix`, password:random24, email_confirm:true})
-     │    失败 → 记 error，跳过
-     ├─ supabase.rpc("admin_create_profile",{p_user_id, p_username, p_display_name, p_role, p_organization_id, p_email})
-     │    失败 → admin.auth.admin.deleteUser(userId) 回滚
-     └─ 收集 {username, displayName, role, organizationId, password} 到 credentials
-  └─ return {credentials, imported: N}
-  └─ revalidatePath(/users, /)
-```
-
-> 导入支持 student/teacher/admin；`admin` 行必须带 `organization_id`，组织成员关系在同一 RPC 事务内写入。平台运维（`console`）不在导入角色内；可经 `pnpm setup:seed` 引导首个运维账号，已有账号还可由有权限的运维调整角色。
-
-## 会话过期与刷新
-
-```text
-任意请求 ──▶ createServerApi()（apps/*/lib/api.ts，读 httpOnly cookie zentrix.session）
-  └─ expiresAt - 30s 未过期 → 直接用本会话的 access token
-  └─ 过期但 refresh token 有效 → POST /v1/auth/refresh → 新 {accessToken, refreshToken, expiresAt}
-       └─ 写回 httpOnly cookie（RSC 渲染期间写失败会被忽略，下一请求再刷新）
-Server Action / RSC 任意调用 → createRequestApi().api.*（Bearer access token）
-  └─ 401 → onUnauthorized → 再刷新一次并重试
-```
-
-- refresh token 失效 → `/v1/auth/refresh` 返回 401 → `require*()` 回主站 `/auth/login`。
-- `admin_set_user_status(disabled)` / `admin_revoke_user_sessions` 删 `auth.sessions` → 下次请求 refresh 失效 → 强制登出。
-
-## 错误传播总结
-
-| 层            | 错误                  | 表现                                                                                           |
-| ------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
-| Postgres RPC  | `42501`               | 权限/角色/资源不可用 → Action `{error:true}` 或 `{errorCode:'invalid'}`                        |
-| Postgres RPC  | `22023`               | 入参/业务校验失败 → Action `{error:true}`                                                      |
-| Postgres RPC  | `55000`               | 前置条件（无草稿/环境未 active/无节点/并发满/pytest 暂停）→ Action `{errorCode:'unavailable'}` |
-| Postgres RPC  | `23505`               | 唯一冲突 → Action `{errorCode:'pending'}`（提交）或 `{status:'conflict'}`（notebook）          |
-| Postgres RPC  | `P0002`               | 实体不存在 → Action `{error:true}`                                                             |
-| Supabase Auth | `invalid_credentials` | `signInWithPassword` 失败 → `{errorCode:'invalid'}`                                            |
-| 执行器沙箱    | timeout/oom           | `executor_finish_*` 存 `timeout`/`resource_limit` → 前端轮询读到终态                           |
-| 执行器租约    | 被撤销                | `executor_finish_*` 收 `55000` → 静默不重试                                                    |
+- Console 停用账号：`PATCH /v1/admin/users/:id/status` → `admin_set_user_status`：删 `auth.sessions`（并 ban Auth 用户）；停用触发 `release_user_seats`（释放订阅成员、组织成员、班级成员关系并同步个人暂停）；最后一名 active console 不可被停用；写审计。
+- 重新启用不会自动重新加入原外部组织/班级，需重新分配；个人订阅成员关系按仍有有效期的个人订阅恢复。
+- 组织成员被移除：`admin_set_organization_member(assign=false)` 或 `removed_at` 更新触发 `organization_members_revoke_class_assignments`，撤销该组织班级中的成员/教师关系；历史学习成果仍按原策略可读。

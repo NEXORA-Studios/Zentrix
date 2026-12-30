@@ -156,9 +156,7 @@ export default function HomePage() {
             <section className="border-b border-border/60 bg-muted/30">
                 <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:items-start">
                     <div>
-                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                            不同角色，各有入口。
-                        </h2>
+                        <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">不同角色，各有入口。</h2>
                         <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
                             一个账号可以拥有多个已授权的角色。学员和教师使用各自的教学入口，组织管理员在工作台查看成员和订阅。平台运维端仅供平台工作人员使用。
                         </p>

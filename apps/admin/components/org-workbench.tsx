@@ -276,7 +276,12 @@ export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbenc
                 </TabsContent>
 
                 <TabsContent className="flex min-w-0 flex-col gap-4 data-hidden:hidden" keepMounted value="members">
-                    <form id="members" action={`${workspacePath("/portal", workspace)}#members`} method="get" role="search" className="flex flex-wrap items-end gap-2">
+                    <form
+                        id="members"
+                        action={`${workspacePath("/portal", workspace)}#members`}
+                        method="get"
+                        role="search"
+                        className="flex flex-wrap items-end gap-2">
                         <Field className="min-w-44 flex-1">
                             <FieldLabel htmlFor="member-query">按用户名或显示名称查找成员</FieldLabel>
                             <Input

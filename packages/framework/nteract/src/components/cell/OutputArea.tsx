@@ -8,12 +8,7 @@ import { ErrorBoundary } from "../../lib/error-boundary";
 import { highlightTextInDom } from "../../lib/highlight-text";
 import { OutputErrorFallback } from "../../lib/output-error-fallback";
 import { AnsiErrorOutput, AnsiStreamOutput } from "../outputs/ansi-output";
-import {
-    CommBridgeManager,
-    type IframeToParentMessage,
-    IsolatedFrame,
-    type IsolatedFrameHandle,
-} from "../isolated";
+import { CommBridgeManager, type IframeToParentMessage, IsolatedFrame, type IsolatedFrameHandle } from "../isolated";
 import { DEFAULT_PRIORITY, MediaRouter } from "../outputs/media-router";
 import { useWidgetStore } from "../widgets/widget-store-context";
 

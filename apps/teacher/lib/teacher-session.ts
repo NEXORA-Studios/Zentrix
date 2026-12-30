@@ -13,7 +13,10 @@ import type { RequestApi } from "./api";
 export const loadTeacherDirectory = cache(async (api: RequestApi["api"]) => (await api.auth.workspaces()).workspaces);
 
 const loadAccess = cache((api: RequestApi["api"]) =>
-    loadTeacherAccess(() => loadTeacherDirectory(api), async () => (await api.teacher.workspaces()).workspaces)
+    loadTeacherAccess(
+        () => loadTeacherDirectory(api),
+        async () => (await api.teacher.workspaces()).workspaces
+    )
 );
 
 const teacherSession = cache(async (allowPasswordChange: boolean) => {
@@ -51,6 +54,7 @@ export async function requireTeacherWrite(personalCourse = false) {
     const session = await requireTeacher();
     const { access, workspace } = session;
     const target = personalCourse ? "personal" : workspace;
-    if ((personalCourse && workspace && workspace !== target) || teacherAuthorization(access, target) !== "enabled") return null;
+    if ((personalCourse && workspace && workspace !== target) || teacherAuthorization(access, target) !== "enabled")
+        return null;
     return session;
 }

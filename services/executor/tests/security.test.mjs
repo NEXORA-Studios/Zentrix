@@ -80,7 +80,7 @@ test("preflight rejects security profile changes from the reviewed files", () =>
     assert.equal(result.checks.find((check) => check.id === "seccomp-profile").passed, false);
 });
 
-test("preflight rejects nodes below PLAN.md resource floors", () => {
+test("preflight rejects nodes below the documented resource floors", () => {
     const undersized = { ...dockerInfo, NCPU: 3, MemTotal: 7 * 1024 ** 3 };
     const result = assessNode(
         eligibleHost({

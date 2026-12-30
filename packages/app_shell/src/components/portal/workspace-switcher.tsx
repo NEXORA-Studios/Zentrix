@@ -64,7 +64,13 @@ export function WorkspaceSwitcher({ current, options, fallback }: WorkspacePicke
                                 <DropdownMenuItem
                                     key={item.id}
                                     className="min-h-11 gap-2 p-2"
-                                    render={<a data-portal-full-navigation="true" href={item.href} aria-current={current === item.id ? "true" : undefined} />}>
+                                    render={
+                                        <a
+                                            data-portal-full-navigation="true"
+                                            href={item.href}
+                                            aria-current={current === item.id ? "true" : undefined}
+                                        />
+                                    }>
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-md border">
                                         <WorkspaceIcon id={item.id} />
                                     </span>

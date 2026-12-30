@@ -449,9 +449,7 @@ export async function updateProfile(ctx: PublicContext) {
     const principal = await authenticate(ctx.request, { allowPasswordChange: true });
     const input = await readProfileUpdate(ctx);
 
-    const displayName = input.displayNameProvided
-        ? String(input.displayName ?? "").trim()
-        : principal.profile.display_name;
+    const displayName = input.displayNameProvided ? String(input.displayName ?? "").trim() : principal.profile.display_name;
     if (displayName.length < 1 || displayName.length > 80) {
         throw errors.invalid("姓名长度需为 1–80 个字符");
     }

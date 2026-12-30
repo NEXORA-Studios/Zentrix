@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
 
 const MAX_WAVES = 6;
 const MAX_RENDER_DIM = 2400;
@@ -8,44 +8,44 @@ const TILE_PX = 52;
 const EYE = 1.15;
 const INTRO_SECONDS = 2.4;
 const WAVE_SECONDS = 4;
-export type HoloMosaicSpectrum = 'full' | 'warm' | 'cool' | 'pearl';
+export type HoloMosaicSpectrum = "full" | "warm" | "cool" | "pearl";
 
-export type HoloMosaicFilter = 'none' | 'ascii' | 'dither';
+export type HoloMosaicFilter = "none" | "ascii" | "dither";
 
 export interface HoloMosaicProps extends HTMLAttributes<HTMLDivElement> {
-  color?: string;
-  metalColor?: string;
-  spectrum?: HoloMosaicSpectrum;
-  tileSize?: number;
-  gap?: number;
-  roundness?: number;
-  bevel?: number;
-  rotation?: number;
-  scatter?: number;
-  tilt?: number;
-  swirl?: number;
-  ripple?: number;
-  bands?: number;
-  softness?: number;
-  intensity?: number;
-  saturation?: number;
-  glitter?: number;
-  sheen?: number;
-  grain?: number;
-  speed?: number;
-  variation?: number;
-  filter?: HoloMosaicFilter;
-  filterSize?: number;
-  fade?: number;
-  opacity?: number;
-  intro?: boolean;
-  mouseInteraction?: boolean;
-  mouseStrength?: number;
-  mouseRadius?: number;
-  flipOnClick?: boolean;
-  lightMode?: boolean;
-  paused?: boolean;
-  dpr?: number;
+    color?: string;
+    metalColor?: string;
+    spectrum?: HoloMosaicSpectrum;
+    tileSize?: number;
+    gap?: number;
+    roundness?: number;
+    bevel?: number;
+    rotation?: number;
+    scatter?: number;
+    tilt?: number;
+    swirl?: number;
+    ripple?: number;
+    bands?: number;
+    softness?: number;
+    intensity?: number;
+    saturation?: number;
+    glitter?: number;
+    sheen?: number;
+    grain?: number;
+    speed?: number;
+    variation?: number;
+    filter?: HoloMosaicFilter;
+    filterSize?: number;
+    fade?: number;
+    opacity?: number;
+    intro?: boolean;
+    mouseInteraction?: boolean;
+    mouseStrength?: number;
+    mouseRadius?: number;
+    flipOnClick?: boolean;
+    lightMode?: boolean;
+    paused?: boolean;
+    dpr?: number;
 }
 
 type Job = { program: WebGLProgram; vertex: WebGLShader; fragment: WebGLShader };
@@ -61,10 +61,10 @@ type Wave = { x: number; y: number; start: number };
 const FILTERS: Record<HoloMosaicFilter, number> = { none: 0, dither: 1, ascii: 2 };
 
 const SPECTRUMS: Record<HoloMosaicSpectrum, [number, number, number]> = {
-  full: [400, 700, 0],
-  warm: [565, 700, 0],
-  cool: [405, 565, 0],
-  pearl: [420, 690, 0.55]
+    full: [400, 700, 0],
+    warm: [565, 700, 0],
+    cool: [405, 565, 0],
+    pearl: [420, 690, 0.55],
 };
 
 const VERTEX = `#version 300 es
@@ -342,538 +342,537 @@ void main() {
 }`;
 
 const UNIFORMS = [
-  'uRes',
-  'uPixel',
-  'uTime',
-  'uClock',
-  'uTile',
-  'uRot',
-  'uGap',
-  'uRound',
-  'uBevel',
-  'uScatter',
-  'uTilt',
-  'uSwirl',
-  'uRipple',
-  'uBands',
-  'uSoft',
-  'uIntensity',
-  'uSaturation',
-  'uSpectrum',
-  'uGlitter',
-  'uSheen',
-  'uGrain',
-  'uColor',
-  'uMetal',
-  'uLight',
-  'uHover',
-  'uWaves',
-  'uIntro',
-  'uFade',
-  'uOpacity',
-  'uLightMode',
-  'uSeed',
-  'uFrame',
-  'uFilter',
-  'uFilterSize'
+    "uRes",
+    "uPixel",
+    "uTime",
+    "uClock",
+    "uTile",
+    "uRot",
+    "uGap",
+    "uRound",
+    "uBevel",
+    "uScatter",
+    "uTilt",
+    "uSwirl",
+    "uRipple",
+    "uBands",
+    "uSoft",
+    "uIntensity",
+    "uSaturation",
+    "uSpectrum",
+    "uGlitter",
+    "uSheen",
+    "uGrain",
+    "uColor",
+    "uMetal",
+    "uLight",
+    "uHover",
+    "uWaves",
+    "uIntro",
+    "uFade",
+    "uOpacity",
+    "uLightMode",
+    "uSeed",
+    "uFrame",
+    "uFilter",
+    "uFilterSize",
 ];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const num = (value: unknown, fallback: number) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
 };
 
 const compileShader = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  return shader;
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
 };
 
 const startProgram = (gl: WebGL2RenderingContext): Job | null => {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-  const program = vertex && fragment ? gl.createProgram() : null;
-  if (!vertex || !fragment || !program) {
-    if (vertex) gl.deleteShader(vertex);
-    if (fragment) gl.deleteShader(fragment);
-    return null;
-  }
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  return { program, vertex, fragment };
+    const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
+    const fragment = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+    const program = vertex && fragment ? gl.createProgram() : null;
+    if (!vertex || !fragment || !program) {
+        if (vertex) gl.deleteShader(vertex);
+        if (fragment) gl.deleteShader(fragment);
+        return null;
+    }
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    return { program, vertex, fragment };
 };
 
 const finishProgram = (gl: WebGL2RenderingContext, job: Job): Surface | null => {
-  const { program, vertex, fragment } = job;
-  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
-  if (!linked && !gl.isContextLost()) {
-    const broken = [vertex, fragment].filter(shader => !gl.getShaderParameter(shader, gl.COMPILE_STATUS));
-    if (broken.length) broken.forEach(shader => console.error(gl.getShaderInfoLog(shader)));
-    else console.error(gl.getProgramInfoLog(program));
-  }
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!linked) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  const uniforms: Record<string, WebGLUniformLocation | null> = {};
-  for (const name of UNIFORMS) uniforms[name] = gl.getUniformLocation(program, name);
-  return { program, uniforms };
+    const { program, vertex, fragment } = job;
+    const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+    if (!linked && !gl.isContextLost()) {
+        const broken = [vertex, fragment].filter((shader) => !gl.getShaderParameter(shader, gl.COMPILE_STATUS));
+        if (broken.length) broken.forEach((shader) => console.error(gl.getShaderInfoLog(shader)));
+        else console.error(gl.getProgramInfoLog(program));
+    }
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!linked) {
+        gl.deleteProgram(program);
+        return null;
+    }
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    for (const name of UNIFORMS) uniforms[name] = gl.getUniformLocation(program, name);
+    return { program, uniforms };
 };
 
 const HoloMosaic = ({
-  color = '#120f17',
-  metalColor = '#e8ebf1',
-  spectrum = 'full',
-  tileSize = 1,
-  gap = 0.08,
-  roundness = 0.15,
-  bevel = 0.35,
-  rotation = 0,
-  scatter = 0.3,
-  tilt = 0.35,
-  swirl = 1,
-  ripple = 0.6,
-  bands = 1.3,
-  softness = 0.5,
-  intensity = 1.25,
-  saturation = 0.1,
-  glitter = 0.85,
-  sheen = 0.8,
-  grain = 0.08,
-  speed = 0.5,
-  variation = 0,
-  filter = 'none',
-  filterSize = 1,
-  fade = 0,
-  opacity = 1,
-  intro = true,
-  mouseInteraction = true,
-  mouseStrength = 1,
-  mouseRadius = 0.25,
-  flipOnClick = true,
-  lightMode = false,
-  paused = false,
-  dpr,
-  className = '',
-  ...rest
+    color = "#120f17",
+    metalColor = "#e8ebf1",
+    spectrum = "full",
+    tileSize = 1,
+    gap = 0.08,
+    roundness = 0.15,
+    bevel = 0.35,
+    rotation = 0,
+    scatter = 0.3,
+    tilt = 0.35,
+    swirl = 1,
+    ripple = 0.6,
+    bands = 1.3,
+    softness = 0.5,
+    intensity = 1.25,
+    saturation = 0.1,
+    glitter = 0.85,
+    sheen = 0.8,
+    grain = 0.08,
+    speed = 0.5,
+    variation = 0,
+    filter = "none",
+    filterSize = 1,
+    fade = 0,
+    opacity = 1,
+    intro = true,
+    mouseInteraction = true,
+    mouseStrength = 1,
+    mouseRadius = 0.25,
+    flipOnClick = true,
+    lightMode = false,
+    paused = false,
+    dpr,
+    className = "",
+    ...rest
 }: HoloMosaicProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wakeRef = useRef<(() => void) | null>(null);
-  const releaseRef = useRef(0);
-  const [generation, setGeneration] = useState(0);
-  const settings = {
-    color: String(color),
-    metalColor: String(metalColor),
-    spectrum: SPECTRUMS[spectrum] || SPECTRUMS.full,
-    tileSize: clamp(num(tileSize, 1), 0.2, 6),
-    gap: clamp(num(gap, 0), 0, 0.6),
-    roundness: clamp(num(roundness, 0), 0, 1),
-    bevel: clamp(num(bevel, 0), 0, 1),
-    rotation: (num(rotation, 0) * Math.PI) / 180,
-    scatter: clamp(num(scatter, 0), 0, 1),
-    tilt: clamp(num(tilt, 0), 0, 2),
-    swirl: clamp(num(swirl, 0), 0, 5),
-    ripple: clamp(num(ripple, 0), 0, 3),
-    bands: clamp(num(bands, 1), 0.3, 3),
-    softness: clamp(num(softness, 0), 0, 1),
-    intensity: Math.max(0, num(intensity, 0)),
-    saturation: clamp(num(saturation, 0), 0, 1.5),
-    glitter: clamp(num(glitter, 0), 0, 1),
-    sheen: clamp(num(sheen, 0), 0, 2),
-    grain: clamp(num(grain, 0), 0, 1),
-    speed: Math.max(0, num(speed, 0)),
-    variation: num(variation, 0),
-    filter: FILTERS[filter] ?? 0,
-    filterSize: clamp(num(filterSize, 1), 0.5, 4),
-    fade: clamp(num(fade, 0), 0, 1),
-    opacity: clamp(num(opacity, 1), 0, 1),
-    intro,
-    mouseInteraction,
-    mouseStrength: clamp(num(mouseStrength, 0), 0, 3),
-    mouseRadius: clamp(num(mouseRadius, 0.25), 0.05, 1),
-    flipOnClick,
-    lightMode,
-    paused,
-    dpr
-  };
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  });
-
-  useEffect(() => {
-    wakeRef.current?.();
-  });
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return undefined;
-    cancelAnimationFrame(releaseRef.current);
-    releaseRef.current = 0;
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'default'
-    });
-    if (!gl) return undefined;
-    const parallel = gl.getExtension('KHR_parallel_shader_compile');
-    let job = startProgram(gl);
-    if (!job) return undefined;
-    let surface: Surface | null = null;
-    if (!parallel) {
-      surface = finishProgram(gl, job);
-      job = null;
-      if (!surface) return undefined;
-    }
-    const vao = gl.createVertexArray();
-    const probe = document.createElement('canvas');
-    probe.width = 1;
-    probe.height = 1;
-    const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const waveData = new Float32Array(MAX_WAVES * 4);
-    const state = {
-      time: 17 + (settingsRef.current.variation % 97) * 3.1,
-      clock: 0,
-      frame: 0,
-      intro: settingsRef.current.intro && !reduce && !settingsRef.current.paused ? 0 : INTRO_SECONDS,
-      started: false,
-      width: 1,
-      height: 1,
-      ratio: 1,
-      colorKey: '',
-      color: [0.07, 0.06, 0.09],
-      metal: [0.78, 0.8, 0.85],
-      pointer: { x: 0, y: 0, inside: false },
-      light: { x: 0, y: 0, vx: 0, vy: 0, placed: false },
-      hover: { x: 0, y: 0, vx: 0, vy: 0, presence: 0, placed: false },
-      follow: 0,
-      waves: [] as Wave[]
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const wakeRef = useRef<(() => void) | null>(null);
+    const releaseRef = useRef(0);
+    const [generation, setGeneration] = useState(0);
+    const settings = {
+        color: String(color),
+        metalColor: String(metalColor),
+        spectrum: SPECTRUMS[spectrum] || SPECTRUMS.full,
+        tileSize: clamp(num(tileSize, 1), 0.2, 6),
+        gap: clamp(num(gap, 0), 0, 0.6),
+        roundness: clamp(num(roundness, 0), 0, 1),
+        bevel: clamp(num(bevel, 0), 0, 1),
+        rotation: (num(rotation, 0) * Math.PI) / 180,
+        scatter: clamp(num(scatter, 0), 0, 1),
+        tilt: clamp(num(tilt, 0), 0, 2),
+        swirl: clamp(num(swirl, 0), 0, 5),
+        ripple: clamp(num(ripple, 0), 0, 3),
+        bands: clamp(num(bands, 1), 0.3, 3),
+        softness: clamp(num(softness, 0), 0, 1),
+        intensity: Math.max(0, num(intensity, 0)),
+        saturation: clamp(num(saturation, 0), 0, 1.5),
+        glitter: clamp(num(glitter, 0), 0, 1),
+        sheen: clamp(num(sheen, 0), 0, 2),
+        grain: clamp(num(grain, 0), 0, 1),
+        speed: Math.max(0, num(speed, 0)),
+        variation: num(variation, 0),
+        filter: FILTERS[filter] ?? 0,
+        filterSize: clamp(num(filterSize, 1), 0.5, 4),
+        fade: clamp(num(fade, 0), 0, 1),
+        opacity: clamp(num(opacity, 1), 0, 1),
+        intro,
+        mouseInteraction,
+        mouseStrength: clamp(num(mouseStrength, 0), 0, 3),
+        mouseRadius: clamp(num(mouseRadius, 0.25), 0.05, 1),
+        flipOnClick,
+        lightMode,
+        paused,
+        dpr,
     };
-    let raf = 0;
-    let last = 0;
-    let visible = true;
-    let alive = true;
-    let lost = false;
-
-    const toRgb = (value: string, fallback: number[]): number[] => {
-      if (!probeContext || !value) return fallback;
-      const css = /^[0-9a-f]{3,8}$/i.test(value) ? `#${value}` : value;
-      probeContext.clearRect(0, 0, 1, 1);
-      probeContext.fillStyle = '#000000';
-      probeContext.fillStyle = css;
-      probeContext.fillRect(0, 0, 1, 1);
-      const [r, g, b] = probeContext.getImageData(0, 0, 1, 1).data;
-      return [r / 255, g / 255, b / 255];
-    };
-
-    const resolveColors = (s: typeof settings) => {
-      const key = `${s.color}|${s.metalColor}`;
-      if (key === state.colorKey) return;
-      state.colorKey = key;
-      state.color = toRgb(s.color, [0.07, 0.06, 0.09]);
-      state.metal = toRgb(s.metalColor, [0.78, 0.8, 0.85]);
-    };
-
-    const aspect = () => state.width / Math.max(state.height, 1);
-
-    const wander = () => {
-      const t = state.time;
-      return {
-        x: 0.46 * aspect() * Math.cos(t * 0.29 + 0.4),
-        y: 0.36 * Math.sin(t * 0.41 + 1.1)
-      };
-    };
-
-    const toSurface = (px: number, py: number): Point => ({
-      x: (px - state.width / 2) / state.height,
-      y: (state.height / 2 - py) / state.height
+    const settingsRef = useRef(settings);
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
     });
 
-    const render = () => {
-      if (!surface || lost) return;
-      const s = settingsRef.current;
-      resolveColors(s);
-      const u = surface.uniforms;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.disable(gl.BLEND);
-      gl.useProgram(surface.program);
-      gl.bindVertexArray(vao);
-      waveData.fill(0);
-      state.waves.forEach((wave, index) => {
-        waveData[index * 4] = wave.x;
-        waveData[index * 4 + 1] = wave.y;
-        waveData[index * 4 + 2] = wave.start;
-        waveData[index * 4 + 3] = 1;
-      });
-      const introLive = state.intro < INTRO_SECONDS;
-      gl.uniform2f(u.uRes, canvas.width, canvas.height);
-      gl.uniform1f(u.uPixel, state.ratio);
-      gl.uniform1f(u.uTime, state.time);
-      gl.uniform1f(u.uClock, state.clock);
-      gl.uniform1f(u.uTile, TILE_PX * s.tileSize * state.ratio);
-      gl.uniform2f(u.uRot, Math.cos(s.rotation), Math.sin(s.rotation));
-      gl.uniform1f(u.uGap, s.gap);
-      gl.uniform1f(u.uRound, s.roundness);
-      gl.uniform1f(u.uBevel, s.bevel);
-      gl.uniform1f(u.uScatter, s.scatter);
-      gl.uniform1f(u.uTilt, s.tilt);
-      gl.uniform1f(u.uSwirl, s.swirl);
-      gl.uniform1f(u.uRipple, s.ripple);
-      gl.uniform1f(u.uBands, s.bands);
-      gl.uniform1f(u.uSoft, 0.02 + 0.2 * s.softness);
-      gl.uniform1f(u.uIntensity, s.intensity);
-      gl.uniform1f(u.uSaturation, s.saturation);
-      gl.uniform3f(u.uSpectrum, s.spectrum[0], s.spectrum[1], s.spectrum[2]);
-      gl.uniform1f(u.uGlitter, s.glitter);
-      gl.uniform1f(u.uSheen, s.sheen);
-      gl.uniform1f(u.uGrain, s.grain);
-      gl.uniform3f(u.uColor, state.color[0], state.color[1], state.color[2]);
-      gl.uniform3f(u.uMetal, state.metal[0], state.metal[1], state.metal[2]);
-      gl.uniform2f(u.uLight, state.light.x / EYE, state.light.y / EYE);
-      gl.uniform4f(u.uHover, state.hover.x, state.hover.y, s.mouseRadius, 0.8 * state.hover.presence * s.mouseStrength);
-      gl.uniform4fv(u.uWaves, waveData);
-      gl.uniform4f(u.uIntro, 0, 0, state.intro, introLive ? 1 : 0);
-      gl.uniform1f(u.uFade, s.fade);
-      gl.uniform1f(u.uOpacity, s.opacity);
-      gl.uniform1f(u.uLightMode, s.lightMode ? 1 : 0);
-      gl.uniform1f(u.uSeed, (s.variation % 1000) * 0.618);
-      gl.uniform1f(u.uFrame, state.frame % 613);
-      gl.uniform1f(u.uFilter, s.filter);
-      gl.uniform1f(u.uFilterSize, s.filterSize);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindVertexArray(null);
-    };
-
-    const resize = () => {
-      const s = settingsRef.current;
-      const width = Math.max(1, container.clientWidth);
-      const height = Math.max(1, container.clientHeight);
-      const base = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
-      const longest = Math.max(width, height) * base;
-      const ratio = longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
-      const pixelWidth = Math.max(1, Math.round(width * ratio));
-      const pixelHeight = Math.max(1, Math.round(height * ratio));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
-      }
-      state.width = width;
-      state.height = height;
-      state.ratio = pixelHeight / height;
-      if (!state.light.placed) {
-        const home = wander();
-        state.light.x = home.x;
-        state.light.y = home.y;
-        state.light.placed = true;
-      }
-      render();
-    };
-
-    const spring = (body: Body, target: Point, stiffness: number, damping: number, dt: number) => {
-      body.vx += (stiffness * (target.x - body.x) - damping * body.vx) * dt;
-      body.vy += (stiffness * (target.y - body.y) - damping * body.vy) * dt;
-      body.x += body.vx * dt;
-      body.y += body.vy * dt;
-    };
-
-    const ready = () => {
-      if (surface) return true;
-      if (!job || !parallel || !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)) return false;
-      surface = finishProgram(gl, job);
-      job = null;
-      return Boolean(surface);
-    };
-
-    const frame = (now: number) => {
-      raf = 0;
-      if (!alive || !visible || document.hidden || lost) return;
-      if (!ready()) {
-        if (job) raf = requestAnimationFrame(frame);
-        return;
-      }
-      const s = settingsRef.current;
-      const dt = last && state.started ? Math.min(0.05, (now - last) / 1000) : 0;
-      last = now;
-      state.started = true;
-      const moving = !s.paused && !reduce;
-      if (moving) {
-        state.frame += 1;
-        state.clock += dt;
-        state.intro += dt;
-        state.time += dt * s.speed;
-        state.waves = state.waves.filter(wave => state.clock - wave.start < WAVE_SECONDS);
-      } else if (state.intro < INTRO_SECONDS) {
-        state.intro = INTRO_SECONDS;
-      }
-      const { pointer, light, hover } = state;
-      const active = s.mouseInteraction && pointer.inside && !reduce;
-      const target = active ? toSurface(pointer.x, pointer.y) : null;
-      state.follow += ((active ? 1 : 0) - state.follow) * (1 - Math.exp(-dt / (active ? 0.45 : 1.2)));
-      const home = wander();
-      const goal = target
-        ? { x: home.x + (target.x - home.x) * state.follow, y: home.y + (target.y - home.y) * state.follow }
-        : home;
-      if (dt > 0) spring(light, goal, 38, 11, dt);
-      if (target) {
-        if (!hover.placed) {
-          hover.x = target.x;
-          hover.y = target.y;
-          hover.vx = 0;
-          hover.vy = 0;
-          hover.placed = true;
-        }
-        if (dt > 0) spring(hover, target, 90, 18, dt);
-      }
-      const hoverGoal = target ? 1 : 0;
-      hover.presence += (hoverGoal - hover.presence) * (1 - Math.exp(-dt / (hoverGoal > hover.presence ? 0.3 : 0.6)));
-      if (!target && hover.presence < 0.001) hover.placed = false;
-      render();
-      const settling =
-        Math.abs(hoverGoal - hover.presence) > 0.002 ||
-        Math.hypot(light.vx, light.vy) > 0.0005 ||
-        Math.hypot(goal.x - light.x, goal.y - light.y) > 0.0005 ||
-        Math.hypot(hover.vx, hover.vy) > 0.0005;
-      const animating = moving && (s.speed > 0 || state.intro < INTRO_SECONDS || state.waves.length > 0);
-      if (animating || settling) raf = requestAnimationFrame(frame);
-      else last = 0;
-    };
-
-    const wake = () => {
-      if (!raf && alive && visible && !document.hidden && !lost) raf = requestAnimationFrame(frame);
-    };
-
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const spot = locate(event);
-      state.pointer.x = spot.x;
-      state.pointer.y = spot.y;
-      state.pointer.inside = spot.inside;
-      wake();
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      const s = settingsRef.current;
-      if (!s.mouseInteraction || !s.flipOnClick || event.button !== 0 || reduce || s.paused) return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest('a, button, input, textarea, select, label, [role="button"]')
-      )
-        return;
-      const spot = locate(event);
-      if (!spot.inside) return;
-      const point = toSurface(spot.x, spot.y);
-      state.waves.push({ x: point.x, y: point.y, start: state.clock });
-      while (state.waves.length > MAX_WAVES) state.waves.shift();
-      wake();
-    };
-
-    const onPointerLeave = () => {
-      state.pointer.inside = false;
-      wake();
-    };
-
-    const onVisibility = () => {
-      last = 0;
-      wake();
-    };
-
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      lost = true;
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
-
-    const onRestored = () => setGeneration(value => value + 1);
-
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (visible) {
-        last = 0;
-        wake();
-      }
+    useEffect(() => {
+        wakeRef.current?.();
     });
-    intersection.observe(container);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown);
-    document.documentElement.addEventListener('pointerleave', onPointerLeave);
-    document.addEventListener('visibilitychange', onVisibility);
-    canvas.addEventListener('webglcontextlost', onLost);
-    canvas.addEventListener('webglcontextrestored', onRestored);
-    resize();
-    wake();
-    wakeRef.current = () => {
-      if (!raf) render();
-      wake();
-    };
 
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      wakeRef.current = null;
-      resizeObserver.disconnect();
-      intersection.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('webglcontextlost', onLost);
-      canvas.removeEventListener('webglcontextrestored', onRestored);
-      if (!gl.isContextLost()) {
-        gl.deleteVertexArray(vao);
-        if (surface) gl.deleteProgram(surface.program);
-        const release = () => {
-          if (!job || gl.isContextLost()) return;
-          if (parallel && !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)) {
-            requestAnimationFrame(release);
-            return;
-          }
-          gl.deleteShader(job.vertex);
-          gl.deleteShader(job.fragment);
-          gl.deleteProgram(job.program);
-          job = null;
-        };
-        release();
-      }
-      const free = () => {
+    useEffect(() => {
+        const container = containerRef.current;
+        const canvas = canvasRef.current;
+        if (!container || !canvas) return undefined;
+        cancelAnimationFrame(releaseRef.current);
         releaseRef.current = 0;
-        if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
-      };
-      if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
-      else free();
-    };
-  }, [generation]);
+        const gl = canvas.getContext("webgl2", {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "default",
+        });
+        if (!gl) return undefined;
+        const parallel = gl.getExtension("KHR_parallel_shader_compile");
+        let job = startProgram(gl);
+        if (!job) return undefined;
+        let surface: Surface | null = null;
+        if (!parallel) {
+            surface = finishProgram(gl, job);
+            job = null;
+            if (!surface) return undefined;
+        }
+        const vao = gl.createVertexArray();
+        const probe = document.createElement("canvas");
+        probe.width = 1;
+        probe.height = 1;
+        const probeContext = probe.getContext("2d", { willReadFrequently: true });
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const waveData = new Float32Array(MAX_WAVES * 4);
+        const state = {
+            time: 17 + (settingsRef.current.variation % 97) * 3.1,
+            clock: 0,
+            frame: 0,
+            intro: settingsRef.current.intro && !reduce && !settingsRef.current.paused ? 0 : INTRO_SECONDS,
+            started: false,
+            width: 1,
+            height: 1,
+            ratio: 1,
+            colorKey: "",
+            color: [0.07, 0.06, 0.09],
+            metal: [0.78, 0.8, 0.85],
+            pointer: { x: 0, y: 0, inside: false },
+            light: { x: 0, y: 0, vx: 0, vy: 0, placed: false },
+            hover: { x: 0, y: 0, vx: 0, vy: 0, presence: 0, placed: false },
+            follow: 0,
+            waves: [] as Wave[],
+        };
+        let raf = 0;
+        let last = 0;
+        let visible = true;
+        let alive = true;
+        let lost = false;
 
-  return (
-    <div
-      ref={containerRef}
-      className={['relative h-full w-full overflow-hidden', className].filter(Boolean).join(' ')}
-      {...rest}
-    >
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
-    </div>
-  );
+        const toRgb = (value: string, fallback: number[]): number[] => {
+            if (!probeContext || !value) return fallback;
+            const css = /^[0-9a-f]{3,8}$/i.test(value) ? `#${value}` : value;
+            probeContext.clearRect(0, 0, 1, 1);
+            probeContext.fillStyle = "#000000";
+            probeContext.fillStyle = css;
+            probeContext.fillRect(0, 0, 1, 1);
+            const [r, g, b] = probeContext.getImageData(0, 0, 1, 1).data;
+            return [r / 255, g / 255, b / 255];
+        };
+
+        const resolveColors = (s: typeof settings) => {
+            const key = `${s.color}|${s.metalColor}`;
+            if (key === state.colorKey) return;
+            state.colorKey = key;
+            state.color = toRgb(s.color, [0.07, 0.06, 0.09]);
+            state.metal = toRgb(s.metalColor, [0.78, 0.8, 0.85]);
+        };
+
+        const aspect = () => state.width / Math.max(state.height, 1);
+
+        const wander = () => {
+            const t = state.time;
+            return {
+                x: 0.46 * aspect() * Math.cos(t * 0.29 + 0.4),
+                y: 0.36 * Math.sin(t * 0.41 + 1.1),
+            };
+        };
+
+        const toSurface = (px: number, py: number): Point => ({
+            x: (px - state.width / 2) / state.height,
+            y: (state.height / 2 - py) / state.height,
+        });
+
+        const render = () => {
+            if (!surface || lost) return;
+            const s = settingsRef.current;
+            resolveColors(s);
+            const u = surface.uniforms;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.disable(gl.BLEND);
+            gl.useProgram(surface.program);
+            gl.bindVertexArray(vao);
+            waveData.fill(0);
+            state.waves.forEach((wave, index) => {
+                waveData[index * 4] = wave.x;
+                waveData[index * 4 + 1] = wave.y;
+                waveData[index * 4 + 2] = wave.start;
+                waveData[index * 4 + 3] = 1;
+            });
+            const introLive = state.intro < INTRO_SECONDS;
+            gl.uniform2f(u.uRes, canvas.width, canvas.height);
+            gl.uniform1f(u.uPixel, state.ratio);
+            gl.uniform1f(u.uTime, state.time);
+            gl.uniform1f(u.uClock, state.clock);
+            gl.uniform1f(u.uTile, TILE_PX * s.tileSize * state.ratio);
+            gl.uniform2f(u.uRot, Math.cos(s.rotation), Math.sin(s.rotation));
+            gl.uniform1f(u.uGap, s.gap);
+            gl.uniform1f(u.uRound, s.roundness);
+            gl.uniform1f(u.uBevel, s.bevel);
+            gl.uniform1f(u.uScatter, s.scatter);
+            gl.uniform1f(u.uTilt, s.tilt);
+            gl.uniform1f(u.uSwirl, s.swirl);
+            gl.uniform1f(u.uRipple, s.ripple);
+            gl.uniform1f(u.uBands, s.bands);
+            gl.uniform1f(u.uSoft, 0.02 + 0.2 * s.softness);
+            gl.uniform1f(u.uIntensity, s.intensity);
+            gl.uniform1f(u.uSaturation, s.saturation);
+            gl.uniform3f(u.uSpectrum, s.spectrum[0], s.spectrum[1], s.spectrum[2]);
+            gl.uniform1f(u.uGlitter, s.glitter);
+            gl.uniform1f(u.uSheen, s.sheen);
+            gl.uniform1f(u.uGrain, s.grain);
+            gl.uniform3f(u.uColor, state.color[0], state.color[1], state.color[2]);
+            gl.uniform3f(u.uMetal, state.metal[0], state.metal[1], state.metal[2]);
+            gl.uniform2f(u.uLight, state.light.x / EYE, state.light.y / EYE);
+            gl.uniform4f(u.uHover, state.hover.x, state.hover.y, s.mouseRadius, 0.8 * state.hover.presence * s.mouseStrength);
+            gl.uniform4fv(u.uWaves, waveData);
+            gl.uniform4f(u.uIntro, 0, 0, state.intro, introLive ? 1 : 0);
+            gl.uniform1f(u.uFade, s.fade);
+            gl.uniform1f(u.uOpacity, s.opacity);
+            gl.uniform1f(u.uLightMode, s.lightMode ? 1 : 0);
+            gl.uniform1f(u.uSeed, (s.variation % 1000) * 0.618);
+            gl.uniform1f(u.uFrame, state.frame % 613);
+            gl.uniform1f(u.uFilter, s.filter);
+            gl.uniform1f(u.uFilterSize, s.filterSize);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindVertexArray(null);
+        };
+
+        const resize = () => {
+            const s = settingsRef.current;
+            const width = Math.max(1, container.clientWidth);
+            const height = Math.max(1, container.clientHeight);
+            const base = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+            const longest = Math.max(width, height) * base;
+            const ratio = longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
+            const pixelWidth = Math.max(1, Math.round(width * ratio));
+            const pixelHeight = Math.max(1, Math.round(height * ratio));
+            if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+                canvas.width = pixelWidth;
+                canvas.height = pixelHeight;
+            }
+            state.width = width;
+            state.height = height;
+            state.ratio = pixelHeight / height;
+            if (!state.light.placed) {
+                const home = wander();
+                state.light.x = home.x;
+                state.light.y = home.y;
+                state.light.placed = true;
+            }
+            render();
+        };
+
+        const spring = (body: Body, target: Point, stiffness: number, damping: number, dt: number) => {
+            body.vx += (stiffness * (target.x - body.x) - damping * body.vx) * dt;
+            body.vy += (stiffness * (target.y - body.y) - damping * body.vy) * dt;
+            body.x += body.vx * dt;
+            body.y += body.vy * dt;
+        };
+
+        const ready = () => {
+            if (surface) return true;
+            if (!job || !parallel || !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)) return false;
+            surface = finishProgram(gl, job);
+            job = null;
+            return Boolean(surface);
+        };
+
+        const frame = (now: number) => {
+            raf = 0;
+            if (!alive || !visible || document.hidden || lost) return;
+            if (!ready()) {
+                if (job) raf = requestAnimationFrame(frame);
+                return;
+            }
+            const s = settingsRef.current;
+            const dt = last && state.started ? Math.min(0.05, (now - last) / 1000) : 0;
+            last = now;
+            state.started = true;
+            const moving = !s.paused && !reduce;
+            if (moving) {
+                state.frame += 1;
+                state.clock += dt;
+                state.intro += dt;
+                state.time += dt * s.speed;
+                state.waves = state.waves.filter((wave) => state.clock - wave.start < WAVE_SECONDS);
+            } else if (state.intro < INTRO_SECONDS) {
+                state.intro = INTRO_SECONDS;
+            }
+            const { pointer, light, hover } = state;
+            const active = s.mouseInteraction && pointer.inside && !reduce;
+            const target = active ? toSurface(pointer.x, pointer.y) : null;
+            state.follow += ((active ? 1 : 0) - state.follow) * (1 - Math.exp(-dt / (active ? 0.45 : 1.2)));
+            const home = wander();
+            const goal = target
+                ? { x: home.x + (target.x - home.x) * state.follow, y: home.y + (target.y - home.y) * state.follow }
+                : home;
+            if (dt > 0) spring(light, goal, 38, 11, dt);
+            if (target) {
+                if (!hover.placed) {
+                    hover.x = target.x;
+                    hover.y = target.y;
+                    hover.vx = 0;
+                    hover.vy = 0;
+                    hover.placed = true;
+                }
+                if (dt > 0) spring(hover, target, 90, 18, dt);
+            }
+            const hoverGoal = target ? 1 : 0;
+            hover.presence += (hoverGoal - hover.presence) * (1 - Math.exp(-dt / (hoverGoal > hover.presence ? 0.3 : 0.6)));
+            if (!target && hover.presence < 0.001) hover.placed = false;
+            render();
+            const settling =
+                Math.abs(hoverGoal - hover.presence) > 0.002 ||
+                Math.hypot(light.vx, light.vy) > 0.0005 ||
+                Math.hypot(goal.x - light.x, goal.y - light.y) > 0.0005 ||
+                Math.hypot(hover.vx, hover.vy) > 0.0005;
+            const animating = moving && (s.speed > 0 || state.intro < INTRO_SECONDS || state.waves.length > 0);
+            if (animating || settling) raf = requestAnimationFrame(frame);
+            else last = 0;
+        };
+
+        const wake = () => {
+            if (!raf && alive && visible && !document.hidden && !lost) raf = requestAnimationFrame(frame);
+        };
+
+        const locate = (event: PointerEvent) => {
+            const rect = container.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
+        };
+
+        const onPointerMove = (event: PointerEvent) => {
+            const spot = locate(event);
+            state.pointer.x = spot.x;
+            state.pointer.y = spot.y;
+            state.pointer.inside = spot.inside;
+            wake();
+        };
+
+        const onPointerDown = (event: PointerEvent) => {
+            const s = settingsRef.current;
+            if (!s.mouseInteraction || !s.flipOnClick || event.button !== 0 || reduce || s.paused) return;
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a, button, input, textarea, select, label, [role="button"]')
+            )
+                return;
+            const spot = locate(event);
+            if (!spot.inside) return;
+            const point = toSurface(spot.x, spot.y);
+            state.waves.push({ x: point.x, y: point.y, start: state.clock });
+            while (state.waves.length > MAX_WAVES) state.waves.shift();
+            wake();
+        };
+
+        const onPointerLeave = () => {
+            state.pointer.inside = false;
+            wake();
+        };
+
+        const onVisibility = () => {
+            last = 0;
+            wake();
+        };
+
+        const onLost = (event: Event) => {
+            event.preventDefault();
+            lost = true;
+            cancelAnimationFrame(raf);
+            raf = 0;
+        };
+
+        const onRestored = () => setGeneration((value) => value + 1);
+
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(container);
+        const intersection = new IntersectionObserver((entries) => {
+            visible = entries.some((entry) => entry.isIntersecting);
+            if (visible) {
+                last = 0;
+                wake();
+            }
+        });
+        intersection.observe(container);
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown);
+        document.documentElement.addEventListener("pointerleave", onPointerLeave);
+        document.addEventListener("visibilitychange", onVisibility);
+        canvas.addEventListener("webglcontextlost", onLost);
+        canvas.addEventListener("webglcontextrestored", onRestored);
+        resize();
+        wake();
+        wakeRef.current = () => {
+            if (!raf) render();
+            wake();
+        };
+
+        return () => {
+            alive = false;
+            cancelAnimationFrame(raf);
+            wakeRef.current = null;
+            resizeObserver.disconnect();
+            intersection.disconnect();
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerdown", onPointerDown);
+            document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+            document.removeEventListener("visibilitychange", onVisibility);
+            canvas.removeEventListener("webglcontextlost", onLost);
+            canvas.removeEventListener("webglcontextrestored", onRestored);
+            if (!gl.isContextLost()) {
+                gl.deleteVertexArray(vao);
+                if (surface) gl.deleteProgram(surface.program);
+                const release = () => {
+                    if (!job || gl.isContextLost()) return;
+                    if (parallel && !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR)) {
+                        requestAnimationFrame(release);
+                        return;
+                    }
+                    gl.deleteShader(job.vertex);
+                    gl.deleteShader(job.fragment);
+                    gl.deleteProgram(job.program);
+                    job = null;
+                };
+                release();
+            }
+            const free = () => {
+                releaseRef.current = 0;
+                if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+            };
+            if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
+            else free();
+        };
+    }, [generation]);
+
+    return (
+        <div
+            ref={containerRef}
+            className={["relative h-full w-full overflow-hidden", className].filter(Boolean).join(" ")}
+            {...rest}>
+            <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden="true" />
+        </div>
+    );
 };
 
 export default HoloMosaic;

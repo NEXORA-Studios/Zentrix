@@ -18,12 +18,19 @@ export function acknowledgeNotebookPersistence(result: { revision?: number }, sn
 
 // Persistence normalizes source representation and strips editable cell runtime output.
 export function matchesNotebookDraft(saved: NotebookDocument, snapshot: NotebookDocument) {
-    return saved.cells.length === snapshot.cells.length && saved.cells.every((cell, index) => {
-        const candidate = snapshot.cells[index];
-        return candidate && cell.id === candidate.id && cell.cell_type === candidate.cell_type &&
-            (typeof cell.source === "string" ? cell.source : cell.source.join("")) ===
-            (typeof candidate.source === "string" ? candidate.source : candidate.source.join(""));
-    });
+    return (
+        saved.cells.length === snapshot.cells.length &&
+        saved.cells.every((cell, index) => {
+            const candidate = snapshot.cells[index];
+            return (
+                candidate &&
+                cell.id === candidate.id &&
+                cell.cell_type === candidate.cell_type &&
+                (typeof cell.source === "string" ? cell.source : cell.source.join("")) ===
+                    (typeof candidate.source === "string" ? candidate.source : candidate.source.join(""))
+            );
+        })
+    );
 }
 
 export function resolveRunOutputs(cells: readonly Pick<NotebookCell, "id" | "cell_type">[], outputs: RunOutput[]) {

@@ -14,11 +14,7 @@ import { selectWorkspace, workspacePortalUrl } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "个人中心" };
 
-export default async function ProfilePage({
-    searchParams,
-}: {
-    searchParams: Promise<{ portal?: string | string[] }>;
-}) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ portal?: string | string[] }> }) {
     const { portal: rawPortal } = await searchParams;
     const workspace = (await headers()).get("x-site-workspace") ?? undefined;
     const portal = isPortal(rawPortal) ? rawPortal : undefined;

@@ -89,7 +89,9 @@ export function TeacherClasses({
                     {keyNotice}
                     {keyStatus === "ready" ? (
                         <RegistrationKeys
-                            classes={classes.filter((item) => item.canWrite).map((item) => ({ ...item, name: `${item.name} · ${item.ownership}` }))}
+                            classes={classes
+                                .filter((item) => item.canWrite)
+                                .map((item) => ({ ...item, name: `${item.name} · ${item.ownership}` }))}
                             keys={registrationKeys}
                         />
                     ) : keyStatus === "disabled" ? (

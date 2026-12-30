@@ -1,7 +1,15 @@
 "use client";
 
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@zentrix/package-shadcn_ui/components/card";
 import JellyRadio from "@zentrix/package-react_bits/components/JellyRadio";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -42,12 +50,7 @@ const individualPlans = [
         capacity: 8,
         monthly: 49,
         yearly: 490,
-        features: [
-            "课程版本与班级教学",
-            "备课、课程送审与章节检测",
-            "Notebook 实训、自动测试与批改",
-            "班级截止时间与学情",
-        ],
+        features: ["课程版本与班级教学", "备课、课程送审与章节检测", "Notebook 实训、自动测试与批改", "班级截止时间与学情"],
     },
     {
         name: "专业授权",

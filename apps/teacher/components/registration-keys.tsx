@@ -8,7 +8,14 @@ import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@zentrix/package-shadcn_ui/components/select";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
@@ -58,9 +65,7 @@ function CreateKeyForm({ classes }: { classes: TeacherClassList["classes"] }) {
                         <Input className="min-h-11" id={`${fieldId}-expiry`} name="expiresAt" type="datetime-local" />
                     </Field>
                 </div>
-                <FieldDescription>
-                    学员确认入班并激活角色后，按班级归属计入账号席位。有效期按北京时间设置。
-                </FieldDescription>
+                <FieldDescription>学员确认入班并激活角色后，按班级归属计入账号席位。有效期按北京时间设置。</FieldDescription>
                 <div className="flex flex-wrap items-center gap-3">
                     <Button className="min-h-11 w-fit" disabled={pending} type="submit">
                         {pending ? (

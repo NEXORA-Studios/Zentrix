@@ -142,7 +142,9 @@ export async function registerAction(formData: FormData): Promise<SiteRegisterSt
         }
     }
     if (result.status === "verification_sent" && mode === "open") {
-        const email = String(formData.get("email") ?? "").trim().toLowerCase();
+        const email = String(formData.get("email") ?? "")
+            .trim()
+            .toLowerCase();
         redirect(`/auth/verify-email?email=${encodeURIComponent(email)}`);
     }
 
@@ -150,7 +152,9 @@ export async function registerAction(formData: FormData): Promise<SiteRegisterSt
 }
 
 export async function verifyEmailAction(_state: ResendState, formData: FormData): Promise<ResendState> {
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const email = String(formData.get("email") ?? "")
+        .trim()
+        .toLowerCase();
     const token = String(formData.get("token") ?? "").trim();
     if (!EMAIL.test(email)) return { status: "error", message: "请填写有效的邮箱地址。" };
     if (!/^[0-9]{8}$/.test(token)) return { status: "error", message: "请输入 8 位邮箱验证码。" };

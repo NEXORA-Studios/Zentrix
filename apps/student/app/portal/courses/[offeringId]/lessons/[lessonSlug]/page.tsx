@@ -84,7 +84,9 @@ export default async function LessonPage({ params }: { params: Promise<{ offerin
         if (error instanceof ApiClientError && (error.status === 404 || error.code === "not_found")) notFound();
         return (
             <div className="mx-auto flex w-full flex-col gap-4 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-                <Link className={buttonVariants({ variant: "ghost", className: "w-fit" })} href={`/portal/courses/${offeringId}`}>
+                <Link
+                    className={buttonVariants({ variant: "ghost", className: "w-fit" })}
+                    href={`/portal/courses/${offeringId}`}>
                     <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                     返回课程
                 </Link>

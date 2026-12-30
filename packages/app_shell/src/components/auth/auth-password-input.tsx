@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@zentrix/package-shadcn_ui/components/input-group";
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupButton,
+    InputGroupInput,
+} from "@zentrix/package-shadcn_ui/components/input-group";
 
 export function AuthPasswordInput(props: Omit<React.ComponentProps<"input">, "type" | "className">) {
     const [visible, setVisible] = useState(false);

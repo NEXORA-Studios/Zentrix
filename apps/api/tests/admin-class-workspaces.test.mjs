@@ -118,12 +118,17 @@ test("Console membership changes call the authenticated role-specific RPC exactl
         for (const assign of [true, false]) {
             const { calls, result } = changeMember({ role, assign });
             assert.deepEqual(await result, { status: "ok" });
-            assert.deepEqual(calls, [[role === "teacher" ? "admin_set_class_teacher" : "admin_set_class_member", {
-                p_class_id: classId,
-                [`p_${role}_id`]: teacherId,
-                p_assign: assign,
-                p_reason: "semester change",
-            }]]);
+            assert.deepEqual(calls, [
+                [
+                    role === "teacher" ? "admin_set_class_teacher" : "admin_set_class_member",
+                    {
+                        p_class_id: classId,
+                        [`p_${role}_id`]: teacherId,
+                        p_assign: assign,
+                        p_reason: "semester change",
+                    },
+                ],
+            ]);
         }
     }
 });

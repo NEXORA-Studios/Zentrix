@@ -38,20 +38,26 @@ export function installNotebookLeaveGuard(getState: () => SaveState, onBlockedSi
         }
     };
     const linkClick = (event: MouseEvent) => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
         const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-        if (!link || !shouldConfirmNotebookLink(new URL(window.location.href), new URL(link.href), {
-            fullNavigation: link.dataset.portalFullNavigation === "true",
-            target: link.target,
-            download: link.hasAttribute("download"),
-        })) return;
+        if (
+            !link ||
+            !shouldConfirmNotebookLink(new URL(window.location.href), new URL(link.href), {
+                fullNavigation: link.dataset.portalFullNavigation === "true",
+                target: link.target,
+                download: link.hasAttribute("download"),
+            })
+        )
+            return;
         // Next Link respects defaultPrevented on the original click event.
         guardNotebookLeave(event, getState(), confirmLeave);
     };
     const traverse = (event: NavigateEvent) => {
         // A cross-document Back/Forward is already covered by beforeunload. popstate
         // itself is not cancelable on browsers without the Navigation API.
-        if (event.navigationType !== "traverse" || !event.destination.sameDocument || event.hashChange || !event.cancelable) return;
+        if (event.navigationType !== "traverse" || !event.destination.sameDocument || event.hashChange || !event.cancelable)
+            return;
         guardNotebookLeave(event, getState(), confirmLeave);
     };
     window.addEventListener("beforeunload", beforeUnload);

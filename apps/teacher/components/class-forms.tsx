@@ -8,7 +8,14 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@zentrix/package-shadcn_ui/components/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@zentrix/package-shadcn_ui/components/select";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { createOfferingAction, saveOfferingRulesAction } from "@/app/actions/teaching";

@@ -50,23 +50,27 @@ export function TeacherCourses({
                         维护章节、检测与 Notebook 实训，提交审核后由平台管理员发布。
                     </p>
                 </div>
-                {!readOnly ? <Dialog>
-                    <DialogTrigger
-                        render={
-                            <Button size="lg">
-                                <FilePlus2 aria-hidden="true" data-icon="inline-start" />
-                                创建课程
-                            </Button>
-                        }
-                    />
-                    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
-                        <DialogHeader>
-                            <DialogTitle>创建课程</DialogTitle>
-                            <DialogDescription>课程标识用于路由与内容目录，创建后仍可修改。初始版本为草稿。</DialogDescription>
-                        </DialogHeader>
-                        <CreateCourseForm />
-                    </DialogContent>
-                </Dialog> : null}
+                {!readOnly ? (
+                    <Dialog>
+                        <DialogTrigger
+                            render={
+                                <Button size="lg">
+                                    <FilePlus2 aria-hidden="true" data-icon="inline-start" />
+                                    创建课程
+                                </Button>
+                            }
+                        />
+                        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>创建课程</DialogTitle>
+                                <DialogDescription>
+                                    课程标识用于路由与内容目录，创建后仍可修改。初始版本为草稿。
+                                </DialogDescription>
+                            </DialogHeader>
+                            <CreateCourseForm />
+                        </DialogContent>
+                    </Dialog>
+                ) : null}
             </header>
 
             {error ? (

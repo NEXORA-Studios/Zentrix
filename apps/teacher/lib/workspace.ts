@@ -51,7 +51,8 @@ export async function loadTeacherAccess(
     const [directory, grants] = await Promise.allSettled([loadDirectory(), loadGrants()]);
     const accounts = directory.status === "fulfilled" ? directory.value : undefined;
     return {
-        status: directory.status === "fulfilled" && grants.status === "fulfilled" ? "ready" as const : "unavailable" as const,
+        status:
+            directory.status === "fulfilled" && grants.status === "fulfilled" ? ("ready" as const) : ("unavailable" as const),
         directory: accounts,
         choices: teacherChoices(accounts ?? [], grants.status === "fulfilled" ? grants.value : []),
     };
@@ -59,14 +60,20 @@ export async function loadTeacherAccess(
 
 type Authority = "enabled" | "disabled" | "unavailable";
 
-export function teacherAuthorization(access: Awaited<ReturnType<typeof loadTeacherAccess>> | undefined, workspace?: string): Authority {
+export function teacherAuthorization(
+    access: Awaited<ReturnType<typeof loadTeacherAccess>> | undefined,
+    workspace?: string
+): Authority {
     if (access?.status !== "ready") return "unavailable";
     const choices = access.choices.filter((item) => !workspace || classWorkspaceId(item) === workspace);
     if (choices.some((item) => item.canCreate)) return "enabled";
-    if (choices.some((item) => {
-        const entitlement = access.directory?.find((account) => account.id === classWorkspaceId(item))?.entitlement;
-        return !entitlement || entitlement.status === "unavailable";
-    })) return "unavailable";
+    if (
+        choices.some((item) => {
+            const entitlement = access.directory?.find((account) => account.id === classWorkspaceId(item))?.entitlement;
+            return !entitlement || entitlement.status === "unavailable";
+        })
+    )
+        return "unavailable";
     return "disabled";
 }
 
@@ -74,7 +81,10 @@ export function teacherClassWorkspaceId(item: TeacherClassList["classes"][number
     return item.workspaceType === "organization" ? `org:${item.organizationId}` : "personal";
 }
 
-export async function loadRegistrationKeys(authorization: Authority, load: () => Promise<TeacherRegistrationKey[]>): Promise<{ status: "ready" | "disabled" | "unavailable"; keys: TeacherRegistrationKey[] }> {
+export async function loadRegistrationKeys(
+    authorization: Authority,
+    load: () => Promise<TeacherRegistrationKey[]>
+): Promise<{ status: "ready" | "disabled" | "unavailable"; keys: TeacherRegistrationKey[] }> {
     if (authorization !== "enabled") return { status: authorization, keys: [] };
     try {
         return { status: "ready" as const, keys: await load() };
