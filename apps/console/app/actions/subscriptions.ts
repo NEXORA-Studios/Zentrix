@@ -37,8 +37,8 @@ export async function grantSubscriptionAction(_state: MutationState, formData: F
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/subscriptions");
-    revalidatePath("/portal/users");
+    revalidatePath("/workspace/console/subscriptions");
+    revalidatePath("/workspace/console/users");
     return { status: "saved" };
 }
 
@@ -60,7 +60,7 @@ export async function updateSubscriptionAction(_state: MutationState, formData: 
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }
 
@@ -76,7 +76,7 @@ export async function confirmOrderAction(_state: MutationState, formData: FormDa
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }
 
@@ -92,6 +92,6 @@ export async function cancelOrderAction(_state: MutationState, formData: FormDat
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }

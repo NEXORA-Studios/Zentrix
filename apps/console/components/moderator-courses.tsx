@@ -9,11 +9,14 @@ import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
+import { ConsolePagination } from "@/components/console-pagination";
 import { formatDateTime, versionStatusLabel } from "@/lib/format";
 
 export function ModeratorCourses({ data }: { data: AdminCourseList }) {
     const reviewQueue = data.reviewQueue;
     const versions = data.courses;
+    const reviewTotal = data.reviewPagination?.total ?? reviewQueue.length;
+    const versionsTotal = data.pagination?.total ?? versions.length;
     const offerings = versions.reduce((total, version) => total + version.offeringCount, 0);
 
     return (
@@ -32,11 +35,11 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
             {versions.length ? (
                 <section aria-label="课程统计" className="grid grid-cols-3 divide-x rounded-xl border bg-card sm:max-w-lg">
                     <div className="flex flex-col gap-0.5 px-4 py-3 sm:px-5">
-                        <span className="text-xl font-semibold tabular-nums">{reviewQueue.length}</span>
+                        <span className="text-xl font-semibold tabular-nums">{reviewTotal}</span>
                         <span className="text-xs text-muted-foreground">待审核版本</span>
                     </div>
                     <div className="flex flex-col gap-0.5 px-4 py-3 sm:px-5">
-                        <span className="text-xl font-semibold tabular-nums">{versions.length}</span>
+                        <span className="text-xl font-semibold tabular-nums">{versionsTotal}</span>
                         <span className="text-xs text-muted-foreground">课程版本</span>
                     </div>
                     <div className="flex flex-col gap-0.5 px-4 py-3 sm:px-5">
@@ -49,10 +52,10 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
             <Tabs className="min-w-0 gap-6" defaultValue="review">
                 <TabsList aria-label="课程审核分区" className="min-h-11 w-full max-w-full flex-wrap" variant="line">
                     <TabsTrigger className="min-h-11 px-4" value="review">
-                        待审核{reviewQueue.length ? `（${reviewQueue.length}）` : ""}
+                        待审核{reviewTotal ? `（${reviewTotal}）` : ""}
                     </TabsTrigger>
                     <TabsTrigger className="min-h-11 px-4" value="versions">
-                        全部版本（{versions.length}）
+                        全部版本（{versionsTotal}）
                     </TabsTrigger>
                 </TabsList>
 
@@ -88,7 +91,7 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                                     <Link
                                                         aria-label={`检查课程：${item.courseTitle}`}
                                                         className={buttonVariants({ variant: "outline", size: "lg" })}
-                                                        href={`/portal/courses/${item.versionId}`}>
+                                                        href={`/workspace/console/courses/${item.versionId}`}>
                                                         检查课程
                                                         <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                                     </Link>
@@ -106,13 +109,21 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="待审核课程分页"
+                            page={data.reviewPagination?.page ?? 1}
+                            pageParam="reviewPage"
+                            pageSize={data.reviewPagination?.pageSize ?? 25}
+                            path="/workspace/console/courses"
+                            total={reviewTotal}
+                        />
                     </div>
                 </TabsContent>
 
                 <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="versions">
                     <div className="flex min-w-0 flex-col gap-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                            <p className="text-sm text-muted-foreground">最近 200 个课程版本，按创建时间倒序。</p>
+                            <p className="text-sm text-muted-foreground">按创建时间倒序。</p>
                             <p className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <Info aria-hidden="true" />
                                 查看草稿和提交内容会记录管理员审计事件。
@@ -167,7 +178,7 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                                         <Link
                                                             aria-label={`检查课程版本：${version.title}`}
                                                             className={buttonVariants({ variant: "outline", size: "lg" })}
-                                                            href={`/portal/courses/${version.versionId}`}>
+                                                            href={`/workspace/console/courses/${version.versionId}`}>
                                                             检查
                                                         </Link>
                                                     </TableCell>
@@ -185,6 +196,13 @@ export function ModeratorCourses({ data }: { data: AdminCourseList }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="课程版本分页"
+                            page={data.pagination?.page ?? 1}
+                            pageSize={data.pagination?.pageSize ?? 25}
+                            path="/workspace/console/courses"
+                            total={versionsTotal}
+                        />
                     </div>
                 </TabsContent>
             </Tabs>

@@ -2,7 +2,7 @@
 
 import { UsersRound } from "lucide-react";
 
-import type { AdminUserList } from "@zentrix/package-api_client/types";
+import type { AdminUserList, Role } from "@zentrix/package-api_client/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { NewUsersTable } from "@/components/admin-forms";
 import { ModeratorAccounts } from "@/components/moderator-accounts";
@@ -12,11 +12,13 @@ export function ModeratorUsers({
     organizations,
     currentUserId,
     query,
+    role,
 }: {
     users: AdminUserList;
     organizations: { id: string; name: string }[];
     currentUserId: string;
     query?: string;
+    role: Role;
 }) {
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
@@ -42,7 +44,14 @@ export function ModeratorUsers({
                 </TabsList>
 
                 <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="manage">
-                    <ModeratorAccounts accounts={users.users} currentUserId={currentUserId} query={query} />
+                    <ModeratorAccounts
+                        accounts={users.users}
+                        currentUserId={currentUserId}
+                        pagination={users.pagination}
+                        query={query}
+                        role={role}
+                        roleCounts={users.roleCounts}
+                    />
                 </TabsContent>
 
                 <TabsContent className="min-w-0 data-hidden:hidden" keepMounted value="add">

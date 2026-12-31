@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Building2, Plus, Trash2 } from "lucide-react";
 
 import type { AdminOrganizations, Plan } from "@zentrix/package-api_client/types";
+import { subscriptionStatusLabel } from "@zentrix/package-api_client/entitlement";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button, buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import {
@@ -34,6 +35,7 @@ import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { StatusNotice } from "@/components/form-status";
+import { ConsolePagination } from "@/components/console-pagination";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { accountStatusLabel, formatDateTime, roleLabel } from "@/lib/format";
 import {
@@ -48,13 +50,6 @@ type Org = AdminOrganizations["organizations"][number];
 type OrgMember = Org["members"][number];
 type User = AdminOrganizations["users"][number];
 
-const STATUS_LABELS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
-    trial: { label: "试用中", tone: "secondary" },
-    active: { label: "生效中", tone: "default" },
-    paused: { label: "已暂停", tone: "outline" },
-    expired: { label: "已到期", tone: "destructive" },
-    cancelled: { label: "已取消", tone: "destructive" },
-};
 const CYCLE_LABELS: Record<string, string> = { monthly: "按月", yearly: "按年", manual: "人工" };
 const CYCLE_ITEMS = [
     { value: "monthly", label: "按月（顺延 1 个月）" },
@@ -510,10 +505,7 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                     <TableBody>
                                         {organizations.map((org) => {
                                             const status = org.subscription
-                                                ? (STATUS_LABELS[org.subscription.status] ?? {
-                                                      label: org.subscription.status,
-                                                      tone: "secondary" as const,
-                                                  })
+                                                ? subscriptionStatusLabel(org.subscription.status)
                                                 : null;
                                             const counts = organizationMemberCounts(org);
                                             return (
@@ -521,7 +513,7 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                                     <TableCell className="whitespace-normal">
                                                         <Link
                                                             className="font-medium underline-offset-4 hover:underline"
-                                                            href={`/portal/organizations/${org.id}`}>
+                                                            href={`/workspace/console/organizations/${org.id}`}>
                                                             {org.name}
                                                         </Link>
                                                         <p className="mt-1 text-xs text-muted-foreground">
@@ -569,7 +561,7 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                                     <TableCell className="text-end">
                                                         <Link
                                                             className={buttonVariants({ variant: "outline", size: "lg" })}
-                                                            href={`/portal/organizations/${org.id}`}>
+                                                            href={`/workspace/console/organizations/${org.id}`}>
                                                             管理
                                                         </Link>
                                                     </TableCell>
@@ -587,6 +579,13 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="组织分页"
+                            page={data.pagination?.page ?? 1}
+                            pageSize={data.pagination?.pageSize ?? 25}
+                            path="/workspace/console/organizations"
+                            total={data.pagination?.total ?? organizations.length}
+                        />
                     </div>
                 </TabsContent>
 
@@ -651,6 +650,14 @@ export function ModeratorOrganizations({ data }: { data: AdminOrganizations }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="组织申请分页"
+                            page={data.requestPagination?.page ?? 1}
+                            pageParam="requestPage"
+                            pageSize={data.requestPagination?.pageSize ?? 25}
+                            path="/workspace/console/organizations"
+                            total={data.requestPagination?.total ?? data.requests.length}
+                        />
                     </section>
                 </TabsContent>
             </Tabs>
@@ -667,19 +674,14 @@ export function ModeratorOrganizationDetail({
     users: User[];
     plans: Plan[];
 }) {
-    const status = organization.subscription
-        ? (STATUS_LABELS[organization.subscription.status] ?? {
-              label: organization.subscription.status,
-              tone: "secondary" as const,
-          })
-        : null;
+    const status = organization.subscription ? subscriptionStatusLabel(organization.subscription.status) : null;
     const counts = organizationMemberCounts(organization);
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <Link
                 className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                href="/portal/organizations">
+                href="/workspace/console/organizations">
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 返回组织列表
             </Link>

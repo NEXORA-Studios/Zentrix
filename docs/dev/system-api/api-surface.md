@@ -8,14 +8,15 @@
 | --- | --- |
 | `GET /`（`apps/api/app/route.ts`） | 服务信息 `{ service, version, configured, docs }`；`configured` 表示三个 Supabase 环境变量齐全。 |
 | `/v1/[...path]` | 所有业务路由；无 workspace 上下文。 |
-| `/workspace/<personal|uuid>/v1/[...path]` | 带 workspace 上下文；`workspace` 只允许 `teacher`、`student`、`organization` 三个 area。`organization` 区域禁止 `personal` 或 `?organizationId=`；任何 workspace 路由禁止 `?workspace=`。校验失败返回 400。 |
+| `/v1/workspace/<personal|uuid|console>/<area>/...` | 带 workspace 上下文；`workspace` 允许 `teacher`、`student`、`organization` 三个 area；`console` 段仅允许 `admin` area。`organization` 区域禁止 `personal` 或 `?organizationId=`；任何 workspace 路由禁止 `?workspace=`。校验失败返回 400。 |
 
 - **鉴权**：`Authorization: Bearer <accessToken>`。`public` 路由不预鉴权（部分 handler 内部仍会 `authenticate`：`/v1/auth/me`、`profile`、`password`、`roles/*`、`entitlements/me`、`subscriptions/orders`、`auth/workspaces` 等）；`user` 路由在分发前用 `authenticateRole(role)` 校验角色。`must_change_password` 账号在非放行路由返回 `password_change_required`。
 - **请求体**：JSON 对象（个别路由为 `multipart/form-data` 或原始 CSV 字符串），最大 **12 MiB**；空 body 或非对象 400；`content-type: application/json`。
 - **响应**：`{...}` JSON 且 `cache-control: no-store`；`204` 无 body（如登出）。
 - **路径参数**：UUID 校验失败 400；`slug` 须匹配 `^[a-z0-9-]{2,100}$`。
 - **CORS / CSRF**：API 为同源/服务端调用设计，未设置浏览器 CORS 头；浏览器不直连 API 的 Supabase key。
-- **分页**：除 `GET /v1/admin/users?q=`（搜索，最多 80 字符截断）、`GET /v1/organization/workbench?memberQuery=&memberPage=`（成员搜索与页）外，其余列表按代码内固定上限/全量返回，见各 handler。
+- **Workspace API 调用形式**：客户端统一使用 `/v1/workspace/<workspace>/<area>/...`（例如 `GET /v1/workspace/<ws>/student/overview`、`GET /v1/workspace/console/admin/users`）；下表 `student/teacher/organization/admin` 行中的 `/v1/<area>/...` 为内部路由后缀，实际调用需带 `/v1/workspace/<workspace>` 前缀（教师账号级页面调用的 `/v1/teacher/*` 仍为无 workspace 兼容入口）。
+- **分页**：Console 的 `GET /v1/workspace/console/admin/{users,classes,courses,organizations,subscriptions}` 支持 `page`/`pageSize`（默认 25，最大 100），多列表接口支持 `reviewPage`、`requestPage`、`orderPage`；响应附带 `pagination` / `reviewPagination` / `requestPagination` / `orderPagination`。`GET /v1/organization/workbench?memberQuery=&memberPage=` 继续使用 25 条/页成员分页；其余摘要列表按页面用途截断。
 - 仅 `GET /v1/teacher/classes?workspace=`、`GET /v1/student/*?workspace=` 等保留旧 `workspace` 查询兼容（具体以 handler 为准），新链接由 Web 侧 `proxy.ts` 重定向到 workspace 路径。
 
 ### 错误约定
@@ -122,22 +123,22 @@ Console 路由要求 `user_roles` 含 `console`；对应 RPC 内部还会校验 
 | 方法 路径 | 入参 | 返回/说明 |
 | --- | --- | --- |
 | `GET /v1/admin/overview` | — | `AdminOverview`（用户/班级/课程/节点/审计摘要）。 |
-| `GET /v1/admin/users` | Query `q?`（最长 80） | `AdminUserList` |
+| `GET /v1/admin/users` | Query `q?`（最长 80）、`role?`、`page?`、`pageSize?` | `AdminUserList`（含 `pagination`/`roleCounts`） |
 | `POST /v1/admin/users` | `{ mode?: "unified"\|"open", username, displayName, email?, password, role: "student"\|"teacher"\|"admin", organizationId? }` | 创建账号（`CreateUserResult`）；`role=admin` 时需有效组织。 |
 | `PATCH /v1/admin/users/:userId/status` | `{ status: "active"\|"disabled", reason }` | 启停账号；DB 撤销会话/释放席位，API 同步 Auth ban。 |
 | `PATCH /v1/admin/users/:userId/roles` | `{ roles: Role[], reason }` | 覆盖设置角色（`server_set_user_roles`）。 |
 | `POST /v1/admin/users/:userId/password-reset` | `{ reason }` | 生成临时密码并强制下次改密（`admin_mark_password_reset`）。 |
-| `GET /v1/admin/classes` | Query `includeCreationTeachers?=true` | `AdminClassList` |
+| `GET /v1/admin/classes` | Query `classId?`、`includeCreationTeachers?=true`、`page?`、`pageSize?` | `AdminClassList`（含 `pagination`） |
 | `POST /v1/admin/classes` | `{ name, timezone, teacherId, workspaceType: "personal"\|"organization", organizationId? }` | 平台代建班级。 |
 | `PUT /v1/admin/classes/:classId/memberships` | `{ role: "student"\|"teacher", userId, assign, reason }` | 分班/指定教师；`admin_set_class_member`/`admin_set_class_teacher`。 |
 | `POST /v1/admin/accounts/csv/preview` | `{ csvText }`（≤2 MiB） | `CsvPreviewResult`（逐行校验）。 |
 | `POST /v1/admin/accounts/csv/import` | `{ csvText }` | `CsvImportResult`（可能 `partial_import`/`has_errors`）。 |
-| `GET /v1/admin/organizations` | — | `AdminOrganizations`（组织、成员、管理员、申请）。 |
+| `GET /v1/admin/organizations` | Query `organizationId?`、`page?`、`pageSize?`、`requestPage?`、`requestPageSize?` | `AdminOrganizations`（组织、成员、管理员、申请；含分页元数据）。 |
 | `POST /v1/admin/organizations` | `{ organizationId?, name, seatLimit?(\|null), billingContact?, reason }` | 新建/更新组织。 |
 | `PUT /v1/admin/organizations/:organizationId/members` | `{ userId, assign, reason }` | 组织成员增删。 |
 | `PUT /v1/admin/organizations/:organizationId/managers` | `{ userId, isManager, reason }` | 组织管理员设置。 |
 | `POST /v1/admin/organizations/requests/:requestId/resolve` | `{ approve, note? }` | 审批增购/开票申请。 |
-| `GET /v1/admin/courses` | — | `AdminCourseList` |
+| `GET /v1/admin/courses` | Query `page?`、`pageSize?`、`reviewPage?`、`reviewPageSize?` | `AdminCourseList`（含分页元数据） |
 | `GET /v1/admin/courses/versions/:versionId` | — | `AdminVersionDetail` |
 | `POST /v1/admin/courses/versions/:versionId/review` | `{ action: "approve"\|"return", reason? }` | 审核课程版本；退回必须带原因。 |
 | `PATCH /v1/admin/courses/:courseId/status` | `{ status: "published"\|"withdrawn", reason }` | 课程上下架。 |
@@ -147,7 +148,7 @@ Console 路由要求 `user_roles` 含 `console`；对应 RPC 内部还会校验 
 | `PATCH /v1/admin/runtime/environments/:environmentKey/status` | `{ status: "active"\|"unverified"\|"retired", reason }` | 切换环境状态。 |
 | `PUT /v1/admin/runtime/settings` | `{ key, value, reason }` | 更新已有 `runtime_settings`（如并发上限 ≤8）。 |
 | `GET /v1/admin/settings` | — | `AdminSettings` |
-| `GET /v1/admin/subscriptions` | — | `AdminSubscriptions`（订阅/订单/组织汇总）。 |
+| `GET /v1/admin/subscriptions` | Query `page?`、`pageSize?`、`orderPage?`、`orderPageSize?` | `AdminSubscriptions`（订阅/订单/组织汇总；含分页元数据）。 |
 | `POST /v1/admin/subscriptions` | `{ userId? \| organizationId?, planCode, billingCycle: "monthly"\|"yearly"\|"manual", currentPeriodEnd?, reason }` | 人工授予/续期订阅。 |
 | `PATCH /v1/admin/subscriptions/:subscriptionId` | `{ action: "cancel"\|"resume"\|"pause"\|"expire", reason }` | 订阅状态操作。 |
 | `POST /v1/admin/orders/:orderId/confirm` | `{ reason }` | 人工确认订单已支付 → 授予订阅。 |

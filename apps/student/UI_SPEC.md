@@ -1,8 +1,6 @@
 # UI_SPEC — 学员端（apps/student）
 
-> 状态：**UI 层已整体删除**，服务端逻辑（`app/actions/*`、`lib/*`、`proxy.ts`）保留。
-> 本文件记录删除前的页面清单、每页内容与职责，作为重做 UI 的输入。
-> 想找回原始 JSX 实现：`git show 4eb1454:apps/student/app/page.tsx`（4eb1454 是删除前最后一个完整 UI 版本）。
+> 状态：当前 UI 已在 `app/`、`components/` 中实现；本文件保留页面与组件规格参考。
 
 ---
 
@@ -15,15 +13,14 @@
 | 开发端口  | 8401（`next dev -p 8401`）                                           |
 | 语言/框架 | Next.js App Router（RSC）+ React 19 + Supabase                       |
 | 样式      | Tailwind v4 + `@zentrix/package-shadcn_ui`（shadcn `base-nova`）                    |
-| Markdown  | `react-markdown` + `remark-gfm`（`components/markdown-content.tsx`） |
+| Markdown  | `react-markdown` + `remark-gfm`（`@zentrix/package-app_shell/markdown-content`） |
 | 字体/主题 | `Inter`（`--font-sans`）、`@zentrix/package-app_shell` 的 `ThemeProvider`    |
 
 ### 认证与守卫
 
 - `lib/student-session.ts`
-    - `requireStudent()`：claim → `get_my_profile()`，要求 `role === "student"` 且 `status === "active"`；否则 `/login`（Supabase 不可用 → `/login?status=unavailable`）。
-      `must_change_password` 为真 → `/change-password`。
-    - `requireStudentPasswordChange()`：仅在需要改密时放行 `/change-password`。
+    - `requireStudent()`：claim → `get_my_profile()`，要求 `role === "student"` 且 `status === "active"`；否则跳转主站 `/auth/login?portal=student`（Supabase 不可用 → `/auth/login?portal=student&status=unavailable`）。
+      `must_change_password` 为真 → 主站 `/auth/change-password?portal=student`。
 - `lib/notebook.ts` / `lib/notebook-server.ts`：Notebook 文档结构（Markdown 单元 + Python 代码单元）与序列化/校验。
 - `lib/execution-gate.ts`：执行/提交可用性判定（执行节点未被安全验证时禁止运行）。
 - `proxy.ts`：刷新 Supabase 会话 Cookie。
@@ -32,8 +29,7 @@
 
 | 文件                             | 导出                                                               |
 | -------------------------------- | ------------------------------------------------------------------ |
-| `app/actions/auth.ts`            | `loginAction`、`signOutAction`                                     |
-| `app/actions/change-password.ts` | `changePasswordAction`                                             |
+| `app/actions/auth.ts`            | `signOutAction`                                                    |
 | `app/actions/lesson-check.ts`    | `submitCheckAction`                                                |
 | `app/actions/notebook.ts`        | `saveNotebookAction`（带 revision 乐观锁）                         |
 | `app/actions/run.ts`             | `requestRunAction`、`readRunStatusAction`（轮询单元运行状态/输出） |
@@ -41,7 +37,7 @@
 
 ---
 
-## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，包已删除）
+## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，仍在使用）
 
 结构同其它两端：左侧固定侧栏（品牌、分组标签、4 项导航、工作区 + 角色）；顶栏「主题 / 语言」切换；移动端（<768px）侧栏隐藏，改用底部 tab 导航。
 
@@ -63,8 +59,6 @@
 
 | 路由                                         | 文件（已删除）                      | 守卫                           | 一句话职责                                 |
 | -------------------------------------------- | ----------------------------------- | ------------------------------ | ------------------------------------------ |
-| `/login`                                     | `app/login/page.tsx`                | 无                             | 学员登录                                   |
-| `/change-password`                           | `app/change-password/page.tsx`      | `requireStudentPasswordChange` | 强制修改临时密码                           |
 | `/`                                          | `app/page.tsx`                      | `requireStudent`               | 学习首页（课程进度 / 今日任务 / 最新反馈） |
 | `/courses`                                   | `app/courses/page.tsx`              | `requireStudent`               | 我的课程列表                               |
 | `/courses/[offeringId]`                      | `app/courses/[offeringId]/page.tsx` | `requireStudent` + 访问校验    | 课程详情（目录 + 实训）                    |
@@ -186,9 +180,9 @@
 
 | 文件                                  | 导出                 | 职责                                               |
 | ------------------------------------- | -------------------- | -------------------------------------------------- |
-| `components/login-form.tsx`           | `LoginForm`          | 用户名/密码/显示密码，`loginAction`                |
+| `components/login-form.tsx`           | `LoginForm`          | 已迁移至主站统一登录（`/auth/login`）                |
 | `components/change-password-form.tsx` | `ChangePasswordForm` | 新密码 + 确认                                      |
-| `components/markdown-content.tsx`     | `MarkdownContent`    | react-markdown + GFM，自定义 h2/h3/表格/代码块样式 |
+| `@zentrix/package-app_shell/markdown-content`     | `MarkdownContent`    | react-markdown + GFM，自定义 h2/h3/表格/代码块样式 |
 | `components/lesson-check-form.tsx`    | `LessonCheckForm`    | 单选/多选/判断题作答与提交，显示得分与通过状态     |
 | `components/notebook-editor.tsx`      | `NotebookEditor`     | 见 §5                                              |
 | `components/theme-provider.tsx`       | `ThemeProvider`      | next-themes 包装（含 `D` 快捷键切换）              |
@@ -230,10 +224,10 @@ app/courses/[offeringId]/tasks/[taskSlug]/page.tsx
 components/change-password-form.tsx
 components/lesson-check-form.tsx
 components/login-form.tsx
-components/markdown-content.tsx
+@zentrix/package-app_shell/markdown-content
 components/notebook-editor.tsx
 components/theme-provider.tsx
 ```
 
 保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`。
-`@zentrix/package-app_shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app_shell/src/styles.css`。
+`@zentrix/package-app_shell` 仍在使用（`PortalShell`、`ThemeProvider`、共享认证表单与个人中心）。

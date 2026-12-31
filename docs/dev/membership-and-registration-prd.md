@@ -41,10 +41,10 @@
 
 | 角色 | 入口 | 职责 |
 | --- | --- | --- |
-| `student` | 学员端 `/workspace/<personal|org>/portal/...` | 学习班级课程、章节检测、Notebook 运行与提交、查看反馈；仅本人数据与分配班级 |
-| `teacher` | 教师端 `/workspace/.../portal/...` | 课程草稿/版本/送审、班级与开课安排、注册 Key、批改与审核、个人订阅下单 |
-| `admin` | 组织管理端 `/workspace/<org-uuid>/portal/...` | 查看所属组织席位/到期/成员，提交席位增购或开票申请；提交申请要求组织管理员 `is_manager`；不能调用 `/v1/admin/*` 平台接口 |
-| `console` | 平台运维端 `/portal/...`（无 workspace 前缀） | 全平台账号/班级/课程审核/运行环境与节点/订阅与组织/审计；`admin_*` RPC 要求 `console` |
+| `student` | 学员端 `/workspace/<personal|org>/...` | 学习班级课程、章节检测、Notebook 运行与提交、查看反馈；仅本人数据与分配班级 |
+| `teacher` | 教师端 `/workspace/<workspace>/...`（课程库/订阅为账号级 `/courses`、`/settings`） | 课程草稿/版本/送审、班级与开课安排、注册 Key、批改与审核、个人订阅下单 |
+| `admin` | 组织管理端 `/workspace/<org-uuid>/...` | 查看所属组织席位/到期/成员，提交席位增购或开票申请；提交申请要求组织管理员 `is_manager`；不能调用 `/v1/admin/*` 平台接口 |
+| `console` | 平台运维端 `/workspace/console/...` | 全平台账号/班级/课程审核/运行环境与节点/订阅与组织/审计；`admin_*` RPC 要求 `console` |
 
 - 角色分离由 `20261225120000`、`20261225120100` 实现：历史平台管理员迁移为 `console`，组织管理员补 `admin`；`private.is_active_admin()` 只认 active 的 `console` 且要求存在有效 Auth 会话。
 - 最后一名 active `console` 账号不能被停用或降权；`console` 账号之间只能互相重置密码。
@@ -127,7 +127,7 @@
 - 人工手动暂停（`pause_reason='manual'`）：`server_update_subscription('pause')` 冻结剩余时长；`resume` 从当前时间顺延剩余时长；`cancel` 在已付周期内标记 `cancel_at_period_end`，到期转 `cancelled`；`expire` 立即到期并清空暂停字段；`trial` 暂停后仍为 `trial`。
 - 暂停期间续费（`server_grant_subscription`）：以 `now() + 已冻结剩余时长` 为基准叠加新周期；手动暂停保持 `paused` 并更新冻结时长；组织覆盖下的暂停个人续费不消耗时长。
 - 账期：`monthly`/`yearly` 在 UTC 下按日历月/年推进，目标月无对应日则截断至月末（PostgreSQL interval 自然行为）；TypeScript `addBillingPeriod`/`computePeriodEnd` 与 SQL 行为一致（覆盖 1/31→2/28 或 29、4/30→5/30、闰日年付→次年 2/28）。提前续费从 `max(now, 原到期日)` 起算。
-- 只读：到期/取消/暂停后 `get_my_entitlement`/`loadEntitlement` 返回 `read_only=true`；数据库 restrictive 策略（`student_can_write_offering`、`teacher_require_class_write` 等）与 API `assertWritable` 双重限制写操作。手动无到期日的授权保持 active（长期有效，仅由 Console 管理）。
+- 只读：到期/取消/暂停后 `get_my_entitlement`/`loadEntitlement` 返回 `read_only=true`；数据库 restrictive 策略（`student_can_write_offering`、`teacher_require_class_write` 等）与 API 工作空间写校验（`studentWriteAccess`、`teacher-scope` 的 `courseLibrary`/`requireClass`）共同限制写操作。手动无到期日的授权保持 active（长期有效，仅由 Console 管理）。
 - 订阅来源 `source`：`manual`、`provider`、`legacy`、`trial`。
 
 ## 10. 订单与支付
@@ -139,7 +139,7 @@
 
 ## 11. 组织工作台与申请
 
-- 入口：组织管理端 `/workspace/<org-uuid>/portal`，由 `GET /v1/organization/workbench` 提供当前组织信息、成员分页（`memberQuery`/`memberPage`，25 条/页）、订阅与到期、申请记录。
+- 入口：组织管理端 `/workspace/<org-uuid>`，由 `GET /v1/organization/workbench` 提供当前组织信息、成员分页（`memberQuery`/`memberPage`，25 条/页）、订阅与到期、申请记录。
 - 申请：`POST /v1/organization/workbench/requests`（`kind=seat_purchase|invoice`，增购必须带 `requestedSeatLimit`，开票必须带 `invoiceTitle`+`contactEmail`）；目标组织必须存在且调用者为有效 `is_manager` 成员，workspace 前缀必须与 `organizationId` 一致。
 - 审批（Console）：`admin_resolve_organization_request`：仅 `pending` 可审批；增购通过前用 `check_organization_seat_purchase` 按最新已用席位与 `organizations.seat_limit` 复核，旧的较小/低于已用席位的申请被拒绝（不会降额）；重复审批拒绝；开票仅记录审批结果，人工开票。
 - 组织订阅授予/变更由 Console 在 `/v1/admin/subscriptions` 完成；Console 组织管理还支持成员增删、管理员设置、组织席位上限调整（不允许低于当前已用席位）。

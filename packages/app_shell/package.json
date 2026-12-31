@@ -10,12 +10,15 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@zentrix/package-nteract": "workspace:*",
         "@zentrix/package-shadcn_ui": "workspace:*",
         "lucide-react": "catalog:react",
         "next": "catalog:next",
         "next-themes": "catalog:react",
         "react": "catalog:react",
-        "react-dom": "catalog:react"
+        "react-dom": "catalog:react",
+        "react-markdown": "catalog:markdown",
+        "remark-gfm": "catalog:markdown"
     },
     "devDependencies": {
         "@types/react": "catalog:react",
@@ -27,6 +30,7 @@
     },
     "exports": {
         ".": "./src/index.ts",
+        "./markdown-content": "./src/components/content/markdown-content.tsx",
         "./theme-provider": "./src/components/theme/theme-provider.tsx",
         "./theme-toggle": "./src/components/theme/theme-toggle.tsx"
     }

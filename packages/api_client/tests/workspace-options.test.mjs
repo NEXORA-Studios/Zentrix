@@ -42,11 +42,11 @@ const directory = [
 
 test("sidebar choices follow portal grants and expose only display fields", () => {
     assert.deepEqual(workspaceOptions(directory, "teacher"), [
-        { id: "personal", name: "个人工作空间", subtitle: "未开通", href: "/workspace/personal/portal" },
-        { id: `org:${a}`, name: "甲", subtitle: "组织专业版 · 只读", href: `/workspace/${a}/portal` },
+        { id: "personal", name: "个人工作空间", subtitle: "未开通", href: "/workspace/personal" },
+        { id: `org:${a}`, name: "甲", subtitle: "组织专业版 · 只读", href: `/workspace/${a}` },
     ]);
     assert.deepEqual(workspaceOptions(directory, "student"), [
-        { id: `org:${b}`, name: "乙", subtitle: "暂时无法获取", href: `/workspace/${b}/portal` },
+        { id: `org:${b}`, name: "乙", subtitle: "暂时无法获取", href: `/workspace/${b}` },
     ]);
 });
 

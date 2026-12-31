@@ -23,9 +23,9 @@
 ## 关键事实速览
 
 - **六个 Next.js 应用**：`apps/site`（3000）、`apps/student`（8401）、`apps/teacher`（8402）、`apps/admin`（8403）、`apps/console`（8404）、`apps/api`（8400）。Web 端不持有任何 Supabase key，全部经 `apps/api` 访问数据。
-- **REST 路由只存在于 `apps/api`**：`apps/api/app/route.ts`、`app/v1/[...path]/route.ts`、`app/workspace/[workspace]/v1/[...path]/route.ts`。Web 端 Server Action 只做表单/页面胶水，经 `@zentrix/package-api_client` 调 API。
+- **REST 路由只存在于 `apps/api`**：`apps/api/app/route.ts`、`app/v1/[...path]/route.ts`、`app/v1/workspace/[workspace]/[...path]/route.ts`。Web 端 Server Action 只做表单/页面胶水，经 `@zentrix/package-api_client` 调 API。
 - **共享会话 cookie**：`zentrix.session`（httpOnly，主站与四端共用，域由 `ZENTRIX_COOKIE_DOMAIN` 控制）；`packages/api_client/src/server.ts` 在过期前 30 秒自动经 `/v1/auth/refresh` 刷新。会话令牌是 Supabase access/refresh token。
-- **Workspace 路径**：页面路径为 `/workspace/<org-uuid|personal>/portal/...`（官网个人中心为 `/workspace/personal/profile`，根 `/profile`），旧 `?workspace=` / `?organizationId=` 书签由各应用 `proxy.ts` 301 重定向。Console 不启用 workspace 前缀，始终是平台级 `/portal/...`。API 对应前缀为 `/workspace/<segment>/v1/<area>/...`，仅接受 `teacher`、`student`、`organization` 三个 area；路径只选择上下文，不授予权限。
+- **Workspace 路径**：四个工作台页面路径显式为 `/workspace/<segment>/...`（student/teacher/admin 的 segment 为 `personal`/组织 UUID，Console 固定为 `console`）；教师账号级课程库/订阅与 site 个人中心保持无 workspace（`/courses`、`/settings`、`/profile`）。旧 `/portal` 与 `/workspace/:workspace/portal/*` 已直接 404。API 的 workspace 前缀为 `/v1/workspace/<segment>/<area>/...`（student/teacher/organization），Console 的 API 也使用 `/v1/workspace/console/admin/*`（`/v1/admin/*` 仍保留为平台级兼容入口）；路径只选择上下文，不授予权限。
 - **没有 Realtime / WebSocket**：前端使用轮询与 `router.refresh()`（Notebook 运行状态轮询 1.4 秒，Notebook 自动保存 800ms 防抖，页面刷新轮询 3 秒）。`supabase/config.toml` 中的 `[realtime]` 未被业务代码使用。
 - **Supabase key 只在 `apps/api` 与 `services/executor`**：`apps/api` 用 anon key + 用户 JWT（RLS 生效）以及 service_role（注册激活、账号管理、订阅/组织、审计、入队、执行闸等）。执行器通过 service_role 调用 `executor_*` RPC。
 - **错误返回**：统一 `{ error: { code, message } }`。业务错误码与数据库错误码映射见 [`api-surface.md`](./api-surface.md#错误约定)（`42501`→forbidden、`22023`→invalid_request、`23505`→conflict、`55000`→unavailable、`P0002`→not_found 等）。

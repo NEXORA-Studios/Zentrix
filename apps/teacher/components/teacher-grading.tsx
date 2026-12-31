@@ -33,7 +33,7 @@ function SubmissionRow({ item }: { item: Submission }) {
             <Link
                 aria-label={`批改提交：${item.taskTitle}`}
                 className={cn(buttonVariants({ variant: "outline", className: "min-h-11 shrink-0" }))}
-                href={`/portal/grading/${item.submissionId}`}>
+                href={`/grading/${item.submissionId}`}>
                 打开提交
                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
             </Link>

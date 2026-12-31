@@ -14,6 +14,69 @@ export interface SessionStore {
     clear(): Promise<void>;
 }
 
+export interface CookieStoreOptions {
+    httpOnly?: boolean;
+    sameSite?: "lax" | "strict" | "none";
+    secure?: boolean;
+    path?: string;
+    maxAge?: number;
+    domain?: string;
+}
+
+export interface CookieJar {
+    get(name: string): { value?: string } | undefined;
+    set(name: string, value: string, options?: CookieStoreOptions): unknown;
+}
+
+export type CookieJarSource = () => Promise<CookieJar>;
+
+function isSession(value: unknown): value is Session {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as Partial<Session>;
+    return (
+        typeof candidate.accessToken === "string" &&
+        typeof candidate.refreshToken === "string" &&
+        typeof candidate.expiresAt === "number"
+    );
+}
+
+/**
+ * 把各 Web 应用重复的 cookie session 读写收敛到共享包；
+ * 通过注入 `cookies` 来源保持本包不依赖 Next.js。
+ */
+export function createCookieSessionStore(
+    getCookies: CookieJarSource,
+    cookieOptions: CookieStoreOptions,
+    cookieName = SESSION_COOKIE
+): SessionStore {
+    return {
+        async read() {
+            try {
+                const raw = (await getCookies()).get(cookieName)?.value;
+                if (!raw) return null;
+                const parsed: unknown = JSON.parse(raw);
+                return isSession(parsed) ? parsed : null;
+            } catch {
+                return null;
+            }
+        },
+        async write(session) {
+            try {
+                (await getCookies()).set(cookieName, JSON.stringify(session), cookieOptions);
+            } catch {
+                // Server Component 不能写 cookie；下一个请求会再刷新一次。
+            }
+        },
+        async clear() {
+            try {
+                (await getCookies()).set(cookieName, "", { ...cookieOptions, maxAge: 0 });
+            } catch {
+                // 同上。
+            }
+        },
+    };
+}
+
 export interface ServerApiOptions {
     baseUrl: string;
     store: SessionStore;

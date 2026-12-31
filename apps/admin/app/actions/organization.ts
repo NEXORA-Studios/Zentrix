@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import { headers } from "next/headers";
 import { ApiClientError } from "@zentrix/package-api_client";
 
@@ -65,6 +66,6 @@ export async function createOrgRequestAction(
         }
         throw error;
     }
-    revalidatePath("/portal");
+    revalidatePath(selected ? workspacePath("", selected) : "/");
     return { status: "ok", message: "申请已提交，管理员处理后会更新在这里。" };
 }

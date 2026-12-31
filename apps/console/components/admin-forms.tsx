@@ -218,7 +218,7 @@ export function CreateClassForm({ teachers }: { teachers?: CreationTeacher[] }) 
                 <p className="break-all">
                     已创建「{state.name}」，由 {teacher?.name} 任教，固定归属：{selected?.label}。
                 </p>
-                <Link className="underline underline-offset-4" href={`/portal/classes/${state.classId}`}>
+                <Link className="underline underline-offset-4" href={`/workspace/console/classes/${state.classId}`}>
                     管理新班级
                 </Link>
             </form>

@@ -35,7 +35,7 @@ export function TeacherCoursePage({
     const isLatestVersion = latestVersion?.id === detail.version.id;
     const editable = canWrite && mode === "edit" && isLatestVersion && detail.version.status === "draft";
     const canCreateVersion = canWrite && detail.course.status === "published" && latestVersion?.status === "published";
-    const courseHref = `/portal/courses/${detail.course.id}`;
+    const courseHref = `/courses/${detail.course.id}`;
     const versionHref = `${courseHref}/${detail.version.id}`;
     const lessons = [...detail.lessons].sort((left, right) => left.position - right.position);
     const tasks = [...detail.tasks].sort((left, right) => left.position - right.position);
@@ -55,7 +55,7 @@ export function TeacherCoursePage({
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/portal/courses">
+            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/courses">
                 <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                 返回我的课程
             </Link>

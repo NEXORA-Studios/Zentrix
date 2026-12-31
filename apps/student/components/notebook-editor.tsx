@@ -23,7 +23,7 @@ import { PlayButton } from "@zentrix/package-nteract/components/cell/PlayButton"
 import { CodeMirrorEditor } from "@zentrix/package-nteract/components/editor/codemirror-editor";
 import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { readRunStatusAction, requestRunAction } from "@/app/actions/run";
 import { saveNotebookAction } from "@/app/actions/notebook";
 import { reloadNotebookAction } from "@/app/actions/reload-notebook";

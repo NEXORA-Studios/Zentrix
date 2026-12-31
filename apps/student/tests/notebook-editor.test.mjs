@@ -38,8 +38,8 @@ test("a failed or conflicted save is not acknowledged by a local edit", () => {
 });
 
 test("portal routes ask before leaving, while workspace switches, fragments and new tabs do not double-prompt", () => {
-    const current = new URL("https://student.test/workspace/personal/portal/courses/42/tasks/first");
-    const workspaceHome = new URL("https://student.test/workspace/personal/portal");
+    const current = new URL("https://student.test/workspace/personal/courses/42/tasks/first");
+    const workspaceHome = new URL("https://student.test/workspace/personal");
     assert.equal(shouldConfirmNotebookLink(current, workspaceHome), true);
     assert.equal(shouldConfirmNotebookLink(current, workspaceHome, { fullNavigation: true }), false);
     assert.equal(shouldConfirmNotebookLink(current, workspaceHome, { target: "_blank" }), false);

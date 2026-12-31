@@ -21,7 +21,7 @@ export async function createOrderAction(_state: OrderState, formData: FormData):
             planCode,
             billingCycle: billingCycle as "monthly" | "yearly",
         });
-        revalidatePath("/portal/settings");
+        revalidatePath("/settings");
         return {
             status: "saved",
             instructions: result.instructions,

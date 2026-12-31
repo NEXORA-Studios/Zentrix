@@ -1,17 +1,10 @@
-import type { AdminClassList, TeacherCreateClassRequest } from "@zentrix/package-api_client/types";
+import type { AdminCreationTeacher, CreateClassRequest } from "@zentrix/package-api_client/types";
 
-export type CreationTeacher = { userId: string; name: string; organizations: { id: string; name: string }[] };
-export type ConsoleClassList = {
-    creationTeachers?: CreationTeacher[];
-    classes: (AdminClassList["classes"][number] & {
-        workspaceType: "legacy" | "personal" | "organization";
-        workspaceName: string | null;
-    })[];
-};
+export type CreationTeacher = AdminCreationTeacher;
 
 export type CreateClassState = { error?: string; classId?: string; name?: string };
 
-export function creationRequest(form: FormData): (TeacherCreateClassRequest & { teacherId: string }) | null {
+export function creationRequest(form: FormData): CreateClassRequest | null {
     const name = String(form.get("name") ?? "").trim();
     const timezone = String(form.get("timezone") ?? "").trim();
     const teacherId = String(form.get("teacherId") ?? "").trim();

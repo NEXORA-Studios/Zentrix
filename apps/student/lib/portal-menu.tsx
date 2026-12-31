@@ -5,9 +5,9 @@ export const portalMenu: BranchedMenuItem[] = [
     {
         label: "学习空间",
         children: [
-            { value: "/portal", label: "学习首页", icon: <LayoutDashboard aria-hidden="true" className="size-4" /> },
-            { value: "/portal/courses", label: "我的课程", icon: <BookOpen aria-hidden="true" className="size-4" /> },
-            { value: "/portal/classes", label: "我的班级", icon: <UsersRound aria-hidden="true" className="size-4" /> },
+            { value: "", label: "学习首页", icon: <LayoutDashboard aria-hidden="true" className="size-4" /> },
+            { value: "/courses", label: "我的课程", icon: <BookOpen aria-hidden="true" className="size-4" /> },
+            { value: "/classes", label: "我的班级", icon: <UsersRound aria-hidden="true" className="size-4" /> },
         ],
     },
 ];

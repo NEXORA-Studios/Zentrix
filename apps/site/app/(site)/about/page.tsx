@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button-link";
 import { Reveal } from "@/components/reveal";
 import { contactEmails, signupUrl } from "@/lib/entry-points";
+import { TRIAL_DAYS } from "@/lib/plans";
 
 const paragraphs = [
     "带一门编程课，常常要开四个窗口：课程在一个站点、代码在另一个运行器、提交躺在表格里、谁做到第几课得课后一个个问。每换一次工具，就多一次对不上的机会。",
@@ -122,7 +123,7 @@ export default function AboutPage() {
                             <div>
                                 <h2 className="text-2xl font-semibold tracking-tight">先上一节课，再说别的</h2>
                                 <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                                    激活教师角色后可试用 7 天，从课程草稿和实训任务开始。有问题直接写信。
+                                    激活教师角色后可试用 {TRIAL_DAYS} 天，从课程草稿和实训任务开始。有问题直接写信。
                                 </p>
                             </div>
                             <div className="flex flex-col gap-2 sm:min-w-48">

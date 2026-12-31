@@ -1,8 +1,6 @@
 # UI_SPEC — 教师工作台（apps/teacher）
 
-> 状态：**UI 层已整体删除**，服务端逻辑（`app/actions/*`、`lib/*`、`proxy.ts`）保留。
-> 本文件记录删除前的页面清单、每页内容与职责，作为重做 UI 的输入。
-> 想找回原始 JSX 实现：`git show 4eb1454:apps/teacher/app/page.tsx`（4eb1454 是删除前最后一个完整 UI 版本）。
+> 状态：当前 UI 已在 `app/`、`components/` 中实现；本文件保留页面与组件规格参考。
 
 ---
 
@@ -20,20 +18,20 @@
 
 ### 认证与守卫
 
-- `lib/teacher-session.ts` → `requireTeacher({ allowPasswordChange? })`：claim → `get_my_profile()`，要求 `role === "teacher"`、`status === "active"`（否则 `/login?status=wrong-role`；Supabase 不可用 → `/login?status=unavailable`）；`must_change_password` 为真且未允许改密 → `/change-password`。
+- `lib/teacher-session.ts` → `requireTeacher()`：claim → `get_my_profile()`，要求 `role === "teacher"`、`status === "active"`（否则跳转主站 `/auth/login?portal=teacher&status=wrong-role`；Supabase 不可用 → `/auth/login?portal=teacher&status=unavailable`）；`must_change_password` 为真 → 主站 `/auth/change-password?portal=teacher`。
 - `proxy.ts`：刷新 Supabase 会话 Cookie。
 
 ### 已保留的服务端能力
 
 | 文件                      | 导出                                                                                                                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/actions/auth.ts`     | `loginAction`、`signOutAction`、`changePasswordAction`                                                                                                                                |
-| `app/actions/courses.ts`  | `createCourseAction`、`saveCourseAction`、`createCourseVersionAction`、`saveCourseVersionAction`、`saveLessonAction`、`saveLessonCheckAction`、`saveTaskAction`、`submitCourseAction` |
+| `app/actions/auth.ts`     | `signOutAction`                                                                                                                                |
+| `app/actions/courses.ts`  | `createCourseAction`、`saveCourseAction`、`createCourseVersionAction`、`saveLessonAction`、`saveLessonCheckAction`、`saveTaskAction`、`submitCourseAction` |
 | `app/actions/teaching.ts` | `createOfferingAction`、`saveOfferingRulesAction`、`gradeSubmissionAction`                                                                                                            |
 
 ---
 
-## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，包已删除）
+## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，仍在使用）
 
 左侧固定侧栏（品牌 / 分组标签 / 5 项导航 / 工作区 + 角色）+ 顶栏「主题 / 语言」切换；移动端（<768px）侧栏折叠为底部 tab 导航。
 
@@ -56,8 +54,6 @@
 
 | 路由                      | 文件（已删除）                        | 守卫                                            | 一句话职责               |
 | ------------------------- | ------------------------------------- | ----------------------------------------------- | ------------------------ |
-| `/login`                  | `app/login/page.tsx`                  | 无                                              | 教师登录                 |
-| `/change-password`        | `app/change-password/page.tsx`        | `requireTeacher({ allowPasswordChange: true })` | 强制修改临时密码         |
 | `/`                       | `app/page.tsx`                        | `requireTeacher`                                | 教学概览                 |
 | `/courses`                | `app/courses/page.tsx`                | `requireTeacher`                                | 课程列表 + 新建课程      |
 | `/courses/[courseId]`     | `app/courses/[courseId]/page.tsx`     | `requireTeacher` + RPC 权限                     | 课程编辑器 / 只读视图    |
@@ -112,7 +108,7 @@
     3. 状态提示：既不可编辑也不能开新版本 → 「此课程状态下不可编辑。」
     4. **可开新版本时**（已发布 / 已下架）`课程版本` 区块：说明「从已发布版本复制章节、检测、Notebook 模板、测试与评分量规。」+ `CreateVersionForm`（新版本名称，默认 `v{n+1}`、版本变更说明）→ `createCourseVersionAction`。
     5. **可编辑时**（草稿），依次：
-        - `课程信息`：`CourseInfoForm`（课程名称 / 标识 / 简介）+ `CourseVersionInfoForm`（版本名称 / 版本说明）→ `saveCourseAction` / `saveCourseVersionAction`。
+        - `课程信息`：`CourseInfoForm`（课程名称 / 标识 / 简介）+ `CourseVersionInfoForm`（版本名称 / 版本说明）→ `saveCourseAction`。
         - `章节`：每个章节一个可折叠项（标题 + 必修/选修 + 排序 + 开放时间）：
             - `LessonForm`：章节标题、标识、排序、开放时间、Markdown 内容、必修勾选、保存；`预览学员内容` 切换 Markdown 预览 → `saveLessonAction`。
             - `LessonCheckForm`：检测名称、通过分数、可视化题目编辑器（单选、多选、判断、Python 编程题；动态选项、正确答案、IO / pytest 测试用例）→ `saveLessonCheckAction`。题目以 API 所需的 JSON 数组序列化提交。
@@ -166,7 +162,7 @@
 - 页头：`个人设置` + 「教师账号信息」。
 - 只读信息：`姓名`、`用户名`、`身份`（教师）。
 - `退出登录` 按钮（`signOutAction`）。
-- 没有可编辑资料表单：改名/改密走管理员重置或 `/change-password`。
+- 没有可编辑资料表单：改名/改密走管理员重置或主站 `/auth/change-password?portal=teacher`。
 
 ---
 
@@ -228,4 +224,4 @@ components/theme-provider.tsx
 ```
 
 保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`。
-`@zentrix/package-app_shell` 已整体删除；旧外壳样式参考 `git show 4eb1454:packages/app_shell/src/styles.css`。
+`@zentrix/package-app_shell` 仍在使用（`PortalShell`、`ThemeProvider`、共享认证表单与个人中心）。

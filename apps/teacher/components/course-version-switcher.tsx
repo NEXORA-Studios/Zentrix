@@ -31,7 +31,7 @@ export function CourseVersionSwitcher({
                 label: `第 ${version.versionNumber} 版 · ${version.title} · ${courseStatusLabel(version.status).label}`,
             }))}
             onValueChange={(value) => {
-                if (typeof value === "string") router.push(`/portal/courses/${courseId}/${value}`);
+                if (typeof value === "string") router.push(`/courses/${courseId}/${value}`);
             }}
             value={currentVersionId}>
             <SelectTrigger aria-label="选择预览版本" className="min-h-11 w-full min-w-0" id="course-preview-version">

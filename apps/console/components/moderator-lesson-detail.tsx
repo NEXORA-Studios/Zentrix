@@ -10,7 +10,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/packa
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { JsonCell } from "@/components/notebook-preview";
 import { formatAnswer, formatDateTime, questionKindLabel } from "@/lib/format";
 
@@ -33,7 +33,7 @@ export function ModeratorLessonDetail({
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <Link
                 className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))}
-                href={`/portal/courses/${detail.version.id}`}>
+                href={`/workspace/console/courses/${detail.version.id}`}>
                 <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                 返回版本审核
             </Link>

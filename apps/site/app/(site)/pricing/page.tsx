@@ -7,9 +7,14 @@ import { ButtonLink } from "@/components/button-link";
 import { PricingPlans } from "@/components/pricing-plans";
 import { Reveal } from "@/components/reveal";
 import { contactEmails } from "@/lib/entry-points";
+import { PRO_SEAT_LIMIT, STANDARD_MONTHLY_CNY, STANDARD_SEAT_LIMIT, TRIAL_DAYS, TRIAL_STUDENT_SEATS, TRIAL_TEACHER_SEATS } from "@/lib/plans";
 
 const tracks = [
-    { label: "账号数", individual: "标准 8 个 / 专业 16 个", organization: "按合同约定" },
+    {
+        label: "账号数",
+        individual: `标准 ${STANDARD_SEAT_LIMIT} 个 / 专业 ${PRO_SEAT_LIMIT} 个`,
+        organization: "按合同约定",
+    },
     { label: "适合谁", individual: "一个人带小班", organization: "学校、机构、教研组" },
     { label: "怎么付费", individual: "教师下单，平台确认收款后开通", organization: "按账号数报价，签约后由平台开通" },
     { label: "账号与席位", individual: "教师为授课班级生成注册 Key", organization: "组织管理员查成员，平台协助调整成员与角色" },
@@ -19,7 +24,7 @@ const tracks = [
 const faq = [
     {
         question: "试用结束之后会怎样？",
-        answer: "激活教师角色后可试用 7 天，最多 1 位老师带 7 名学员。试用期间代码运行有次数和时长限制。到期不会自动扣费，继续使用可在教师端下单。",
+        answer: `激活教师角色后可试用 ${TRIAL_DAYS} 天，最多 ${TRIAL_TEACHER_SEATS} 位老师带 ${TRIAL_STUDENT_SEATS} 名学员。试用期间代码运行有次数和时长限制。到期不会自动扣费，继续使用可在教师端下单。`,
     },
     {
         question: "一个账号能同时有几种身份？",
@@ -41,7 +46,7 @@ const faq = [
 
 export const metadata: Metadata = {
     title: "价格",
-    description: "个人月度 ¥49/月起，年度订阅按 10 个月收；组织订阅按账号数报价。激活教师角色后可试用 7 天。",
+    description: `个人月度 ¥${STANDARD_MONTHLY_CNY}/月起，年度订阅按 10 个月收；组织订阅按账号数报价。激活教师角色后可试用 ${TRIAL_DAYS} 天。`,
 };
 
 export default function PricingPage() {
@@ -50,7 +55,7 @@ export default function PricingPage() {
             <section className="border-b border-border/60 bg-muted/30">
                 <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
                     <h1 className="animate-rise-in max-w-3xl text-3xl font-semibold tracking-tight text-balance motion-reduce:animate-none sm:text-4xl lg:text-5xl">
-                        先用 7 天，再决定要不要订阅。
+                        先用 {TRIAL_DAYS} 天，再决定要不要订阅。
                     </h1>
                     <p className="animate-rise-in mt-4 max-w-2xl text-muted-foreground delay-75 motion-reduce:animate-none">
                         个人订阅按月或按年付费，组织订阅按账号数报价。同一订阅内，一个账号兼任多个角色也只计一席。

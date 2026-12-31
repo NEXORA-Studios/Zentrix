@@ -27,8 +27,8 @@
 - [x] **B01 类型检查**：`pnpm typecheck` 13/13 通过（`packages/framework/nteract` 54 个错误已修复）。
 - [x] **B02 账期**：TS `addBillingPeriod`/`computePeriodEnd` 与 SQL `server_grant_subscription`（UTC 日历区间）一致，月末截断；`billing-periods.test.mjs`（1/31→2/28/29、4/30→5/30 等）与 `billing_periods_test.sql`（含 Asia/Shanghai 时区、提前/暂停续费）覆盖。
 - [x] **B03 席位展示**：工作空间目录、个人/组织席位统计与上限走 `get_my_entitlement`/`loadEntitlement` 精确计数；`organization-counts.test.mjs`、`entitlement-seats.test.mjs`、`workspace-entitlements` 覆盖截断上限外的总数与失败降级。真实 UI 展示未做跨端验收（C02）。
-- [x] **B04 多组织**：路由 `/workspace/<uuid|personal>/portal/...` 与 API `/workspace/<ws>/v1/...` 已实现（含旧书签重定向）；`workspace-directory.test.mjs`、`student-workspace-isolation.test.mjs`、`teacher-workspaces.test.mjs`、`admin-class-workspaces.test.mjs` 覆盖切换、越权、班级归属固定与写入隔离。真实账号跨组织切换与授权仍待部署验收（C02）。
-- [~] **B05 列表分页**：组织工作台成员已支持 `memberQuery`/`memberPage`（25 条/页）并可在超出旧查询上限时定位最后一名成员（`organization-counts.test.mjs` 覆盖）。**未完成**：Console 的组织、成员、账号、订阅、订单、申请列表仍使用固定 `.limit(...)`（如账号 250、订阅 300、订单/申请 100、组织预览 200），超过上限的历史记录无法翻页找到。
+- [x] **B04 多组织**：路由 `/workspace/<uuid|personal>/...`（Console 为 `/workspace/console/...`）与 API `/v1/workspace/<ws>/...` 已实现；旧 `/portal` 与 `/workspace/:workspace/portal/*` 已删除为 404；`workspace-directory.test.mjs`、`student-workspace-isolation.test.mjs`、`teacher-workspaces.test.mjs`、`admin-class-workspaces.test.mjs` 覆盖切换、越权、班级归属固定与写入隔离。真实账号跨组织切换与授权仍待部署验收（C02）。
+- [~] **B05 列表分页**：组织工作台成员继续使用 `memberQuery`/`memberPage`（25 条/页）；Console 的账号、班级、课程版本/待审核、组织/申请、订阅/订单已改为服务端分页（`page/pageSize` 及专用 `reviewPage/requestPage/orderPage`，响应附分页元数据），账号支持按角色过滤。运行队列等摘要列表仍按页面用途截断；分页 UI 的真实大数据验收归 C02。
 
 ## 回归与文档
 
@@ -46,5 +46,4 @@
 
 ## 文档外待对齐
 
-- `services/executor/README.md`：前半部分与结尾对普通 Notebook 运行是否已接入执行器、隐藏 pytest 状态的描述互相矛盾，需按当前代码/迁移与真实节点策略统一。
 - 容量与安全门槛未通过前，**生产试用仍未开放**这一结论不变；对外表述以根 `README.md` 与 `docs/dev/README.md` 的“当前阶段/验收”为准。

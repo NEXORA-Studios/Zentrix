@@ -15,7 +15,7 @@ export function ModeratorRuntimeEnvironment({ environment }: { environment: Admi
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <Link
                 className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                href="/portal/runtime">
+                href="/workspace/console/runtime">
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 返回运行管理
             </Link>

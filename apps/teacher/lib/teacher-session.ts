@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { classWorkspaceId, loadTeacherAccess, teacherAuthorization, teacherWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 import { ApiClientError } from "@zentrix/package-api_client";
-import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/package-api_client/server";
+import { siteChangePasswordUrl, siteLoginUrl, siteProfileUrl } from "@zentrix/package-api_client/server";
 import { createRequestApi } from "@/lib/api";
 
 import type { RequestApi } from "./api";
@@ -19,7 +19,7 @@ const loadAccess = cache((api: RequestApi["api"]) =>
     )
 );
 
-const teacherSession = cache(async (allowPasswordChange: boolean) => {
+const teacherSession = cache(async () => {
     const workspace = teacherWorkspaceId((await headers()).get(WORKSPACE_HEADER) ?? undefined);
     if (workspace === null) notFound();
     const session = createRequestApi(workspace);
@@ -37,17 +37,16 @@ const teacherSession = cache(async (allowPasswordChange: boolean) => {
     if (!roles.includes("teacher")) {
         redirect(siteLoginUrl("teacher", "wrong-role"));
     }
-    if (profile.must_change_password && !allowPasswordChange) redirect(siteChangePasswordUrl("teacher"));
-    if (allowPasswordChange) return { ...session, profile, workspace, access: undefined, selected: undefined };
+    if (profile.must_change_password) redirect(siteChangePasswordUrl("teacher"));
 
     const access = await loadAccess(session.api);
     const selected = access.choices.find((item) => classWorkspaceId(item) === workspace);
-    if (workspace && access.directory && !selected) notFound();
+    if (workspace && access.directory && !selected) redirect(siteProfileUrl("teacher"));
     return { ...session, profile, workspace, access, selected };
 });
 
-export function requireTeacher({ allowPasswordChange = false } = {}) {
-    return teacherSession(allowPasswordChange);
+export function requireTeacher() {
+    return teacherSession();
 }
 
 export async function requireTeacherWrite(personalCourse = false) {

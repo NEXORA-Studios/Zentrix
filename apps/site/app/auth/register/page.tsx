@@ -4,6 +4,7 @@ import type { AccountMode } from "@zentrix/package-api_client/types";
 
 import { registerAction } from "@/app/actions/auth";
 import { isPortal } from "@/lib/portals";
+import { TRIAL_DAYS, TRIAL_STUDENT_SEATS, TRIAL_TEACHER_SEATS } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "注册" };
 
@@ -40,7 +41,7 @@ export default async function RegisterPage({
             description={
                 mode === "unified"
                     ? "使用老师提供的注册 Key 创建统一账户，无需邮箱"
-                    : "使用邮箱注册并验证。首次开通个人教学授权时可试用 7 天（最多 1 位老师 + 7 名学员）"
+                    : `使用邮箱注册并验证。首次开通个人教学授权时可试用 ${TRIAL_DAYS} 天（最多 ${TRIAL_TEACHER_SEATS} 位老师 + ${TRIAL_STUDENT_SEATS} 名学员）`
             }
             roleLabel={mode === "unified" ? "学员端" : "教师端"}
             footer={

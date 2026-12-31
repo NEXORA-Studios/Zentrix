@@ -176,7 +176,7 @@ export function StudentHome({
                             </div>
                             <Link
                                 className={cn(buttonVariants({ className: "min-h-11" }))}
-                                href={`/portal/courses/${featuredCourse.offeringId}`}>
+                                href={`/courses/${featuredCourse.offeringId}`}>
                                 查看课程
                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                             </Link>
@@ -196,7 +196,7 @@ export function StudentHome({
                                 <p className="text-sm text-muted-foreground">查看各课程的必修学习进度。</p>
                             </div>
                             {courses.length ? (
-                                <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/portal/courses">
+                                <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/courses">
                                     全部课程
                                     <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                 </Link>
@@ -257,7 +257,7 @@ export function StudentHome({
                                     <li className="flex flex-col gap-2 py-4" key={task.taskId}>
                                         <Link
                                             className="flex flex-col gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                            href={`/portal/courses/${task.offeringId}/tasks/${encodeURIComponent(task.taskSlug)}`}>
+                                            href={`/courses/${task.offeringId}/tasks/${encodeURIComponent(task.taskSlug)}`}>
                                             <div className="flex items-start justify-between gap-3">
                                                 <p className="leading-6 font-medium">{task.title}</p>
                                                 <Badge className="shrink-0" variant={task.required ? "secondary" : "outline"}>
@@ -322,7 +322,7 @@ export function StudentHome({
                                                 className={cn(
                                                     buttonVariants({ variant: "link", className: "min-h-11 w-fit px-0" })
                                                 )}
-                                                href={`/portal/courses/${item.offeringId}/tasks/${encodeURIComponent(item.taskSlug)}`}>
+                                                href={`/courses/${item.offeringId}/tasks/${encodeURIComponent(item.taskSlug)}`}>
                                                 查看实训反馈
                                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                             </Link>

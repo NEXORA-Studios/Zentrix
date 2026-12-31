@@ -23,8 +23,8 @@ export async function reviewCourseAction(_state: { status?: "saved" | "error" },
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/courses");
-    revalidatePath(`/portal/courses/${versionId}`);
+    revalidatePath("/workspace/console/courses");
+    revalidatePath(`/workspace/console/courses/${versionId}`);
     return { status: "saved" as const };
 }
 
@@ -44,8 +44,8 @@ export async function setCourseStatusAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/courses");
-    revalidatePath(`/portal/courses/${courseId}`);
+    revalidatePath("/workspace/console/courses");
+    revalidatePath(`/workspace/console/courses/${courseId}`);
     return { status: "saved" as const };
 }
 
@@ -65,6 +65,6 @@ export async function setOfferingStatusAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/courses");
+    revalidatePath("/workspace/console/courses");
     return { status: "saved" as const };
 }

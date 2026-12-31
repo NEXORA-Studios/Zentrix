@@ -11,7 +11,7 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/components/alert";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { TaskForm } from "@/components/course-forms";
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { formatDateTime } from "@/lib/format";
 import { requireTeacher } from "@/lib/teacher-session";
 import { teacherAuthorization } from "@/lib/workspace";
@@ -67,7 +67,7 @@ export async function TeacherTaskRoute({
         detail.version.status === "draft";
     if (taskId === "new" && !editable) notFound();
 
-    const courseHref = `/portal/courses/${courseId}`;
+    const courseHref = `/courses/${courseId}`;
     const versionHref = `${courseHref}/${versionId}`;
     const editHref = `${versionHref}/edit`;
     const nextPosition = detail.tasks.length ? Math.max(...detail.tasks.map((item) => item.position)) + 1 : 0;

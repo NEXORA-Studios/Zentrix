@@ -6,7 +6,6 @@ import type {
     EntitlementResult,
     MyOrdersResult,
     PaymentOrder,
-    Plan,
 } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authenticate } from "../auth";
@@ -19,6 +18,8 @@ import {
     type SubscriptionRow,
 } from "../entitlements";
 import { asRows, errors, isoOrNull, mapDbError, text, uuid } from "../http";
+import { collectPages, pageRequest, paginationMeta } from "../pagination";
+import { listPlans, PLAN_COLUMNS } from "../plans";
 import { getPaymentProvider } from "../payments/provider";
 import type { AuthedContext, PublicContext } from "../router";
 import { serviceClient } from "../supabase";
@@ -39,7 +40,6 @@ interface OrderRow {
 
 const SUBSCRIPTION_COLUMNS =
     "id, owner_type, owner_id, plan_code, status, billing_cycle, source, started_at, current_period_end, paused_remaining_days, cancel_at_period_end, created_at";
-const PLAN_COLUMNS = "code, name, tier, price_monthly_cents, price_yearly_cents, currency, seat_limit, features, is_public";
 const ORDER_COLUMNS =
     "id, user_id, plan_code, billing_cycle, provider, external_order_id, amount_cents, currency, status, paid_at, created_at";
 
@@ -59,12 +59,6 @@ function mapOrderRow(row: OrderRow, planName?: string, username?: string): Payme
         createdAt: row.created_at,
         paidAt: row.paid_at,
     };
-}
-
-async function listPlans(admin: SupabaseClient): Promise<Plan[]> {
-    const { data, error } = await admin.from("plans").select(PLAN_COLUMNS).order("code");
-    if (error) throw mapDbError(error);
-    return asRows<PlanRow>(data).map(mapPlanRow);
 }
 
 /* ---------------------------------------------------------------- 用户侧 */
@@ -169,27 +163,45 @@ export async function createOrder(ctx: PublicContext): Promise<CreateSubscriptio
 
 export async function adminSubscriptions(ctx: AuthedContext): Promise<AdminSubscriptions> {
     const admin = ctx.principal.admin();
+    const page = pageRequest(ctx.url);
+    const orderPage = pageRequest(ctx.url, {
+        pageParam: "orderPage",
+        pageSizeParam: "orderPageSize",
+        defaultPageSize: 25,
+    });
     const [planList, userResult, subscriptionResult, orderResult] = await Promise.all([
         listPlans(admin),
+        collectPages<{
+            user_id: string;
+            username: string;
+            display_name: string;
+            role: string;
+            status: string;
+        }>((from, to) =>
+            admin
+                .from("profiles")
+                .select("user_id, username, display_name, role, status")
+                .order("created_at", { ascending: false })
+                .order("user_id")
+                .range(from, to)
+        ),
         admin
-            .from("profiles")
-            .select("user_id, username, display_name, role, status")
+            .from("subscriptions")
+            .select(SUBSCRIPTION_COLUMNS, { count: "exact" })
             .order("created_at", { ascending: false })
-            .limit(500),
-        admin.from("subscriptions").select(SUBSCRIPTION_COLUMNS).order("created_at", { ascending: false }).limit(300),
-        admin.from("payment_orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(100),
+            .order("id")
+            .range(page.offset, page.offset + page.pageSize - 1),
+        admin
+            .from("payment_orders")
+            .select(ORDER_COLUMNS, { count: "exact" })
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(orderPage.offset, orderPage.offset + orderPage.pageSize - 1),
     ]);
-    if (userResult.error) throw mapDbError(userResult.error);
     if (subscriptionResult.error) throw mapDbError(subscriptionResult.error);
     if (orderResult.error) throw mapDbError(orderResult.error);
 
-    const users = asRows<{
-        user_id: string;
-        username: string;
-        display_name: string;
-        role: string;
-        status: string;
-    }>(userResult.data);
+    const users = userResult;
     const profiles = new Map(users.map((user) => [user.user_id, user]));
     const planNames = new Map(planList.map((plan) => [plan.code, plan.name]));
 
@@ -218,7 +230,7 @@ export async function adminSubscriptions(ctx: AuthedContext): Promise<AdminSubsc
 
     return {
         plans: planList,
-        users: users.slice(0, 300).map((user) => ({
+        users: users.map((user) => ({
             userId: user.user_id,
             username: user.username,
             displayName: user.display_name,
@@ -229,6 +241,8 @@ export async function adminSubscriptions(ctx: AuthedContext): Promise<AdminSubsc
         orders: asRows<OrderRow>(orderResult.data).map((row) =>
             mapOrderRow(row, planNames.get(row.plan_code), profiles.get(row.user_id)?.username)
         ),
+        pagination: paginationMeta(page, subscriptionResult.count),
+        orderPagination: paginationMeta(orderPage, orderResult.count),
     };
 }
 

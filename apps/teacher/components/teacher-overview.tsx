@@ -126,7 +126,7 @@ export function TeacherOverview({
                             </p>
                             <Link
                                 className={cn(buttonVariants({ className: "min-h-11" }))}
-                                href={`/portal/grading/${focus.submissionId}`}>
+                                href={`/grading/${focus.submissionId}`}>
                                 开始批改
                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                             </Link>
@@ -146,7 +146,7 @@ export function TeacherOverview({
                                 <p className="text-sm text-muted-foreground">自动测试已完成，等待你的评分与反馈。</p>
                             </div>
                             {pending.length ? (
-                                <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/portal/grading">
+                                <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/grading">
                                     查看全部
                                     <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                 </Link>
@@ -175,7 +175,7 @@ export function TeacherOverview({
                                                 </time>
                                                 <Link
                                                     className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                                                    href={`/portal/grading/${item.submissionId}`}>
+                                                    href={`/grading/${item.submissionId}`}>
                                                     批改
                                                     <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                                 </Link>
@@ -208,7 +208,7 @@ export function TeacherOverview({
                                             </span>
                                             <Link
                                                 className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-                                                href={`/portal/grading/${item.submissionId}`}>
+                                                href={`/grading/${item.submissionId}`}>
                                                 打开提交
                                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                             </Link>
@@ -243,7 +243,7 @@ export function TeacherOverview({
                                                 className={cn(
                                                     buttonVariants({ variant: "ghost", size: "icon-sm", className: "size-11" })
                                                 )}
-                                                href="/portal/classes">
+                                                href="/classes">
                                                 <ArrowRight aria-hidden="true" />
                                             </Link>
                                         </li>

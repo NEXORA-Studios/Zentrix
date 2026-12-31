@@ -80,7 +80,7 @@ test("only selected workspace portals are linked, with no-script selection and p
     for (const key of organization.portals) {
         const url = new URL(workspacePortalUrl(key, organization));
         assert.equal(url.origin, new URL(portalUrl(key)).origin);
-        assert.equal(url.pathname, `/workspace/${organization.id.slice(4)}/portal`);
+        assert.equal(url.pathname, `/workspace/${organization.id.slice(4)}`);
         assert.equal(url.searchParams.has("workspace"), false);
         assert.ok(html.includes(`href="${url}"`));
     }
@@ -90,13 +90,13 @@ test("explicit personal selection overrides portal and retains read-only access 
     const html = render(all, "personal", "teacher");
     assert.match(html, /暂无套餐/);
     assert.match(html, /只读/);
-    assert.match(html, /\/workspace\/personal\/portal/);
+    assert.match(html, /\/workspace\/personal/);
     assert.doesNotMatch(html, /账号席位|进入教师端|到期时间/);
 });
 
 test("platform has an unmodified console link and no subscription", () => {
     const html = render(all, "platform");
-    assert.ok(html.includes(`href="${portalUrl("console")}"`));
+    assert.ok(html.includes(`href="${portalUrl("console")}/workspace/console"`));
     assert.doesNotMatch(html, /授权状态|账号席位|暂无套餐|重试/);
 });
 

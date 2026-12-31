@@ -2,22 +2,13 @@ import Link from "@/components/student-link";
 import { ArrowLeft, ArrowRight, BookOpenCheck, CalendarClock, CircleCheck, LockKeyhole, NotebookPen } from "lucide-react";
 
 import type { StudentCourseDetail } from "@zentrix/package-api_client/types";
+import { formatDateTime as formatDate } from "@zentrix/package-api_client/format";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Progress } from "@zentrix/package-shadcn_ui/components/progress";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 
-function formatDate(value: string | null, timezone: string) {
-    if (!value) return null;
-    try {
-        return new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(
-            new Date(value)
-        );
-    } catch {
-        return new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-    }
-}
 
 function accessLabel(isOpen: boolean, opensAt: string | null, prerequisitesRemaining: number | null, timezone: string) {
     if (isOpen) return null;
@@ -33,7 +24,7 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
 
     return (
         <div className="mx-auto flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/portal/courses">
+            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/courses">
                 <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                 返回我的课程
             </Link>
@@ -56,9 +47,12 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
                 <div className="flex flex-col gap-2">
                     <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="text-muted-foreground">整体进度</span>
-                        <span className="font-semibold tabular-nums">{course.progress}%</span>
+                        <span className="font-semibold tabular-nums">{course.overallProgress}%</span>
                     </div>
-                    <Progress aria-label={`${course.versionTitle}整体进度 ${course.progress}%`} value={course.progress} />
+                    <Progress
+                        aria-label={`${course.versionTitle}整体进度 ${course.overallProgress}%`}
+                        value={course.overallProgress}
+                    />
                 </div>
             </header>
 
@@ -83,7 +77,7 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
                                         lesson.prerequisitesRemaining,
                                         course.timezone
                                     );
-                                    const href = `/portal/courses/${course.offeringId}/lessons/${encodeURIComponent(lesson.slug)}`;
+                                    const href = `/courses/${course.offeringId}/lessons/${encodeURIComponent(lesson.slug)}`;
                                     return (
                                         <li className="flex min-w-0 items-center gap-4 py-4" key={lesson.lessonId}>
                                             <span className="grid size-10 shrink-0 place-items-center rounded-full border text-sm font-medium text-muted-foreground tabular-nums">
@@ -178,7 +172,7 @@ export function StudentCourseDetailPage({ course }: { course: StudentCourseDetai
                                                                 className: "min-h-11 shrink-0",
                                                             })
                                                         )}
-                                                        href={`/portal/courses/${course.offeringId}/tasks/${encodeURIComponent(task.slug)}`}>
+                                                        href={`/courses/${course.offeringId}/tasks/${encodeURIComponent(task.slug)}`}>
                                                         打开实训
                                                         <ArrowRight aria-hidden="true" data-icon="inline-end" />
                                                     </Link>

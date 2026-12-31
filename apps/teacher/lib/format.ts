@@ -56,29 +56,7 @@ export function fromDateTimeLocal(value: string, timeZone = COURSE_EDIT_TIMEZONE
     return new Date(instant).toISOString();
 }
 
-export function formatDateTime(value: string | null | undefined, timeZone: string = COURSE_EDIT_TIMEZONE): string | null {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
-    try {
-        return new Intl.DateTimeFormat("zh-CN", { ...options, timeZone }).format(date);
-    } catch {
-        return new Intl.DateTimeFormat("zh-CN", options).format(date);
-    }
-}
-
-export function formatDate(value: string | null | undefined, timeZone: string = COURSE_EDIT_TIMEZONE): string | null {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    const options: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
-    try {
-        return new Intl.DateTimeFormat("zh-CN", { ...options, timeZone }).format(date);
-    } catch {
-        return new Intl.DateTimeFormat("zh-CN", options).format(date);
-    }
-}
+export { formatDate, formatDateTime } from "@zentrix/package-api_client/format";
 
 export type Tone = "default" | "secondary" | "outline" | "destructive";
 

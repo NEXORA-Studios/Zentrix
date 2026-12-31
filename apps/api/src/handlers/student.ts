@@ -420,6 +420,8 @@ export async function course(ctx: AuthedContext): Promise<StudentCourseDetail> {
             .filter((row) => row.completed_at)
             .map((row) => row.lesson_id)
     );
+    const requiredLessons = lessons.filter((lesson) => lesson.required);
+    const completedRequiredLessons = requiredLessons.filter((lesson) => completed.has(lesson.id)).length;
     const accessByLesson = new Map(asRows<LessonAccessRow>(lessonAccess).map((row) => [row.lesson_id, row]));
     const version = one(offering.course_versions);
     const classInfo = one(offering.classes);
@@ -433,7 +435,8 @@ export async function course(ctx: AuthedContext): Promise<StudentCourseDetail> {
         versionDescription: version?.description ?? "",
         versionNumber: version?.version_number ?? 0,
         readOnly,
-        progress: progressOf(completed.size, lessons.length),
+        progress: progressOf(completedRequiredLessons, requiredLessons.length),
+        overallProgress: progressOf(completed.size, lessons.length),
         lessons: lessons.map((lesson) => {
             const access = accessByLesson.get(lesson.id);
             return {

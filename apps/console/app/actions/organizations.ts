@@ -32,8 +32,8 @@ export async function saveOrganizationAction(_state: MutationState, formData: Fo
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/organizations");
-    if (organizationId) revalidatePath(`/portal/organizations/${organizationId}`);
+    revalidatePath("/workspace/console/organizations");
+    if (organizationId) revalidatePath(`/workspace/console/organizations/${organizationId}`);
     return { status: "saved" };
 }
 
@@ -51,9 +51,9 @@ export async function setOrganizationMemberAction(_state: MutationState, formDat
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/organizations");
-    revalidatePath(`/portal/organizations/${organizationId}`);
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/organizations");
+    revalidatePath(`/workspace/console/organizations/${organizationId}`);
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }
 
@@ -86,9 +86,9 @@ export async function grantOrgSubscriptionAction(_state: MutationState, formData
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/organizations");
-    revalidatePath(`/portal/organizations/${organizationId}`);
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/organizations");
+    revalidatePath(`/workspace/console/organizations/${organizationId}`);
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }
 
@@ -106,8 +106,8 @@ export async function setOrganizationManagerAction(_state: MutationState, formDa
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/organizations");
-    revalidatePath(`/portal/organizations/${organizationId}`);
+    revalidatePath("/workspace/console/organizations");
+    revalidatePath(`/workspace/console/organizations/${organizationId}`);
     return { status: "saved" };
 }
 
@@ -124,7 +124,7 @@ export async function resolveOrganizationRequestAction(_state: MutationState, fo
         if (error instanceof ApiClientError) return { status: "error" };
         throw error;
     }
-    revalidatePath("/portal/organizations");
-    revalidatePath("/portal/subscriptions");
+    revalidatePath("/workspace/console/organizations");
+    revalidatePath("/workspace/console/subscriptions");
     return { status: "saved" };
 }

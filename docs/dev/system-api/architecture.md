@@ -42,7 +42,7 @@ site :3000 · student :8401 · teacher :8402 · admin :8403 · console :8404
 | `apps/console` | `@zentrix/app-console` | 8404 | `console` | 全平台账号与班级、订阅与组织、课程审核/上下架、运行环境与执行节点、审计 |
 | `apps/api` | `@zentrix/app-api` | 8400 | 见路由 | 唯一 HTTP 入口与 service_role 持有者 |
 
-共享包：`@zentrix/package-api_client`（HTTP 客户端、Session 刷新、workspace 路径工具、DTO 类型）、`@zentrix/package-app_shell`、`@zentrix/package-common`、`@zentrix/package-translation`，以及 `packages/framework/{shadcn-ui,nteract,react-bits}`。
+共享包：`@zentrix/package-api_client`（HTTP 客户端、Session 刷新、workspace 路径工具、DTO 类型）、`@zentrix/package-app_shell`、`@zentrix/package-common`，以及 `packages/framework/{shadcn-ui,nteract,react-bits}`。`packages/translation` 当前未接入任何应用，作为休眠包保留。
 
 ## 请求边界
 
@@ -66,8 +66,8 @@ site :3000 · student :8401 · teacher :8402 · admin :8403 · console :8404
 ### API 入口
 
 - `apps/api/app/route.ts`：健康/元信息（返回 `docs: docs/dev/system-api/api-surface.md`）。
-- `apps/api/app/v1/[...path]/route.ts`：兼容旧路径，无 workspace 上下文。
-- `apps/api/app/workspace/[workspace]/v1/[...path]/route.ts`：解析 `personal` 或 `<uuid>`（转为 `org:<uuid>`），仅允许 `teacher` / `student` / `organization` 区域；`organization` 不接受 `personal` 或 `?organizationId=`，任何 workspace 路由不接受 `?workspace=`。校验失败返回 400。
+- `apps/api/app/v1/[...path]/route.ts`：无 workspace 上下文的公开/平台路由（auth、subscriptions、roles、entitlements、payments、admin）。
+- `apps/api/app/v1/workspace/[workspace]/[...path]/route.ts`：解析 `personal`、`<uuid>`（转为 `org:<uuid>`）或 `console`；允许 `teacher` / `student` / `organization` 区域，以及仅限 `console` 的 `admin` 区域；`organization` 不接受 `personal` 或 `?organizationId=`，任何 workspace 路由不接受 `?workspace=`。校验失败返回 400。
 - 路由表在 `apps/api/src/routes.ts`，分发器在 `src/router.ts`：按 `Route` 声明在分发时执行 `authenticate` / `authenticateRole`，`must_change_password` 账号默认被拒绝（`password_change_required`），只有标记 `allowPasswordChange` 的路由放行。
 - 完整接口见 [`api-surface.md`](./api-surface.md)。
 
@@ -75,14 +75,15 @@ site :3000 · student :8401 · teacher :8402 · admin :8403 · console :8404
 
 | 场景 | 页面路径（各 app） | API 前缀 |
 | --- | --- | --- |
-| 个人工作空间 | `/workspace/personal/portal/...` | `/workspace/personal/v1/...` |
-| 组织工作空间 | `/workspace/<org-uuid>/portal/...` | `/workspace/<org-uuid>/v1/...` |
-| 官网个人中心 | `/profile` 或 `/workspace/personal/profile`、`/workspace/<org-uuid>/profile` | — |
-| Console 平台端 | `/portal/...`（无 workspace 前缀） | `/v1/...` |
+| 个人工作空间 | `/workspace/personal/...` | `/v1/workspace/personal/...` |
+| 组织工作空间 | `/workspace/<org-uuid>/...` | `/v1/workspace/<org-uuid>/...` |
+| 官网个人中心 | `/profile`（无 workspace 语义） | — |
+| Console 平台端 | `/workspace/console/...` | `/v1/workspace/console/admin/...`（`/v1/admin/...` 仍保留兼容） |
 
-- `apps/admin` 仅接受 `org:<uuid>`（`adminWorkspaceId`），个人路径 404。
-- `apps/student`、`apps/teacher` 允许 `personal` 与组织 uuid（`student` 额外拒绝 `platform`）。
-- 旧书签（`?workspace=`、admin 的 `?organizationId=`）由 `packages/api_client/src/workspace-proxy.ts` 的 `routeWorkspace` 重定向到新路径并保留分页/查询参数。
+- `apps/admin` 仅接受 `org:<uuid>`（组织 UUID 路径段），个人/console 路径 404。
+- `apps/student`、`apps/teacher` 允许 `personal` 与组织 uuid，拒绝 `platform`/`console`。
+- `apps/console` 仅接受 `console` 路径段，由 `app/workspace/[workspace]/layout.tsx` 校验；无旧 `/portal` 入口。
+- 旧 `/portal` 与 `/workspace/:workspace/portal/*` 已删除并直接 404；旧 `?workspace=` / `?organizationId=` 工作台书签不再兼容（site 的旧 `/profile?workspace=` 仍由 `routeWorkspace` 处理）。
 - 路径只表示“在哪个上下文里操作”，是否可读/可写仍由 API 与数据库按成员关系、角色与授权判定。
 
 ## 信任边界与权限模型

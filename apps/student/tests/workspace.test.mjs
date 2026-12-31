@@ -1,19 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { portalHref, studentFetch, studentWorkspace } from "../lib/workspace.ts";
-import { splitWorkspacePath } from "@zentrix/package-api_client/workspace-path";
+import { splitApiWorkspacePath, splitWorkspacePath } from "@zentrix/package-api_client/workspace-path";
 import { createApiClient } from "../../../packages/api_client/src/client.ts";
 
 const id = "org:10000000-0000-4000-8000-000000000002";
 
 test("portal links retain an exact selection; malformed or duplicate selections never become legacy", () => {
     const pick = (href) => splitWorkspacePath(new URL(href, "https://student.test").pathname)?.id;
-    assert.equal(pick(portalHref("/portal")), undefined);
+    assert.equal(pick(portalHref("")), undefined);
+    for (const workspace of [id, "personal"]) {
+        const href = portalHref("", workspace);
+        assert.equal(pick(href), workspace);
+        assert.equal(splitWorkspacePath(href)?.path, "/");
+    }
     const routes = [
-        "/portal/courses",
-        "/portal/courses/abc",
-        "/portal/courses/abc/lessons/lesson%20one",
-        "/portal/courses/abc/tasks/task%20one",
+        "/courses",
+        "/courses/abc",
+        "/courses/abc/lessons/lesson%20one",
+        "/courses/abc/tasks/task%20one",
     ];
     for (const workspace of [id, "personal"]) {
         for (const route of routes) {
@@ -38,7 +43,7 @@ test("concurrent student clients scope reads, writes and polling; auth and exter
             const fetchImpl = studentFetch(baseUrl, workspace, async (url, init) => {
                 const endpoint = new URL(url);
                 assert.equal(endpoint.searchParams.has("workspace"), false);
-                calls.push([splitWorkspacePath(endpoint.pathname)?.id, init?.method]);
+                calls.push([splitApiWorkspacePath(endpoint.pathname)?.id, init?.method]);
                 return Response.json({});
             });
             const api = createApiClient({ baseUrl, getToken: () => "fixture", fetchImpl });

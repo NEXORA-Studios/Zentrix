@@ -6,14 +6,14 @@
 
 ### 登录
 
-1. 主站 `/auth/login`（`POST` 表单 → `site/app/actions/auth.ts#loginAction`）或子站登录页 → `POST /v1/auth/login`。
+1. 主站 `/auth/login`（`POST` 表单 → `site/app/actions/auth.ts#loginAction`）→ `POST /v1/auth/login`。
 2. API 根据 `mode`（unified 用户名 / open 邮箱）调用 Supabase Auth `signInWithPassword`；成功后 `get_my_profile()` 校验 `status='active'`；若指定 `app` 还需 `user_roles` 含对应角色。
-3. 响应 `{session, profile}`；Web 写 httpOnly `zentrix.session` cookie。`must_change_password=true` 时跳 `/auth/change-password`；否则按可用角色跳转 `/workspace/.../portal` 或 `/auth/roles`。
-4. 子站 `proxy.ts` 把旧 `?workspace=` 书签重定向到 `/workspace/<id>/portal/...`。
+3. 响应 `{session, profile}`；Web 写 httpOnly `zentrix.session` cookie。`must_change_password=true` 时跳 `/auth/change-password`；否则按可用角色跳转 `/workspace/<workspace>/...` 或 `/auth/roles`。
+4. 工作台入口路径为 `/workspace/<segment>/...`；旧 `/portal` 与 `/workspace/:workspace/portal/*` 已 404，旧 `?workspace=` 书签不再兼容。
 
 ### 统一账户注册（学员使用 Key）
 
-1. 主站 `/auth/register?mode=unified`（或学员端注册页）提交通用字段 + `registrationKey`。
+1. 主站 `/auth/register?mode=unified` 提交通用字段 + `registrationKey`。
 2. `POST /v1/auth/register`：IP 限流（5/小时）→ service_role 创建 Auth 用户（`<username>@app.zentrix`，`email_confirm=true`）→ 调 `server_complete_registration` 校验 Key、名额、席位并写 `profiles`、`user_roles`、`role_activations(student)`、消耗 `registration_keys.used_count`。数据库失败则删除新建 Auth 用户。
 3. 返回 `active`；学员登录后在 `/auth/roles` 查看 `GET /v1/roles/me` 的入班/组织预览（`server_preview_student_activation`），点击确认 → `activateRoleAction` → `POST /v1/roles/activate` → `server_activate_role`（校验 `confirmation` 绑定，入班并处理组织入组/个人授权暂停）。成功后跳学员端。
 
@@ -26,7 +26,7 @@
 
 ## 2. 学员学习：课程、章节检测与资料
 
-1. `/portal` 首页通过 RSC 调 `GET /v1/student/overview`；课程列表 `GET /v1/student/courses`；班级 `GET /v1/student/classes`。
+1. 学员端 `/workspace/<workspace>` 首页通过 RSC 调 `GET /v1/student/overview`；课程列表 `GET /v1/student/courses`；班级 `GET /v1/student/classes`。
 2. 进入课程 `GET /v1/student/courses/:offeringId` 得章节/任务大纲（含开放状态）。
 3. 章节页 `GET /v1/student/courses/:offeringId/lessons/:lessonSlug`：
    - 用用户客户端读章节内容，用 service_role 列出 `course-content` 中 `course/<version>/lesson/<lesson>/` 并生成 60 秒签名 URL 作为 `files`；
@@ -46,19 +46,19 @@
    - 先检查该任务是否已有 `queued/running` 提交（有则返回 `pending`），再保存草稿，判断执行环境/节点是否可用（不可用返回 `unavailable`）；
    - 调 `server_submit_notebook_snapshot` 创建 `submission_snapshots` + `test_runs`（未评分提交可覆盖，见 `20261219190000`）。
 5. 自动测试：执行器 `executor_claim_next_test` 领取（共享并发上限与测试 3 并发、节点安全认证、隐藏 pytest 条件门禁）→ 沙箱运行 runner → `executor_finish_test` 写 `test_runs` 并更新提交状态。期间 `submitNotebook` 页面每 3 秒 `router.refresh()` 轮询结果。
-6. 教师批改：教师端 `/portal/grading` → `GET /v1/teacher/grading`；详情 `GET /v1/teacher/grading/:submissionId` 显示快照、公开测试结果与量规；评分 `gradeSubmissionAction` → `teacher_grade_submission` 写 `grade_feedback`，按权重合成总分并决定 `passed`/`needs_revision`。学员在任务页看到反馈，可修改草稿重新提交。
+6. 教师批改：教师端 `/workspace/<workspace>/grading` → `GET /v1/teacher/grading`；详情 `GET /v1/teacher/grading/:submissionId` 显示快照、公开测试结果与量规；评分 `gradeSubmissionAction` → `teacher_grade_submission` 写 `grade_feedback`，按权重合成总分并决定 `passed`/`needs_revision`。学员在任务页看到反馈，可修改草稿重新提交。
 
 ## 4. 教师课程编辑、送审与发布
 
-1. `/portal/courses` → `GET /v1/teacher/courses`；新建/编辑课程用 `createCourseAction`/`saveCourseAction` 与 `saveCourseVersionAction`。
+1. 教师账号级 `/courses` → `GET /v1/teacher/courses`；新建/编辑课程用 `createCourseAction`/`saveCourseAction`。
 2. 版本内维护章节（`saveLessonAction`）、检测（`saveLessonCheckAction`）、实训任务（`saveTaskAction`：模板、`testConfig`、评分量规与权重、环境键）。
 3. `submitCourseAction` → `POST /v1/teacher/courses/:courseId/submit-review` → `teacher_submit_course_for_review`：把草稿版本转 `in_review` 并写 `course_review_events(submitted)`。
-4. Console `/portal/courses` → `GET /v1/admin/courses`、`GET /v1/admin/courses/versions/:versionId`；审核 `reviewCourseAction` → `admin_review_course(approved/returned)` 写 `course_review_events` 并推进状态；`PATCH course status` 可上下架课程，`PATCH offering status` 启停开课。
+4. Console `/workspace/console/courses` → `GET /v1/admin/courses`、`GET /v1/admin/courses/versions/:versionId`；审核 `reviewCourseAction` → `admin_review_course(approved/returned)` 写 `course_review_events` 并推进状态；`PATCH course status` 可上下架课程，`PATCH offering status` 启停开课。
 5. 教师只能安排已发布版本（`teacher_list_assignable_versions` / `teacher_create_offering`）。
 
 ## 5. 班级与开课
 
-1. 教师端 `/portal/classes`：
+1. 教师端 `/workspace/<workspace>/classes`：
    - 建班 `POST /v1/teacher/classes`（个人或个人所在组织；要求工作空间有效订阅）→ `teacher_create_class`；班级的 `workspace_type`/归属列由触发器固定，后续修改被拒。
    - 选版本开课 `POST /v1/teacher/offerings` → `teacher_create_offering`。
    - 设置开放规则 `PUT /v1/teacher/offerings/:offeringId/rules` → `teacher_save_offering_rules`（章节开放覆盖/前置豁免、任务开放/截止覆盖）。
@@ -69,10 +69,10 @@
 
 ## 6. 组织工作台（席位、增购、开票）
 
-1. 组织管理员（`admin` 角色且 `is_manager`）进入 `/workspace/<org-uuid>/portal`：
-   - RSC 调 `GET /workspace/<uuid>/v1/organization/workbench?memberQuery=&memberPage=` → `OrganizationWorkbench`（组织信息、席位/订阅到期、成员分页、申请记录）。
-   - 提交增购/开票申请：`createOrgRequestAction` → `POST /workspace/<uuid>/v1/organization/workbench/requests` → `organization_manager_create_request`（校验当前 workspace 与 organizationId 一致及管理员关系）。
-2. Console `/portal/organizations` 或 `/portal/subscriptions`：
+1. 组织管理员（`admin` 角色且 `is_manager`）进入 `/workspace/<org-uuid>`：
+   - RSC 调 `GET /v1/workspace/<uuid>/organization/workbench?memberQuery=&memberPage=` → `OrganizationWorkbench`（组织信息、席位/订阅到期、成员分页、申请记录）。
+   - 提交增购/开票申请：`createOrgRequestAction` → `POST /v1/workspace/<uuid>/organization/workbench/requests` → `organization_manager_create_request`（校验当前 workspace 与 organizationId 一致及管理员关系）。
+2. Console `/workspace/console/organizations` 或 `/workspace/console/subscriptions`：
    - `GET /v1/admin/organizations` 查看组织/成员/申请；
    - `PUT .../members` → `admin_set_organization_member`（移除释放席位并撤销组织班级分配）；
    - `PUT .../managers` → `admin_set_organization_manager`；
@@ -83,7 +83,7 @@
 
 1. 公开套餐：主站 `/pricing` 展示官网静态套餐（标准 ¥49/月·¥490/年 8 席；专业 ¥99/月·¥990/年 16 席；组织按合同）；`GET /v1/subscriptions/plans` 提供公开 `plans` 行（价格字段以分为单位）。
 2. 教师端（或主站个人中心）下单：`createOrderAction` → `POST /v1/subscriptions/orders` → 写 `payment_orders(pending)`；`payment_orders` 插入触发器写审计。
-3. 人工确认（默认 manual provider）：Console `/portal/subscriptions` → `confirmOrderAction` → `POST /v1/admin/orders/:orderId/confirm` → `server_transition_payment_order(paid)` → `server_grant_subscription`（按周期计算账期，月末截断规则见 `20261227181754`）→ 订阅 `active`，账号变为可写。取消同理写 `cancelled`。
+3. 人工确认（默认 manual provider）：Console `/workspace/console/subscriptions` → `confirmOrderAction` → `POST /v1/admin/orders/:orderId/confirm` → `server_transition_payment_order(paid)` → `server_grant_subscription`（按周期计算账期，月末截断规则见 `20261227181754`）→ 订阅 `active`，账号变为可写。取消同理写 `cancelled`。
 4. Provider 回调：`POST /v1/payments/webhook/:provider`，按 `provider.verifyWebhook` 验签后解析 `externalOrderId/status/paidAt`，再走同一幂等转移函数；当前默认仅 manual 流程，爱发电等外部 Provider 仍在等待审核/接入（见 PRD）。
 5. 到期与暂停：
    - 订阅到期/终止/移组时，`server_sync_account_pause` / `server_effective_subscription` 计算生效授权；个人授权与组织授权并存时组织优先，个人剩余时长记录为 `paused_remaining_days`/`paused_duration`/`org_pause_until`，无有效组织授权时恢复。

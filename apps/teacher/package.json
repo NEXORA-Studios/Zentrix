@@ -22,9 +22,7 @@
         "next": "catalog:next",
         "next-themes": "catalog:react",
         "react": "catalog:react",
-        "react-dom": "catalog:react",
-        "react-markdown": "catalog:markdown",
-        "remark-gfm": "catalog:markdown"
+        "react-dom": "catalog:react"
     },
     "devDependencies": {
         "@tailwindcss/postcss": "catalog:tailwind",

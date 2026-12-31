@@ -24,10 +24,7 @@
 
 | Action（文件） | 入参 | 调用 | 行为 |
 | --- | --- | --- | --- |
-| `loginAction`（`auth.ts`） | 表单 `username, password` | `POST /v1/auth/login` | 写会话；需改密跳主站改密；错误返回 `LoginErrorCode` |
-| `signOutAction`（`auth.ts`） | — | `POST /v1/auth/logout` | 清会话并跳转 |
-| `registerStudentAction`（`auth.ts`） | `username, displayName, password, confirmation, registrationKey` | `POST /v1/auth/register`（unified） | 返回 `{status,message}` |
-| `changePasswordAction`（`change-password.ts`） | `password, confirmation` | `POST /v1/auth/password` | 成功后跳转 `/portal` |
+| `signOutAction`（`auth.ts`） | — | `POST /v1/auth/logout` | 清会话并跳转主站登录（`siteLoginUrl("student")`） |
 | `saveNotebookAction(offeringId, taskId, document, expectedRevision)`（`notebook.ts`） | 4 个参数（非 FormData） | `PUT /v1/student/notebook` | 返回 `SaveNotebookResult`（saved/conflict/failed 等），供编辑器 debounce 保存 |
 | `requestRunAction(state, formData)`（`run.ts`） | `offeringId, taskId, revision, document(JSON), cellIndex?` | `POST /v1/student/notebook/run` | 返回 `RunRequestResult` |
 | `readRunStatusAction(runId)`（`run.ts`） | `runId` | `GET /v1/student/notebook/run/:runId` | 轮询用；错误返回 `{status:"unknown"}` |
@@ -41,11 +38,10 @@
 
 | Action（文件） | 入参 | 调用 | 行为 |
 | --- | --- | --- | --- |
-| `loginAction` / `signOutAction` / `changePasswordAction` / `registerAction`（`auth.ts`） | 同 site 对应流程（`registerAction` 为 open 模式） | `/v1/auth/login`、`/v1/auth/logout`、`/v1/auth/password`、`/v1/auth/register` | 教师端登录/登出/改密/自助注册 |
+| `signOutAction`（`auth.ts`） | — | `POST /v1/auth/logout` | 清会话并跳转主站登录（`siteLoginUrl("teacher")`） |
 | `createCourseAction(formData)`（`courses.ts`） | `slug, title, summary` | `POST /v1/teacher/courses` | 创建后跳转课程页 |
 | `saveCourseAction`（`courses.ts`） | `courseId, slug, title, summary, versionTitle, description` | `PATCH /v1/teacher/courses/:courseId` | `TeacherActionState` |
 | `createCourseVersionAction`（`courses.ts`） | `courseId, title, description` | `POST /v1/teacher/courses/:courseId/versions` | 新建版本 |
-| `saveCourseVersionAction`（`courses.ts`） | `versionId, title, description` | `PATCH /v1/teacher/versions/:versionId` | 保存版本 |
 | `saveLessonAction`（`courses.ts`） | `versionId, lessonId?, slug, title, content, position, required, availableFrom?` | `POST /v1/teacher/versions/:versionId/lessons` | 保存章节 |
 | `saveLessonCheckAction`（`courses.ts`） | `versionId, lessonId, title, passingScore, questions(JSON)` | `POST /v1/teacher/versions/:versionId/lessons/:lessonId/check` | 保存检测 |
 | `saveTaskAction`（`courses.ts`） | `versionId, taskId?, slug, title, instructions, position, required, environmentKey, template(JSON), testConfig(JSON), gradingRubric(JSON), availableFrom?, dueAt?, autoTestWeight, manualWeight, passingScore, minimumAutoScore?, minimumManualScore?` | `POST /v1/teacher/versions/:versionId/tasks` | 保存实训任务 |
@@ -63,16 +59,16 @@
 | Action（文件） | 入参 | 调用 | 行为 |
 | --- | --- | --- | --- |
 | `signOutAction`（`auth.ts`） | — | `POST /v1/auth/logout` | 清会话并跳转主站登录（`siteLoginUrl("admin")`）；登录页本身 302 到主站登录页 |
-| `createOrgRequestAction`（`organization.ts`） | `kind, requestedSeatLimit?, invoiceTitle?, taxId?, contactEmail?, note?`（组织由当前 workspace 上下文确定） | `POST /v1/organization/workbench/requests` | 成功后 `revalidatePath("/portal")`；返回 `OrgRequestState` |
+| `createOrgRequestAction`（`organization.ts`） | `kind, requestedSeatLimit?, invoiceTitle?, taxId?, contactEmail?, note?`（组织由当前 workspace 上下文确定） | `POST /v1/organization/workbench/requests` | 成功后 `revalidatePath("/workspace/<workspace>")`；返回 `OrgRequestState` |
 
 ## console（`@zentrix/app-console`）
 
 | Action（文件） | 入参 | 调用 | 行为 |
 | --- | --- | --- | --- |
-| `loginAction` / `signOutAction` / `changePasswordAction`（`auth.ts`） | `username, password` / 密码与确认 | `/v1/auth/login`、`/v1/auth/logout`、`/v1/auth/password` | 登录后 `must_change_password` 跳主站改密，否则 `/portal` |
+| `signOutAction`（`auth.ts`） | — | `POST /v1/auth/logout` | 清会话并跳转主站登录（`siteLoginUrl("console")`） |
 | `previewAccountCsvAction`（`administration.ts`） | `csvText` | `POST /v1/admin/accounts/csv/preview` | 返回 `ImportState`（含逐行结果） |
-| `importAccountCsvAction`（`administration.ts`） | `csvText` | `POST /v1/admin/accounts/csv/import` | 返回导入结果；`revalidatePath(/portal/users, /portal/classes)` |
-| `createClassAction`（`administration.ts`） | `name, timezone, teacherId, workspaceType, organizationId?` | `POST /v1/admin/classes` | 成功后刷新 `/portal/classes` |
+| `importAccountCsvAction`（`administration.ts`） | `csvText` | `POST /v1/admin/accounts/csv/import` | 返回导入结果；`revalidatePath(/workspace/console/users, /workspace/console/classes)` |
+| `createClassAction`（`administration.ts`） | `name, timezone, teacherId, workspaceType, organizationId?` | `POST /v1/admin/classes` | 成功后刷新 `/workspace/console/classes` |
 | `setMembershipAction`（`administration.ts`） | `classId, role, userId, assign, reason` | `PUT /v1/admin/classes/:classId/memberships` | 刷新班级页 |
 | `setAccountStatusAction`（`administration.ts`） | `userId, status, reason` | `PATCH /v1/admin/users/:userId/status` | 刷新用户页 |
 | `resetPasswordAction`（`administration.ts`） | `userId, reason` | `POST /v1/admin/users/:userId/password-reset` | 返回临时密码（`ResetPasswordState.temporaryPassword`） |

@@ -15,6 +15,7 @@ import type {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAccount, importAccounts, markExisting, markOrganizations, normalizeCsv } from "../csv";
 import { asRows, bool, errors, list, mapDbError, one, optionalText, optionalUuid, rawText, text, uuid } from "../http";
+import { collectPages, pageRequest, paginationMeta } from "../pagination";
 import { generateTemporaryPassword } from "../passwords";
 import type { AuthedContext } from "../router";
 import { assertFeature } from "../entitlements";
@@ -139,39 +140,67 @@ export async function overview(ctx: AuthedContext): Promise<AdminOverview> {
 export async function users(ctx: AuthedContext): Promise<AdminUserList> {
     const admin = ctx.principal.admin();
     const query = (ctx.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+    const rawRole = ctx.url.searchParams.get("role");
+    const role: Role | undefined =
+        rawRole === "student" || rawRole === "teacher" || rawRole === "admin" || rawRole === "console" ? rawRole : undefined;
+    const page = pageRequest(ctx.url);
 
     let profileQuery = admin
         .from("profiles")
-        .select("user_id, username, display_name, role, status, created_at")
+        .select("user_id, username, display_name, role, status, created_at", { count: "exact" })
         .order("created_at", { ascending: false })
-        .limit(250);
+        .order("user_id")
+        .range(page.offset, page.offset + page.pageSize - 1);
     if (query) profileQuery = profileQuery.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`);
+    if (role) profileQuery = profileQuery.eq("role", role);
 
     const [profileResult, students, teachers, roleResult] = await Promise.all([
         profileQuery,
-        admin
-            .from("profiles")
-            .select("user_id, display_name, username")
-            .eq("role", "student")
-            .eq("status", "active")
-            .limit(500),
-        admin
-            .from("profiles")
-            .select("user_id, display_name, username")
-            .eq("role", "teacher")
-            .eq("status", "active")
-            .limit(200),
-        admin.from("user_roles").select("user_id, role").limit(2000),
+        collectPages<{ user_id: string; display_name: string | null; username: string }>((from, to) =>
+            admin
+                .from("profiles")
+                .select("user_id, display_name, username")
+                .eq("role", "student")
+                .eq("status", "active")
+                .order("user_id")
+                .range(from, to)
+        ),
+        collectPages<{ user_id: string; display_name: string | null; username: string }>((from, to) =>
+            admin
+                .from("profiles")
+                .select("user_id, display_name, username")
+                .eq("role", "teacher")
+                .eq("status", "active")
+                .order("user_id")
+                .range(from, to)
+        ),
+        collectPages<{ user_id: string; role: string }>((from, to) =>
+            admin.from("user_roles").select("user_id, role").order("user_id").range(from, to)
+        ),
     ]);
     if (profileResult.error) throw mapDbError(profileResult.error);
 
-    const roleRows = roleResult.error ? [] : asRows<{ user_id: string; role: string }>(roleResult.data);
     const rolesByUser = new Map<string, Role[]>();
-    for (const row of roleRows) {
+    for (const row of roleResult) {
         const current = rolesByUser.get(row.user_id) ?? [];
         if (!current.includes(row.role as Role)) current.push(row.role as Role);
         rolesByUser.set(row.user_id, current);
     }
+
+    const countFor = async (target: Role) => {
+        let countQuery = admin
+            .from("profiles")
+            .select("user_id", { count: "exact", head: true })
+            .eq("role", target);
+        if (query) countQuery = countQuery.or(`username.ilike.%${query}%,display_name.ilike.%${query}%`);
+        const { count, error } = await countQuery;
+        if (error) throw mapDbError(error);
+        return count ?? 0;
+    };
+    const roleCountResults = await Promise.all(
+        (["student", "teacher", "admin", "console"] as const).map(countFor)
+    );
+    const [studentCount, teacherCount, adminCount, consoleCount] = roleCountResults.map((count) => count ?? 0);
 
     const name = (row: { display_name: string | null; username: string }) => row.display_name || row.username;
     return {
@@ -191,14 +220,15 @@ export async function users(ctx: AuthedContext): Promise<AdminUserList> {
             status: row.status as AdminUserList["users"][number]["status"],
             createdAt: row.created_at,
         })),
-        students: asRows<{ user_id: string; display_name: string | null; username: string }>(students.data).map((row) => ({
-            userId: row.user_id,
-            name: name(row),
-        })),
-        teachers: asRows<{ user_id: string; display_name: string | null; username: string }>(teachers.data).map((row) => ({
-            userId: row.user_id,
-            name: name(row),
-        })),
+        students: students.map((row) => ({ userId: row.user_id, name: name(row) })),
+        teachers: teachers.map((row) => ({ userId: row.user_id, name: name(row) })),
+        pagination: paginationMeta(page, profileResult.count),
+        roleCounts: {
+            student: studentCount ?? 0,
+            teacher: teacherCount ?? 0,
+            admin: adminCount ?? 0,
+            console: consoleCount ?? 0,
+        },
     };
 }
 
@@ -228,23 +258,23 @@ async function classCreationTeachers(admin: SupabaseClient) {
 
 export async function classes(ctx: AuthedContext) {
     const admin = ctx.principal.admin();
-    const [classResult, membershipResult, teacherResult, creationTeachers] = await Promise.all([
-        admin
-            .from("classes")
-            .select(
-                "id, name, timezone, status, created_at, workspace_type, personal_owner_id, organization_id, organization:organizations(name)"
-            )
-            .order("created_at", { ascending: false }),
-        admin.from("class_memberships").select("class_id, student_id, assigned_at").is("removed_at", null),
-        admin.from("class_teachers").select("class_id, teacher_id, assigned_at"),
+    const classId = ctx.url.searchParams.get("classId");
+    const page = pageRequest(ctx.url);
+    let classQuery = admin
+        .from("classes")
+        .select(
+            "id, name, timezone, status, created_at, workspace_type, personal_owner_id, organization_id, organization:organizations(name)",
+            { count: "exact" }
+        )
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(page.offset, page.offset + page.pageSize - 1);
+    if (classId) classQuery = classQuery.eq("id", uuid(classId, "classId"));
+    const [classResult, creationTeachers] = await Promise.all([
+        classQuery,
         ctx.url.searchParams.get("includeCreationTeachers") === "true" ? classCreationTeachers(admin) : undefined,
     ]);
     if (classResult.error) throw mapDbError(classResult.error);
-    if (membershipResult.error) throw mapDbError(membershipResult.error);
-    if (teacherResult.error) throw mapDbError(teacherResult.error);
-
-    const memberships = asRows<{ class_id: string; student_id: string; assigned_at: string }>(membershipResult.data);
-    const teachers = asRows<{ class_id: string; teacher_id: string; assigned_at: string }>(teacherResult.data);
     const classRows = asRows<{
         id: string;
         name: string;
@@ -256,6 +286,20 @@ export async function classes(ctx: AuthedContext) {
         organization_id: string | null;
         organization: { name: string } | null;
     }>(classResult.data);
+    const classIds = classRows.map((row) => row.id);
+    const [membershipResult, teacherResult] = await Promise.all([
+        classIds.length
+            ? admin.from("class_memberships").select("class_id, student_id, assigned_at").in("class_id", classIds).is("removed_at", null)
+            : Promise.resolve({ data: [], error: null }),
+        classIds.length
+            ? admin.from("class_teachers").select("class_id, teacher_id, assigned_at").in("class_id", classIds)
+            : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (membershipResult.error) throw mapDbError(membershipResult.error);
+    if (teacherResult.error) throw mapDbError(teacherResult.error);
+
+    const memberships = asRows<{ class_id: string; student_id: string; assigned_at: string }>(membershipResult.data);
+    const teachers = asRows<{ class_id: string; teacher_id: string; assigned_at: string }>(teacherResult.data);
     const owners = classRows.flatMap((row) => (row.personal_owner_id ? [row.personal_owner_id] : []));
     const memberIds = [
         ...new Set([...owners, ...memberships.map((item) => item.student_id), ...teachers.map((item) => item.teacher_id)]),
@@ -310,25 +354,39 @@ export async function classes(ctx: AuthedContext) {
                 ].sort((left, right) => left.displayName.localeCompare(right.displayName, "zh-CN")),
             };
         }) satisfies AdminClassList["classes"],
+        pagination: paginationMeta(page, classResult.count),
     };
 }
 
 export async function courses(ctx: AuthedContext): Promise<AdminCourseList> {
     await requireFeature(ctx, "course_review");
     const admin = ctx.principal.admin();
-    const [versionResult, courseResult, offeringResult] = await Promise.all([
+    const page = pageRequest(ctx.url, { defaultPageSize: 25 });
+    const reviewPage = pageRequest(ctx.url, {
+        pageParam: "reviewPage",
+        pageSizeParam: "reviewPageSize",
+        defaultPageSize: 25,
+    });
+    const versionColumns = "id, course_id, version_number, status, title, created_by, created_at, published_at";
+    const [versionResult, reviewResult] = await Promise.all([
         admin
             .from("course_versions")
-            .select("id, course_id, version_number, status, title, created_by, created_at, published_at")
+            .select(versionColumns, { count: "exact" })
             .order("created_at", { ascending: false })
-            .limit(200),
-        admin.from("courses").select("id, slug, title, status, summary").order("updated_at", { ascending: false }).limit(200),
-        admin.from("class_course_offerings").select("id, course_version_id, status"),
+            .order("id")
+            .range(page.offset, page.offset + page.pageSize - 1),
+        admin
+            .from("course_versions")
+            .select(versionColumns, { count: "exact" })
+            .eq("status", "in_review")
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(reviewPage.offset, reviewPage.offset + reviewPage.pageSize - 1),
     ]);
     if (versionResult.error) throw mapDbError(versionResult.error);
-    if (courseResult.error) throw mapDbError(courseResult.error);
+    if (reviewResult.error) throw mapDbError(reviewResult.error);
 
-    const versions = asRows<{
+    type VersionRow = {
         id: string;
         course_id: string;
         version_number: number;
@@ -336,41 +394,70 @@ export async function courses(ctx: AuthedContext): Promise<AdminCourseList> {
         title: string;
         created_by: string;
         created_at: string;
-    }>(versionResult.data);
+    };
+    const versions = asRows<VersionRow>(versionResult.data);
+    const reviewVersions = asRows<VersionRow>(reviewResult.data);
+    const allVersions = [...new Map([...versions, ...reviewVersions].map((version) => [version.id, version])).values()];
+    const courseIds = [...new Set(allVersions.map((version) => version.course_id))];
+    const versionIds = allVersions.map((version) => version.id);
+    const [courseResult, offeringResult] = await Promise.all([
+        courseIds.length
+            ? admin.from("courses").select("id, slug, title, status").in("id", courseIds)
+            : Promise.resolve({ data: [], error: null }),
+        versionIds.length
+            ? collectPages<{ course_version_id: string }>((from, to) =>
+                  admin
+                      .from("class_course_offerings")
+                      .select("course_version_id")
+                      .in("course_version_id", versionIds)
+                      .order("id")
+                      .range(from, to)
+              )
+            : Promise.resolve([]),
+    ]);
+    if (courseResult.error) throw mapDbError(courseResult.error);
+
     const courseRows = asRows<{ id: string; slug: string; title: string; status: string }>(courseResult.data);
-    const offeringRows = asRows<{ course_version_id: string }>(offeringResult.data);
+    const offeringRows = Array.isArray(offeringResult) ? offeringResult : [];
     const names = await actorNames(
         admin,
-        versions.map((version) => version.created_by)
+        allVersions.map((version) => version.created_by)
     );
+    const courseById = new Map(courseRows.map((course) => [course.id, course]));
+    const offeringCounts = new Map<string, number>();
+    for (const offering of offeringRows) {
+        offeringCounts.set(offering.course_version_id, (offeringCounts.get(offering.course_version_id) ?? 0) + 1);
+    }
+
+    const mapVersion = (version: VersionRow) => {
+        const course = courseById.get(version.course_id);
+        return {
+            courseId: version.course_id,
+            title: course?.title ?? version.title,
+            slug: course?.slug ?? "",
+            status: course?.status ?? "unknown",
+            versionId: version.id,
+            versionNumber: version.version_number,
+            versionStatus: version.status,
+            versionTitle: version.title,
+            ownerName: names.get(version.created_by) ?? "—",
+            createdAt: version.created_at,
+            offeringCount: offeringCounts.get(version.id) ?? 0,
+        };
+    };
 
     return {
-        reviewQueue: versions
-            .filter((version) => version.status === "in_review")
-            .map((version) => ({
-                versionId: version.id,
-                courseId: version.course_id,
-                courseTitle: courseRows.find((course) => course.id === version.course_id)?.title ?? version.title,
-                versionNumber: version.version_number,
-                ownerName: names.get(version.created_by) ?? "—",
-                createdAt: version.created_at,
-            })),
-        courses: versions.map((version) => {
-            const course = courseRows.find((item) => item.id === version.course_id);
-            return {
-                courseId: version.course_id,
-                title: course?.title ?? version.title,
-                slug: course?.slug ?? "",
-                status: course?.status ?? "unknown",
-                versionId: version.id,
-                versionNumber: version.version_number,
-                versionStatus: version.status,
-                versionTitle: version.title,
-                ownerName: names.get(version.created_by) ?? "—",
-                createdAt: version.created_at,
-                offeringCount: offeringRows.filter((offering) => offering.course_version_id === version.id).length,
-            };
-        }),
+        reviewQueue: reviewVersions.map((version) => ({
+            versionId: version.id,
+            courseId: version.course_id,
+            courseTitle: courseById.get(version.course_id)?.title ?? version.title,
+            versionNumber: version.version_number,
+            ownerName: names.get(version.created_by) ?? "—",
+            createdAt: version.created_at,
+        })),
+        courses: versions.map(mapVersion),
+        pagination: paginationMeta(page, versionResult.count),
+        reviewPagination: paginationMeta(reviewPage, reviewResult.count),
     };
 }
 

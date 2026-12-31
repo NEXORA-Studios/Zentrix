@@ -134,7 +134,7 @@ export function TeacherCourses({
                                     <Link
                                         aria-label={`编辑课程：${course.title}`}
                                         className={cn(buttonVariants({ variant: "outline", className: "min-h-11 shrink-0" }))}
-                                        href={`/portal/courses/${course.id}`}>
+                                        href={`/courses/${course.id}`}>
                                         <PenLine aria-hidden="true" data-icon="inline-start" />
                                         编辑课程
                                     </Link>
@@ -156,7 +156,7 @@ export function TeacherCourses({
             </section>
 
             <p className="text-sm text-muted-foreground">
-                <Link className="underline underline-offset-4 hover:text-foreground" href="/portal/classes">
+                <Link className="underline underline-offset-4 hover:text-foreground" href="/workspace/personal/classes">
                     前往我的班级
                 </Link>{" "}
                 <ArrowRight aria-hidden="true" className="inline size-3.5" /> 为班级安排已发布的课程版本。

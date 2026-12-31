@@ -27,7 +27,7 @@ import {
     submitCheckAction,
     type CheckState,
 } from "@/app/actions/lesson-check";
-import { MarkdownContent } from "./markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { objectiveOptions, objectiveAnswer, isAnswered } from "@/lib/lesson-check-answers";
 
 type Check = NonNullable<StudentLessonDetail["check"]>;

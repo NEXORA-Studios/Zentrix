@@ -229,26 +229,17 @@ export function personalSeatStats(admin: SupabaseClient, userId: string, entitle
     return withSeatStats(admin, { owner_type: "account", owner_id: userId, id: entitlement.subscriptionId }, entitlement);
 }
 
+export function hasFeature(entitlement: Entitlement, feature: string): boolean {
+    return entitlement.features.includes(feature);
+}
+
 /** 按套餐权益做功能门（如 course_review / audit_log）。 */
 export async function assertFeature(admin: SupabaseClient, userId: string, feature: string): Promise<Entitlement> {
     const entitlement = await loadEntitlement(admin, userId);
-    if (!entitlement.features.includes(feature)) {
+    if (!hasFeature(entitlement, feature)) {
         throw errors.forbidden("当前订阅不包含此功能，请升级授权");
     }
     return entitlement;
-}
-
-/** 到期/取消/暂停后只读：拒绝新增、邀请、提交与运行。 */
-export async function assertWritable(admin: SupabaseClient, userId: string): Promise<Entitlement> {
-    const entitlement = await loadEntitlement(admin, userId);
-    if (entitlement.readOnly) {
-        throw errors.forbidden("当前账号为只读模式，请检查授权状态");
-    }
-    return entitlement;
-}
-
-export function hasFeature(entitlement: Entitlement, feature: string): boolean {
-    return entitlement.features.includes(feature);
 }
 
 export function addBillingPeriod(from: Date, cycle: BillingCycle): Date | null {

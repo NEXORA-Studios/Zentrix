@@ -7,6 +7,7 @@ import {
     type LessonCheckRunRequestResult,
     type LessonCheckRunStatus,
 } from "@zentrix/package-api_client";
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import { requireStudent } from "@/lib/student-session";
 
 export type CheckState = {
@@ -28,10 +29,10 @@ export async function submitCheckAction(
     answers: LessonCheckAnswers,
     runId: string | null
 ): Promise<CheckState> {
-    const { api } = await requireStudent();
+    const { api, workspace } = await requireStudent();
     try {
         const result = await api.student.submitLessonCheck({ offeringId, checkId, answers, runId });
-        revalidatePath(`/portal/courses/${offeringId}/lessons/${encodeURIComponent(lessonSlug)}`);
+        revalidatePath(workspacePath(`/courses/${offeringId}/lessons/${encodeURIComponent(lessonSlug)}`, workspace?.id));
         return { result };
     } catch (error) {
         if (error instanceof ApiClientError) {

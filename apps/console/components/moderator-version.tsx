@@ -22,7 +22,7 @@ export function ModeratorVersion({ detail }: { detail: AdminVersionDetail }) {
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:gap-10 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/portal/courses">
+            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/workspace/console/courses">
                 <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                 返回课程审核
             </Link>

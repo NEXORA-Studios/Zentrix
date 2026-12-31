@@ -51,28 +51,28 @@ export function ModeratorOverview({ overview, error }: { overview: AdminOverview
             label: "启用学员",
             value: metrics?.students ?? 0,
             icon: <UsersRound aria-hidden="true" />,
-            href: "/portal/users",
+            href: "/workspace/console/users",
             note: "账号与角色管理",
         },
         {
             label: "启用教师",
             value: metrics?.teachers ?? 0,
             icon: <ShieldCheck aria-hidden="true" />,
-            href: "/portal/users",
+            href: "/workspace/console/users",
             note: "授课与课程作者",
         },
         {
             label: "进行中班级",
             value: metrics?.classes ?? 0,
             icon: <LayoutDashboard aria-hidden="true" />,
-            href: "/portal/classes",
+            href: "/workspace/console/classes",
             note: "班级成员与安排",
         },
         {
             label: "待审核课程",
             value: metrics?.review ?? 0,
             icon: <BookOpenCheck aria-hidden="true" />,
-            href: "/portal/courses",
+            href: "/workspace/console/courses",
             note: "等待审核的版本",
         },
     ];
@@ -136,7 +136,7 @@ export function ModeratorOverview({ overview, error }: { overview: AdminOverview
                                 </h2>
                                 <p className="text-sm text-muted-foreground">执行环境与自动测试队列的即时状态。</p>
                             </div>
-                            <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/portal/runtime">
+                            <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/workspace/console/runtime">
                                 打开运行管理
                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                             </Link>
@@ -210,7 +210,7 @@ export function ModeratorOverview({ overview, error }: { overview: AdminOverview
                                 </h2>
                                 <p className="text-sm text-muted-foreground">最近的管理员操作记录。</p>
                             </div>
-                            <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/portal/settings">
+                            <Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }))} href="/workspace/console/settings">
                                 查看
                                 <ArrowRight aria-hidden="true" data-icon="inline-end" />
                             </Link>

@@ -39,9 +39,3 @@ export const requireStudent = cache(async () => {
     if (!workspace) redirect(siteProfileUrl("student"));
     return { ...session, workspace, directory: workspaces };
 });
-
-export async function requireStudentPasswordChange() {
-    const session = await getStudentSession();
-    if (!session.profile.must_change_password) redirect("/");
-    return session;
-}

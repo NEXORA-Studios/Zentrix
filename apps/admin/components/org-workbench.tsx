@@ -8,6 +8,8 @@ import { AlertDescription } from "@zentrix/package-shadcn_ui/components/alert";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
+import { subscriptionStatusLabel } from "@zentrix/package-api_client/entitlement";
+import { formatDateTime } from "@zentrix/package-api_client/format";
 import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@zentrix/package-shadcn_ui/components/field";
 import { Input } from "@zentrix/package-shadcn_ui/components/input";
@@ -24,30 +26,12 @@ import { ToastAlert } from "@zentrix/package-shadcn_ui/components/toast-alert";
 
 import { createOrgRequestAction } from "@/app/actions/organization";
 
-const STATUS_LABELS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
-    trial: { label: "试用中", tone: "secondary" },
-    active: { label: "生效中", tone: "default" },
-    paused: { label: "已暂停", tone: "outline" },
-    expired: { label: "已到期", tone: "destructive" },
-    cancelled: { label: "已取消", tone: "destructive" },
-};
 const REQUEST_STATUS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
     pending: { label: "待处理", tone: "secondary" },
     approved: { label: "已通过", tone: "default" },
     rejected: { label: "已拒绝", tone: "destructive" },
 };
-const ROLE_LABELS: Record<string, string> = { student: "学员", teacher: "教师", admin: "管理员" };
-
-function formatDateTime(value: string | null): string {
-    if (!value) return "—";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat("zh-CN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Asia/Shanghai",
-    }).format(date);
-}
+const ROLE_LABELS: Record<string, string> = { student: "学员", teacher: "教师", admin: "组织管理员" };
 
 function SeatRequestForm({ organization }: { organization: NonNullable<OrganizationWorkbench["organization"]> }) {
     const fieldId = useId();
@@ -177,8 +161,8 @@ export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbenc
     }
     const workspace = `org:${org.id}`;
     const pageHref = (target: number, memberQuery = query) =>
-        `${workspacePath("/portal", workspace)}?${new URLSearchParams({ memberPage: String(target), memberQuery })}#members`;
-    const status = org.status ? (STATUS_LABELS[org.status] ?? { label: org.status, tone: "secondary" as const }) : null;
+        `${workspacePath("", workspace)}?${new URLSearchParams({ memberPage: String(target), memberQuery })}#members`;
+    const status = org.status ? subscriptionStatusLabel(org.status) : null;
 
     return (
         <div className="flex w-full flex-col gap-6">
@@ -226,7 +210,7 @@ export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbenc
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <dt className="text-sm text-muted-foreground">到期时间</dt>
-                                        <dd className="text-sm font-medium">{formatDateTime(org.currentPeriodEnd)}</dd>
+                                        <dd className="text-sm font-medium">{formatDateTime(org.currentPeriodEnd) ?? "—"}</dd>
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <dt className="text-sm text-muted-foreground">已用 / 上限席位</dt>
@@ -278,7 +262,7 @@ export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbenc
                 <TabsContent className="flex min-w-0 flex-col gap-4 data-hidden:hidden" keepMounted value="members">
                     <form
                         id="members"
-                        action={`${workspacePath("/portal", workspace)}#members`}
+                        action={`${workspacePath("", workspace)}#members`}
                         method="get"
                         role="search"
                         className="flex flex-wrap items-end gap-2">
@@ -379,7 +363,7 @@ export function OrgWorkbench({ data, showMembers }: { data: OrganizationWorkbenc
                                             </Badge>
                                             <Badge variant={requestStatus.tone}>{requestStatus.label}</Badge>
                                             <span className="text-xs text-muted-foreground">
-                                                {formatDateTime(request.createdAt)}
+                                                {formatDateTime(request.createdAt) ?? "—"}
                                             </span>
                                         </div>
                                         <p className="mt-2 text-sm">

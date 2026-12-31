@@ -110,7 +110,7 @@ export function ModeratorRuntime({ data }: { data: AdminRuntime }) {
                                         <li key={environment.environmentKey}>
                                             <Link
                                                 className="flex min-h-12 w-full items-center justify-between gap-3 border-y px-4 py-3 transition-colors hover:bg-muted/50"
-                                                href={`/portal/runtime/environments/${encodeURIComponent(environment.environmentKey)}`}>
+                                                href={`/workspace/console/runtime/environments/${encodeURIComponent(environment.environmentKey)}`}>
                                                 <span className="flex min-w-0 flex-wrap items-center gap-2">
                                                     <span className="font-mono text-sm font-medium">
                                                         {environment.environmentKey}

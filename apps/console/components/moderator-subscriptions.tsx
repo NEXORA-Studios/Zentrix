@@ -4,6 +4,7 @@ import { useActionState, useId } from "react";
 import { Ban, CheckCircle2, CreditCard, WalletCards } from "lucide-react";
 
 import type { AdminSubscriptions, Plan } from "@zentrix/package-api_client/types";
+import { subscriptionStatusLabel } from "@zentrix/package-api_client/entitlement";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zentrix/package-shadcn_ui/components/card";
@@ -22,6 +23,7 @@ import { Spinner } from "@zentrix/package-shadcn_ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { StatusNotice } from "@/components/form-status";
+import { ConsolePagination } from "@/components/console-pagination";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { formatDateTime, roleLabel } from "@/lib/format";
 import {
@@ -30,14 +32,6 @@ import {
     grantSubscriptionAction,
     updateSubscriptionAction,
 } from "@/app/actions/subscriptions";
-
-const STATUS_LABELS: Record<string, { label: string; tone: "default" | "secondary" | "outline" | "destructive" }> = {
-    trial: { label: "试用中", tone: "secondary" },
-    active: { label: "生效中", tone: "default" },
-    paused: { label: "已暂停", tone: "outline" },
-    expired: { label: "已到期", tone: "destructive" },
-    cancelled: { label: "已取消", tone: "destructive" },
-};
 
 const CYCLE_LABELS: Record<string, string> = {
     monthly: "按月",
@@ -290,7 +284,7 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                 订阅列表
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                最近 300 条订阅记录，状态按当前时间惰性判定是否到期。
+                                按创建时间倒序，状态按当前时间惰性判定是否到期。
                             </p>
                         </div>
                         {subscriptions.length ? (
@@ -309,10 +303,7 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                     </TableHeader>
                                     <TableBody>
                                         {subscriptions.map((subscription) => {
-                                            const status = STATUS_LABELS[subscription.status] ?? {
-                                                label: subscription.status,
-                                                tone: "secondary" as const,
-                                            };
+                                            const status = subscriptionStatusLabel(subscription.status);
                                             return (
                                                 <TableRow key={subscription.id}>
                                                     <TableCell className="text-xs">
@@ -373,6 +364,13 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="订阅分页"
+                            page={data.pagination?.page ?? 1}
+                            pageSize={data.pagination?.pageSize ?? 25}
+                            path="/workspace/console/subscriptions"
+                            total={data.pagination?.total ?? subscriptions.length}
+                        />
                     </section>
                 </TabsContent>
 
@@ -383,7 +381,6 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                 支付订单
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                最近 100 条订单。
                                 {pendingOrders.length ? `${pendingOrders.length} 条待确认。` : "暂无待确认订单。"}
                             </p>
                         </div>
@@ -453,6 +450,14 @@ export function ModeratorSubscriptions({ data }: { data: AdminSubscriptions }) {
                                 </EmptyHeader>
                             </Empty>
                         )}
+                        <ConsolePagination
+                            label="订单分页"
+                            page={data.orderPagination?.page ?? 1}
+                            pageParam="orderPage"
+                            pageSize={data.orderPagination?.pageSize ?? 25}
+                            path="/workspace/console/subscriptions"
+                            total={data.orderPagination?.total ?? orders.length}
+                        />
                     </section>
                 </TabsContent>
             </Tabs>

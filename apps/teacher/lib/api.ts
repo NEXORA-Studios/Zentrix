@@ -1,7 +1,6 @@
 import "server-only";
 
-import { createServerApi, SESSION_COOKIE } from "@zentrix/package-api_client/server";
-import type { Session } from "@zentrix/package-api_client/types";
+import { createCookieSessionStore, createServerApi } from "@zentrix/package-api_client/server";
 import { cookies } from "next/headers";
 import { teacherFetch } from "./workspace";
 
@@ -17,16 +16,6 @@ const COOKIE_OPTIONS = {
     ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
 };
 
-function isSession(value: unknown): value is Session {
-    if (!value || typeof value !== "object") return false;
-    const candidate = value as Partial<Session>;
-    return (
-        typeof candidate.accessToken === "string" &&
-        typeof candidate.refreshToken === "string" &&
-        typeof candidate.expiresAt === "number"
-    );
-}
-
 /**
  * 每个请求创建一个 API 会话客户端：token 存在 httpOnly cookie 里，过期自动刷新。
  *
@@ -34,34 +23,9 @@ function isSession(value: unknown): value is Session {
  */
 export function createRequestApi(workspace?: string) {
     return createServerApi({
-        fetchImpl: workspace ? teacherFetch(BASE_URL, workspace) : undefined,
         baseUrl: BASE_URL,
-        store: {
-            async read() {
-                const raw = (await cookies()).get(SESSION_COOKIE)?.value;
-                if (!raw) return null;
-                try {
-                    const parsed: unknown = JSON.parse(raw);
-                    return isSession(parsed) ? parsed : null;
-                } catch {
-                    return null;
-                }
-            },
-            async write(session) {
-                try {
-                    (await cookies()).set(SESSION_COOKIE, JSON.stringify(session), COOKIE_OPTIONS);
-                } catch {
-                    // Server Component 不能写 cookie；下一个请求会再刷新一次。
-                }
-            },
-            async clear() {
-                try {
-                    (await cookies()).set(SESSION_COOKIE, "", { ...COOKIE_OPTIONS, maxAge: 0 });
-                } catch {
-                    // 同上。
-                }
-            },
-        },
+        fetchImpl: workspace ? teacherFetch(BASE_URL, workspace) : undefined,
+        store: createCookieSessionStore(cookies, COOKIE_OPTIONS),
     });
 }
 

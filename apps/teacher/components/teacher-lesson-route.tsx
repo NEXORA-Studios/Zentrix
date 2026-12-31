@@ -11,7 +11,7 @@ import { AlertDescription, AlertTitle } from "@zentrix/package-shadcn_ui/compone
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { LessonCheckForm, LessonForm } from "@/components/course-forms";
 import { LessonPreviewTabs } from "@/components/lesson-preview-tabs";
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { requireTeacher } from "@/lib/teacher-session";
 import { teacherAuthorization } from "@/lib/workspace";
 import { formatDateTime } from "@/lib/format";
@@ -57,7 +57,7 @@ export async function TeacherLessonRoute({
         detail.version.status === "draft";
     if (lessonId === "new" && !editable) notFound();
 
-    const courseHref = `/portal/courses/${courseId}`;
+    const courseHref = `/courses/${courseId}`;
     const versionHref = `${courseHref}/${versionId}`;
     const editHref = `${versionHref}/edit`;
     const pageTitle = lessonId === "new" ? "新增章节" : `${editable ? "编辑章节" : "预览章节"}：${lesson?.title}`;

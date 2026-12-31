@@ -8,17 +8,17 @@ export const teacherMenu = (workspace?: string): BranchedMenuItem[] => [
         label: "教学工作台",
         children: [
             {
-                value: portalHref("/portal", workspace),
+                value: portalHref("", workspace),
                 label: "教学概览",
                 icon: <LayoutDashboard aria-hidden="true" className="size-4" />,
             },
             {
-                value: portalHref("/portal/classes", workspace),
+                value: portalHref("/classes", workspace),
                 label: "我的班级",
                 icon: <GraduationCap aria-hidden="true" className="size-4" />,
             },
             {
-                value: portalHref("/portal/grading", workspace),
+                value: portalHref("/grading", workspace),
                 label: "待批改",
                 icon: <ClipboardCheck aria-hidden="true" className="size-4" />,
             },
@@ -27,8 +27,8 @@ export const teacherMenu = (workspace?: string): BranchedMenuItem[] => [
     {
         label: "个人账号",
         children: [
-            { value: "/portal/courses", label: "个人课程库", icon: <BookOpenText aria-hidden="true" className="size-4" /> },
-            { value: "/portal/settings", label: "订阅与账单", icon: <CreditCard aria-hidden="true" className="size-4" /> },
+            { value: "/courses", label: "个人课程库", icon: <BookOpenText aria-hidden="true" className="size-4" /> },
+            { value: "/settings", label: "订阅与账单", icon: <CreditCard aria-hidden="true" className="size-4" /> },
         ],
     },
 ];

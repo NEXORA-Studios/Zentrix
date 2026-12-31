@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
-import type { AdminUserList } from "@zentrix/package-api_client/types";
+import type { AdminUserList, Pagination } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { Button } from "@zentrix/package-shadcn_ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
@@ -12,6 +12,7 @@ import { Input } from "@zentrix/package-shadcn_ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zentrix/package-shadcn_ui/components/tabs";
 import { AccountStatusForm, ResetPasswordForm, UserRolesForm } from "@/components/admin-forms";
+import { ConsolePagination } from "@/components/console-pagination";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { accountStatusLabel, formatDate, roleLabel } from "@/lib/format";
 
@@ -176,83 +177,106 @@ export function ModeratorAccounts({
     accounts,
     currentUserId,
     query,
+    role,
+    roleCounts,
+    pagination,
 }: {
     accounts: Account[];
     currentUserId: string;
     query?: string;
+    role: Role;
+    roleCounts?: Record<Role, number>;
+    pagination?: Pagination;
 }) {
-    const [role, setRole] = useState<Role>("student");
-    const counts = ROLE_TABS.reduce<Record<Role, number>>(
+    const router = useRouter();
+    const counts = roleCounts ?? ROLE_TABS.reduce<Record<Role, number>>(
         (totals, tab) => ({ ...totals, [tab.value]: accounts.filter((account) => account.role === tab.value).length }),
         { student: 0, teacher: 0, admin: 0, console: 0 }
     );
+    const changeRole = (nextRole: string) => {
+        const params = new URLSearchParams();
+        if (query) params.set("q", query);
+        params.set("role", nextRole);
+        router.push(`/workspace/console/users?${params.toString()}`);
+    };
 
     return (
-        <Tabs className="gap-4" onValueChange={(value) => setRole(value as Role)} value={role}>
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                <TabsList aria-label="按角色切换账号列表" className="min-h-9 shrink-0">
-                    {ROLE_TABS.map((tab) => (
-                        <TabsTrigger key={tab.value} value={tab.value}>
-                            {tab.label}
-                            <span className="text-xs text-muted-foreground tabular-nums">{counts[tab.value]}</span>
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-                <form
-                    action="/portal/users"
-                    aria-label="搜索账号"
-                    className="flex min-w-0 grow basis-full items-center justify-end gap-2 md:basis-96"
-                    method="get"
-                    role="search">
-                    <Input
-                        aria-label="按用户名或姓名搜索账号"
-                        className="h-9 w-auto min-w-0 flex-1 md:max-w-64"
-                        defaultValue={query ?? ""}
-                        maxLength={80}
-                        name="q"
-                        placeholder="搜索账号"
-                        type="search"
-                    />
-                    <Button
-                        aria-label="搜索"
-                        className="w-9 px-0 sm:w-auto sm:px-2.5"
-                        size="lg"
-                        type="submit"
-                        variant="outline">
-                        <Search aria-hidden="true" />
-                        <span className="hidden sm:inline">搜索</span>
-                    </Button>
-                    {query ? (
-                        <Link
-                            aria-label="清除搜索"
-                            className="inline-flex size-9 shrink-0 items-center justify-center text-sm text-muted-foreground underline underline-offset-4 sm:w-auto sm:px-2"
-                            href="/portal/users">
-                            <span className="sm:hidden">×</span>
-                            <span className="hidden sm:inline">清除</span>
-                        </Link>
-                    ) : null}
-                </form>
-            </div>
-            {ROLE_TABS.map((tab) => {
-                const visible = accounts.filter((account) => account.role === tab.value);
-                return (
-                    <TabsContent className="flex flex-col gap-3" key={tab.value} value={tab.value}>
-                        {visible.length ? (
-                            <>
-                                <AccountCards accounts={visible} currentUserId={currentUserId} />
-                                <AccountTable accounts={visible} currentUserId={currentUserId} />
-                            </>
-                        ) : (
-                            <Empty className="min-h-40 rounded-xl border border-dashed">
-                                <EmptyHeader>
-                                    <EmptyTitle>没有{tab.label}账号</EmptyTitle>
-                                    <EmptyDescription>调整搜索关键词，或切换到「添加新用户」创建账号。</EmptyDescription>
-                                </EmptyHeader>
-                            </Empty>
-                        )}
-                    </TabsContent>
-                );
-            })}
-        </Tabs>
+        <>
+            <Tabs className="gap-4" onValueChange={changeRole} value={role}>
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <TabsList aria-label="按角色切换账号列表" className="min-h-9 shrink-0">
+                        {ROLE_TABS.map((tab) => (
+                            <TabsTrigger key={tab.value} value={tab.value}>
+                                {tab.label}
+                                <span className="text-xs text-muted-foreground tabular-nums">{counts[tab.value]}</span>
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                    <form
+                        action="/workspace/console/users"
+                        aria-label="搜索账号"
+                        className="flex min-w-0 grow basis-full items-center justify-end gap-2 md:basis-96"
+                        method="get"
+                        role="search">
+                        <input name="role" type="hidden" value={role} />
+                        <Input
+                            aria-label="按用户名或姓名搜索账号"
+                            className="h-9 w-auto min-w-0 flex-1 md:max-w-64"
+                            defaultValue={query ?? ""}
+                            maxLength={80}
+                            name="q"
+                            placeholder="搜索账号"
+                            type="search"
+                        />
+                        <Button
+                            aria-label="搜索"
+                            className="w-9 px-0 sm:w-auto sm:px-2.5"
+                            size="lg"
+                            type="submit"
+                            variant="outline">
+                            <Search aria-hidden="true" />
+                            <span className="hidden sm:inline">搜索</span>
+                        </Button>
+                        {query ? (
+                            <Link
+                                aria-label="清除搜索"
+                                className="inline-flex size-9 shrink-0 items-center justify-center text-sm text-muted-foreground underline underline-offset-4 sm:w-auto sm:px-2"
+                                href={`/workspace/console/users?role=${role}`}>
+                                <span className="sm:hidden">×</span>
+                                <span className="hidden sm:inline">清除</span>
+                            </Link>
+                        ) : null}
+                    </form>
+                </div>
+                {ROLE_TABS.map((tab) => {
+                    const visible = accounts.filter((account) => account.role === tab.value);
+                    return (
+                        <TabsContent className="flex flex-col gap-3" key={tab.value} value={tab.value}>
+                            {visible.length ? (
+                                <>
+                                    <AccountCards accounts={visible} currentUserId={currentUserId} />
+                                    <AccountTable accounts={visible} currentUserId={currentUserId} />
+                                </>
+                            ) : (
+                                <Empty className="min-h-40 rounded-xl border border-dashed">
+                                    <EmptyHeader>
+                                        <EmptyTitle>没有{tab.label}账号</EmptyTitle>
+                                        <EmptyDescription>调整搜索关键词，或切换到「添加新用户」创建账号。</EmptyDescription>
+                                    </EmptyHeader>
+                                </Empty>
+                            )}
+                        </TabsContent>
+                    );
+                })}
+            </Tabs>
+            <ConsolePagination
+                label="账号分页"
+                page={pagination?.page ?? 1}
+                pageSize={pagination?.pageSize ?? 25}
+                params={{ q: query, role }}
+                path="/workspace/console/users"
+                total={pagination?.total ?? accounts.length}
+            />
+        </>
     );
 }

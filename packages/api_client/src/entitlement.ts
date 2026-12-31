@@ -1,4 +1,5 @@
 import { workspacePath } from "@zentrix/package-api_client/workspace-path";
+import { formatDateTime } from "@zentrix/package-api_client/format";
 import type { AccountWorkspace, Entitlement } from "./types";
 
 // Pass only the labels needed by the sidebar across the server/client boundary.
@@ -11,7 +12,7 @@ export function workspaceOptions(directory: AccountWorkspace[], portal: "teacher
             info?.hasPlan && info.planName
                 ? [info.planName, entitlement?.readOnly ? "只读" : null].filter(Boolean).join(" · ")
                 : (info?.label ?? "授权暂不可用");
-        return [{ id, name, subtitle, href: workspacePath("/portal", id) }];
+        return [{ id, name, subtitle, href: workspacePath("", id) }];
     });
 }
 
@@ -24,6 +25,13 @@ const statuses = {
     expired: { label: "已到期", tone: "destructive", reason: "授权已到期" },
     cancelled: { label: "已取消", tone: "destructive", reason: "授权已取消" },
 } as const;
+
+export type SubscriptionStatusTone = "default" | "secondary" | "outline" | "destructive";
+
+export function subscriptionStatusLabel(status: string): { label: string; tone: SubscriptionStatusTone } {
+    const entry = statuses[status as keyof typeof statuses];
+    return entry ? { label: entry.label, tone: entry.tone } : { label: status, tone: "secondary" };
+}
 
 function effectiveStatus({ subscriptionId, status }: Entitlement) {
     // Older APIs returned expired with no subscription for an empty account.
@@ -46,11 +54,7 @@ export function describeEntitlement(entitlement: Entitlement) {
     if (paused) expiry = remaining;
     else if (live && status === "active" && subscriptionId && currentPeriodEnd === null) expiry = "长期有效";
     else if (hasPlan && status !== "cancelled" && currentPeriodEnd && Number.isFinite(Date.parse(currentPeriodEnd))) {
-        expiry = new Intl.DateTimeFormat("zh-CN", {
-            dateStyle: "medium",
-            timeStyle: "short",
-            timeZone: "Asia/Shanghai",
-        }).format(new Date(currentPeriodEnd));
+        expiry = formatDateTime(currentPeriodEnd) ?? "—";
     }
     return {
         ...statuses[status],

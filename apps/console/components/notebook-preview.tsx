@@ -4,7 +4,7 @@ import { CellContainer } from "@zentrix/package-nteract/components/cell/CellCont
 import { CodeMirrorEditor } from "@zentrix/package-nteract/components/editor/codemirror-editor";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { stringify } from "@/lib/format";
 
 type NotebookCellView = {

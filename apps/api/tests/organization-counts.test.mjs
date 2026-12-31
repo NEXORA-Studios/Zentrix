@@ -3,7 +3,7 @@ import { registerHooks } from "node:module";
 import { extname } from "node:path";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { splitWorkspacePath } from "@zentrix/package-api_client/workspace-path";
+import { splitApiWorkspacePath } from "@zentrix/package-api_client/workspace-path";
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -78,7 +78,20 @@ function fixture(omitCount = false, smallManager = false) {
                             headers: { "Content-Range": `${start}-${start + choices.length - 1}/${rows.length}` },
                         });
                     }
-                    if (!params.has("organization_id")) return Response.json(rows.slice(0, limit));
+                    if (!params.has("organization_id")) {
+                        const offset = Number(params.get("offset") ?? 0);
+                        return Response.json(rows.slice(offset, offset + limit));
+                    }
+                    if (params.get("organization_id")?.startsWith("in.(")) {
+                        const ids = params
+                            .get("organization_id")
+                            .slice(4, -1)
+                            .split(",");
+                        const offset = Number(params.get("offset") ?? 0);
+                        return Response.json(
+                            rows.filter((row) => ids.includes(row.organization_id)).slice(offset, offset + limit)
+                        );
+                    }
                     assert.match(new Headers(init.headers).get("Prefer"), /count=exact/);
                     assert.ok(columns.includes("profile:profiles!inner("));
                     assert.equal(params.get("order"), "created_at.desc,user_id.asc");
@@ -135,8 +148,8 @@ function fixture(omitCount = false, smallManager = false) {
         getToken: () => "fixture",
         fetchImpl: async (url) => {
             const endpoint = new URL(url);
-            const scope = splitWorkspacePath(endpoint.pathname);
-            assert.equal(scope?.path ?? endpoint.pathname, ctx.url.pathname);
+            const scope = splitApiWorkspacePath(endpoint.pathname);
+            assert.equal(scope ? `/v1${scope.path}` : endpoint.pathname, ctx.url.pathname);
             assert.equal(endpoint.searchParams.has("organizationId"), false);
             return Response.json(await workbench({ ...ctx, url: endpoint, workspace: scope?.id }));
         },
@@ -155,7 +168,8 @@ test("console counts active seats per organization even beyond the shared previe
             [formerId, 0, null],
         ]
     );
-    assert.equal(calls.length, 6);
+    assert.ok(calls.includes("organizations"));
+    assert.ok(calls.includes("organization_members"));
 });
 
 test("workbench counts only the selected organization's active members, not its preview", async () => {

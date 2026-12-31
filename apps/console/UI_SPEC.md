@@ -1,8 +1,6 @@
 # UI_SPEC — 平台管理端（apps/moderator）
 
-> 状态：**UI 层已整体删除**，服务端逻辑（`app/actions/*`、`lib/*`、`proxy.ts`）保留。
-> 本文件记录删除前的页面清单、每页内容与职责，作为重做 UI 的输入。
-> 想找回原始 JSX 实现：`git show 4eb1454:apps/moderator/app/page.tsx`（4eb1454 是删除前最后一个完整 UI 版本）。
+> 状态：当前 UI 已在 `app/`、`components/` 中实现，服务端逻辑（`app/actions/*`、`lib/*`、`proxy.ts`）保留。
 
 ---
 
@@ -22,16 +20,15 @@
 
 - `lib/admin-session.ts`
     - `requireAdmin()`：校验 Supabase claim → `get_my_profile()` RPC，要求 `role === "admin"`、`status === "active"`；
-      失败跳 `/login` 或 `/login?status=wrong-role`，Supabase 客户端不可用时跳 `/login?status=unavailable`。
-      `must_change_password` 为真时跳 `/change-password`。返回 `{ supabase, profile, admin }`（`admin` 为 service-role 客户端）。
-    - `requireAdminPasswordChange()`：仅当 `must_change_password` 为真时放行 `/change-password`，否则跳 `/`。
+      失败跳转主站 `/auth/login?portal=console` 或 `?status=wrong-role`，Supabase 客户端不可用时跳 `/auth/login?portal=console&status=unavailable`。
+      `must_change_password` 为真时跳主站 `/auth/change-password?portal=console`。返回 `{ supabase, profile, admin }`（`admin` 为 service-role 客户端）。
 - `proxy.ts`：全局刷新 Supabase 会话 Cookie。
 
 ### 已保留的服务端能力（重建 UI 时可直接复用）
 
 | 文件                                  | 导出                                                                                                                                             |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/actions/auth.ts`                 | `loginAction`、`signOutAction`、`changePasswordAction`                                                                                           |
+| `app/actions/auth.ts`                 | `signOutAction`                                                                                           |
 | `app/actions/administration.ts`       | `previewAccountCsvAction`、`importAccountCsvAction`、`createClassAction`、`setMembershipAction`、`setAccountStatusAction`、`resetPasswordAction` |
 | `app/actions/courses.ts`              | `reviewCourseAction`、`setCourseStatusAction`、`setOfferingStatusAction`                                                                         |
 | `app/actions/runtime.ts`              | `saveEnvironmentAction`、`updateRuntimeSettingAction`                                                                                            |
@@ -40,7 +37,7 @@
 
 ---
 
-## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，包已删除）
+## 2. 全局外壳（原 `@zentrix/package-app_shell/WorkspaceShell`，仍在使用）
 
 所有登录后页面统一包裹在 `WorkspaceShell` 中：
 
@@ -76,8 +73,6 @@
 
 | 路由                   | 文件（已删除）                     | 守卫                         | 一句话职责                 |
 | ---------------------- | ---------------------------------- | ---------------------------- | -------------------------- |
-| `/login`               | `app/login/page.tsx`               | 无（已登录会继续走自己流程） | 管理员登录                 |
-| `/change-password`     | `app/change-password/page.tsx`     | `requireAdminPasswordChange` | 强制修改临时密码           |
 | `/`                    | `app/page.tsx`                     | `requireAdmin`               | 平台概览仪表盘             |
 | `/users`               | `app/users/page.tsx`               | `requireAdmin`               | 账号与班级管理             |
 | `/courses`             | `app/courses/page.tsx`             | `requireAdmin`               | 课程版本列表与审核入口     |
@@ -95,7 +90,7 @@
 - 顶部 header：Z 标识 + `ZENTRIX` 文字链，右侧主题切换 / 语言切换。
 - 表单字段：`用户名`、`密码`（带显示/隐藏密码切换）、提交按钮「登录」、提交中「正在登录」。
 - 错误提示（`Alert` destructive）：`?status=unavailable` → 「当前无法登录，请稍后重试。」；`?status=wrong-role` → 「此账号不属于平台管理员。」；action 返回 `invalid` → 「用户名或密码不正确。」
-- 数据/动作：`loginAction`；成功后按 `next` 参数或 `/` 跳转。
+- 数据/动作：已迁移至主站统一登录（`/auth/login`）。
 - 文案：原先的 `login`（+ `common.login`）字段，现将中文直接写在组件里。
 
 ### 4.2 `/change-password` — 设置新密码
@@ -104,7 +99,7 @@
 - 文案：标题「设置新密码」，副标题「首次登录需要更改临时密码。」
 - 字段：`新密码`、`确认新密码`、提交「保存新密码」、提交中「正在保存」。
 - 校验错误：`mismatch` 两次不一致、`invalid` 少于 8 字符、`failed` 更新失败。
-- 数据/动作：`requireAdminPasswordChange()` + `changePasswordAction`。
+- 数据/动作：主站统一改密页（`/auth/change-password?portal=console`）。
 - 文案：原先的 `changePassword`（+ `common.changePassword`）字段，现将中文直接写在组件里。
 
 ### 4.3 `/` — 平台概览
@@ -209,8 +204,6 @@
 
 | 文件                                  | 导出                                                         | 职责                                                                      |
 | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `components/login-form.tsx`           | `LoginForm`                                                  | 用户名/密码/显示密码切换，`useActionState(loginAction)`                   |
-| `components/change-password-form.tsx` | `ChangePasswordForm`                                         | 新密码/确认，`changePasswordAction`                                       |
 | `components/account-status-form.tsx`  | `AccountStatusForm`                                          | 启用/停用账号 + 原因，`setAccountStatusAction`                            |
 | `components/reset-password-form.tsx`  | `ResetPasswordForm`                                          | 重置临时密码并就地展示一次性密码                                          |
 | `components/create-class-form.tsx`    | `CreateClassForm`                                            | 建班（名称 + 时区）                                                       |
@@ -269,4 +262,4 @@ components/theme-provider.tsx
 ```
 
 保留：`app/layout.tsx`（无样式骨架，`lang="zh-CN"`）、`app/page.tsx`（占位页）、`app/actions/*`、`lib/*`、`proxy.ts`、`components.json`、`postcss.config.mjs`、`scripts/*`。
-`@zentrix/package-app_shell` 已整体删除；如需核对旧样式（`.z-shell`、`.z-sidebar`、`.z-topbar`、`.z-mobile-nav`、`.z-skip-link` 等）用 `git show 4eb1454:packages/app_shell/src/styles.css`。
+`@zentrix/package-app_shell` 仍在使用（`PortalShell`、`ThemeProvider`、共享认证表单与个人中心）。

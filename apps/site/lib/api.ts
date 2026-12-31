@@ -1,7 +1,6 @@
 import "server-only";
 
-import { createServerApi, SESSION_COOKIE } from "@zentrix/package-api_client/server";
-import type { Session } from "@zentrix/package-api_client/types";
+import { createCookieSessionStore, createServerApi } from "@zentrix/package-api_client/server";
 import { cookies } from "next/headers";
 
 const BASE_URL = process.env.ZENTRIX_API_URL ?? "http://127.0.0.1:8400";
@@ -16,46 +15,11 @@ const COOKIE_OPTIONS = {
     ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
 };
 
-function isSession(value: unknown): value is Session {
-    if (!value || typeof value !== "object") return false;
-    const candidate = value as Partial<Session>;
-    return (
-        typeof candidate.accessToken === "string" &&
-        typeof candidate.refreshToken === "string" &&
-        typeof candidate.expiresAt === "number"
-    );
-}
-
 /** 主站统一认证会话：与四个子站共用 zentrix.session cookie。 */
 export function createRequestApi() {
     return createServerApi({
         baseUrl: BASE_URL,
-        store: {
-            async read() {
-                const raw = (await cookies()).get(SESSION_COOKIE)?.value;
-                if (!raw) return null;
-                try {
-                    const parsed: unknown = JSON.parse(raw);
-                    return isSession(parsed) ? parsed : null;
-                } catch {
-                    return null;
-                }
-            },
-            async write(session) {
-                try {
-                    (await cookies()).set(SESSION_COOKIE, JSON.stringify(session), COOKIE_OPTIONS);
-                } catch {
-                    // Server Component 不能写 cookie；下一个请求会再刷新一次。
-                }
-            },
-            async clear() {
-                try {
-                    (await cookies()).set(SESSION_COOKIE, "", { ...COOKIE_OPTIONS, maxAge: 0 });
-                } catch {
-                    // 同上。
-                }
-            },
-        },
+        store: createCookieSessionStore(cookies, COOKIE_OPTIONS),
     });
 }
 

@@ -247,7 +247,10 @@ export interface StudentCourseDetail {
     versionTitle: string;
     versionDescription: string;
     versionNumber: number;
+    /** 必修课时完成度，与 StudentCourseSummary.progress 口径一致。 */
     progress: number;
+    /** 全部课时完成度，包含选修课时。 */
+    overallProgress: number;
     lessons: StudentLessonOutline[];
     tasks: StudentTaskOutline[];
 }
@@ -593,6 +596,8 @@ export interface AdminUserList {
     }[];
     students: { userId: string; name: string }[];
     teachers: { userId: string; name: string }[];
+    pagination?: Pagination;
+    roleCounts?: Record<Role, number>;
 }
 
 export interface AdminClassMember {
@@ -603,20 +608,76 @@ export interface AdminClassMember {
     assignedAt: string;
 }
 
+export interface Pagination {
+    page: number;
+    pageSize: number;
+    total: number;
+}
+
+export interface AdminCreationTeacher {
+    userId: string;
+    name: string;
+    organizations: { id: string; name: string }[];
+}
+
 export interface AdminClassList {
+    creationTeachers?: AdminCreationTeacher[];
     classes: {
         id: string;
         name: string;
         timezone: string;
         status: string;
         createdAt: string;
+        workspaceType: "legacy" | "personal" | "organization";
+        workspaceName: string | null;
+        personalOwnerId: string | null;
+        organizationId: string | null;
         studentIds: string[];
         teacherIds: string[];
         members: AdminClassMember[];
     }[];
+    pagination?: Pagination;
+}
+
+export interface AdminClassQuery {
+    classId?: string;
+    includeCreationTeachers?: boolean;
+    page?: number;
+    pageSize?: number;
+}
+
+export interface AdminUserQuery {
+    query?: string;
+    role?: Role;
+    page?: number;
+    pageSize?: number;
+}
+
+export interface AdminOrganizationQuery {
+    organizationId?: string;
+    page?: number;
+    pageSize?: number;
+    requestPage?: number;
+    requestPageSize?: number;
+}
+
+export interface AdminSubscriptionQuery {
+    page?: number;
+    pageSize?: number;
+    orderPage?: number;
+    orderPageSize?: number;
+}
+
+export interface AdminCourseQuery {
+    page?: number;
+    pageSize?: number;
+    reviewPage?: number;
+    reviewPageSize?: number;
 }
 
 export interface AdminCourseList {
+    pagination?: Pagination;
+    reviewPagination?: Pagination;
     reviewQueue: {
         versionId: string;
         courseId: string;
@@ -835,6 +896,8 @@ export interface AdminSubscriptions {
     users: { userId: string; username: string; displayName: string; role: Role; status: AccountStatus }[];
     subscriptions: AdminSubscriptionRow[];
     orders: PaymentOrder[];
+    pagination?: Pagination;
+    orderPagination?: Pagination;
 }
 
 export interface GrantSubscriptionRequest {
@@ -907,6 +970,8 @@ export interface AdminOrganizations {
     plans: Plan[];
     users: { userId: string; username: string; displayName: string; role: Role; status: AccountStatus }[];
     requests: OrgRequestView[];
+    pagination?: Pagination;
+    requestPagination?: Pagination;
 }
 
 export interface UpsertOrganizationRequest {
@@ -1098,9 +1163,11 @@ export interface GradeSubmissionRequest {
     reason: string | null;
 }
 
-export interface CreateClassRequest {
-    name: string;
-    timezone: string;
+export type CreateClassRequest = TeacherCreateClassRequest & { teacherId: string };
+
+export interface CreateClassResult {
+    status: "ok";
+    classId?: string;
 }
 
 export interface SetMembershipRequest {

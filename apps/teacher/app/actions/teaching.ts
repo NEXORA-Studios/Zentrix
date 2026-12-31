@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { workspacePath } from "@zentrix/package-api_client/workspace-path";
 import { ApiClientError, type TeacherWorkspaceTarget } from "@zentrix/package-api_client";
 import { requireTeacherWrite } from "@/lib/teacher-session";
 
@@ -14,7 +15,7 @@ export async function createTeacherClassAction(
     if (!name || !timezone) return { message: "请填写班级名称和时区。", saved: false };
     const session = await requireTeacherWrite();
     if (!session) return { message: "未确认有效的建班授权，请刷新后重试。", saved: false };
-    const { api } = session;
+    const { api, workspace } = session;
     try {
         await api.teacher.createClass({ ...target, name, timezone });
     } catch (error) {
@@ -24,8 +25,8 @@ export async function createTeacherClassAction(
             saved: false,
         };
     }
-    revalidatePath("/portal/classes");
-    revalidatePath("/portal");
+    revalidatePath(workspacePath("/classes", workspace));
+    revalidatePath(workspacePath("", workspace));
     return { message: `已创建班级「${name}」。`, saved: true };
 }
 
@@ -50,9 +51,9 @@ export async function createOfferingAction(_state: TeacherMutationState, formDat
 
     const session = await requireTeacherWrite();
     if (!session) return { status: "error" };
-    const { api } = session;
+    const { api, workspace } = session;
     const result = await mutate(() => api.teacher.createOffering({ classId, versionId, name, timezone }));
-    if (result.status === "saved") revalidatePath("/portal/classes");
+    if (result.status === "saved") revalidatePath(workspacePath("/classes", workspace));
     return result;
 }
 
@@ -70,9 +71,9 @@ export async function saveOfferingRulesAction(_state: TeacherMutationState, form
 
     const session = await requireTeacherWrite();
     if (!session) return { status: "error" };
-    const { api } = session;
+    const { api, workspace } = session;
     const result = await mutate(() => api.teacher.saveOfferingRules(offeringId, { lessonRules, taskRules }));
-    if (result.status === "saved") revalidatePath("/portal/classes");
+    if (result.status === "saved") revalidatePath(workspacePath("/classes", workspace));
     return result;
 }
 
@@ -101,7 +102,7 @@ export async function gradeSubmissionAction(_state: TeacherMutationState, formDa
 
     const session = await requireTeacherWrite();
     if (!session) return { status: "error" };
-    const { api } = session;
+    const { api, workspace } = session;
     const result = await mutate(() =>
         api.teacher.grade(submissionId, {
             rubric: rubric as Record<string, unknown>,
@@ -112,8 +113,8 @@ export async function gradeSubmissionAction(_state: TeacherMutationState, formDa
         })
     );
     if (result.status === "saved") {
-        revalidatePath("/portal/grading");
-        revalidatePath(`/portal/grading/${submissionId}`);
+        revalidatePath(workspacePath("/grading", workspace));
+        revalidatePath(workspacePath(`/grading/${submissionId}`, workspace));
     }
     return result;
 }
@@ -142,10 +143,10 @@ export async function createRegistrationKeyAction(
 
     const session = await requireTeacherWrite();
     if (!session) return { status: "error", message: "未确认有效的教学授权，请刷新后重试。" };
-    const { api } = session;
+    const { api, workspace } = session;
     try {
         const result = await api.teacher.createRegistrationKey({ classId, maxUses, expiresAt });
-        revalidatePath("/portal/classes");
+        revalidatePath(workspacePath("/classes", workspace));
         return { status: "saved", code: result.code, message: `已生成注册 Key：${result.code}` };
     } catch (error) {
         if (error instanceof ApiClientError) {
@@ -168,10 +169,10 @@ export async function revokeRegistrationKeyAction(
 
     const session = await requireTeacherWrite();
     if (!session) return { status: "error", message: "未确认有效的教学授权，请刷新后重试。" };
-    const { api } = session;
+    const { api, workspace } = session;
     try {
         await api.teacher.revokeRegistrationKey(keyId);
-        revalidatePath("/portal/classes");
+        revalidatePath(workspacePath("/classes", workspace));
         return { status: "saved", message: "注册 Key 已撤销。" };
     } catch (error) {
         if (error instanceof ApiClientError) return { status: "error", message: "撤销失败，请稍后重试。" };

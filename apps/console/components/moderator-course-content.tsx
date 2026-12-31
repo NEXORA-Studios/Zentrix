@@ -33,7 +33,7 @@ export function LessonReviewList({ lessons, versionId }: { lessons: AdminVersion
                     <Link
                         aria-label={`审阅章节：${lesson.title}`}
                         className={rowClassName}
-                        href={`/portal/courses/${versionId}/lessons/${encodeURIComponent(lesson.slug)}`}>
+                        href={`/workspace/console/courses/${versionId}/lessons/${encodeURIComponent(lesson.slug)}`}>
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                             <span className="text-xs text-muted-foreground tabular-nums">
                                 {String(lesson.position).padStart(2, "0")}
@@ -74,7 +74,7 @@ export function TaskReviewList({ tasks, versionId }: { tasks: AdminVersionDetail
                     <Link
                         aria-label={`审阅实训：${task.title}`}
                         className={rowClassName}
-                        href={`/portal/courses/${versionId}/tasks/${encodeURIComponent(task.slug)}`}>
+                        href={`/workspace/console/courses/${versionId}/tasks/${encodeURIComponent(task.slug)}`}>
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                             <span className="text-xs text-muted-foreground tabular-nums">
                                 {String(task.position).padStart(2, "0")}

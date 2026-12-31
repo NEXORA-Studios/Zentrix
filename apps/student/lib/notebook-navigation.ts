@@ -15,7 +15,7 @@ export function shouldConfirmNotebookLink(
         !download &&
         current.origin === destination.origin &&
         (current.pathname !== destination.pathname || current.search !== destination.search) &&
-        /^(?:\/workspace\/[^/]+)?\/portal(?:\/|$)/.test(destination.pathname)
+        /^(?:\/workspace\/[^/]+(?:\/|$)|\/profile$)/.test(destination.pathname)
     );
 }
 

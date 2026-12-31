@@ -34,20 +34,20 @@ export async function createCourseAction(formData: FormData): Promise<void> {
     const title = text(formData, "title");
     const summary = text(formData, "summary");
     if (!slugPattern.test(slug) || !title || title.length > 180 || summary.length > 4000)
-        redirect("/portal/courses?error=invalid");
+        redirect("/courses?error=invalid");
 
     const session = await requireTeacherWrite(true);
-    if (!session) redirect("/portal/courses?error=authorization");
+    if (!session) redirect("/courses?error=authorization");
     const { api } = session;
     let courseId: string;
     try {
         ({ courseId } = await api.teacher.createCourse({ slug, title, summary }));
     } catch (error) {
-        if (error instanceof ApiClientError) redirect("/portal/courses?error=create");
+        if (error instanceof ApiClientError) redirect("/courses?error=create");
         throw error;
     }
-    revalidatePath("/portal/courses");
-    redirect(`/portal/courses/${courseId}`);
+    revalidatePath("/courses");
+    redirect(`/courses/${courseId}`);
 }
 
 export async function saveCourseAction(_state: TeacherActionState, formData: FormData): Promise<TeacherActionState> {
@@ -64,8 +64,8 @@ export async function saveCourseAction(_state: TeacherActionState, formData: For
     const { api } = session;
     const result = await mutate(() => api.teacher.saveCourse(courseId, { title, slug, summary, versionTitle, description }));
     if (!result.error) {
-        revalidatePath(`/portal/courses/${courseId}`);
-        revalidatePath("/portal/courses");
+        revalidatePath(`/courses/${courseId}`);
+        revalidatePath("/courses");
     }
     return result;
 }
@@ -81,28 +81,14 @@ export async function createCourseVersionAction(_state: TeacherActionState, form
     const { api } = session;
     try {
         const { versionId } = await api.teacher.createVersion(courseId, { title, description });
-        revalidatePath(`/portal/courses/${courseId}`, "page");
-        revalidatePath(`/portal/courses/${courseId}/${versionId}/edit`);
-        revalidatePath(`/portal/courses/${courseId}/${versionId}`);
-        redirect(`/portal/courses/${courseId}/${versionId}/edit`);
+        revalidatePath(`/courses/${courseId}`, "page");
+        revalidatePath(`/courses/${courseId}/${versionId}/edit`);
+        revalidatePath(`/courses/${courseId}/${versionId}`);
+        redirect(`/courses/${courseId}/${versionId}/edit`);
     } catch (error) {
         if (error instanceof ApiClientError) return { error: true };
         throw error;
     }
-}
-
-export async function saveCourseVersionAction(_state: TeacherActionState, formData: FormData): Promise<TeacherActionState> {
-    const versionId = text(formData, "versionId");
-    const title = text(formData, "title");
-    const description = String(formData.get("description") ?? "");
-    if (!versionId || !title || title.length > 180 || description.length > 10000) return { error: true };
-
-    const session = await requireTeacherWrite(true);
-    if (!session) return { error: true };
-    const { api } = session;
-    const result = await mutate(() => api.teacher.saveVersion(versionId, { title, description }));
-    if (!result.error) revalidatePath("/portal/courses");
-    return result;
 }
 
 export async function saveLessonAction(_state: TeacherActionState, formData: FormData): Promise<TeacherActionState> {
@@ -139,7 +125,7 @@ export async function saveLessonAction(_state: TeacherActionState, formData: For
             availableFrom,
         })
     );
-    if (!result.error) revalidatePath("/portal/courses");
+    if (!result.error) revalidatePath("/courses");
     return result;
 }
 
@@ -162,7 +148,7 @@ export async function saveLessonCheckAction(_state: TeacherActionState, formData
     if (!session) return { error: true };
     const { api } = session;
     const result = await mutate(() => api.teacher.saveLessonCheck(versionId, { lessonId, title, passingScore, questions }));
-    if (!result.error) revalidatePath("/portal/courses");
+    if (!result.error) revalidatePath("/courses");
     return result;
 }
 
@@ -234,7 +220,7 @@ export async function saveTaskAction(_state: TeacherActionState, formData: FormD
             minimumManualScore,
         })
     );
-    if (!result.error) revalidatePath("/portal/courses");
+    if (!result.error) revalidatePath("/courses");
     return result;
 }
 
@@ -247,8 +233,8 @@ export async function submitCourseAction(_state: TeacherActionState, formData: F
     const { api } = session;
     const result = await mutate(() => api.teacher.submitCourse(courseId));
     if (!result.error) {
-        revalidatePath("/portal/courses");
-        revalidatePath(`/portal/courses/${courseId}`);
+        revalidatePath("/courses");
+        revalidatePath(`/courses/${courseId}`);
     }
     return result;
 }

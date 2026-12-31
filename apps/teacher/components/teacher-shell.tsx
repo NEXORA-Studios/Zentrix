@@ -14,17 +14,17 @@ export function TeacherShell({
     ...props
 }: Omit<ComponentProps<typeof PortalShell>, "menu" | "workspacePicker"> & {
     workspace: string | undefined;
-    accountNotice: ReactNode;
+    accountNotice?: ReactNode;
     options: NonNullable<ComponentProps<typeof PortalShell>["workspacePicker"]>["options"];
 }) {
-    const homeHref = portalHref("/portal", workspace);
+    const homeHref = portalHref("", workspace);
     const menu = teacherMenu(workspace);
     return (
         <PortalShell
             {...props}
             workspacePicker={{ current: workspace, options, fallback: "全部教学空间" }}
             homeHref={homeHref}
-            accountHref={workspace ? portalHref("/portal/profile", workspace) : accountHref}
+            accountHref={accountHref}
             menu={menu}>
             {accountNotice}
             {children}

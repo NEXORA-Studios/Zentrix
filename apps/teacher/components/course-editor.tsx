@@ -42,8 +42,8 @@ export function CourseEditor({ detail }: { detail: TeacherCourseDetail }) {
     const versionId = detail.version.id;
     const lessons = [...detail.lessons].sort((left, right) => left.position - right.position);
     const tasks = [...detail.tasks].sort((left, right) => left.position - right.position);
-    const lessonHref = (lessonId: string) => `/portal/courses/${detail.course.id}/${versionId}/edit/lessons/${lessonId}`;
-    const taskHref = (taskId: string) => `/portal/courses/${detail.course.id}/${versionId}/edit/tasks/${taskId}`;
+    const lessonHref = (lessonId: string) => `/courses/${detail.course.id}/${versionId}/edit/lessons/${lessonId}`;
+    const taskHref = (taskId: string) => `/courses/${detail.course.id}/${versionId}/edit/tasks/${taskId}`;
 
     return (
         <Tabs className="min-w-0 gap-6" defaultValue="basic">

@@ -18,8 +18,7 @@ export function profileUrl(portal: AppKey | undefined, workspace: WorkspaceQuery
 
 export function workspacePortalUrl(portal: AppKey, workspace: AccountWorkspace) {
     const base = portalUrl(portal);
-    if (portal === "console") return base;
-    const url = new URL("/portal", base);
-    url.pathname = workspacePath(url.pathname, workspace.id);
+    const path = portal === "console" ? "/workspace/console" : workspacePath("", workspace.id);
+    const url = new URL(path, base);
     return url.href;
 }

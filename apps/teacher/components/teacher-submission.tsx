@@ -11,7 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/packa
 import { Separator } from "@zentrix/package-shadcn_ui/components/separator";
 import { cn } from "@zentrix/package-shadcn_ui/lib/utils";
 import { GradeSubmissionForm } from "@/components/grading-form";
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { decisionLabel, formatDateTime, submissionStatusLabel, testStatusLabel } from "@/lib/format";
 
 export function TeacherSubmission({ detail, readOnly }: { detail: TeacherSubmissionDetail; readOnly: boolean }) {
@@ -25,7 +25,7 @@ export function TeacherSubmission({ detail, readOnly }: { detail: TeacherSubmiss
 
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
-            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/portal/grading">
+            <Link className={cn(buttonVariants({ variant: "ghost", className: "min-h-11 w-fit px-2" }))} href="/grading">
                 <ArrowLeft aria-hidden="true" data-icon="inline-start" />
                 返回待批改
             </Link>

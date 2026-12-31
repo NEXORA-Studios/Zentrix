@@ -66,7 +66,7 @@ function PortalFrame({
     workspacePicker,
     user,
     logoSrc,
-    homeHref = "/portal",
+    homeHref = "/",
     accountHref,
     signOutAction,
     detailLabels = DEFAULT_DETAIL_LABELS,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { AlertTriangle, Save, Send } from "lucide-react";
 
 import type { TeacherLesson, TeacherTask } from "@zentrix/package-api_client/types";
@@ -39,24 +39,16 @@ import {
     RubricEditor,
     TestCasesEditor,
 } from "@/components/course-config-editors";
-import { MarkdownContent } from "@/components/markdown-content";
+import { MarkdownContent } from "@zentrix/package-app_shell/markdown-content";
 import { COURSE_EDIT_TIMEZONE, questionKindLabel, stringify } from "@/lib/format";
 
 const SAVE_FAILED = "保存失败，请检查输入后重试。";
 const SAVED = "已保存。";
 
 function FormNotice({ state }: { state: TeacherActionState }) {
-    const noticeRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (state.success) {
-            const form = noticeRef.current?.closest("form") ?? null;
-            window.dispatchEvent(new CustomEvent("course-item-dialog:saved", { detail: form }));
-        }
-    }, [state]);
-
     if (state.error) {
         return (
-            <div ref={noticeRef}>
+            <div>
                 <ToastAlert role="alert" variant="destructive">
                     <AlertTriangle aria-hidden="true" />
                     <AlertDescription>{SAVE_FAILED}</AlertDescription>
@@ -66,7 +58,7 @@ function FormNotice({ state }: { state: TeacherActionState }) {
     }
     if (state.success) {
         return (
-            <div ref={noticeRef}>
+            <div>
                 <ToastAlert role="status">
                     <AlertDescription>{SAVED}</AlertDescription>
                 </ToastAlert>

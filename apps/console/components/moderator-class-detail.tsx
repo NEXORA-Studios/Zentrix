@@ -186,7 +186,7 @@ export function ModeratorClassDetail({ classItem, users }: { classItem: ClassIte
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <Link
                 className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                href="/portal/classes">
+                href="/workspace/console/classes">
                 <ArrowLeft aria-hidden="true" className="size-4" />
                 返回班级列表
             </Link>

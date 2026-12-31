@@ -111,7 +111,7 @@ export function StudentCourses({ courses, error }: { courses: StudentCourseSumma
                                 <CardFooter>
                                     <Link
                                         className={cn(buttonVariants({ className: "min-h-11 w-full" }))}
-                                        href={`/portal/courses/${course.offeringId}`}>
+                                        href={`/courses/${course.offeringId}`}>
                                         {course.offeringStatus === "completed" ? "查看课程" : "进入课程"}
                                     </Link>
                                 </CardFooter>

@@ -1,9 +1,14 @@
-import { workspacePath } from "@zentrix/package-api_client/workspace-path";
+import { workspaceApiPath } from "@zentrix/package-api_client/workspace-path";
 import type {
     AccountWorkspace,
     ActivateRoleRequest,
     ActivateRoleResult,
     AdminClassList,
+    AdminClassQuery,
+    AdminCourseQuery,
+    AdminOrganizationQuery,
+    AdminSubscriptionQuery,
+    AdminUserQuery,
     AdminCourseList,
     AdminOrganizations,
     AdminOverview,
@@ -15,6 +20,7 @@ import type {
     AppKey,
     ChangePasswordRequest,
     CreateClassRequest,
+    CreateClassResult,
     CreateCourseRequest,
     CreateOfferingRequest,
     CreateOrgRequestInput,
@@ -135,11 +141,9 @@ export interface RequestOptions {
 const trimBase = (value: string) => value.replace(/\/+$/, "");
 
 function organizationWorkbenchPath(organizationId?: string) {
-    const path = workspacePath(
-        "/v1/organization/workbench",
-        organizationId === undefined ? undefined : `org:${organizationId}`
-    );
-    if (organizationId !== undefined && !path.startsWith("/workspace/")) throw new TypeError("Invalid organization workspace");
+    if (organizationId === undefined) return "/v1/organization/workbench";
+    const path = workspaceApiPath("/organization/workbench", `org:${organizationId}`);
+    if (!path.startsWith("/v1/workspace/")) throw new TypeError("Invalid organization workspace");
     return path;
 }
 
@@ -308,7 +312,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
 
     const admin = {
         overview: () => request<AdminOverview>("/v1/admin/overview"),
-        users: (query?: string) => request<AdminUserList>(`/v1/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`),
+        users: (query: AdminUserQuery = {}) => {
+            const params = new URLSearchParams();
+            if (query.query) params.set("q", query.query);
+            if (query.role) params.set("role", query.role);
+            if (query.page !== undefined) params.set("page", String(query.page));
+            if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+            return request<AdminUserList>(`/v1/admin/users${params.size ? `?${params}` : ""}`);
+        },
         createUser: (body: CreateUserRequest) => request<CreateUserResult>("/v1/admin/users", { method: "POST", body }),
         setUserStatus: (userId: string, body: SetAccountStatusRequest) =>
             request<{ status: "ok" }>(`/v1/admin/users/${encodeURIComponent(userId)}/status`, {
@@ -320,8 +331,16 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 method: "POST",
                 body,
             }),
-        classes: () => request<AdminClassList>("/v1/admin/classes"),
-        createClass: (body: CreateClassRequest) => request<{ status: "ok" }>("/v1/admin/classes", { method: "POST", body }),
+        classes: (query: AdminClassQuery = {}) => {
+            const params = new URLSearchParams();
+            if (query.classId) params.set("classId", query.classId);
+            if (query.includeCreationTeachers) params.set("includeCreationTeachers", "true");
+            if (query.page !== undefined) params.set("page", String(query.page));
+            if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+            return request<AdminClassList>(`/v1/admin/classes${params.size ? `?${params}` : ""}`);
+        },
+        createClass: (body: CreateClassRequest) =>
+            request<CreateClassResult>("/v1/admin/classes", { method: "POST", body }),
         setMembership: (classId: string, body: SetMembershipRequest) =>
             request<{ status: "ok" }>(`/v1/admin/classes/${encodeURIComponent(classId)}/memberships`, {
                 method: "PUT",
@@ -331,7 +350,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
             request<CsvPreviewResult>("/v1/admin/accounts/csv/preview", { method: "POST", body: { csvText } }),
         importCsv: (csvText: string) =>
             request<CsvImportResult>("/v1/admin/accounts/csv/import", { method: "POST", body: { csvText } }),
-        courses: () => request<AdminCourseList>("/v1/admin/courses"),
+        courses: (query: AdminCourseQuery = {}) => {
+            const params = new URLSearchParams();
+            if (query.page !== undefined) params.set("page", String(query.page));
+            if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+            if (query.reviewPage !== undefined) params.set("reviewPage", String(query.reviewPage));
+            if (query.reviewPageSize !== undefined) params.set("reviewPageSize", String(query.reviewPageSize));
+            return request<AdminCourseList>(`/v1/admin/courses${params.size ? `?${params}` : ""}`);
+        },
         version: (versionId: string) =>
             request<AdminVersionDetail>(`/v1/admin/courses/versions/${encodeURIComponent(versionId)}`),
         reviewCourse: (versionId: string, body: ReviewCourseRequest) =>
@@ -360,7 +386,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 body,
             }),
         settings: () => request<AdminSettings>("/v1/admin/settings"),
-        subscriptions: () => request<AdminSubscriptions>("/v1/admin/subscriptions"),
+        subscriptions: (query: AdminSubscriptionQuery = {}) => {
+            const params = new URLSearchParams();
+            if (query.page !== undefined) params.set("page", String(query.page));
+            if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+            if (query.orderPage !== undefined) params.set("orderPage", String(query.orderPage));
+            if (query.orderPageSize !== undefined) params.set("orderPageSize", String(query.orderPageSize));
+            return request<AdminSubscriptions>(`/v1/admin/subscriptions${params.size ? `?${params}` : ""}`);
+        },
         grantSubscription: (body: GrantSubscriptionRequest) =>
             request<{ status: "ok"; subscriptionId: string }>("/v1/admin/subscriptions", { method: "POST", body }),
         updateSubscription: (subscriptionId: string, body: UpdateSubscriptionRequest) =>
@@ -383,7 +416,15 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, fetchImpl }
                 method: "PATCH",
                 body,
             }),
-        organizations: () => request<AdminOrganizations>("/v1/admin/organizations"),
+        organizations: (query: AdminOrganizationQuery = {}) => {
+            const params = new URLSearchParams();
+            if (query.organizationId) params.set("organizationId", query.organizationId);
+            if (query.page !== undefined) params.set("page", String(query.page));
+            if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+            if (query.requestPage !== undefined) params.set("requestPage", String(query.requestPage));
+            if (query.requestPageSize !== undefined) params.set("requestPageSize", String(query.requestPageSize));
+            return request<AdminOrganizations>(`/v1/admin/organizations${params.size ? `?${params}` : ""}`);
+        },
         saveOrganization: (body: UpsertOrganizationRequest) =>
             request<{ status: "ok"; organizationId: string }>("/v1/admin/organizations", { method: "POST", body }),
         setOrganizationMember: (organizationId: string, body: SetOrganizationMemberRequest) =>

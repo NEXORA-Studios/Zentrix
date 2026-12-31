@@ -5,25 +5,19 @@ import type {
     BillingCycle,
     OrgRequestView,
     OrganizationWorkbench,
-    Plan,
     Role,
     SubscriptionStatus,
 } from "@zentrix/package-api_client/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { effectiveStatus, isReadOnlyStatus, mapPlanRow, type PlanRow, type SubscriptionRow } from "../entitlements";
+import { effectiveStatus, isReadOnlyStatus, type SubscriptionRow } from "../entitlements";
 import { asRows, bool, errors, mapDbError, num, optionalText, text, uuid } from "../http";
+import { collectPages, pageRequest, paginationMeta } from "../pagination";
+import { listPlans } from "../plans";
 import type { AuthedContext } from "../router";
 
-const PLAN_COLUMNS = "code, name, tier, price_monthly_cents, price_yearly_cents, currency, seat_limit, features, is_public";
 const SUBSCRIPTION_COLUMNS =
     "id, owner_type, owner_id, plan_code, status, billing_cycle, source, started_at, current_period_end, paused_remaining_days, pause_reason, cancel_at_period_end, created_at";
-
-async function listPlans(admin: SupabaseClient): Promise<Plan[]> {
-    const { data, error } = await admin.from("plans").select(PLAN_COLUMNS).order("code");
-    if (error) throw mapDbError(error);
-    return asRows<PlanRow>(data).map(mapPlanRow);
-}
 
 interface RequestRow {
     id: string;
@@ -66,51 +60,100 @@ function exactMemberCount(count: number | null | undefined): number {
 
 export async function organizations(ctx: AuthedContext): Promise<AdminOrganizations> {
     const admin = ctx.principal.admin();
-    const [orgResult, memberResult, planList, userResult, subResult, requestResult] = await Promise.all([
-        admin
-            .from("organizations")
-            // Count active members per organization, independently of the shared preview page.
-            .select("id, name, seat_limit, billing_contact, created_at, active_members:organization_members(count)")
-            .is("active_members.removed_at", null)
-            .order("created_at", { ascending: false })
-            .limit(200),
-        admin.from("organization_members").select("organization_id, user_id, is_manager").is("removed_at", null).limit(2000),
+    const organizationIdParam = ctx.url.searchParams.get("organizationId");
+    const organizationId = organizationIdParam ? uuid(organizationIdParam, "organizationId") : undefined;
+    const page = pageRequest(ctx.url);
+    const requestPage = pageRequest(ctx.url, {
+        pageParam: "requestPage",
+        pageSizeParam: "requestPageSize",
+        defaultPageSize: 25,
+    });
+
+    let orgQuery = admin
+        .from("organizations")
+        // Count active members per organization, independently of the shared preview page.
+        .select("id, name, seat_limit, billing_contact, created_at, active_members:organization_members(count)", {
+            count: "exact",
+        })
+        .is("active_members.removed_at", null)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(page.offset, page.offset + page.pageSize - 1);
+    if (organizationId) orgQuery = orgQuery.eq("id", organizationId);
+
+    const [orgResult, planList, userResult] = await Promise.all([
+        orgQuery,
         listPlans(admin),
-        admin
-            .from("profiles")
-            .select("user_id, username, display_name, role, status")
-            .order("created_at", { ascending: false })
-            .limit(500),
-        admin
-            .from("subscriptions")
-            .select(SUBSCRIPTION_COLUMNS)
-            .eq("owner_type", "organization")
-            .order("created_at", { ascending: false })
-            .limit(300),
-        admin
-            .from("organization_requests")
-            .select(
-                "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at"
-            )
-            .order("created_at", { ascending: false })
-            .limit(300),
+        collectPages<{
+            user_id: string;
+            username: string;
+            display_name: string;
+            role: string;
+            status: string;
+        }>((from, to) =>
+            admin
+                .from("profiles")
+                .select("user_id, username, display_name, role, status")
+                .order("created_at", { ascending: false })
+                .order("user_id")
+                .range(from, to)
+        ),
     ]);
     if (orgResult.error) throw mapDbError(orgResult.error);
-    if (memberResult.error) throw mapDbError(memberResult.error);
-    if (userResult.error) throw mapDbError(userResult.error);
-    if (subResult.error) throw mapDbError(subResult.error);
-    if (requestResult.error) throw mapDbError(requestResult.error);
 
-    const usersRaw = asRows<{
-        user_id: string;
-        username: string;
-        display_name: string;
-        role: string;
-        status: string;
-    }>(userResult.data);
+    const orgRows = asRows<{
+        id: string;
+        name: string;
+        seat_limit: number | null;
+        billing_contact: string | null;
+        created_at: string;
+        active_members: { count: number }[];
+    }>(orgResult.data);
+    const orgIds = orgRows.map((row) => row.id);
+    const [memberRows, subRows, requestResult] = await Promise.all([
+        orgIds.length
+            ? collectPages<{ organization_id: string; user_id: string; is_manager: boolean | null }>((from, to) =>
+                  admin
+                      .from("organization_members")
+                      .select("organization_id, user_id, is_manager")
+                      .in("organization_id", orgIds)
+                      .is("removed_at", null)
+                      .order("organization_id")
+                      .order("user_id")
+                      .range(from, to)
+              )
+            : Promise.resolve([]),
+        orgIds.length
+            ? collectPages<SubscriptionRow>((from, to) =>
+                  admin
+                      .from("subscriptions")
+                      .select(SUBSCRIPTION_COLUMNS)
+                      .in("owner_id", orgIds)
+                      .eq("owner_type", "organization")
+                      .order("created_at", { ascending: false })
+                      .order("id")
+                      .range(from, to)
+              )
+            : Promise.resolve([]),
+        (() => {
+            let requestQuery = admin
+                .from("organization_requests")
+                .select(
+                    "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at",
+                    { count: "exact" }
+                )
+                .order("created_at", { ascending: false })
+                .order("id")
+                .range(requestPage.offset, requestPage.offset + requestPage.pageSize - 1);
+            if (organizationId) requestQuery = requestQuery.eq("organization_id", organizationId);
+            return requestQuery;
+        })(),
+    ]);
+
+    const usersRaw = userResult;
     const usersByUserId = new Map(usersRaw.map((user) => [user.user_id, user]));
     const membersByOrg = new Map<string, { userId: string; isManager: boolean }[]>();
-    for (const row of asRows<{ organization_id: string; user_id: string; is_manager: boolean | null }>(memberResult.data)) {
+    for (const row of memberRows) {
         const list = membersByOrg.get(row.organization_id) ?? [];
         list.push({ userId: row.user_id, isManager: Boolean(row.is_manager) });
         membersByOrg.set(row.organization_id, list);
@@ -118,7 +161,7 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
 
     const planNames = new Map(planList.map((plan) => [plan.code, plan.name]));
     const subsByOrg = new Map<string, SubscriptionRow[]>();
-    for (const row of asRows<SubscriptionRow>(subResult.data)) {
+    for (const row of subRows) {
         const list = subsByOrg.get(row.owner_id) ?? [];
         list.push(row);
         subsByOrg.set(row.owner_id, list);
@@ -128,15 +171,8 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
         return rows.find((row) => ["trial", "active", "paused"].includes(row.status)) ?? rows[0] ?? null;
     };
 
-    const organizationsRows: AdminOrganizationRow[] = asRows<{
-        id: string;
-        name: string;
-        seat_limit: number | null;
-        billing_contact: string | null;
-        created_at: string;
-        active_members: { count: number }[];
-    }>(orgResult.data).map((row) => {
-        const memberRows = membersByOrg.get(row.id) ?? [];
+    const organizationsRows: AdminOrganizationRow[] = orgRows.map((row) => {
+        const memberRowsForOrg = membersByOrg.get(row.id) ?? [];
         const subscriptionRow = pick(subsByOrg.get(row.id));
         const status = subscriptionRow ? effectiveStatus(subscriptionRow) : null;
         return {
@@ -157,7 +193,7 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
                       readOnly: status ? isReadOnlyStatus(status) : true,
                   }
                 : null,
-            members: memberRows
+            members: memberRowsForOrg
                 .map((member) => {
                     const user = usersByUserId.get(member.userId);
                     if (!user) return null;
@@ -182,7 +218,7 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
     return {
         organizations: organizationsRows,
         plans: planList,
-        users: usersRaw.slice(0, 300).map((user) => ({
+        users: usersRaw.map((user) => ({
             userId: user.user_id,
             username: user.username,
             displayName: user.display_name,
@@ -190,6 +226,8 @@ export async function organizations(ctx: AuthedContext): Promise<AdminOrganizati
             status: user.status as AccountStatus,
         })),
         requests: mapRequests(asRows<RequestRow>(requestResult.data), nameOf),
+        pagination: paginationMeta(page, orgResult.count),
+        requestPagination: paginationMeta(requestPage, requestResult.count),
     };
 }
 
@@ -344,13 +382,17 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
             .order("user_id")
             .range(offset, offset + pageSize - 1);
     };
-    const requests = admin
-        .from("organization_requests")
-        .select(
-            "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at, requester:profiles!requested_by(username, display_name)"
-        )
-        .eq("organization_id", organizationId);
-    if (!isManager) requests.eq("requested_by", userId);
+    const loadRequests = () =>
+        collectPages<RequestRow & { requester: { username: string; display_name: string } | null }>((from, to) => {
+            let query = admin
+                .from("organization_requests")
+                .select(
+                    "id, organization_id, requested_by, kind, requested_seat_limit, invoice_title, tax_id, contact_email, note, status, resolution_note, handled_at, created_at, requester:profiles!requested_by(username, display_name)"
+                )
+                .eq("organization_id", organizationId);
+            if (!isManager) query = query.eq("requested_by", userId);
+            return query.order("created_at", { ascending: false }).order("id").range(from, to);
+        });
     const [orgResult, initialMembers, subResult, planList, requestResult] = await Promise.all([
         admin
             .from("organizations")
@@ -367,7 +409,7 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
             .order("created_at", { ascending: false })
             .limit(50),
         listPlans(admin),
-        requests.order("created_at", { ascending: false }).limit(100),
+        loadRequests(),
     ]);
     if (orgResult.error) throw mapDbError(orgResult.error);
     // A removal can invalidate a bookmarked last page (PostgREST returns HTTP 416).
@@ -375,7 +417,6 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
     const memberResult = resetPage ? await fetchMembers(1) : initialMembers;
     if (memberResult.error) throw mapDbError(memberResult.error);
     if (subResult.error) throw mapDbError(subResult.error);
-    if (requestResult.error) throw mapDbError(requestResult.error);
 
     const org = orgResult.data as {
         id: string;
@@ -404,9 +445,7 @@ export async function workbench(ctx: AuthedContext): Promise<OrganizationWorkben
         subscriptions.find((row) => ["trial", "active", "paused"].includes(row.status)) ?? subscriptions[0] ?? null;
     const effective = activeSubscription ? effectiveStatus(activeSubscription) : null;
 
-    const requestRows = asRows<RequestRow & { requester: { username: string; display_name: string } | null }>(
-        requestResult.data
-    ).filter((row) => isManager || row.requested_by === userId);
+    const requestRows = requestResult.filter((row) => isManager || row.requested_by === userId);
     const profileMap = new Map(requestRows.map((row) => [row.requested_by, row.requester]));
 
     return {

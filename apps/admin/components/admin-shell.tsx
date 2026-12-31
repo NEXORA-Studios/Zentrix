@@ -17,14 +17,14 @@ export function AdminShell({
     choices: AccountWorkspace[];
     workspace?: string;
 }) {
-    const homeHref = workspacePath("/portal", workspace);
+    const homeHref = workspacePath("", workspace);
 
     return (
         <PortalShell
             workspacePicker={{ current: workspace, options: workspaceOptions(choices, "admin"), fallback: "请选择组织" }}
             roleLabel="组织管理端"
             homeHref={homeHref}
-            accountHref={siteProfileUrl("admin", workspace)}
+            accountHref={siteProfileUrl("admin")}
             logoSrc="/images/zentrix-logo.png"
             menu={portalMenu(homeHref)}
             signOutAction={signOutAction}

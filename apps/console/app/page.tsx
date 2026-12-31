@@ -1,14 +1,17 @@
 import { redirect } from "next/navigation";
-import { siteLoginUrl } from "@zentrix/package-api_client/server";
+import { siteChangePasswordUrl, siteLoginUrl } from "@zentrix/package-api_client/server";
 
 import { createRequestApi } from "@/lib/api";
 
 export default async function Page() {
+    const session = createRequestApi();
     let profile = null;
     try {
-        profile = await createRequestApi().profile();
+        profile = await session.profile();
     } catch {
         redirect(siteLoginUrl("console", "unavailable"));
     }
-    redirect(profile ? "/portal" : siteLoginUrl("console"));
+    if (!profile) redirect(siteLoginUrl("console"));
+    if (profile.must_change_password) redirect(siteChangePasswordUrl("console"));
+    redirect("/workspace/console");
 }

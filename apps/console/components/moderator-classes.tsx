@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { GraduationCap, Plus } from "lucide-react";
 
-import type { ConsoleClassList } from "@/lib/class-creation";
+import type { AdminClassList } from "@zentrix/package-api_client/types";
 import { Badge } from "@zentrix/package-shadcn_ui/components/badge";
 import { buttonVariants } from "@zentrix/package-shadcn_ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@zentrix/package-shadcn_ui/components/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zentrix/package-shadcn_ui/components/table";
 import { CreateClassForm } from "@/components/admin-forms";
+import { ConsolePagination } from "@/components/console-pagination";
 import { ModeratorItemDialog } from "@/components/moderator-item-dialog";
 import { classStatusLabel, formatDate } from "@/lib/format";
 
-export function ModeratorClasses({ classes, creationTeachers }: ConsoleClassList) {
+export function ModeratorClasses({ classes, creationTeachers, pagination }: AdminClassList) {
     return (
         <div className="flex w-full flex-col gap-8 px-5 py-8 md:px-8 md:py-10 xl:px-10 2xl:px-12">
             <header className="flex flex-wrap items-start justify-between gap-4">
@@ -69,7 +70,7 @@ export function ModeratorClasses({ classes, creationTeachers }: ConsoleClassList
                                             <TableCell className="whitespace-normal">
                                                 <Link
                                                     className="font-medium underline-offset-4 hover:underline"
-                                                    href={`/portal/classes/${classItem.id}`}>
+                                                    href={`/workspace/console/classes/${classItem.id}`}>
                                                     {classItem.name}
                                                 </Link>
                                                 <p className="mt-1 text-sm break-all text-muted-foreground">
@@ -95,7 +96,7 @@ export function ModeratorClasses({ classes, creationTeachers }: ConsoleClassList
                                             <TableCell className="text-end">
                                                 <Link
                                                     className={buttonVariants({ variant: "outline", size: "lg" })}
-                                                    href={`/portal/classes/${classItem.id}`}>
+                                                    href={`/workspace/console/classes/${classItem.id}`}>
                                                     管理
                                                 </Link>
                                             </TableCell>
@@ -114,6 +115,13 @@ export function ModeratorClasses({ classes, creationTeachers }: ConsoleClassList
                     </Empty>
                 )}
             </section>
+            <ConsolePagination
+                label="班级分页"
+                page={pagination?.page ?? 1}
+                pageSize={pagination?.pageSize ?? 25}
+                path="/workspace/console/classes"
+                total={pagination?.total ?? classes.length}
+            />
         </div>
     );
 }

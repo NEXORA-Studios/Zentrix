@@ -59,9 +59,9 @@ export async function importAccountCsvAction(_state: ImportState, formData: Form
     if (result.error) {
         return { rows: result.rows, credentials: result.credentials, error: result.error, imported: result.imported };
     }
-    revalidatePath("/portal/users");
-    revalidatePath("/portal/classes");
-    revalidatePath("/portal");
+    revalidatePath("/workspace/console/users");
+    revalidatePath("/workspace/console/classes");
+    revalidatePath("/workspace/console");
     return { imported: result.imported, credentials: result.credentials };
 }
 
@@ -70,8 +70,8 @@ export async function createClassAction(_state: CreateClassState, formData: Form
     const body = creationRequest(formData);
     if (!body) return { error: creationError(400) };
     try {
-        const result = await api.request<{ classId: string }>("/v1/admin/classes", { method: "POST", body });
-        revalidatePath("/portal/classes");
+        const result = await api.admin.createClass(body);
+        revalidatePath("/workspace/console/classes");
         if (!result?.classId) return { error: creationError(500) };
         return { classId: result.classId, name: body.name };
     } catch (error) {
@@ -103,8 +103,8 @@ export async function setMembershipAction(_state: { status?: "saved" | "error" }
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/classes");
-    revalidatePath(`/portal/classes/${classId}`);
+    revalidatePath("/workspace/console/classes");
+    revalidatePath(`/workspace/console/classes/${classId}`);
     return { status: "saved" as const };
 }
 
@@ -124,8 +124,8 @@ export async function setAccountStatusAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/users");
-    revalidatePath("/portal/classes");
+    revalidatePath("/workspace/console/users");
+    revalidatePath("/workspace/console/classes");
     return { status: "saved" as const };
 }
 
@@ -145,7 +145,7 @@ export async function resetPasswordAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/users");
+    revalidatePath("/workspace/console/users");
     return { status: "saved" as const, temporaryPassword };
 }
 
@@ -168,7 +168,7 @@ export async function setUserRolesAction(_state: { status?: "saved" | "error" },
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/users");
-    revalidatePath("/portal/classes");
+    revalidatePath("/workspace/console/users");
+    revalidatePath("/workspace/console/classes");
     return { status: "saved" as const };
 }

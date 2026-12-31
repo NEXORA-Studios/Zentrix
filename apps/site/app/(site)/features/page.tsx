@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button-link";
 import { Reveal } from "@/components/reveal";
 import { signupUrl } from "@/lib/entry-points";
+import { TRIAL_DAYS, TRIAL_STUDENT_SEATS, TRIAL_TEACHER_SEATS } from "@/lib/plans";
 
 const stages = [
     {
@@ -144,7 +145,7 @@ export default function FeaturesPage() {
                                 激活教师角色，先试试备课。
                             </h2>
                             <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-                                标准试用期为 7 天，最多 1 位老师带 7 名学员。需要安排授课班级时，可联系平台协助。
+                                标准试用期为 {TRIAL_DAYS} 天，最多 {TRIAL_TEACHER_SEATS} 位老师带 {TRIAL_STUDENT_SEATS} 名学员。需要安排授课班级时，可联系平台协助。
                             </p>
                             <div className="mt-2 flex flex-wrap justify-center gap-3">
                                 <ButtonLink href={signupUrl}>免费注册试用</ButtonLink>

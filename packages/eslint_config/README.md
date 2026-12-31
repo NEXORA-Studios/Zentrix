@@ -14,7 +14,7 @@ pnpm --filter @zentrix/package-eslint_config lint
 # 即使某个包失败也继续检查其他包
 pnpm exec turbo run lint --force --continue
 # 查看某个文件实际使用的配置
-pnpm --dir apps/teacher exec eslint --print-config app/portal/page.tsx
+pnpm --dir apps/teacher exec eslint --print-config app/workspace/[workspace]/page.tsx
 ```
 
 新增工作区需声明共享配置依赖、添加 `eslint.config.js` 和 `lint` 脚本。Turbo 只运行已有的工作区任务。

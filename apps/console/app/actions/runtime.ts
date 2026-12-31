@@ -33,8 +33,8 @@ export async function saveEnvironmentAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/runtime");
-    revalidatePath(`/portal/runtime/environments/${environmentKey}`);
+    revalidatePath("/workspace/console/runtime");
+    revalidatePath(`/workspace/console/runtime/environments/${environmentKey}`);
     return { status: "saved" as const };
 }
 
@@ -59,9 +59,9 @@ export async function setEnvironmentStatusAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/runtime");
-    revalidatePath(`/portal/runtime/environments/${environmentKey}`);
-    revalidatePath("/portal/settings");
+    revalidatePath("/workspace/console/runtime");
+    revalidatePath(`/workspace/console/runtime/environments/${environmentKey}`);
+    revalidatePath("/workspace/console/settings");
     return { status: "saved" as const };
 }
 
@@ -86,7 +86,7 @@ export async function updateRuntimeSettingAction(
         if (error instanceof ApiClientError) return { status: "error" as const };
         throw error;
     }
-    revalidatePath("/portal/runtime");
-    revalidatePath("/portal/settings");
+    revalidatePath("/workspace/console/runtime");
+    revalidatePath("/workspace/console/settings");
     return { status: "saved" as const };
 }

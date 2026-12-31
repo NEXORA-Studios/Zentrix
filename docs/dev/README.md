@@ -43,7 +43,7 @@ Project ZENTRIX/
 │   ├── api_client/    HTTP 客户端、Session 刷新、workspace 路径工具、DTO 类型
 │   ├── app_shell/     共享工作区壳层、主题/语言控件
 │   ├── common/        通用工具
-│   ├── translation/   界面文案与国际化
+│   ├── translation/   休眠的多语言包（当前未接入应用）
 │   ├── framework/     shadcn-ui / nteract / react-bits UI 组件库
 │   ├── eslint_config/ typescript_config/  共享工程配置
 ├── services/executor/ 执行节点 worker、preflight、attestation、沙箱、runner 镜像

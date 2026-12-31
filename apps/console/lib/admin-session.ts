@@ -29,9 +29,3 @@ export async function requireAdmin() {
     if (session.profile.must_change_password) redirect(siteChangePasswordUrl("console"));
     return session;
 }
-
-export async function requireAdminPasswordChange() {
-    const session = await verifyAdministrator();
-    if (!session.profile.must_change_password) redirect("/");
-    return session;
-}

@@ -11,3 +11,4 @@ export { AuthPasswordInput } from "./components/auth/auth-password-input";
 export { AuthRegisterForm } from "./components/auth/auth-register-form";
 export { SignOutForm } from "./components/auth/sign-out-form";
 export { ProfileCenter, type ProfileCenterProfile, type ProfileUpdateState } from "./components/profile/profile-center";
+export { MarkdownContent } from "./components/content/markdown-content";

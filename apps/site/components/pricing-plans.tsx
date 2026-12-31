@@ -16,6 +16,7 @@ import { useState } from "react";
 
 import { ButtonLink } from "@/components/button-link";
 import { contactEmails, signupUrl } from "@/lib/entry-points";
+import { INDIVIDUAL_PLANS, ORGANIZATION_PLANS, STANDARD_MONTHLY_CNY } from "@/lib/plans";
 
 type Mode = "monthly" | "yearly" | "organization";
 
@@ -43,39 +44,7 @@ const modeNotes: Record<Mode, string> = {
     organization: "按账号数报价，同一组织内一个账号兼任多个角色只计一席。",
 };
 
-const individualPlans = [
-    {
-        name: "标准授权",
-        tagline: "一个人带一个小班，够用。",
-        capacity: 8,
-        monthly: 49,
-        yearly: 490,
-        features: ["课程版本与班级教学", "备课、课程送审与章节检测", "Notebook 实训、自动测试与批改", "班级截止时间与学情"],
-    },
-    {
-        name: "专业授权",
-        tagline: "教学功能与标准授权相同，可容纳更多账号。",
-        capacity: 16,
-        monthly: 99,
-        yearly: 990,
-        features: ["课程版本与班级教学", "备课、课程送审与章节检测", "Notebook 实训、自动测试与批改", "班级截止时间与学情"],
-    },
-];
-
-const organizationPlans = [
-    {
-        name: "组织标准",
-        tagline: "标准教学功能，组织统一付费。",
-        features: ["席位与期限按合同约定", "组织管理员可查成员与订阅", "在线申请增购席位与开票", "平台协助调整成员与角色"],
-    },
-    {
-        name: "组织专业",
-        tagline: "目前教学功能和组织工作台与组织标准相同。",
-        features: ["席位与期限按合同约定", "组织管理员可查成员与订阅", "在线申请增购席位与开票", "平台协助调整成员与角色"],
-    },
-];
-
-function individualPlanToPlan(plan: (typeof individualPlans)[number], yearly: boolean): Plan {
+function individualPlanToPlan(plan: (typeof INDIVIDUAL_PLANS)[number], yearly: boolean): Plan {
     const amount = yearly ? plan.yearly : plan.monthly;
     const perMonth = Math.round(plan.yearly / 12);
     const saving = plan.monthly * 12 - plan.yearly;
@@ -87,20 +56,20 @@ function individualPlanToPlan(plan: (typeof individualPlans)[number], yearly: bo
         period: yearly ? "/ 每年" : "/ 每月",
         note: yearly ? `折合 ¥${perMonth}/月，比按月付省 ¥${saving}` : `年付 ¥${plan.yearly}，省两个月`,
         capacity: `最多 ${plan.capacity} 个账号`,
-        features: plan.features,
-        featured: yearly && plan.monthly === 49,
+        features: [...plan.features],
+        featured: yearly && plan.monthly === STANDARD_MONTHLY_CNY,
         cta: { label: "免费注册试用", href: signupUrl },
     };
 }
 
-function organizationPlanToPlan(plan: (typeof organizationPlans)[number]): Plan {
+function organizationPlanToPlan(plan: (typeof ORGANIZATION_PLANS)[number]): Plan {
     return {
         name: plan.name,
         tagline: plan.tagline,
         price: "按账号数报价",
         note: "教师、管理员、学员按账号计席",
         capacity: "按账号数",
-        features: plan.features,
+        features: [...plan.features],
         cta: {
             label: "询价",
             href: `mailto:${contactEmails[0]}?subject=${encodeURIComponent(`ZENTRIX ${plan.name}询价`)}`,
@@ -116,8 +85,8 @@ export function PricingPlans() {
         key: item.value,
         plans:
             item.value === "organization"
-                ? organizationPlans.map(organizationPlanToPlan)
-                : individualPlans.map((plan) => individualPlanToPlan(plan, item.value === "yearly")),
+                ? ORGANIZATION_PLANS.map(organizationPlanToPlan)
+                : INDIVIDUAL_PLANS.map((plan) => individualPlanToPlan(plan, item.value === "yearly")),
     }));
 
     return (
